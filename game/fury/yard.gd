@@ -1743,10 +1743,18 @@ func boss_card(t):
     # One line whenever the name fits beside the portrait: a lone last word looks broken.
     var wide=serif.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,60).x
     var room=bounds.x-372.
-    if wide*46./60.<=room:bold(title,Vector2(36-slide,mid+14),room,clampi(int(60.*room/wide),46,60),Color(PAPER,show),Color(.2,0,0,show),-1)
+    if wide*38./60.<=room:bold(title,Vector2(36-slide,mid+14),room,clampi(int(60.*room/wide),38,60),Color(PAPER,show),Color(.2,0,0,show),-1)
     elif words.size()>2:
-        bold(" ".join(words.slice(0,cut)),Vector2(36-slide,mid-14),400,54,Color(PAPER,show),Color(.2,0,0,show),-1)
-        bold(" ".join(words.slice(cut)),Vector2(36-slide,mid+46),400,54,Color(PAPER,show),Color(.2,0,0,show),-1)
+        # Two lines of about the same length, sized to stay clear of the portrait.
+        var best=INF
+        for k in range(1,words.size()):
+            var longest=maxf(serif.get_string_size(" ".join(words.slice(0,k)),HORIZONTAL_ALIGNMENT_LEFT,-1,54).x,serif.get_string_size(" ".join(words.slice(k)),HORIZONTAL_ALIGNMENT_LEFT,-1,54).x)
+            if longest<best:
+                best=longest
+                cut=k
+        var sz=clampi(int(54.*room/best),38,54)
+        bold(" ".join(words.slice(0,cut)),Vector2(36-slide,mid-14),room,sz,Color(PAPER,show),Color(.2,0,0,show),-1)
+        bold(" ".join(words.slice(cut)),Vector2(36-slide,mid-14+sz*1.11),room,sz,Color(PAPER,show),Color(.2,0,0,show),-1)
     else:bold(title,Vector2(36-slide,mid+14),400,60,Color(PAPER,show),Color(.2,0,0,show),-1)
     if g.dock.coral:fit("Điểm yếu: "+"  ·  ".join(Coral.PARTS[r.zone]),Vector2(38-slide,mid+94),360,20,Color(ICE,show),-1)
 
