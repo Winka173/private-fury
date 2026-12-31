@@ -90,6 +90,13 @@ var hull=0
 var left_handed=false
 var sound=true
 var english=false
+# Player settings. The campaign port owns them. Missing keys keep these defaults.
+var volume=80
+var music=60
+var detail=0
+var calm=-1
+var seen=0
+var haptics=true
 var kits=[[0,1,0],[2,3,1]]
 var gold=0
 var prints=[0,0,0,0]
@@ -130,6 +137,11 @@ func restore():
     for key in ["left_handed","sound","english"]:
         var value=f.get_value("dock",key,get(key))
         if value is bool:set(key,value)
+    for row in [["volume",100],["music",100],["detail",3],["calm",1],["seen",255]]:
+        var n=f.get_value("settings",row[0],get(row[0]))
+        if n is int:set(row[0],clampi(n,-1 if row[0]=="calm" else 0,row[1]))
+    var shaking=f.get_value("settings","haptics",haptics)
+    if shaking is bool:haptics=shaking
     for key in ["prints","grade","wood","eagle"]:
         var array=f.get_value("dock",key,[])
         var list=prints if key=="prints" else (grade if key=="grade" else kits[int(key=="eagle")])
@@ -150,6 +162,7 @@ func save():
     var f=ConfigFile.new()
     for key in ["gold","voyages","wins","hull","left_handed","sound","english","prints","grade"]:
         f.set_value("dock",key,get(key))
+    for key in ["volume","music","detail","calm","seen","haptics"]:f.set_value("settings",key,get(key))
     f.set_value("dock","wood",kits[0])
     f.set_value("dock","eagle",kits[1])
     if coral:

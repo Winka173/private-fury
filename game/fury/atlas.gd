@@ -728,10 +728,10 @@ func slide(p):
     note_sea()
 
 func rail():
-    return Rect2(ui.bounds.x-36,maxf(214.,ui.bounds.y*.19),4,ui.bounds.y*.40)
+    return Rect2(ui.bounds.x-36,ui.roof+maxf(214.,ui.bounds.y*.19),4,ui.bounds.y*.40)
 
 func shelf_top():
-    return ui.bounds.y-322.
+    return ui.bounds.y-ui.sill-322.
 
 # --- ink over the picture -----------------------------------------------------------
 func seat(v):
@@ -745,7 +745,10 @@ func paint(story):
         _process(0.)
     ui.draw_rect(Rect2(-4,-80,b.x+8,b.y+200),load_tone(at+20.).darkened(.25))
     ui.draw_texture_rect(view.get_texture(),Rect2(Vector2.ZERO,b),false)
+    ui.afloat=true
     for i in stops_in_view():numeral(i,story)
+    ui.afloat=false
+    part_targets()
     title(story)
     compass(story)
     shelf(story)
@@ -756,7 +759,7 @@ func stops_in_view():
         for j in 10:
             var i=s*10+j
             var p=seat(face_at(i))
-            if p.y>168. and p.y<shelf_top()+64. and p.x>8. and p.x<ui.bounds.x-8.:list.append(i)
+            if p.y>ui.roof+184. and p.y<shelf_top()+64. and p.x>8. and p.x<ui.bounds.x-8.:list.append(i)
     # Near stops last, so their taps win over those behind.
     list.sort()
     list.reverse()
@@ -787,6 +790,26 @@ func numeral(i,story):
     var pad=maxf(46.,r*1.25)
     if p.y<shelf_top()+4.:ui.buttons.append([Rect2(p-Vector2.ONE*pad,Vector2.ONE*pad*2.),"stop"+str(i)])
 
+# Neighbours far up the chart crowd together. Each keeps its own half of the water between.
+func part_targets():
+    var list=ui.buttons
+    for i in list.size():
+        for j in i:
+            var a=list[i][0]
+            var c=list[j][0]
+            var cut=a.intersection(c)
+            if not cut.has_area():continue
+            var axis=0 if cut.size.x<cut.size.y else 1
+            var low=a if a.get_center()[axis]<c.get_center()[axis] else c
+            var half=cut.size[axis]*.5
+            var small=low
+            small.size[axis]-=half
+            var big=c if low==a else a
+            big.position[axis]+=half
+            big.size[axis]-=half
+            list[i][0]=small if low==a else big
+            list[j][0]=big if low==a else small
+
 func tick(p,r):
     ui.draw_circle(p,r+2.,Color("173a22"),true,-1,true)
     ui.draw_circle(p,r,Color("5cb84a"),true,-1,true)
@@ -797,15 +820,15 @@ func title(story):
     var s=ui.sea_index
     ui.shade_on(ui,Rect2(-4,-80,b.x+8,300),Color(.01,.07,.11,.86),false)
     ui.shade_on(ui,Rect2(-4,-80,b.x+8,250),Color(.01,.07,.11,.60),false)
-    ui.text_at("Hải vực %d / 8"%(s+1),Vector2(b.x*.5,48),20,GOLD)
-    ui.bold(Coral.BOOK.SEAS[s],Vector2(b.x*.5,92),b.x-220.,50,Color("fff1cf"),Color(.02,.07,.10,.85))
+    ui.text_at("Hải vực %d / 8"%(s+1),Vector2(b.x*.5,ui.roof+48),20,GOLD)
+    ui.bold(Coral.BOOK.SEAS[s],Vector2(b.x*.5,ui.roof+92),b.x-220.,50,Color("fff1cf"),Color(.02,.07,.10,.85))
     if s*10<=story.cleared:
-        ui.text_at(Coral.WATER[s],Vector2(b.x*.5,136),20,Color("d9ecf2"))
+        ui.text_at(Coral.WATER[s],Vector2(b.x*.5,ui.roof+136),20,Color("d9ecf2"))
     else:
-        ui.text_at("Đánh bại %s để mở vùng này"%Coral.BOOK.BOSSES[s-1],Vector2(b.x*.5,136),20,Color("fff1cf"))
+        ui.text_at("Đánh bại %s để mở vùng này"%Coral.BOOK.BOSSES[s-1],Vector2(b.x*.5,ui.roof+136),20,Color("fff1cf"))
     for i in [-1,1]:
         if s+i<0 or s+i>7:continue
-        var p=Vector2(b.x*.5+i*(b.x*.5-50.),88)
+        var p=Vector2(b.x*.5+i*(b.x*.5-50.),ui.roof+88)
         var box=Rect2(p-Vector2(44,44),Vector2(88,88))
         var down=2. if ui.press_of(box) else 0.
         ui.draw_polyline(PackedVector2Array([p+Vector2(-8*i+down,-17),p+Vector2(9*i+down,0),p+Vector2(-8*i+down,17)]),Color("ffe3a8"),5.,true)
@@ -833,8 +856,8 @@ func shelf(story):
     var y=shelf_top()
     var i=ui.preview_stop
     var info=Coral.ROUTES[i]
-    var left=36.
-    var right=b.x-36.
+    var left=ui.col_l()
+    var right=ui.col_r()
     ui.compass_frame(Rect2(0,y,b.x,b.y-y+90.))
     var state="Đã qua" if i<story.cleared else ("Ải hiện tại" if i==story.cleared else "Chưa mở")
     var hue=LEAF if i<story.cleared else (GOLD if i==story.cleared else Color("b7c7d6"))
@@ -862,8 +885,8 @@ func shelf(story):
     else:fact("Đã nhận" if won else "Phần thưởng",gift[0],two+58,row,right-two-58.,pay)
     var h=92.
     var by=y+182.
-    ui.quiet_button(Rect2(left,by,186,h-7),"Về cảng","back",24)
-    var main=Rect2(left+200,by,right-left-200,h)
+    ui.chevron(Rect2(left,by,92,h))
+    var main=Rect2(left+104,by,right-left-104,h)
     if i<=story.cleared:
         var c=ui.solid_button(main,"gold","route")
         ui.bold("Chọn ải %02d"%(i+1),c,main.size.x-40,32,Color("4a2505"))

@@ -32,7 +32,10 @@ func limb(g,parent,lite,king):
     parent.add_child(arm)
     return arm
 
+const Colossus=preload("res://colossus.gd")
 func rig(g,head,king,big):
+    # The sea god has a body of his own. Only the Kraken is all arms.
+    if king and big:return Colossus.rig(g,head)
     if not big:
         head.mesh=g.models.make_mesh("deep47_arm_lite")
         head.custom_aabb=AABB(Vector3(-7,-7,-7),Vector3(14,14,14))
@@ -72,6 +75,9 @@ func _init():
         tip_curve.append(smoothstep(.61,1.,u))
 
 func pose(g,body,t:float,cast:float,anger:float,light:float,dying:float=0.,intro:bool=false):
+    if body.has("god"):
+        Colossus.pose(g,body,t,cast,anger,light,dying,intro)
+        return
     var head:MeshInstance3D=body.node
     var m:ShaderMaterial=head.material_override
     if not body.big:
@@ -193,6 +199,7 @@ func swim(g,boat,dt,light):
     var snap=smoothstep(.02,.38,phase)*(1.-smoothstep(.36,1.19,phase))
     var node=body.node
     body.stage=boat.stage
+    body.parts=boat.get("parts",[1.,1.,1.])
     body.pain=minf(boat.flash, .16) if g.d.flashes else .0
     body.ice=.45 if frozen else .0
     node.rotation=Vector3(.048*sin(t*2.1),body.yaw,.076*cos(t*1.54)-.16*snap)

@@ -408,30 +408,18 @@ func render_map():
     models.ocean.set_shader_parameter("outer",shoals)
     models.ocean.set_shader_parameter("chart_limit",LIMIT)
     var shelf="shelf"+r.layout
-    if not models.cache.has(shelf):models.cache[shelf]=load("res://art/"+shelf+".png")
-    models.ocean.set_shader_parameter("shelf",models.cache[shelf])
+    # The open sea takes its depth from the islands. No chart of the bed is loaded for it.
+    if not has_method("open_waters"):
+        if not models.cache.has(shelf):models.cache[shelf]=load("res://art/"+shelf+".png")
+        models.ocean.set_shader_parameter("shelf",models.cache[shelf])
     models.ocean.set_shader_parameter("turn",r.turn)
     models.ocean.set_shader_parameter("spread",r.scale)
     for i in islands.size():
         var item=islands[i]
         var land=bastions.build(self,i,item)
         lands.append(land)
-        if item[3]=="port":tides.lamps.append([Vector2(item[0],item[1])+Vector2(.012,-1.083)*r.scale,8.11*r.scale,true])
-        if item[3]=="lagoon":
-            var hub=Node3D.new()
-            land.add_child(hub)
-            hub.position=Vector3(.817,.425,-.508)
-            hub.rotation.y=-.255
-            var blades=models.make("rotor",1.13)
-            hub.add_child(blades)
-            blades.position=Vector3(0,2.77,1.369)*1.13
-            rotors.append(blades)
-        if i%2==0 and item[3]!="arch":
-            var a=i*2.4+.57
-            var edge=Vector2(item[0],item[1])+Vector2.from_angle(a)*(item[2]+.13)
-            var reef=prop("craft_reef"+str(r.zone),edge,clampf(item[2]*.29,.43,1.21),-.16)
-            reef.rotation.y=a
-            coast_props.append(reef)
+        # The lamp room of the lighthouse
+        if item[3]=="port":tides.lamps.append([Vector2(item[0],item[1])+Vector2(-2.5,-2.4)*r.scale,4.9*r.scale,true])
     wildlife.populate(self,false)
     sea_detail.populate(self)
 
@@ -475,7 +463,7 @@ func build_port():
     if tab=="Cảng":
         for j in 3:
             if d.estate>=2 and j==1:continue
-            prop(["arch","palm","lagoon"][j],home_center+[Vector2(-10.8,-5.2),Vector2(10.1,-5.5),Vector2(13.9,8.5)][j],[.76,1.1,.72][j])
+            prop(["isle0_arch","isle0_palma","isle0_lagoon"][j],home_center+[Vector2(-10.8,-5.2),Vector2(10.1,-5.5),Vector2(13.9,8.5)][j],[.76,1.1,.72][j])
     for id in 10:
         if not d.build[id] or d.isles.get(id,0)!=ward:continue
         var loc=plot_pos(id)
@@ -514,7 +502,7 @@ func vessel(p,angle,kind,scale_factor,life):
     wake.mesh.size=Vector2(8.,4.4)*scale_factor
     wake.material_override=ShaderMaterial.new()
     wake.material_override.shader=preload("res://wake.gdshader")
-    wake.material_override.set_shader_parameter("swell",preload("res://art/swell.png"))
+    wake.material_override.set_shader_parameter("swell",preload("res://art/atlas_noise.png"))
     wake.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     add_child(wake)
     var mirror=MeshInstance3D.new()
@@ -608,7 +596,7 @@ func visuals(dt):
     models.ocean.set_shader_parameter("air",Vector2.from_angle(wildlife.wind))
     models.ocean.set_shader_parameter("region",-1 if at_home else r.zone)
     models.ocean.set_shader_parameter("engagement",.0 if at_home else clampf(1.-(r.time-player.get("fired_at",-20.))*.24,0.,1.))
-    models.ocean.set_shader_parameter("tint",Color(THEMES[ward] if at_home else TINT[r.zone]))
+    models.ocean.set_shader_parameter("tint",Color(THEMES[ward]) if at_home else Color.WHITE)
     var active={}
     for boat_data in enemies+[player]+r.get("boats",[]):
         var id=boat_data.id

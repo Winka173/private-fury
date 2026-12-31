@@ -39,19 +39,11 @@ func populate(g,home):
     if not home:
         for i in g.lands.size():
             var island=g.islands[i]
-            var pos=Vector2(island[0],island[1])
             if island[3] in ["port","village"]:
                 var gate=g.models.make("blue_gate"+str(g.r.zone),.91)
                 gate.position=Vector3(0,1.455,3.49)
                 g.lands[i].add_child(gate)
                 gates.append(gate)
-            var direction=(-pos).normalized().rotated(.42)
-            var p=pos+direction*(island[2]+2.06)
-            var reef=animal(g,"reef"+str(int(i%3==1)),-1,p,.89)
-            reef.rotation.y=i*1.65
-            reef.scale.y=.11
-            reef.position.y=.055
-            reef.visibility_range_end=63.
         land_zone=g.r.zone
     else:
         var reef=animal(g,"reef0",-1,origin+Vector2(7.,4.),.85)
@@ -211,7 +203,7 @@ func school(g,dt,focus,home):
         node.rotation=Vector3(roll,-angle,pitch)
         if bird and a.shadow.visible:
             a.shadow.scale=node.scale
-            a.shadow.position=g.to3(point+Vector2(.57,.31)*y,.021)
+            a.shadow.position=g.to3(point+Vector2(.70,-.32)*y,.021)
             a.shadow.rotation.y=-angle
 
 func disturb(g,p,range_limit):

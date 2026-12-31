@@ -34,15 +34,20 @@ func finish_input():
         input_ms=(Time.get_ticks_usec()-previous_request)*.001
         previous_request=0
 
+# True when the scale has nothing left to give.
+var stuck=0
 # Separate entry and exit thresholds keep the renderer from bouncing between scales.
 func tune(mean_ms:float,p95:float,target:float):
     slow=slow+1 if mean_ms>target*1.21 and p95>target*1.24 else 0
     fast=fast+1 if mean_ms<target*1.045 and p95<target*1.16 else 0
     if slow>=3:
-        scale=maxf(maxf(minf(base,.55),base*.8),scale-.075)
+        var least=maxf(minf(base,.5),base*.72)
+        stuck=stuck+1 if scale<=least+.001 else 0
+        scale=maxf(least,scale-.075)
         slow=0
     elif fast>=9:
         scale=minf(base,scale+.05)
+        stuck=0
         fast=0
 
 func sample(g):
@@ -73,6 +78,9 @@ func sample(g):
     if adaptive:
         var old=scale
         tune(mean,p95,1000./maxi(30,Engine.max_fps))
+        if stuck>=2 and g.has_method("set_tier"):
+            stuck=0
+            if g.tiers.step_down(g):return
         if absf(old-scale)>.001:g.get_viewport().scaling_3d_scale=scale
     if enabled:
         var device="PAD" if g.controls.gamepad else ("PC" if g.ui.desktop else "CHẠM")

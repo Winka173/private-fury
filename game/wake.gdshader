@@ -9,7 +9,8 @@ uniform float night=0.;
 void fragment(){
     vec2 p=(UV-.5)*vec2(8.,4.4);
     // The small pressure ridge belongs to the bow. Older foam lives in world space.
-    vec3 n=texture(swell,p*vec2(.23,.3)+vec2(clock*.29,0.)).rgb;
+    vec4 q=texture(swell,p*vec2(.12,.17)+vec2(clock*.12,0.));
+    vec3 n=vec3(q.g,q.a,smoothstep(.40,.62,q.a));
     float x=abs(p.x);
     float edge=abs(length(vec2(p.x*.327,p.y))-(1.02+.18*speed)+.2*(n.r-.5));
     float ridge=1.-smoothstep(.01,.19+.18*speed,edge);

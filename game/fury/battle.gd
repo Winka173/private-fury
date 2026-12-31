@@ -32,7 +32,7 @@ func enemy_tick(g,e,dt):
     if e.get("shock_at",INF)<=r.time:
         e.erase("shock_at")
         if g.station_active(e,2):
-            e.rush=1.55
+            e.rush=e.get("rush_for",1.55)
             e.dir=e.strike_dir
     if e.ice<=0 and distance<16. and not g.buff("freeze"):
         var aim=e.p.direction_to(g.player.p)
@@ -165,11 +165,14 @@ func environment(g,dt):
         for e in g.enemies:
             var pos=(e.p-g.player.p).rotated(-g.player.dir)
             if e.hp<=0 or e.get("ram_at",0.)>r.time:continue
-            var blade=g.pilot==17 and absf(pos.y)>1.1 and pos.length()<3.
-            var rush=r.straight>2. and pos.x>0 and pos.length()<3.3
+            if pos.length()>8.5 or not (g.pilot==17 or r.straight>1.4) or not g.hulls.close_to(g,g.player,e,.62):continue
+            var blade=g.pilot==17 and absf(pos.y)>absf(pos.x)*.55
+            var rush=r.straight>(1.4 if g.pilot==2 else 2.) and pos.x>g.player.size and absf(pos.y)<pos.x
             if not blade and not rush:continue
             g.grant("dodge",.48)
             e.ram_at=r.time+1.6
+            var axis=g.player.p.direction_to(e.p)
+            g.feel.crash(g,g.player,e,e.p-axis*e.size,axis,1.1)
             g.hit(e,e.max*2 if rush and g.pilot==2 and not e.boss and e.size<.6 else 165.*g.strength())
     helpers(g,dt)
 
@@ -282,3 +285,117 @@ func depth_tick(g):
         elif r.curses%3==2:r.extra_vortex=[g.offshore(6.),r.time+22.,true,r.time]
         else:g.deploy(8,g.offshore())
     g.say("Tầng %d  ·  %d lời nguyền"%[r.floor,r.curses])
+
+# Each rank handles its ship in its own way. Line ships show their side, raiders
+# hang on the stern quarter, escorts and elites cut across the bow.
+func captain(g,e,dir,distance,side,wish):
+    if e.rush>0. or e.model.begins_with("beast"):return wish
+    var p=g.player.p
+    var course=Vector2.from_angle(g.player.dir)
+    var lead=p+g.player.v*.8
+    match e.role:
+        2:
+            if distance>6.:wish=e.p.direction_to(lead+course.orthogonal()*side*3.4)
+            else:wish=dir.rotated(side*.9)
+        1:
+            if distance>4.8 and distance<15. and not e.has("guard_id"):
+                wish=wish.normalized().lerp(e.p.direction_to(lead-course*3.6+course.orthogonal()*side*4.6),.72)
+        4,8:
+            if not e.boss and distance>5.4 and distance<15.:
+                wish=wish.normalized().lerp(e.p.direction_to(lead+course*5.6+course.orthogonal()*side*1.4),.6)
+    # Guns are ready: bring the nearer side to bear.
+    if e.reload<.7 and not e.boss and e.role in [0,1,4,6,8] and distance<11. and not e.has("bullion"):
+        var tack=dir.orthogonal()
+        if tack.dot(Vector2.from_angle(e.dir))<0.:tack=-tack
+        wish=wish.normalized()*.35+tack
+    var keep=(e.size+g.player.size)*2.5
+    if distance<keep and e.role!=2:wish=wish.normalized()-dir*2.*(1.-distance/keep)*1.6
+    for w in g.tides.debris:
+        var away=e.p-w.pos
+        if w.age<w.span*.4 and away.length_squared()<9.:wish+=away.normalized()*.7
+    return wish
+
+# A volley is announced: the lane is fixed when the ports open, the shot follows it.
+func cleared_to_fire(g,e,dir,distance):
+    var r=g.r
+    if e.boss:
+        if not e.has("wind_up"):
+            e.wind_up=r.time+.8
+            e.wind_dir=dir.angle()
+            g.powder.emit(g,"horn",e.p,-17.,1.2,2.)
+            return false
+        if e.wind_up>r.time:return false
+        e.erase("wind_up")
+        return true
+    if e.role in [2,3,5,7,9]:return distance<(10. if e.role==2 else 17.)
+    if e.role==6:return true
+    if distance>14.:return false
+    var beam=absf(Vector2.from_angle(e.dir).cross(dir))
+    if not e.has("ready_at"):e.ready_at=r.time
+    if beam<.62 and r.time-e.ready_at<2.4:return false
+    e.erase("ready_at")
+    var guns=g.battery.complement(g,e).x+int(r.get("stop",0)>9)
+    e.aim_for=1.05 if r.get("stop",0)<4 else .8
+    e.aim_at=r.time+e.aim_for
+    e.aim_dir=e.p.direction_to(g.player.p+g.player.v*minf(1.7,.4+distance/7.5)*g.rng.randf_range(.25,1.)).angle()
+    e.aim_wide=.105*maxi(0,guns-1)+.075
+    return true
+
+func wind_charge(g,e,seconds):
+    e.shock_at=g.r.time+.8
+    e.rush_for=seconds
+    e.strike_dir=e.p.direction_to(g.player.p+g.player.v*.55).angle()
+    g.powder.emit(g,"horn",e.p,-15.,1.5,.8)
+
+# The sea never goes quiet for long, and nothing is lost astern for good.
+func pulse(g,dt):
+    var r=g.r
+    var close=false
+    for e in g.enemies:
+        if e.hp<=0:continue
+        var gap=e.p.distance_to(g.player.p)
+        if gap<11.5:close=true
+        elif gap>24. and not e.boss and not e.has("until") and not e.has("escape_course") and not e.has("yielded"):
+            e.p=g.approach_point(g.offshore(12.),.8)
+            e.approaching=true
+            e.v=e.p.direction_to(g.player.p)*3.4
+            e.dir=e.v.angle()
+            e.erase("shock_at")
+            e.erase("aim_at")
+    r.calm=0. if close else r.get("calm",0.)+dt
+    if r.calm>1.4 and r.time<r.limit:
+        r.calm=-1.6
+        r.next_wave=minf(r.next_wave,r.time)
+    stream(g,dt)
+
+# A fast current with coins in it. Ride it to outrun a hunter or to catch a prize.
+func stream(g,dt):
+    var r=g.r
+    if r.kind=="demo":return
+    if not r.has("stream"):
+        if r.time<r.get("stream_at",17.) or r.boss or r.fork or r.time>r.limit-12.:return
+        var way=g.player.dir+g.rng.randf_range(-.5,.5)
+        for k in 9:
+            var turn=way+ceilf(k*.5)*.5*(1. if k%2 else -1.)
+            var axis=Vector2.from_angle(turn)
+            var start=g.player.p+Vector2.from_angle(g.player.dir)*3.4
+            var clear=true
+            for u in [2.,7.,12.,17.]:
+                if g.constrain(start+axis*u,1.8).distance_to(start+axis*u)>.05:clear=false
+            if not clear:continue
+            r.stream={"p":start,"dir":turn,"span":18.,"wide":1.9,"born":r.time,"until":r.time+12.}
+            for i in 5:
+                r.loot.append({"id":0,"p":start+axis*(4.+3.2*i)+axis.orthogonal()*.7*sin(i*1.9),"count":1,"dropped":r.time,"gun":0,"plans":0,"elite":false,"hold":0.,"coin":r.time+13.})
+            g.say("Dòng chảy xiết  ·  Lướt theo để nhặt vàng")
+            break
+        if not r.has("stream"):r.stream_at=r.time+4.
+        return
+    var s=r.stream
+    if r.time>s.until:
+        r.erase("stream")
+        r.stream_at=r.time+15.
+        return
+    var axis=Vector2.from_angle(s.dir)
+    var local=(g.player.p-s.p).rotated(-s.dir)
+    if local.x>0. and local.x<s.span and absf(local.y)<s.wide and g.player.v.dot(axis)>1.:
+        g.player.p=g.navigate(g.player,g.player.p+axis*3.4*dt)

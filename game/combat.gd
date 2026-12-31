@@ -1224,6 +1224,7 @@ func hostile(e,dt):
             var stern=player.p-Vector2.from_angle(player.dir)*4.45
             wish=wish.lerp(e.p.direction_to(stern+dir.orthogonal()*side*3.2),.58)
     if not ram and not e.boss:wish=squadron.steer(self,e,wish)
+    if r.has("fury"):wish=call("captain",e,dir,distance,side,wish)
     if e.get("approaching",false):
         if horizon_bounds(0.).has_point(e.p):e.approaching=false
         else:wish=dir
@@ -1251,13 +1252,16 @@ func hostile(e,dt):
         elif apart.length()<gap+3. and not ram:
             var near=apart+(e.v-other.v)*.72
             if near.length()<gap:wish+=near.normalized()*.56
-    turn_ship(e,wish.angle(),dt,.55 if e.rush>0 else (1.5 if e.boss else 1.98),8.2)
+    if e.get("fend",0.)>r.time and e.rush<=0. and not e.has("shock_at"):wish=wish.normalized()*.5+e.fend_axis*1.3
+    if e.has("shock_at"):wish=Vector2.from_angle(e.strike_dir)
+    turn_ship(e,wish.angle(),dt,(4. if e.has("shock_at") else .55) if e.rush>0 or e.has("shock_at") else (1.5 if e.boss else 1.98),8.2)
     var speed=2.42 if not ram else 4.15
     if e.rush>0:speed=9.
     if e.role==4:speed=1.7
     if e.has("bullion"):speed=3.4
+    if e.has("shock_at"):speed=.8
     if e.get("drag_until",0.)>r.time:speed*=.4
-    if e.get("approaching",false):speed=maxf(speed,4.8)
+    if e.get("approaching",false):speed=maxf(speed,6.2 if r.has("fury") else 4.8)
     if e.has("escape_course"):speed=6.2
     if e.get("cross_end",0.)>r.time:speed=maxf(speed,3.65)
     if e.boss:speed=lerpf(speed,10.,smoothstep(15.,25.,distance))
@@ -1267,7 +1271,8 @@ func hostile(e,dt):
     speed*=1.+.08*r.diff
     e.v=e.v.lerp(Vector2.from_angle(e.dir)*speed,1.-exp(-dt*(14. if e.rush>0 else 7.)))
     e.rush-=dt
-    if distance<1.63+e.size:
+    # Fury voyages have solid hulls and settle contact in fury/hulls.gd.
+    if distance<1.63+e.size and not r.has("fury"):
         if player.v.length()>4.2 and not buff("ram"):
             grant("ram",1.)
             grant("dodge",.35)
@@ -1284,12 +1289,15 @@ func hostile(e,dt):
         e.next_gun=r.time+.164
         var gun=battery.port(battery.ORDER[e.uncork],signf(dir.rotated(-e.dir).y))
         var muzzle=e.p+gun.rotated(e.dir)*e.size
-        var aim=muzzle.direction_to(player.p+player.v*.46).rotated((e.uncork-(e.broad_count-1)*.5)*.21+.096*(battery.random_unit(self)-.5))
-        fire(e.p,aim,false,18+r.diff*7+(0 if r.has("fury") else r.zone*2),-1,6.,null,muzzle)
+        var heading=Vector2.from_angle(e.aim_dir) if e.has("aim_dir") else muzzle.direction_to(player.p+player.v*.46)
+        var aim=heading.rotated((e.uncork-(e.broad_count-1)*.5)*.21+.096*(battery.random_unit(self)-.5))
+        fire(e.p,aim,false,call("shell_power") if r.has("fury") else 18+r.diff*7+r.zone*2,-1,6.,null,muzzle)
     e.reload-=dt
     if distance>17. or e.reload>0:return
+    if r.has("fury") and not call("cleared_to_fire",e,dir,distance):return
     e.reload=rng.randf_range(3.7,5.5)-.46*e.stage-.38*r.diff
     if not e.boss and battery.complement(self,e).x>0:e.reload+=1.2
+    if r.has("fury"):e.reload*=.92 if r.stop<4 else .74
     if e.boss:
         boss_move(e,dir)
         e.broad_count=battery.complement(self,e).x
@@ -1298,6 +1306,9 @@ func hostile(e,dt):
     else:
         match e.role:
             2,7:
+                if e.role==2 and r.has("fury"):
+                    call("wind_charge",e,1.)
+                    return
                 if e.role==7:
                     grant("dive"+str(e.id),.84)
                     e.dive_from=e.p
@@ -1317,9 +1328,9 @@ func hostile(e,dt):
             6:
                 if enemies.size()<16:deploy(1,e.p+dir*2)
             _:
-                e.broad_count=battery.complement(self,e).x
+                e.broad_count=battery.complement(self,e).x+int(r.has("fury") and r.stop>9)
                 e.uncork=e.broad_count
-                e.next_gun=r.time
+                e.next_gun=e.get("aim_at",r.time)
 
 func event_at(id,p):
     r.event={"id":id,"p":p,"end":r.time+48.,"hold":0.,"stage":0,"defenders":[],"dest":offshore(13.)}

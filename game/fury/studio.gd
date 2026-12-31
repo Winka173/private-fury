@@ -106,6 +106,7 @@ func paint(g,node):
     if node.get_meta("hull","")!=hull:
         node.set_meta("hull",hull)
         node.mesh=g.models.make_mesh(hull)
+        g.models.throw_shade(node,hull)
         g.views[g.player.id].mirror.material_override.set_shader_parameter("atlas",load("res://art/mirror_%s.png"%hull))
     if not node.has_meta("trim"):
         node.mesh=g.models.make_mesh(hull)

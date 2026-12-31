@@ -22,6 +22,8 @@ var trails
 var gust=AudioStreamPlayer.new()
 var rig={}
 var ejected
+# Batches hold world positions, so their bounds have to travel with the ship.
+var groups=[]
 var debris
 var count=0
 var sparks
@@ -64,7 +66,12 @@ func batch(g,mesh,mat,amount,params=false):
     group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     group.custom_aabb=AABB(Vector3(-65,-10,-65),Vector3(130,40,130))
     g.add_child(group)
+    groups.append(group)
     return mm
+
+func follow(p):
+    var box=AABB(Vector3(p.x-65.,-10.,p.y-65.),Vector3(130,40,130))
+    for group in groups:group.custom_aabb=box
 
 func setup(g):
     water.setup(g)

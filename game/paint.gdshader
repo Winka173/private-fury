@@ -130,10 +130,11 @@ void fragment(){
     vec3 n=normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
     if(n.z<0.){n=-n;}
     n=mat3(INV_VIEW_MATRIX)*n;
-    vec3 dir=normalize(vec3(-.655,1.,-.386));
+    vec3 dir=normalize(vec3(-.74,1.,.34));
     vec3 col=COLOR.rgb;
     if(COLOR.a>.06)col*=dye;
-    float noise=fract(52.982*fract(dot(floor(local_pos.xz*67.+local_pos.y*31.),vec2(.06711056,.00583715))))-.5;
+    // A true hash. The old gradient noise drew zebra stripes on scorched sails.
+    float noise=fract(sin(dot(floor(local_pos.xz*67.+local_pos.y*31.),vec2(12.99,78.23)))*4375.85)-.5;
     float lambert=max(0.,dot(n,dir));
     if (is_land){
         vec2 mask=texture(visibility_map,uv_light).rg;
@@ -177,7 +178,7 @@ void fragment(){
         }
     }else{
         float cloth=step(.058,COLOR.a)*(1.-step(.9,COLOR.a));
-        vec3 key=vec3(.42,.386,.317)*max(lambert,cloth*abs(dot(n,dir))*.59);
+        vec3 key=vec3(.46,.415,.330)*max(lambert,cloth*abs(dot(n,dir))*.59);
         vec3 fill=mix(vec3(.663,.672,.75),vec3(.817,.809,.823),max(n.y,0.));
         col*=fill+key;
         if(vessel && beast==0){
@@ -198,7 +199,7 @@ void fragment(){
                 col*=1.+.072*fold+.063*belly-.12*seam-shade;
                 col+=vec3(.107,.083,.039)*pow(abs(dot(n,dir)),2.)*(1.-night);
                 col+=vec3(.116,.093,.043)*max(0.,-dot(n,dir))*(1.-storm);
-                if(fine)col*=1.+.044*thread*(1.-smoothstep(.008,.032,fwidth(p.y)));
+                if(fine)col*=1.+.030*thread*(1.-smoothstep(.003,.010,fwidth(p.y)));
             }else{
                 float tops=smoothstep(.54,.85,n.y);
                 float stain=smoothstep(-.1,.09,p.y)*(1.-smoothstep(.14,.39,p.y+.041*noise));
@@ -219,11 +220,11 @@ void fragment(){
                 float hull=1.-smoothstep(1.18,1.6,p.y);
                 float rim=pow(1.-max(0.,dot(n,eye)),3.);
                 if(fine){
-                    float detail=1.-smoothstep(.013,.045,fwidth(across));
+                    float detail=1.-smoothstep(.006,.022,fwidth(across));
                     col*=1.+(.078*grain+.045*knot)*detail-.245*gap*hull*(1.-brass);
                     float stud=length((fract(vec2(2.06*u,7.4*v)+.23)-.5)*vec2(3.2,1.));
                     col+=vec3(.22,.15,.073)*(1.-smoothstep(.065,.16,stud))*hull*(1.-tops);
-                    col+=vec3(.139,.093,.045)*smoothstep(.49,.61,noise+.19*knot)*hull;
+                    
                 }
                 float wet=1.-smoothstep(.07,.4,height+.034*knot);
                 col*=mix(vec3(1.),vec3(.54,.68,.76),wet);
@@ -360,13 +361,13 @@ void fragment(){
     dusk+=vec3(.034,.071,.12)*moonlit;
     float candle=smoothstep(.76,.96,COLOR.r)*smoothstep(.55,.83,COLOR.g)*(1.-smoothstep(.46,.68,COLOR.b));
     float glass=1.-smoothstep(.012,.037,min(distance(COLOR.rgb,vec3(.396,.584,.608)),distance(COLOR.rgb,vec3(.173,.333,.380))));
-    dusk=mix(dusk,vec3(1.,.74,.25),max(glass,candle)*(.93+.07*sin(clock*3.)));
+    dusk=mix(dusk,vec3(1.,.74,.25),max(glass,vessel?0.:candle)*(.93+.07*sin(clock*3.)));
     if(beast!=0)dusk+=.32*col+vec3(.06,.047,.08);
     if(vessel && beast==0){
         // Ships carry their own light after dark: lanterns fore and aft, moon on the edges.
         float lamp=exp(-1.15*length(local_pos-vec3(-2.5,1.7,0.)))+.75*exp(-1.25*length(local_pos-vec3(.9,1.5,0.)));
         float rim=pow(1.-clamp(dot(n,normalize(mat3(INV_VIEW_MATRIX)*VIEW)),0.,1.),2.2);
-        dusk+=col*.30+col*lamp*vec3(1.9,1.15,.48)+rim*mix(vec3(.10,.20,.30),vec3(.62,.12,.07),foe);
+        dusk+=col*vec3(.10,.13,.17)+col*lamp*vec3(1.25,.74,.30)+rim*mix(vec3(.10,.20,.30),vec3(.50,.11,.07),foe);
     }
     col=mix(col,dusk,night)+vec3(.34,.49,.71)*bolt*moonlit;
     col=mix(col,vec3(.48,.94,1.),frost);
@@ -377,7 +378,7 @@ void fragment(){
         float flicker=.92+.13*sin(clock*11.45)+.094*cos(19.7*clock+local_pos.y);
         col=col*(1.+.62*light*embers)+vec3(.93,.27,.023)*light*flicker*embers;
     }
-    if(vessel||is_land)col+=vec3(1.,.43,.105)*(.51+night*.72)*(glow(texelFetch(sources,ivec2(0,0),0))+glow(texelFetch(sources,ivec2(1,0),0))+glow(texelFetch(sources,ivec2(2,0),0)));
+    if(vessel||is_land)col+=(col*1.5+vec3(.05))*vec3(1.,.50,.16)*(.75+night*.55)*(glow(texelFetch(sources,ivec2(0,0),0))+glow(texelFetch(sources,ivec2(1,0),0))+glow(texelFetch(sources,ivec2(2,0),0)));
     float range_hit=length(local_pos-contact);
     float scar=smoothstep(.0,.35,bruise)*(1.-smoothstep(.24,.86,range_hit+.24*noise));
     col=mix(col,col*vec3(.29,.165,.102),scar);

@@ -1,0 +1,442 @@
+extends SceneTree
+# Walks every screen and state of the game, photographs it, and audits the layout.
+# SIZE=1440x2560 OUT=folder godot --path game -s ../tools/ui_tour.gd -- shots [only=word,word] [en] [notch]
+# Audit: buttons inside the safe area, no two buttons overlap, every target at least 88 canvas
+# units, no text under 18, no text off screen or on top of other text, no Vietnamese left in English.
+var g
+var ui
+var port
+var story
+var failed=0
+var seen=0
+var shots=false
+var only=[]
+var out=""
+var stills=[]
+var last=""
+func _initialize():call_deferred("run")
+
+func roll(n,step=.05):
+    for i in n:
+        if g.mode=="pause" and not hold_pause:g.phase("play")
+        g.clock+=step
+        g.age_effects(step)
+        g.visuals(step)
+        ui.queue_redraw()
+        if i>=n-2 or i%6==0:await process_frame
+
+var hold_pause=false
+func fresh(cleared=46,selected=-1):
+    if g.mode!="home":g.home()
+    if ui.stage.busy():ui.stage.close()
+    if g.dock!=port:g.switch_port()
+    ui.sheet=""
+    ui.msg_until=0.
+    story.cleared=cleared
+    story.selected=mini(79,cleared) if selected<0 else selected
+    story.diamonds=16
+    story.losses=0
+    story.feats=[1,20,1]
+    story.medals=[33,1,32,0,0,0,0,0]
+    story.daily_day=story.today()
+    story.daily_best=2140
+    story.daily_wins=8
+    story.depth=7 if cleared==80 else 0
+    port.gold=5200
+    port.prints=[70,9,31,4]
+    port.grade=[1,2,0,1] if cleared>20 else [0,0,0,0]
+    port.records=[1,0,0,0] if cleared>5 else [0,0,0,0]
+    port.fork=[0,0,0,0]
+    port.arrow_grade=1 if cleared>20 else 0
+    port.skins=1
+    port.skin=0
+    port.tiers.fill(1)
+    port.preset=[]
+    port.cycle.claims=1
+    port.cycle.shards=2
+    port.cycle.tickets=5
+    port.cycle.sail=false
+    port.journal.entries.clear()
+    if cleared==0:
+        port.gold=0
+        port.prints=[0,0,0,0]
+        story.diamonds=0
+        story.feats=[0,0,0]
+        story.medals.fill(0)
+        story.daily_wins=0
+        story.daily_best=0
+        port.skins=0
+        port.hull=0
+        port.kits[0]=[0,0,-1]
+    else:
+        port.hull=5 if cleared>27 else 0
+        port.tiers[5]=3 if cleared>27 else 1
+        port.kits[5]=[0,3,10] if cleared>40 else [0,3,0]
+        port.kits[0]=[0,1,0 if cleared>3 else -1]
+        port.extra[5][0]=2
+        port.extra[5][1]=1
+    port.left_handed=false
+    g.home()
+    ui.page=0
+    ui.tuning_open=false
+
+func press(keys):
+    for key in keys:ui.select_item(key)
+
+func log_rows(n):
+    for i in n:
+        port.journal.entries.append({"version":1,"stamp":"%02d/12 21:%02d  ·  Ải %d"%[10+i,12+i,20+i],"hull":[5,0,1][i%3],"left":false,"kit":"Đại bác  /  Súng cối  /  Vòi dầu cháy",
+            "result":[1,0,1,2][i%4],"duration":180+i*7,"kills":18+i,"grazes":4+i,"loops":2,"boxes":9+i,"first":9,"pickup":14,"boss":-1 if i%2 else 240,"salvos":3,
+            "reward":"Đại bác ×9  ·  Súng cối ×4","path":"Êm  ›  Dữ","fps":60,"p95":18,"peak":34,"slow":0,"next":1})
+
+func fight_setup(guns,boss=false,zone=2):
+    fresh(80,zone*10+(9 if boss else 4))
+    var h={2:0,4:7,6:5}[guns]
+    port.hull=h
+    port.tiers[h]={2:1,4:3,6:5}[guns]
+    port.kits[h]=[0,3,10]
+    port.extra[h]=[2,1,0,3,0,0,0,9]
+    g.home()
+    ui.select_item("short")
+    for i in 6:g.fight(.05)
+    g.r.time=41.
+    g.r.next_wave=9999.
+    g.enemies.clear()
+    for j in 5:
+        var e=g.spawn([0,1,4,8,2][j],g.player.p+[Vector2(-4.5,-6),Vector2(4,-7),Vector2(4.5,1),Vector2(-4.5,3),Vector2(0,6.5)][j])
+        e.dir=[.4,2.7,-.5,.5,3.][j]
+        if j<3:e.hp=e.max*.55
+    g.r.start=true
+    g.r.boxes=6
+    g.r.boost[0]=2
+
+func end_run(won,kind="story",stop=24,guns=6):
+    fresh(80 if kind!="story" else stop)
+    if kind=="story":port.coral.selected=stop
+    if kind=="demo":
+        press(["shop_fleet","shop_test"])
+    elif kind!="story":g.sail(false,-1,kind)
+    else:ui.select_item("short")
+    for i in 6:g.fight(.05)
+    g.r.time=172.
+    g.r.kills=23
+    g.r.boxes=11
+    g.r.loops=3
+    g.r.grazes=7
+    g.r.salvos=4
+    g.r.gold=214
+    g.r.blue=[9,4,3,0]
+    g.finish(won)
+    ui.stage.close()
+
+func scenes():
+    return [
+        ["port-new",func():fresh(0),24],
+        ["port-mid",func():fresh(46),24],
+        ["port-late",func():
+            fresh(80)
+            port.hull=16
+            port.tiers[16]=5
+            g.home(),24],
+        ["outfit",func():
+            fresh()
+            press(["shop_outfit"]),30],
+        ["outfit-tool",func():
+            fresh()
+            press(["shop_outfit","shop_pick0"]),30],
+        ["outfit-arrow",func():
+            fresh()
+            press(["shop_outfit","shop_pick3"]),30],
+        ["outfit-new",func():
+            fresh(1)
+            press(["shop_outfit"]),30],
+        ["gun-ready",func():
+            fresh()
+            press(["slot0"]),30],
+        ["gun-other",func():
+            fresh()
+            press(["slot0","shop_gun2"]),30],
+        ["gun-tune",func():
+            fresh()
+            press(["slot0","shop_drawer","shop_setbarrel1"]),30],
+        ["gun-locked",func():
+            fresh(5)
+            press(["slot0","shop_gun3"]),30],
+        ["gun-max",func():
+            fresh(66)
+            port.grade[0]=3
+            press(["slot0"]),30],
+        ["unique",func():
+            fresh()
+            press(["slot2"]),24],
+        ["unique-locked",func():
+            fresh(5)
+            press(["slot2","shop_unique7"]),24],
+        ["market",func():
+            fresh()
+            press(["shop_depot"]),24],
+        ["market-sail",func():
+            fresh()
+            press(["shop_depot","shop_cloth3"]),24],
+        ["market-poor",func():
+            fresh(5)
+            story.diamonds=0
+            port.gold=40
+            press(["shop_depot","shop_gold"]),24],
+        ["yard",func():
+            fresh(66)
+            press(["shop_fleet"]),24],
+        ["yard-locked",func():
+            fresh()
+            press(["shop_view16"]),24],
+        ["yard-max",func():
+            fresh(80)
+            port.tiers[5]=5
+            press(["shop_fleet"]),24],
+        ["roster",func():
+            fresh()
+            press(["shop_roster"]),16],
+        ["roster-v",func():
+            fresh(80)
+            press(["shop_roster","shop_compare5"]),16],
+        ["feats",func():
+            fresh()
+            press(["feats"]),16],
+        ["records",func():
+            fresh()
+            press(["shop_records"]),16],
+        ["crowns",func():
+            fresh()
+            press(["shop_crowns"]),16],
+        ["voyages",func():
+            fresh()
+            press(["shop_voyages"]),16],
+        ["voyages-late",func():
+            fresh(80)
+            press(["shop_voyages"]),16],
+        ["orders",func():
+            fresh(80)
+            press(["shop_orders"]),16],
+        ["journal",func():
+            fresh()
+            log_rows(6)
+            press(["journal"]),16],
+        ["journal-empty",func():
+            fresh()
+            press(["journal"]),16],
+        ["settings",func():
+            fresh()
+            press(["settings"]),16],
+        ["trial-port",func():
+            fresh()
+            press(["switch"]),16],
+        ["chart",func():
+            fresh()
+            press(["chart"]),24],
+        ["chart-new",func():
+            fresh(0)
+            press(["chart"]),24],
+        ["toast",func():
+            fresh()
+            press(["shop_store"]),2],
+        ["sail-start",func():
+            fresh()
+            press(["short"]),4],
+        ["sail-demo",func():
+            fresh()
+            press(["shop_fleet","shop_test"]),4],
+        ["hud-2",func():fight_setup(2),4],
+        ["hud-4",func():fight_setup(4),4],
+        ["hud-6",func():
+            fight_setup(6)
+            g.r.charge=100.,4],
+        ["hud-left",func():
+            fight_setup(4)
+            port.left_handed=true,4],
+        ["hud-notice",func():
+            fight_setup(4)
+            g.r.time=4.
+            g.say("Trái · Đại bác +2  /  2 bản vẽ Đại bác"),2],
+        ["hud-fork",func():
+            fight_setup(4)
+            g.r.time=80.
+            g.r.fork=[g.player.p+Vector2(-4,-4),g.player.p+Vector2(4,-5)],3],
+        ["hud-boss",func():
+            fight_setup(6,true)
+            g.r.boss=true
+            g.spawn(8,g.player.p+Vector2(5,-6),true)
+            g.boss_age=9.
+            g.met_boss=g.enemies[-1].id,4],
+        ["hud-low",func():
+            fight_setup(2)
+            g.player.hp=g.player.max*.14,3],
+        ["contract",func():
+            fresh(80)
+            g.sail(false,-1,"order1"),4],
+        ["boss-card",func():
+            fight_setup(6,true)
+            g.r.boss=true
+            g.spawn(8,g.player.p+Vector2(5,-6),true),22],
+        ["pause",func():
+            fight_setup(4)
+            hold_pause=true
+            g.phase("pause"),4],
+        ["pause-leave",func():
+            fight_setup(4)
+            hold_pause=true
+            g.phase("pause")
+            press(["leave"]),4],
+        ["pause-settings",func():
+            fight_setup(4)
+            hold_pause=true
+            g.phase("pause")
+            press(["settings"]),4],
+        ["pause-demo",func():
+            fresh()
+            press(["shop_fleet","shop_test"])
+            for i in 6:g.fight(.05)
+            hold_pause=true
+            g.phase("pause"),4],
+        ["win",func():end_run(true),70],
+        ["r-hull",func():
+            end_run(true,"story",47)
+            press(["continue"]),60],
+        ["r-gun",func():
+            end_run(true,"story",20)
+            press(["continue"]),50],
+        ["r-sea",func():
+            end_run(true,"story",19)
+            press(["continue"])
+            while ui.reveals:ui.stage.close(),60],
+        ["win-gift",func():end_run(true,"story",47),70],
+        ["loss",func():end_run(false),70],
+        ["loss-hint",func():
+            end_run(false)
+            story.losses=3,70],
+        ["win-day",func():end_run(true,"day"),70],
+        ["win-order",func():end_run(true,"order1"),70],
+        ["win-deep",func():end_run(false,"deep"),70],
+        ["win-demo",func():end_run(true,"demo"),20],
+        ["win-last",func():end_run(true,"story",79),70],
+        ["win-trial",func():
+            fresh()
+            press(["switch","short"])
+            for i in 6:g.fight(.05)
+            g.r.time=172.
+            g.r.gold=80
+            g.r.blue=[3,2,0,0]
+            g.finish(true),20],
+        ["m-gun",func():
+            fresh()
+            press(["slot0","shop_rank"]),64],
+        ["m-ship",func():
+            fresh(66)
+            press(["shop_fleet","shop_upgrade"]),92],
+        ["m-gold",func():
+            fresh()
+            press(["shop_depot","shop_gold"]),24],
+        ["m-plans",func():
+            fresh()
+            press(["shop_depot","shop_print1"]),30],
+        ["m-sail",func():
+            fresh()
+            press(["shop_depot","shop_cloth3","shop_hoist"]),20],
+        ["sailing",func():
+            fresh(80,29)
+            press(["short"])
+            g.primer.active=true
+            g.primer.progress=.7
+            g.primer.caption="Chuẩn bị pháo",6]
+    ]
+
+func fault(what):
+    failed+=1
+    print("  ",last,": ",what)
+
+func audit():
+    var area=Rect2(0,ui.roof,ui.bounds.x,ui.bounds.y-ui.roof-ui.sill).grow(1)
+    var list=ui.buttons
+    for i in list.size():
+        var a=list[i][0]
+        seen+=1
+        if not area.encloses(a):fault("button %s leaves the safe area %s"%[list[i][1],a])
+        # Stops on the chart share the water between them and scroll closer when needed.
+        if minf(a.size.x,a.size.y)<(60. if str(list[i][1]).begins_with("stop") else 87.5):fault("button %s is small %s"%[list[i][1],a.size])
+        for j in i:
+            var cut=a.intersection(list[j][0])
+            if cut.size.x>2. and cut.size.y>2.:fault("buttons %s and %s overlap by %s"%[list[j][1],list[i][1],cut.size])
+    var ink=ui.ledger
+    for i in ink.size():
+        var a=ink[i]
+        if a.size<18:fault("text '%s' is %d"%[a.text,a.size])
+        if a.world:continue
+        if not area.grow(4).encloses(a.rect):fault("text '%s' leaves the screen %s"%[a.text,a.rect])
+        for j in i:
+            if ink[j].world:continue
+            var cut=a.rect.intersection(ink[j].rect)
+            if cut.size.x>3. and cut.size.y>4.:fault("text '%s' runs into '%s'"%[ink[j].text,a.text])
+        if port.english and plain.search(a.text):fault("no English for '%s'"%a.text)
+
+var plain=RegEx.create_from_string("[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵĂÂĐÊÔƠƯÀÁẢÃẠẰẮẲẴẶẦẤẨẪẬÈÉẺẼẸỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤỪỨỬỮỰỲÝỶỸỴ]")
+
+func run():
+    var args=OS.get_cmdline_user_args()
+    shots="shots" in args
+    var part=OS.get_environment("SIZE").split("x")
+    if part.size()==2:
+        root.borderless=true
+        root.size=Vector2i(int(part[0]),int(part[1]))
+        await process_frame
+    for a in args:
+        if a.begins_with("only="):only=Array(a.trim_prefix("only=").split(","))
+    out=ProjectSettings.globalize_path("res://../tmp/"+(OS.get_environment("OUT") if OS.get_environment("OUT") else "tour")+"/")
+    DirAccess.make_dir_recursive_absolute(out)
+    seed(902)
+    g=load("res://fury/main.tscn").instantiate()
+    g.test=true
+    g.map_seed=902
+    root.add_child(g)
+    g.set_process(false)
+    await process_frame
+    ui=g.ui
+    g.switch_port()
+    port=g.dock
+    port.path=""
+    story=port.coral
+    port.english="en" in args
+    g.trial_port.english=port.english
+    if "notch" in args:
+        ui.roof=74.
+        ui.sill=46.
+    var tag=OS.get_environment("SIZE")+("-en" if port.english else "")
+    for row in scenes():
+        if only and not only.any(func(w):return row[0].begins_with(w)):continue
+        last=row[0]
+        hold_pause=false
+        row[1].call()
+        ui.ledger=[]
+        await roll(row[2])
+        ui.ledger=[]
+        ui.queue_redraw()
+        await process_frame
+        audit()
+        if shots:
+            await RenderingServer.frame_post_draw
+            var pic=root.get_texture().get_image()
+            pic.convert(Image.FORMAT_RGB8)
+            pic.save_png(out+row[0]+".png")
+            var small=pic.duplicate()
+            small.resize(int(720.*pic.get_width()/pic.get_height()),720,Image.INTERPOLATE_LANCZOS)
+            stills.append(small)
+        g.primer.active=false
+    ui.ledger=null
+    for k in ceili(stills.size()/10.):
+        var w=stills[0].get_width()
+        var sheet=Image.create(w*5,1440,false,Image.FORMAT_RGB8)
+        for i in mini(10,stills.size()-k*10):sheet.blit_rect(stills[k*10+i],Rect2i(0,0,w,720),Vector2i(i%5*w,int(i/5)*720))
+        sheet.save_jpg(out+"sheet%d.jpg"%k,.86)
+    print("TOUR ",tag," canvas=",ui.bounds," window=",root.size," buttons=",seen," faults=",failed)
+    for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
+    g.queue_free()
+    await process_frame
+    quit(int(failed>0))

@@ -8,7 +8,7 @@ sys.path.insert(0,'C:/Users/Winka/Projects/ship/build/deps')
 import geometry as geo
 from geometry import v,rgb,face,box,rod,lump,X,Y,Z
 from PIL import Image,ImageDraw
-from scipy.ndimage import distance_transform_edt,gaussian_filter,zoom
+from scipy.ndimage import distance_transform_edt,gaussian_filter,zoom,map_coordinates
 from scipy.spatial import cKDTree
 from embreex.mesh_construction import TriangleMesh
 from embreex.rtcore_scene import EmbreeScene
@@ -61,8 +61,9 @@ def put(name,x,d,y=0,yaw=0,s=1.,rx=0,rz=0,tint=None,only=None):
         t=rgb(tint);g=c[...,:3].mean(-1,keepdims=True)/255.;c[...,:3]=np.clip(g*t*1.25*.7+c[...,:3]*t/255.*.45,0,255)
     chunks.append((turn(p*s,rx,yaw,rz)+np.array([x,y,-d],'f'),c))
 def shade(c,a=.06):return rgb(c)*rng.uniform(1-a,1+a)
-def blob(r,seed,n,rough=.16):
-    a=np.arange(n)*tau/n
+ROUGH=.16
+def blob(r,seed,n,rough=None):
+    rough=ROUGH if rough is None else rough;a=np.arange(n)*tau/n
     return r*(1+rough*np.sin(2*a+seed)+rough*.7*np.sin(3*a+seed*2.3)+rough*.4*np.sin(7*a+seed*4.1))
 def shore(x,d,ring):shores.append([(x+px,d-pz) for px,pz in ring])
 SKIN={ # beach, bank, ground, ground 2, cliff
@@ -221,7 +222,7 @@ def fall(x,d,y,w,yaw=0.,out=.5,n=7):
             pr=cur
 def brook(x,d,r,h,seed,a,w,run=1.1):
     """A stream that crosses the top of a rock table and drops into the sea."""
-    R=float(r*(1+.16*sin(2*a+seed)+.112*sin(3*a+seed*2.3)+.064*sin(7*a+seed*4.1)));o=v(x,0,-d);u=v(cos(a),0,sin(a));e=v(-sin(a),0,cos(a));pr=None
+    R=float(r*(1+ROUGH*(sin(2*a+seed)+.7*sin(3*a+seed*2.3)+.4*sin(7*a+seed*4.1))));o=v(x,0,-d);u=v(cos(a),0,sin(a));e=v(-sin(a),0,cos(a));pr=None
     for k,y in((.42,h+.05*r+.05),(.6,h+.035*r+.05),(.78,h+.10),(.86,h-.02),(.95,h*.80),(1.01,h*.5),(1.05,h*.22),(1.08,.02),(1.16,.03)):
         ww=w*(.35+.65*min(1,(k-.35)*2.2))*(1.25 if k>1.1 else 1.);cur=[o+u*(R*k+.04*sin(q*7))+e*q*ww*.5+Y*y for q in np.linspace(-1,1,5)]
         if pr:
@@ -601,7 +602,7 @@ def cloud(seed,n=224):
         a=1-np.exp(-dens[:,:,k]*.55);li=np.exp(-shadow[:,:,k]*.36);C+=T*a*li;T*=1-a
     al=1-T;L2=C/np.maximum(al,.02);edge=np.clip(1.2-np.sqrt((X3/1.12)**2+(Y3/1.05)**2),0,.2)/.2
     return gaussian_filter(np.clip(L2,0,1),.8),gaussian_filter(np.clip(al*edge,0,1),.8)
-def noise_tile(n=256):
+def noise_tile(n=512):
     g=np.random.default_rng(3);yy,xx=np.mgrid[:n,:n]/n
     def cells(k,seed):
         q=np.random.default_rng(seed);p=(np.stack(np.meshgrid(np.arange(k),np.arange(k)),-1)+q.uniform(.1,.9,(k,k,2))).reshape(-1,2)/k
@@ -609,7 +610,7 @@ def noise_tile(n=256):
     def fbm(b,seed,o=4):
         q=np.random.default_rng(seed);s=np.zeros((n,n))
         for i in range(o):
-            m=b*2**i;t=q.uniform(-1,1,(m,m));t=np.pad(t,2,mode='wrap');z=zoom(t,n/m,order=3);c=int(2*n/m);s+=z[c:c+n,c:c+n]*.55**i
+            m=b*2**i;t=q.uniform(-1,1,(m,m));u=np.arange(n)*m/n;s+=map_coordinates(t,np.meshgrid(u,u,indexing='ij'),order=3,mode='grid-wrap')*.55**i
         return (s-s.min())/np.ptp(s)
     a=cells(7,1);ca=np.clip(1-(a[...,1]-a[...,0])*2.6,0,1)**2
     b=cells(15,2);fo=np.clip(1-b[...,0]*1.25,0,1)

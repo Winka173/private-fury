@@ -1,5 +1,6 @@
 extends RefCounted
 var cargo=[]
+var motes=preload("res://motes.gd").new()
 var drift=[]
 var tide=0.
 var wave=0.
@@ -32,11 +33,11 @@ func port(g):
     merchant(g,c+Vector2(7.7,5.7),Vector2(1.,.18).normalized(),3.3)
     if g.d.estate>=2:
         var site=c+Vector2(8.8,-5.15)
-        g.prop("palm",site,.62)
+        g.prop("isle0_palma",site,.62)
         g.prop("house5",site,.95,.48)
         g.tides.lamps.append([site,4.25,true])
     if g.d.estate>=3:
-        g.prop("village",c+Vector2(2.,-9.6),.73)
+        g.prop("isle0_village",c+Vector2(2.,-9.6),.73)
         for i in 3:g.prop("life_lamp",c+Vector2(9.7+i*.87,.3),.52,.48)
 
 func populate(g):
@@ -72,6 +73,7 @@ func populate(g):
         if cargo.size()==3:break
 
 func animate(g,home,dt):
+    motes.update(g,home)
     tide=sin(g.clock*.081)*.23
     wave=(.16+.84*g.wildlife.rain)*(.61+.39*sin(g.clock*.31))
     g.models.ocean.set_shader_parameter("sea_state",Vector2(tide,wave))

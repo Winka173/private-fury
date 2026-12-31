@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 uniform sampler2D shelf:filter_linear,repeat_disable;
-uniform sampler2D swell:filter_linear_mipmap,repeat_enable;
+uniform sampler2D grain:filter_linear_mipmap,repeat_enable;
 uniform float chart_limit=0.;
 uniform vec3 outer[16];
 uniform float turn=0.;
@@ -71,133 +71,138 @@ float drift(vec2 p){
 void vertex(){
     pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
 }
+// Water of the harbour, then one body, shoal and foam colour for each of the eight seas.
+const vec3 DEEP[9]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.085,.150,.275),vec3(.110,.390,.560),vec3(.150,.075,.110),vec3(.085,.185,.200),vec3(.025,.260,.520),vec3(.085,.045,.220)};
+const vec3 SHOAL[9]={vec3(.25,.84,.78),vec3(.28,.88,.80),vec3(.31,.76,.60),vec3(.23,.48,.63),vec3(.60,.92,.96),vec3(.54,.19,.12),vec3(.29,.52,.44),vec3(.17,.84,.90),vec3(.37,.20,.68)};
+const vec3 FOAM[9]={vec3(1.),vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.72,.45),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.)};
 void fragment(){
-    vec2 u=pos*vec2(.068,.092);
     float t=clock;
-    vec3 a=texture(swell,u+vec2(t*.024,t*.015)).rgb;
-    vec3 b=texture(swell,u.yx*vec2(.73,-.86)+vec2(-t*.014,t*.01)).rgb;
-    vec3 c=texture(swell,u*2.1+vec2(-t*.02,t*.022)).rgb;
+    vec4 n=texture(grain,pos*.083+vec2(t*.013,-t*.017));
+    vec4 k=texture(grain,pos.yx*vec2(.046,-.046)+vec2(-t*.007,t*.006)+n.ga*.045);
     vec2 swell_dir=vec2(sin(pos.x*.53+pos.y*.29+t*.94),cos(pos.y*.78-pos.x*.25+t*.59));
-    vec2 wave=(a.xy-.5)+(b.yx-.5)*.72+(c.xy-.5)*.26+swell_dir*.041;
+    vec2 wave=(vec2(n.g,k.g)-.5)*1.1+(vec2(k.a,n.a)-.5)*.5+swell_dir*.041;
     float rim=pulse(ring0,pos)+pulse(ring1,pos)+pulse(ring2,pos);
     wave*=1.+.44*storm-.48*calm+rim*.77;
-    vec2 bed=texture(shelf,(mat2(vec2(cos(turn),-sin(turn)),vec2(sin(turn),cos(turn)))*pos/spread+wave*.33)/96.+.5).rg;
-    float d=bed.r*15.9375-2.;
     float border=max(abs(pos.x),abs(pos.y));
-    float lee=bed.g;
+    float d;
+    float lee=0.;
     if(open_sea){
         // Banks and channels keep the open water from looking flat.
-        float bank=drift(pos*.055+vec2(3.1,.7));
-        d=mix(6.2,15.,smoothstep(-.75,.15,bank));
-        lee=0.;
-        vec2 shore=pos+wave*.4+.09*sin(pos.yx*3.1)+.42*sin(pos.yx*.83+1.7);
+        d=mix(5.4,15.,smoothstep(-.8,.35,drift(pos*.055+vec2(3.1,.7))));
+        vec2 shore=pos+wave*.34+.10*sin(pos.yx*3.1)+.30*sin(pos.yx*.83+1.7);
         for(int i=0;i<near_count;i++){
             float h=length(shore-outer[i].xy)-outer[i].z;
             d=min(d,h);
-            lee=max(lee,(1.-smoothstep(-.6,.9,length(pos-outer[i].xy-vec2(.62,.37)*(.8+outer[i].z*.17))-outer[i].z))*.85);
+            // Shade of the land, away from the sun.
+            lee=max(lee,(1.-smoothstep(-.5,.7,length(pos-outer[i].xy-vec2(.62,-.29)*(.7+outer[i].z*.16))-outer[i].z))*.62);
         }
-    }else if(chart_limit>0. && border>21.){
-        vec2 shore=pos+wave*.37+.069*sin(pos.yx*4.);
-        for(int i=0;i<16;i++){
-            vec2 offset=shore-outer[i].xy;
-            float h=length(offset)-outer[i].z;
-            d=min(d,h);
+    }else{
+        vec2 bed=texture(shelf,(mat2(vec2(cos(turn),-sin(turn)),vec2(sin(turn),cos(turn)))*pos/spread+wave*.33)/96.+.5).rg;
+        d=bed.r*15.9375-2.;
+        lee=bed.g;
+        if(chart_limit>0. && border>21.){
+            vec2 shore=pos+wave*.37+.069*sin(pos.yx*4.);
+            for(int i=0;i<16;i++)d=min(d,length(shore-outer[i].xy)-outer[i].z);
         }
     }
-    float depth=smoothstep(.5,10.4,d);
-    float roller=sin(dot(pos,air)*.93-t*1.89+.4*swell_dir.y);
-    float crest=smoothstep(.76,1.,roller)*smoothstep(.35,.81,a.b+b.g*.38);
-    wave+=air*roller*(.018+.068*storm);
-    vec3 col=mix(vec3(.22,.80,.74),vec3(.032,.50,.55),smoothstep(.2,4.7,d));
-    col=mix(col,vec3(.025,.18,.33),smoothstep(3.,10.3,d));
-    col+=.058*wave.x+.047*wave.y+.017*swell_dir.x;
-    if(open_sea){
-        // Long ocean rollers and the shadows of passing clouds, only off soundings.
-        float far=smoothstep(4.,11.,d);
-        float long_wave=sin(dot(pos,air)*.36-t*.72+.9*sin(dot(pos,air.yx*vec2(-1.,1.))*.11));
-        col*=1.+far*(.13*long_wave*long_wave*long_wave+.05*long_wave);
-        col*=1.-.20*far*smoothstep(.15,.75,drift(pos*.105-air*t*.05+7.));
-    }
+    float tide=d+sea_state.x*.5;
+    float open_water=smoothstep(3.,9.,d);
+    float near=exp(-max(d,0.)*.52);
+    vec3 foamy=FOAM[region+1];
+    // Body of the water: bright over sand, patched by reefs, slowly mottled out at sea.
+    float bank=1.-smoothstep(3.,13.,d);
+    float depth=clamp(near*1.05+.30*bank+.17*(k.g-.5)+.10*(n.a-.5),0.,1.);
+    vec3 col=mix(DEEP[region+1],SHOAL[region+1],depth);
+    float reef=smoothstep(.53,.72,k.a+.12*(n.g-.5))*smoothstep(5.4,1.4,d)*smoothstep(.2,1.3,d);
+    col=mix(col,col*vec3(.50,.72,.76),reef*.55);
+    col*=.88+.25*k.g;
+    // Long rollers and the shadows of passing clouds.
+    float long_wave=sin(dot(pos,air)*.36-t*.72+.9*sin(dot(pos,air.yx*vec2(-1.,1.))*.11));
+    col*=1.+open_water*(.10*long_wave*long_wave*long_wave+.05*long_wave);
+    col*=1.-.21*open_water*smoothstep(.15,.75,drift(pos*.105-air*t*.05+7.));
+    // A net of light, strongest over the shallows.
+    float net=n.r*.58+k.r*.62;
+    col+=foamy*net*(.055+.20*near)*(1.-.45*storm);
+    // Short crests run before the wind. They break up where the noise is low.
+    float along=dot(pos,air);
+    float run=sin(along*1.25-t*1.55+4.6*k.g+1.1*n.g);
+    // A crisp leading edge with a soft back, like a drawn wave.
+    float ph=fract((along*1.25-t*1.55+4.6*k.g+1.1*n.g)/6.2832);
+    float cap=smoothstep(.0,.13,ph)*(1.-smoothstep(.150,.166+fwidth(along)*.4,ph))*smoothstep(.46,.74,n.a+.10*storm)*smoothstep(.40,.72,k.g+.12*storm);
+    col+=foamy*cap*(.06+.42*storm+.10*sea_state.y)*(.35+.65*open_water);
+    col*=1.-.10*smoothstep(.55,1.,sin(along*1.25-t*1.55+4.6*k.g+1.1*n.g-1.1))*open_water;
     if(fine){
-        float reef=texture(swell,pos*.037+vec2(-t*.004,t*.005)+wave*.011).b;
-        vec2 caustic=pos*vec2(4.7,5.3)+wave*1.27+vec2(sin(t*.83+pos.y),cos(t*.65+pos.x));
-        float caustics=abs(sin(caustic.x)+cos(caustic.y)+.38*sin(caustic.x*.71+caustic.y));
-        col+=vec3(.101,.147,.098)*(1.-smoothstep(.02,.28,caustics))*(1.-depth)*(.55+reef);
+        float streak=texture(grain,vec2(dot(pos,air.yx*vec2(-1.,1.))*.15+k.g*.10,along*.020-t*.014)).a;
+        col+=foamy*.085*smoothstep(.60,.80,streak)*open_water;
     }
-    float lace=texture(swell,pos*.083+wave*.009+vec2(t*.006,.0)).b;
-    col+=vec3(.13,.19,.15)*(lace*.7+a.b*b.b)*(1.-depth);
-    if(fine){
-        vec3 cloud=texture(turbulence,pos*.012-air*t*.0045).rgb;
-        float shadow=smoothstep(.41,.83,cloud.r*.76+cloud.g*.38);
-        col*=1.-shadow*(.19+.099*storm);
-        float rock=texture(turbulence,pos*.137+wave*.057).g;
-        float reef=smoothstep(.31,.9,rock*.8+cloud.b*.29)*(1.-smoothstep(1.1,4.8,d));
-        col=mix(col,vec3(.058,.365,.28),reef*.38);
-        col+=vec3(.25,.31,.27)*crest*(.18+storm*.76);
-        float wash=abs(d-1.16+.67*sin(t*1.84+.59*d+wave.x*.92));
-        col+=vec3(.31,.38,.37)*(1.-smoothstep(.0,.32,wash))*smoothstep(.43,.92,lace+.32*b.b);
-    }
-    col=mix(col,col*vec3(.41,.39,.58)+vec3(.048,.022,.055),storm);
-    float spark=dot(wave,vec2(.85,.48));
-    float light=.5+.5*sin(pos.x*.51+pos.y*.27+sin(pos.y*.34));
-    float sunpath=exp(-abs(sin(pos.x*.125+pos.y*.041+wave.x*.22)) * 3.4);
-    float soften=1.-engagement*(1.-smoothstep(4.,18.,length(pos-focus)))*.78;
-    float spec=smoothstep(.23,.54,spark)*(.058+1.25*sunpath+.22*pow(light,4.))*soften;
-    col+=vec3(.061,.084,.098)*sunpath*(1.-storm);
-    col+=spec*vec3(1.,1.,.93)*(1.-storm*.5);
-    float crest_phase=dot(pos,vec2(.61,.37))-t*1.48;
-    float swell_front=sin(crest_phase+.28*wave.x+.12*sin(dot(pos,vec2(.7,-1.1))));
-    float breaker=smoothstep(.82,.995,swell_front)*sea_state.y*smoothstep(.8,3.,d);
-    col*=1.+.089*sea_state.y*sin(crest_phase-.65);
-    col+=vec3(.40,.65,.75)*breaker*smoothstep(.51,.96,a.g+.32*b.b)*soften;
-    d+=sea_state.x+.16*sea_state.y*swell_front;
-    float line=abs(d-.33-.23*sin(t*2.+a.x*4.));
-    float backwash=(1.-smoothstep(.15,1.93,abs(d-1.)))*smoothstep(.31,.93,a.b+.38*b.g);
-    col+=vec3(.16,.23,.21)*backwash*smoothstep(.54,.97,cos(5.1*d+t*2.1+wave.x));
-    float foam=(1.-smoothstep(.04,.44,line))*.72+(1.-smoothstep(.0,1.08,d))*(a.b+b.b+.29);
-    foam+=.38*(1.-smoothstep(.07,.52,abs(d-.54-.24*swell_dir.x)))*smoothstep(.18,.46,a.b+lace);
-    col=mix(col,vec3(.9,1.,1.)*(1.-storm*.42),clamp(foam,0.,1.));
-    float path=exp(-abs(sin(pos.x*.144+pos.y*.033+wave.x*.27))*4.6);
-    vec3 sunset=col*vec3(1.03,.73,.59)+vec3(.36,.115,.052)*(.4+path);
-    sunset+=vec3(1.,.61,.19)*path*(spec*1.8+max(.0,spark));
+    // Sea foam: a breathing edge and two sets of surf rolling in.
+    float edge=tide+(n.g-.5)*.34;
+    float surf=1.-smoothstep(.06,.26+.07*sin(t*1.3+pos.x),edge);
+    // The harbour chart marks shoals that carry no land. They stay clear and shallow.
+    if(!open_sea){surf*=smoothstep(-1.1,-.2,d);near*=1.-.45*(1.-smoothstep(-1.6,-.4,d));}
+    float roll=fract(edge*.58+t*.13);
+    float sets=smoothstep(.78,.93,roll)*(1.-smoothstep(.95,1.,roll))*(1.-smoothstep(.5,2.8,edge))*smoothstep(.10,.36,n.b+.38*k.g);
+    float white=clamp(surf+sets*.78,0.,1.);
+    // Whitecaps in heavy weather
+    white=max(white,.62*storm*smoothstep(.86,1.,run)*smoothstep(.58,.70,n.a)*open_water);
+    col=mix(col,foamy,white*.92);
+    // Sun
+    float path=exp(-abs(sin(pos.x*.125+pos.y*.041+wave.x*.22))*3.4);
+    float soften=1.-engagement*(1.-smoothstep(4.,18.,length(pos-focus)))*.6;
+    float spark=smoothstep(.60,.90,texture(grain,pos*vec2(.115,.370)+vec2(t*.010,-t*.021)+wave*.03).b)*smoothstep(.42,.66,k.a)*smoothstep(.40,.60,n.g);
+    float spec=spark*(.05+.75*path*path)*soften*(1.-storm*.7);
+    col+=vec3(.045,.062,.070)*path*(1.-storm);
+    col+=spec*vec3(1.,1.,.93);
+    col=mix(col,col*vec3(.46,.48,.63)+vec3(.030,.024,.050),storm);
+    // Evening
+    float glowing=exp(-abs(sin(pos.x*.144+pos.y*.033+wave.x*.27))*4.6);
+    vec3 sunset=col*vec3(1.02,.76,.68)+vec3(.27,.095,.060)*(.35+glowing);
+    sunset+=vec3(1.,.62,.24)*(glowing*(spec*1.4+.16*net+.26*cap)+.10*long_wave*glowing);
     col=mix(col,sunset,amber*.90);
-    vec3 moon=col*vec3(.135,.247,.424)+vec3(.012,.027,.09);
-    moon+=vec3(.28,.60,.8)*path*(max(.0,spark)*.34+spec);
-    moon+=vec3(.02,.21,.20)*foam*(.3+lace);
+    // Night: the hue of each sea stays, and the moon lays a road of silver.
+    vec3 moon=col*vec3(.21,.29,.45)+vec3(.010,.026,.066);
+    moon+=vec3(.42,.66,.86)*glowing*(.13*net+.34*spec+.13*cap);
+    moon+=vec3(.05,.22,.25)*white*.55;
     if(aurora>.0){
         float veil=sin(pos.x*.31+sin(pos.y*.33+t*.24)+wave.x*.27+t*.15);
-        moon+=mix(vec3(.22,.045,.39),vec3(.02,.51,.39),light)*aurora*pow(abs(veil),7.)*(.48+lace);
+        moon+=mix(vec3(.22,.045,.39),vec3(.02,.51,.39),k.g)*aurora*pow(abs(veil),7.)*(.40+net);
     }
     col=mix(col,moon,night);
-    if(region==4)col+=vec3(.49,.074,.014)*(1.-smoothstep(.16,2.4,d))*pow(lace,2.);
-    if(region==3)col+=vec3(.21,.25,.3)*smoothstep(.75,.98,lace)*(1.-depth);
+    if(region==4)col+=vec3(.95,.22,.03)*(1.-smoothstep(.10,2.6,d))*(.15+net*net);
     if(region==5 || region==7 || region==6){
-        vec2 cell=pos*1.25;
-        float seed=fract(sin(dot(floor(cell),vec2(2.64,41.8)))*391.1);
-        float jelly=length(fract(cell)-.5-.136*swell_dir);
-        col+=vec3(.19,.84,.96)*step(.945,seed)*(.5+.5*sin(t*1.68+seed*260.))*(1.-smoothstep(.015,.17,jelly))*depth;
+        // Lights that drift under the surface.
+        vec2 cell=pos*.72;
+        vec2 id=floor(cell);
+        float seed=fract(sin(dot(id,vec2(2.64,41.8)))*391.1);
+        float jelly=length(fract(cell)-.5-.20*vec2(sin(t*.4+seed*40.),cos(t*.33+seed*70.)));
+        float beat=.5+.5*sin(t*1.68+seed*260.);
+        vec3 lamp=region==7?vec3(.72,.34,1.):(region==5?vec3(.35,1.,.62):vec3(.25,.90,1.));
+        col+=lamp*step(.90,seed)*(.12+.75*beat)*(.35+.65*max(night,storm))*(exp(-jelly*jelly*150.)+.28*exp(-jelly*jelly*22.))*open_water*(.45+.55*night);
     }
-    col+=vec3(.68,.9,1.)*rim*(.42+a.b+b.b*.7);
-    col+=vec3(.26,.5,.73)*bolt*(.24+spec+.33*lace);
+    col+=vec3(.68,.9,1.)*rim*(.38+n.b*.5+net*.4);
+    col+=vec3(.26,.5,.73)*bolt*(.24+spec+.33*net);
     if(fine && storm>.12){
         vec2 cell=pos*2.5;
-        vec2 r=fract(cell)-.5;
         float id=fract(sin(dot(floor(cell),vec2(5.723,17.03)))*3897.);
-        float u=fract(t*2.16+id);
+        float beat=t*2.16+id;
+        float u=fract(beat);
+        // Every drop lands somewhere else, or the rain would draw a grid.
+        vec2 r=fract(cell)-.5-.34*vec2(sin(id*90.+floor(beat)*2.4),cos(id*50.+floor(beat)*4.1));
         float ring=1.-smoothstep(.015,.083,abs(length(r)-.38*u));
         col+=vec3(.24,.36,.4)*ring*(1.-u)*storm*step(.61,id);
     }
     col=whirl(whirl(col,cyclone0,pos,wave),cyclone1,pos,wave);
     vec3 glint=firelight(heat0,pos,wave)+firelight(heat1,pos,wave)+firelight(heat2,pos,wave);
-    col+=glint/(1.+glint*.55);
+    glint*=.30+.75*net+.5*spark;
+    col+=glint/(1.+glint*1.4);
     if(chart_limit>0.){
         float limit=border-chart_limit;
         float eddy=abs(limit-.33+wave.x*.33);
         float rim_surf=1.-smoothstep(.05,.49,eddy);
         col=mix(col,vec3(.026,.09,.16),.78*smoothstep(-.15,4.,limit));
-        col+=vec3(.52,.76,.79)*rim_surf*(.3+.43*lace);
+        col+=vec3(.52,.76,.79)*rim_surf*(.3+.43*net);
     }
-    ALBEDO=col*tint*mix(vec3(1.),vec3(.41,.668,.726),lee);
+    ALBEDO=col*tint*mix(vec3(1.),vec3(.50,.68,.78),lee*(1.-white*.4));
 }
 void light(){
     DIFFUSE_LIGHT+=(.7+.30*ATTENUATION);

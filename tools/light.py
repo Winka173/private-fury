@@ -8,13 +8,13 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 root=pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(root/'build/deps'))
+sys.path.insert(0,'C:/Users/Winka/Projects/ship/build/deps')
 from embreex.mesh_construction import TriangleMesh
 from embreex.rtcore_scene import EmbreeScene
 art=root/'game/art'
 up=np.array([0,1,0],dtype='f')
 view=np.array([0,sin(radians(48)),cos(radians(48))],dtype='f')
-sun=np.array([-.655,1.,-.386],dtype='f')
+sun=np.array([-.74,1.,.34],dtype='f')
 def unit(x):return x/np.maximum(np.linalg.norm(x,axis=-1,keepdims=True),1.e-8)
 def visibility(sc,p,n,static=False):
     # stratified directions with a small rotation for each surface sample
@@ -93,7 +93,7 @@ def vessel(sc,name,tri):
     (art/(name+'.occlusion')).write_bytes(np.clip(255.*(1-strength),0,255).astype('uint8').tobytes())
 
 if __name__=='__main__':
-    for name in sys.argv[1:] or ['port','lagoon','village','palm','arch','cargo','azure','admiral','galley','scarlet']:
+    for name in sys.argv[1:] or ['cargo','azure','admiral','galley','scarlet']:
         f=(art/(name+'.geo')).read_bytes()
         tri=np.frombuffer(f,offset=4,count=int.from_bytes(f[:4],'little')*3,dtype='<f4').reshape((-1,3,3)).copy()
         sc=EmbreeScene()

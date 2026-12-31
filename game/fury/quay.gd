@@ -1,0 +1,953 @@
+extends "res://fury/yard.gd"
+# Port, voyages, books, settings, pause and results.
+# One look everywhere: the sea and the ship on top, one dark shelf below, one raised button.
+
+func _ready():
+    super._ready()
+    if DisplayServer.has_method("accessibility_should_reduce_animation"):
+        system_calm=DisplayServer.call("accessibility_should_reduce_animation")==1
+
+# --- shared pieces -------------------------------------------------------------
+func shelf(y):
+    var ink=Color(.008,.075,.105,.965)
+    shade_on(self,Rect2(0,y-96,bounds.x,140),ink,true)
+    draw_rect(Rect2(0,y+44,bounds.x,bounds.y-y+80),ink)
+
+func heading(title,note,y,side=""):
+    bold(title,Vector2(col_l(),y+22),460 if side else 640,44,PAPER,Color("04141b"),-1)
+    if side:text_at(side,Vector2(col_r(),y+26),24,Color("ffd88e"),1,0)
+    if note:fit(note,Vector2(col_l(),y+64),648,20,Color("b9d0d0"),-1)
+
+func thread(y):
+    # A hairline that fades at both ends, instead of a box around each row.
+    var a=col_l()
+    var b=col_r()
+    var mid=(a+b)*.5
+    var ink=Color(1.,.86,.6,.22)
+    draw_polygon(PackedVector2Array([Vector2(a,y),Vector2(mid,y-1),Vector2(b,y),Vector2(mid,y+1)]),PackedColorArray([Color(ink,0.),ink,Color(ink,0.),ink]))
+
+func tabs(list,keys,active,y):
+    var w=(col_r()-col_l())/list.size()
+    for i in list.size():
+        var box=Rect2(col_l()+w*i,y,w,88)
+        var on=i==active
+        if on:draw_style_box(flat(Color(1.,.83,.5,.20),18),box.grow_individual(-4,-10,-4,-10))
+        bold(list[i],box.get_center(),w-24,22,Color("ffd88e") if on else Color("b9d0d0"))
+        buttons.append([box,keys[i]])
+
+func new_dot(p):
+    var beat=1.+.12*sin(g.clock*5.)
+    draw_circle(p,9*beat,Color("3a0a06"),true,-1,true)
+    draw_circle(p,7*beat,RED,true,-1,true)
+
+# --- the next thing worth doing --------------------------------------------------
+# One answer, always reachable by one tap.
+func goal():
+    var port=g.dock
+    var story=port.coral
+    if not story:return {}
+    var guns=port.active_guns()
+    for i in guns.size():
+        if can_raise(guns[i]):
+            var k=guns[i]
+            return {"art":"gun"+str(k),"text":"Nâng "+Kit.GUN[k]+" lên "+Kit.QUALITY[port.grade[k]+1],"have":port.prints[k],"need":Kit.COST[port.grade[k]],"key":"slot"+str(i if i<2 else i+1),"hot":true}
+    if can_refit(port.hull):
+        var rank=port.tiers[port.hull]
+        return {"hull":port.hull,"rank":rank+1,"text":"Nâng tàu lên bậc "+Kit.ROMAN[rank],"have":port.gold,"need":int(port.price(port.hull)),"key":"shop_fleet","hot":true}
+    if story.cleared>=80:
+        return {"art":"unique14","text":"Phá kỷ lục Biển Vô Tận","have":story.depth,"need":maxi(5,story.depth+1),"key":"shop_voyages","hot":false}
+    var last=0
+    for i in range(0,80):
+        var find=prize_of(i)
+        if find.is_empty():continue
+        if i<story.cleared:
+            last=i+1
+            continue
+        var left_over=i+1-story.cleared
+        find.merge({"text":"Còn %d ải nữa: "%left_over+find.name if left_over>1 else "Qua ải này nhận "+find.name,"have":story.cleared-last,"need":i+1-last,"key":"chart","hot":false})
+        return find
+    return {}
+
+# What a stage gives for good, as a picture and a name. Plain plans do not count.
+func prize_of(stop):
+    for h in Kit.OPEN.size():
+        if Kit.OPEN[h]==stop+1:return {"hull":h,"rank":1,"name":Kit.HULLS[h]}
+    var text=Coral.GIFTS[stop].replace(" và Biển Vô Tận","")
+    var art=spoil_art(text)
+    if text.begins_with("+") or art[0]=="chest1":return {}
+    return {"art":art[0],"name":text}
+
+func goal_bar(aim,box,key,from=-1.):
+    if aim.is_empty():return
+    var down=press_of(box)
+    draw_style_box(flat(Color(.01,.09,.13,.74),22),box)
+    var part=clampf(float(from if from>=0. else aim.have)/maxf(1.,aim.need),0.,1.)
+    var tone=LEAF if aim.hot else Color("ffd27a")
+    if down:draw_style_box(flat(Color(1,1,1,.12),22),box)
+    var line_box=Rect2(box.position+Vector2(100,box.size.y-26),Vector2(box.size.x-190,10))
+    draw_style_box(flat(Color(1,1,1,.14),5),line_box)
+    if part>.02:draw_style_box(flat(tone,5),Rect2(line_box.position,Vector2(maxf(10.,line_box.size.x*part),10)))
+    var pic=box.position+Vector2(50,box.size.y*.5)
+    if aim.hot:draw_texture_rect(tex("glow"),Rect2(pic-Vector2.ONE*70,Vector2.ONE*140),false,Color(LEAF,.35+.15*sin(g.clock*4.)))
+    if aim.has("hull"):fleet_icon(aim.hull,pic,118,Color.WHITE,aim.rank)
+    else:paint_art(aim.art,pic,86)
+    fit(aim.text,Vector2(line_box.position.x,box.position.y+33),line_box.size.x,23,Color.WHITE if aim.hot else PAPER,-1)
+    var tip=Vector2(box.end.x-42,box.get_center().y)
+    if aim.hot:up_mark(tip,1.15)
+    else:text_at("%d/%d"%[mini(aim.have,aim.need),aim.need],tip+Vector2(16,0),20,Color("ffd88e"),1,0)
+    buttons.append([box,key])
+
+# --- port ----------------------------------------------------------------------
+const NAV=["shop_outfit","chart","shop_voyages","shop_depot"]
+func nav_open(i):
+    # Systems arrive one at a time during the first voyages.
+    var story=g.dock.coral
+    if not story:return false
+    return story.cleared>=[1,1,3,2][i] or i==3 and story.diamonds>0
+
+func nav_icon(i,p):
+    match i:
+        0:paint_art("anvil",p,62)
+        1:icon("map",p,1.75)
+        2:icon("boat",p+Vector2(0,2),1.7)
+        3:paint_art("chest0",p,64)
+
+func port_ui(port):
+    if sheet!="":
+        return
+    var L=col_l()
+    var R=col_r()
+    var B=base()
+    var y=B-486.
+    var h=port.hull
+    var story=port.coral
+    var first=story and story.cleared==0 and port.voyages==0
+    shade(Rect2(0,0,bounds.x,roof+190),Color("021420d8"),true)
+    typeface("PIRATE FURY",Vector2(c.x,roof+62),34,PAPER)
+    if not first:purse(port)
+    var a=Vector2(R-20,roof+62)
+    round_key(a,38,"settings")
+    cog(a,20.)
+    if first:
+        # The first screen asks for one thing only.
+        y=B-240.
+        shelf(y)
+        bold("Thuyền Gỗ",Vector2(L,y+14),500,44,PAPER,Color("04141b"),-1)
+        fit("Qua ải đầu để nhận Liên thanh",Vector2(L,y+58),648,22,Color("b9d0d0"),-1)
+        var go=Rect2(L,y+92,R-L,112)
+        var u=fposmod(g.clock*.8,1.) if not calm() else .3
+        draw_style_box(flat(Color(1.,.82,.45,.45*(1.-u)),24),go.grow(4+20*u))
+        bold("Ra khơi",solid_button(go,"gold","short"),400,46,Color("4a2505"))
+        return
+    if story:
+        for i in 2:
+            if story.cleared<1:continue
+            var b=Vector2(L+34,y-164-i*96)
+            round_key(b,38,["feats","journal"][i])
+            if i==0:badge(5,b,46,OCHRE)
+            else:paint_art("scroll",b,56)
+        goal_bar(goal(),Rect2(L,y-112,R-L,92),"goal")
+    else:quiet_button(Rect2(L,y-112,R-L,88),"‹  Về chiến dịch","switch",24)
+    shelf(y)
+    bold(Kit.HULLS[h],Vector2(L,y+20),420,44,PAPER,Color("04141b"),-1)
+    fit("Bậc "+Kit.ROMAN[port.tiers[h]-1]+"  ·  "+Kit.NAMES[h] if story else Kit.TRAITS[h],Vector2(L,y+62),430,20,ICE,-1)
+    if story:
+        var yard_key=Rect2(R-196,y-4,196,88)
+        buttons.append([Rect2(L,y-8,436,96),"shop_roster"])
+        if can_refit(h):leaf_button(yard_key,"Nâng tàu","shop_fleet",23)
+        else:quiet_button(yard_key,"Xưởng tàu","shop_fleet",22)
+    var w=(R-L-20.)/3.
+    for i in 3:slot_card(port,i,Rect2(L+i*(w+10),y+94,w,138))
+    if story:
+        var live=[]
+        for i in 4:
+            if nav_open(i):live.append(i)
+        var q=(R-L-10.*(live.size()-1))/maxi(1,live.size())
+        for k in live.size():
+            var i=live[k]
+            var box=Rect2(L+k*(q+10),y+242,q,92)
+            draw_style_box(flat(Color(1,1,1,.17 if press_of(box) else .07),18),box)
+            nav_icon(i,box.get_center()-Vector2(0,16))
+            bold(["Trang bị","Hải đồ","Hải trình","Kho báu"][i],Vector2(box.get_center().x,box.end.y-19),q-12,20,PAPER)
+            if i==0 and can_raise_arrow():up_mark(Vector2(box.end.x-16,box.position.y+16),.85)
+            elif story.cleared<12 and not prefs().seen & (1<<i):new_dot(Vector2(box.end.x-14,box.position.y+14))
+            buttons.append([box,NAV[i]])
+        var stop=story.selected
+        var main=Rect2(L,y+346,R-L,108)
+        var at=solid_button(main,"gold","short")
+        bold("Ra khơi",at-Vector2(0,15),400,38,Color("4a2505"))
+        fit("Ải %02d  ·  %s"%[stop+1,Coral.ROUTES[stop][0]],at+Vector2(0,25),560,21,Color("6b3a0c"))
+        return
+    for i in 2:
+        var box=Rect2(L+i*329,y+242,319,92)
+        var on=h==i
+        draw_style_box(flat(Color(1.,.83,.5,.22) if on else Color(1,1,1,.07),18),box)
+        fleet_icon(i,box.position+Vector2(62,44),116,Color.WHITE)
+        bold(Kit.HULLS[i],box.position+Vector2(122,46),186,24,Color("ffd88e") if on else PAPER,Color(0,0,0,0),-1)
+        buttons.append([box,"ship"+str(i)])
+    quiet_button(Rect2(L,y+346,226,108),"Săn trùm  ·  5–6′","king",23)
+    var main=Rect2(L+236,y+346,R-L-236,108)
+    var at=solid_button(main,"gold","short")
+    bold("Ra khơi",at-Vector2(0,15),380,36,Color("4a2505"))
+    fit("Chơi tự do  ·  3 phút",at+Vector2(0,24),380,21,Color("6b3a0c"))
+
+func slot_card(port,i,box):
+    var item=port.kits[port.hull][i]
+    var down=press_of(box)
+    var rank=port.grade[item] if i<2 else 0
+    var col=TIERCOL[rank] if i<2 else Color("5fe0cf")
+    draw_style_box(flat(Color(col,.32 if down else .20) if rank or i==2 and item>=0 else Color(1,1,1,.16 if down else .09),20),box)
+    var mid=box.get_center()+Vector2(0,2 if down else 0)
+    draw_texture_rect(tex("glow"),Rect2(mid-Vector2(80,84),Vector2(160,150)),false,Color(col,.30))
+    if i<2:paint_art("gun"+str(item),mid-Vector2(0,6),112)
+    elif item>=0:paint_art("unique"+str(item),mid-Vector2(0,6),100)
+    else:paint_art("lock",mid-Vector2(0,6),56,Color(.8,.86,.88))
+    text_at(["Mạn trái","Mạn phải","Độc nhất"][i],box.position+Vector2(14,17),18,Color("b9d0d0"),-1,3)
+    fit((Kit.UNIQUE[item] if i==2 else Kit.GUN[item]) if item>=0 else "Qua ải 3",Vector2(mid.x,box.end.y-17),box.size.x-16,20,PAPER)
+    if i<2:
+        for k in rank:gem_dot(Vector2(box.end.x-(42 if can_raise(item) else 18)-19*k,box.position.y+18),7.,TIERCOL[rank].lightened(.3))
+        if can_raise(item):up_mark(Vector2(box.end.x-16,box.position.y+16),.9)
+    buttons.append([box,"slot"+str(i)])
+
+func cog(p,r):
+    var pts=PackedVector2Array()
+    for i in 32:
+        var tall=i%4<2
+        pts.append(p+Vector2.from_angle(TAU*(i+.5)/32.)*(r if tall else r*.76))
+    draw_colored_polygon(pts,GOLD)
+    pts.append(pts[0])
+    draw_polyline(pts,GOLD,1.2,true)
+    draw_circle(p,r*.34,Color("06202c"),true,-1,true)
+
+# --- the fleet -------------------------------------------------------------------
+func roster(port):
+    buttons.clear()
+    var L=col_l()
+    var B=base()
+    var w=162.
+    var tall=125.
+    var y=B-(5*tall+212.)
+    purse(port)
+    shelf(y)
+    var count=0
+    for i in 20:count+=int(port.owned(i))
+    heading("Đội tàu","",y-6,"%d / 20 tàu"%count)
+    var show_up=clampf(enter*1.6,0.,1.)
+    for i in 20:
+        var box=Rect2(L+(i%4)*w,y+48+int(i/4)*tall,w,tall)
+        var mid=box.get_center()
+        var own=port.owned(i)
+        var here=i==port.hull
+        var rank=roster_rank if roster_rank else (port.tiers[i] if own else 1)
+        if here or press_of(box):draw_style_box(flat(Color(1.,.83,.5,.18) if here else Color(1,1,1,.08),20),box.grow(-3))
+        # A pool of water under each hull.
+        draw_texture_rect(tex("glow"),Rect2(mid-Vector2(88,30),Vector2(176,60)),false,Color(.25,.82,.88,.50 if own else .16))
+        var rise=10.*(1.-smoothstep(0.,1.,clampf(show_up*1.8-i*.04,0.,1.)))
+        fleet_icon(i,mid-Vector2(0,(28 if rank<3 else 22)-rise),224 if rank<3 else 176,Color.WHITE if own or roster_rank else Color(.30,.44,.52),rank)
+        fit(Kit.HULLS[i],mid+Vector2(0,29),w-10,20,Color("ffd88e") if here else (PAPER if own else Color("8fabad")))
+        var note="Bậc "+Kit.ROMAN[rank-1]
+        if roster_rank:note="%.0f m  ·  %d ô"%[Kit.meters(i,rank),Kit.slot_count(i,rank)]
+        elif not own:note="Ải %d"%Kit.OPEN[i] if Kit.OPEN[i]>0 else "Chiến tích"
+        text_at(note,mid+Vector2(0,51),18,Color("ffd88e") if here else Color("8fabad"),0,0)
+        if own and can_refit(i) and not roster_rank:up_mark(box.position+Vector2(w-24,22),.8)
+        buttons.append([box,"shop_view"+str(i)])
+    var foot=y+5*tall+66.
+    chevron(Rect2(L,foot,92,92))
+    for j in 6:
+        var box=Rect2(L+104+j*91,foot+2,89,88)
+        var on=j==roster_rank
+        if on:draw_style_box(flat(Color(1.,.83,.5,.22),18),box.grow_individual(0,-10,0,-10))
+        bold("Hiện tại" if j==0 else Kit.ROMAN[j-1],box.get_center(),84,19 if j==0 else 24,Color("ffd88e") if on else Color("b9d0d0"))
+        buttons.append([box,"shop_compare"+str(j)])
+
+# --- book of deeds: feats, prize ships, bosses ---------------------------------
+const BOOK_KEYS=["feats","shop_records","shop_crowns"]
+func book(page_id,note):
+    buttons.clear()
+    purse(g.dock)
+    var y=base()-706.
+    shelf(y)
+    heading("Sổ chiến tích",note,y)
+    tabs(["Chiến công","Tàu thưởng","Trùm biển"],BOOK_KEYS,page_id,y+82)
+    chevron(Rect2(col_l(),base()-122,92,92))
+    return y+184.
+
+func feats_book(story):
+    var y=book(0,"Mở vũ khí độc nhất, ở bất kỳ ải nào")
+    var L=col_l()
+    for i in 3:
+        var row=y+i*130.
+        var done=story.owns(i+3)
+        var art=Vector2(L+58,row+60)
+        draw_texture_rect(tex("glow"),Rect2(art-Vector2.ONE*78,Vector2.ONE*156),false,Color("ffc650" if done else "5fe0cf",.42 if done else .20))
+        paint_art("unique"+str(i+3),art,112,Color.WHITE if done else Color(.62,.70,.74))
+        bold(Coral.FEATS[i],Vector2(L+136,row+26),410,26,PAPER,Color(0,0,0,0),-1)
+        text_at("%d/%d"%[story.feats[i],Coral.GOALS[i]],Vector2(col_r(),row+26),22,Color("ffd88e"),1,0)
+        var bar=Rect2(L+136,row+52,512,14)
+        draw_style_box(flat(Color(1,1,1,.12),7),bar)
+        var part=float(story.feats[i])/Coral.GOALS[i]*smoothstep(0.,1.,enter)
+        if part>0.:draw_style_box(flat(Color("ffd27a") if done else LEAF,7),Rect2(bar.position,Vector2(maxf(14.,512.*part),14)))
+        text_at(("Đã mở" if done else "Phần thưởng")+"  ·  "+Coral.REWARDS[i],Vector2(L+136,row+92),20,Color("ffd88e") if done else Color("b9d0d0"),-1,0)
+        if i<2:thread(row+124)
+
+func records_book(port):
+    var y=book(1,"Bốn con tàu chỉ có khi lập kỳ tích")
+    var L=col_l()
+    for i in 4:
+        var h=[6,12,14,18][i]
+        var box=Rect2(L,y+i*98,col_r()-L,96)
+        var own=port.owned(h)
+        if press_of(box):draw_style_box(flat(Color(1,1,1,.08),18),box)
+        fleet_icon(h,box.position+Vector2(72,42),164,Color.WHITE if own else Color(.62,.72,.78),3)
+        bold(Kit.HULLS[h],box.position+Vector2(158,30),340,26,Color("ffd88e") if own else PAPER,Color(0,0,0,0),-1)
+        fit("Đã có trong đội tàu" if own else port.requirement(h),box.position+Vector2(158,64),390,20,Color("b9d0d0"),-1)
+        if own:tick_mark(Vector2(box.end.x-30,box.get_center().y))
+        else:text_at("Xem  ›",Vector2(box.end.x-4,box.get_center().y),20,Color("ffd88e"),1,0)
+        if i<3:thread(box.end.y+1)
+        buttons.append([box,"shop_view"+str(h)])
+
+func crowns_book(port):
+    var story=port.coral
+    var y=book(2,"Mỗi tàu hạ trùm lần đầu: 5 kim cương, 8 bản vẽ")
+    var w=162.
+    for i in 8:
+        var box=Rect2(col_l()+(i%4)*w,y+int(i/4)*194,w,190)
+        var mid=box.get_center()
+        var met=story.cleared>=i*10+9
+        var down=story.cleared>i*10+9
+        var mine=bool(story.medals[i] & story.crown(i,port.hull))
+        if press_of(box):draw_style_box(flat(Color(1,1,1,.08),20),box)
+        draw_texture_rect(tex("glow"),Rect2(mid-Vector2(78,100),Vector2(156,156)),false,Color("ffc650" if mine else "3b8fa0",.35 if met else .12))
+        fleet_icon(20+i,mid-Vector2(0,26),160,Color.WHITE if met else Color(.10,.20,.26))
+        fit(Coral.BOOK.BOSSES[i] if met else "Ải %d"%(i*10+10),mid+Vector2(0,44),w-12,20,PAPER if met else Color("8fabad"))
+        if mine:text_at("Đã hạ",mid+Vector2(0,78),18,Color("ffd88e"),0,0)
+        elif down or met:
+            paint_art("gem",mid+Vector2(-18,78),30)
+            text_at("+5",mid+Vector2(4,78),20,PAPER,-1,0)
+        buttons.append([box,"shop_boss"+str(i)])
+    fit("Đang tính cho "+Kit.HULLS[port.hull],Vector2(col_l()+112,base()-76),520,21,Color("b9d0d0"),-1)
+
+func tick_mark(p):
+    draw_circle(p,17,Color("2f7a33"),true,-1,true)
+    draw_polyline(PackedVector2Array([p+Vector2(-8,0),p+Vector2(-2,6),p+Vector2(8,-6)]),Color.WHITE,4.,true)
+
+# --- voyages ---------------------------------------------------------------------
+# Each voyage is a window onto its own sea.
+func vista(box,zone,open=true):
+    var sky=SKIES[zone].map(func(q):return Color(q))
+    var dim=1. if open else .42
+    var top=(sky[0] as Color).darkened(.12)*Color(dim,dim,dim,1)
+    var low=(sky[1] as Color)*Color(dim,dim,dim,1)
+    var sea=(sky[3] as Color)*Color(dim,dim,dim,1)
+    var line_y=box.size.y*.60
+    soft_box(box,22,top,low)
+    draw_circle(box.position+Vector2(94,line_y-22),40,Color(sky[2],.9*dim),true,-1,true)
+    var t=0. if calm() else g.clock
+    for k in 2:
+        var pts=PackedVector2Array()
+        var floor_y=box.end.y
+        for i in 25:
+            var x=box.size.x*i/24.
+            var inset=0.
+            pts.append(box.position+Vector2(x,line_y+k*20.+3.5*sin(x*.03+t*(1.1-k*.5)+k*2.)+inset))
+        # Round the lower corners like the frame.
+        for i in 7:pts.append(Vector2(box.end.x-22,floor_y-22)+Vector2.from_angle(PI*.5*i/6.)*22.)
+        for i in 7:pts.append(Vector2(box.position.x+22,floor_y-22)+Vector2.from_angle(PI*.5+PI*.5*i/6.)*22.)
+        draw_colored_polygon(pts,sea.lerp(low,.22-.22*k))
+    if press_of(box):draw_style_box(flat(Color(1,1,1,.14),22),box)
+
+func strip(box,zone,title,note,tail,key,open=true,ship=-1,rank=1):
+    vista(box,zone,open)
+    var mid=box.get_center().y
+    if ship>=0:
+        var t=0. if calm() else g.clock
+        turn_to(Vector2(box.position.x+94,mid+2+2.5*sin(t*1.3+zone)),.035*sin(t*1.1+zone))
+        fleet_icon(ship,Vector2.ZERO,206,Color.WHITE if open else Color(.16,.24,.30),rank)
+        turn_to(Vector2.ZERO)
+    else:paint_art("lock",Vector2(box.position.x+92,mid),64)
+    bold(title,Vector2(box.position.x+188,mid-26),box.size.x-206,29,PAPER,Color(.02,.07,.10,.9),-1)
+    text_at(note,Vector2(box.position.x+188,mid+8),20,PAPER,-1,4) if font.get_string_size(loc(note),HORIZONTAL_ALIGNMENT_LEFT,-1,20).x<box.size.x-206 else fit(note,Vector2(box.position.x+188,mid+8),box.size.x-206,20,PAPER,-1)
+    if tail:text_at(tail,Vector2(box.position.x+188,mid+36),20,Color("ffe08a"),-1,4)
+    if open:
+        var tip=Vector2(box.end.x-30,mid)
+        draw_polyline(PackedVector2Array([tip+Vector2(-6,-13),tip+Vector2(6,0),tip+Vector2(-6,13)]),PAPER,5.,true)
+        buttons.append([box,key])
+
+func voyages(port):
+    buttons.clear()
+    var story=port.coral
+    var late=story.cleared>=80
+    var L=col_l()
+    var B=base()
+    var tall=124.
+    var y=B-(4*(tall+10)+206.)
+    purse(port)
+    shelf(y)
+    heading("Hải trình","",y-6,story.title())
+    var w=col_r()-L
+    var zone=mini(7,int(story.cleared/10))
+    var day=story.today()
+    var row=y+46.
+    strip(Rect2(L,row,w,tall),zone,"Hải đồ","%d/80 ải"%story.cleared,Coral.BOOK.SEAS[zone],"chart",true,port.hull,port.tiers[port.hull])
+    row+=tall+10
+    strip(Rect2(L,row,w,tall),int(day)%8,"Thử thách ngày","%s  ·  %s và %s"%[Kit.HULLS[day%20],Kit.GUN[day%4],Kit.GUN[(day+1)%4]],
+        "Kỷ lục %d  ·  Thắng %d ngày"%[story.daily_best if story.daily_day==day else 0,story.daily_wins],"shop_day",true,int(day)%20,3)
+    row+=tall+10
+    strip(Rect2(L,row,w,tall),7,"Biển Vô Tận","Mỗi 5 tầng thêm một lời nguyền" if late else "Hạ Leviathan để mở","Kỷ lục %d tầng"%story.depth if late else "","shop_deep",late,27 if late else -1)
+    row+=tall+10
+    strip(Rect2(L,row,w,tall),4,"Truy nã và mùa","Trùm tuần %s  ·  %d vé mùa"%[Coral.BOOK.BOSSES[port.cycle.target()],port.cycle.tickets] if late else "Hạ Leviathan để mở","","shop_orders",late,8 if late else -1,5)
+    var foot=B-122.
+    chevron(Rect2(L,foot,92,92))
+    quiet_button(Rect2(L+104,foot,w-104,92),"Chơi tự do, không cần mở khóa","switch",22)
+
+# --- wanted board ------------------------------------------------------------------
+func orders(port):
+    buttons.clear()
+    var cycle=port.cycle
+    var L=col_l()
+    var R=col_r()
+    var B=base()
+    var y=B-790.
+    purse(port)
+    shelf(y)
+    heading("Truy nã","",y-6,"Đổi mới mỗi ngày")
+    for i in 3:
+        var box=Rect2(L+i*220,y+48,208,232)
+        var open=cycle.allowed(i)
+        var gun=cycle.gun(i)
+        var lean=[-.018,.010,.022][i]
+        turn_to(box.get_center(),lean,Vector2.ONE*(.97 if press_of(box) else 1.))
+        var sheet_box=Rect2(-box.size*.5,box.size)
+        draw_style_box(flat(Color(0,0,0,.35),8),Rect2(sheet_box.position+Vector2(4,6),sheet_box.size))
+        draw_texture_rect(tex("parchment"),sheet_box,false,Color.WHITE if open else Color(.52,.50,.46))
+        var rim=PackedVector2Array([sheet_box.position,Vector2(sheet_box.end.x,sheet_box.position.y),sheet_box.end,Vector2(sheet_box.position.x,sheet_box.end.y),sheet_box.position])
+        draw_polyline(rim,Color("a07c46") if open else Color("5c4a2e"),2.,true)
+        draw_circle(Vector2(0,sheet_box.position.y+10),6,Color("5b2a12"),true,-1,true)
+        draw_circle(Vector2(-1,sheet_box.position.y+8),4,Color("e08a4a"),true,-1,true)
+        var ink=Color("3a1f0c")
+        bold(cycle.GOALS[i],Vector2(0,-78),190,25,ink)
+        fit(cycle.LAWS[i],Vector2(0,-46),190,18,Color("7a2a14"))
+        paint_art("gun"+str(gun),Vector2(-34,18),104,Color.WHITE if open else Color(.6,.6,.6))
+        paint_art("scroll",Vector2(48,4),62)
+        bold("+24",Vector2(48,42),80,24,ink)
+        if open:bold("Đi săn",Vector2(0,90),180,23,Color("8a2a12"))
+        else:
+            turn_to(box.get_center()+Vector2(0,84),-.13)
+            draw_style_box(flat(Color("a02718"),8),Rect2(-78,-20,156,40))
+            bold("Đã nhận",Vector2.ZERO,140,22,Color("ffe9d2"))
+        turn_to(Vector2.ZERO)
+        if open:buttons.append([box,"shop_order"+str(i)])
+    var zone=cycle.target()
+    var open=cycle.allowed(3)
+    var box=Rect2(L,y+298,R-L,120)
+    vista(box,zone,open)
+    fleet_icon(20+zone,box.position+Vector2(94,58),190,Color.WHITE if open else Color(.4,.5,.55))
+    bold("Đại trùm tuần",box.position+Vector2(188,30),430,27,PAPER,Color(.02,.07,.10,.9),-1)
+    text_at(Coral.BOOK.BOSSES[zone]+"  ·  Phá "+Coral.PARTS[zone][cycle.part()],box.position+Vector2(188,62),20,PAPER,-1,4)
+    text_at("Thưởng 3 mảnh thức tỉnh" if open else "Đã nhận thưởng tuần",box.position+Vector2(188,92),20,Color("ffe08a"),-1,4)
+    if open:buttons.append([box,"shop_order3"])
+    # Shards wake the fitted unique weapon.
+    var id=port.kits[port.hull][2]
+    var awake=id>=0 and cycle.awoken & (1<<id)
+    var row=y+436.
+    if id>=0:paint_art("unique"+str(id),Vector2(L+50,row+44),92)
+    else:paint_art("lock",Vector2(L+50,row+44),56)
+    fit(Kit.UNIQUE[id] if id>=0 else "Lắp vũ khí độc nhất I",Vector2(L+110,row+26),300,23,PAPER,-1)
+    fit("Đã thức tỉnh" if awake else "Thức tỉnh: nhặt kiện thêm khiên",Vector2(L+110,row+58),320,19,Color("ffd88e") if awake else Color("b9d0d0"),-1)
+    if id>=0 and not awake:
+        for k in 3:
+            var at=Vector2(L+452+k*34,row+44)
+            paint_art("shard",at,42,Color.WHITE if k<cycle.shards else Color(.16,.25,.30))
+        var act=Rect2(R-100,row,100,88)
+        if cycle.shards>=3:leaf_button(act,"Mở","shop_awaken",24)
+        else:text_at("%d/3"%cycle.shards,act.get_center(),22,Color("b9d0d0"),0,0)
+    elif awake:tick_mark(Vector2(R-30,row+44))
+    thread(row+98)
+    # The season is a string of twelve lanterns that ends at the sail.
+    row+=108.
+    text_at("Mùa biển  ·  Tuần %d/6"%(1+cycle.week%6),Vector2(L,row+14),21,PAPER,-1,0)
+    text_at("%d/12 vé"%mini(12,cycle.tickets),Vector2(R-84,row+14),21,Color("ffd88e"),1,0)
+    var track=R-L-110.
+    draw_line(Vector2(L+8,row+52),Vector2(L+8+track,row+52),Color("7d5528"),4.,true)
+    for k in 12:
+        var at=Vector2(L+8+track*k/11.,row+52)
+        var lit=k<cycle.tickets or cycle.sail
+        if lit:draw_texture_rect(tex("glow"),Rect2(at-Vector2.ONE*26,Vector2.ONE*52),false,Color(1.,.75,.3,.6))
+        draw_circle(at,10,Color("ffd27a") if lit else Color("14343f"),true,-1,true)
+        draw_arc(at,10,0,TAU,24,Color("d1ab6c"),2.,true)
+    paint_art("sail1",Vector2(R-34,row+38),86,SAILCOL[4] if cycle.sail else Color(.42,.36,.52))
+    var foot=B-122.
+    chevron(Rect2(L,foot,92,92))
+    var at=solid_button(Rect2(L+104,foot,R-L-104,92),"gold","shop_order4")
+    bold("Ra khơi kiếm vé",at-Vector2(0,14),500,29,Color("4a2505"))
+    fit(cycle.SEA_LAWS[cycle.week%4]+"  ·  1 đến 3 vé mỗi chuyến",at+Vector2(0,20),500,20,Color("6b3a0c"))
+
+# --- journal -------------------------------------------------------------------------
+func logbook(rows):
+    buttons.clear()
+    var L=col_l()
+    var R=col_r()
+    var B=base()
+    if g.dock.coral:purse(g.dock)
+    var foot=B-122.
+    if not rows:
+        var y=B-330.
+        shelf(y)
+        heading("Nhật ký","",y)
+        fit("Chuyến đi đầu tiên sẽ được ghi lại ở đây.",Vector2(L,y+76),640,22,Color("b9d0d0"),-1)
+        chevron(Rect2(L,foot,92,92))
+        bold("Ra khơi",solid_button(Rect2(L+104,foot,R-L-104,92),"gold","short"),500,32,Color("4a2505"))
+        return
+    page=clampi(page,0,rows.size()-1)
+    var entry=rows[rows.size()-1-page]
+    var y=B-690.
+    shelf(y)
+    var col=[Color("ff9b86"),Color("ffe08a"),Color("b9d0d0")][entry.result]
+    bold(["Tàu đã chìm","Khải hoàn","Bỏ chuyến"][entry.result],Vector2(L,y+18),480,44,col,Color("04141b"),-1)
+    fit(entry.stamp+"  ·  "+Kit.HULLS[entry.hull],Vector2(L,y+62),480,21,Color("b9d0d0"),-1)
+    fleet_icon(entry.hull,Vector2(R-84,y+30),210,Color.WHITE,3)
+    fit(entry.kit.replace("  /  ","  ·  "),Vector2(L,y+96),640,20,PAPER,-1)
+    thread(y+124)
+    var names=["Thời gian","Tàu hạ","Kiện đồ","Lướt sát","Khép vòng","Bão pháo","Hạ tàu đầu","Nhặt kiện đầu","Gặp trùm"]
+    var values=[time_label(entry.duration),entry.kills,entry.boxes,entry.grazes,entry.loops,entry.salvos,log_time(entry.first),log_time(entry.pickup),log_time(entry.boss)]
+    for i in 9:
+        var at=Vector2(c.x+(i%3-1)*216,y+162+int(i/3)*88)
+        bold(str(values[i]),at,200,32,PAPER)
+        text_at(names[i],at+Vector2(0,34),18,Color("8fabad"),0,0)
+    thread(y+410)
+    fit("Luồng  ·  "+entry.path,Vector2(L,y+440),640,21,Color("ffd88e"),-1)
+    fit("Mang về  ·  "+entry.reward,Vector2(L,y+476),640,21,PAPER,-1)
+    # Ten knots on a rope, newest on the right.
+    var n=rows.size()
+    var span=(n-1)*26.
+    for i in n:
+        var at=Vector2(L+236-span*.5+(span*i/maxi(1,n-1) if n>1 else 0.),foot+46)
+        var row=rows[i]
+        var on=i==n-1-page
+        draw_circle(at,11 if on else 7,[Color("d95f4c"),Color("ffd27a"),Color("7f989c")][row.result],true,-1,true)
+        if on:draw_arc(at,16,0,TAU,32,PAPER,2.5,true)
+    chevron(Rect2(L,foot,92,92))
+    if page+1<n:quiet_button(Rect2(R-268,foot,130,92),"Cũ hơn","older",21)
+    if page>0:quiet_button(Rect2(R-130,foot,130,92),"Mới hơn","newer",21)
+
+# --- settings ------------------------------------------------------------------------
+var sliding=-1
+var slide_key=""
+const DETAILS=["Tự động","Cao","Vừa","Thấp"]
+func slider(y,label,value,key):
+    var L=col_l()
+    var track=Rect2(L+196,y+39,372,10)
+    text_at(label,Vector2(L,y+44),23,PAPER,-1,0)
+    draw_style_box(flat(Color(1,1,1,.14),5),track)
+    var x=track.position.x+track.size.x*value/100.
+    if value>0:draw_style_box(flat(Color("ffd27a"),5),Rect2(track.position,Vector2(maxf(10.,x-track.position.x),10)))
+    var hold=sliding>=0 and slide_key==key
+    draw_circle(Vector2(x,y+46),24 if hold else 20,Color(0,0,0,.35),true,-1,true)
+    draw_circle(Vector2(x,y+44),23 if hold else 19,Color("ffe3a8"),true,-1,true)
+    draw_circle(Vector2(x,y+44),9,Color("c98a35"),true,-1,true)
+    text_at(str(value) if value else "Tắt",Vector2(col_r(),y+44),22,Color("ffd88e"),1,0)
+    buttons.append([Rect2(track.position.x-26,y,track.size.x+52,88),key])
+
+func toggle(box,label,on,key):
+    fit(label,Vector2(box.position.x,box.get_center().y),box.size.x-96,23,PAPER,-1)
+    var pill=Rect2(box.end.x-78,box.get_center().y-21,78,42)
+    draw_style_box(flat(Color("4fa53a") if on else Color(1,1,1,.16),21),pill)
+    draw_circle(Vector2(pill.end.x-21 if on else pill.position.x+21,pill.get_center().y),17,Color("fff2d7"),true,-1,true)
+    buttons.append([box,key])
+
+func picker(y,label,list,active,key):
+    var L=col_l()
+    text_at(label,Vector2(L,y+44),23,PAPER,-1,0)
+    var w=(col_r()-L-170.)/list.size()
+    draw_style_box(flat(Color(1,1,1,.07),20),Rect2(L+170,y+12,w*list.size(),64))
+    for i in list.size():
+        var box=Rect2(L+170+w*i,y,w,88)
+        var on=i==active
+        if on:draw_style_box(flat(Color(1.,.83,.5,.26),18),box.grow_individual(-3,-15,-3,-15))
+        bold(list[i],box.get_center(),w-14,21,Color("ffd88e") if on else Color("b9d0d0"))
+        buttons.append([box,key+str(i)])
+
+func settings():
+    buttons.clear()
+    var own=prefs()
+    var L=col_l()
+    var R=col_r()
+    var B=base()
+    var y=B-794.
+    shelf(y)
+    heading("Cài đặt","",y-6)
+    y+=44.
+    slider(y,"Âm lượng",own.volume if own.sound else 0,"set_volume")
+    slider(y+90,"Nhạc",own.music,"set_music")
+    toggle(Rect2(L,y+180,308,88),"Rung",own.haptics,"set_haptics")
+    toggle(Rect2(L+340,y+180,308,88),"Giảm chuyển động",calm(),"set_calm")
+    thread(y+274)
+    picker(y+280,"Bão pháo",["Tay trái","Tay phải"],0 if g.dock.left_handed else 1,"set_hand")
+    picker(y+372,"Ngôn ngữ",["Tiếng Việt","English"],int(own.english),"set_language")
+    picker(y+464,"Đồ họa",DETAILS,own.detail,"set_detail")
+    var tail=["Tự cân theo sức máy","Nước, bóng và khói đầy đủ","Đẹp và mát máy","Ưu tiên mượt và tiết kiệm pin"][own.detail]
+    var log_rows=g.dock.journal.entries
+    if log_rows and log_rows.back().fps:tail+="  ·  Chuyến trước %d FPS"%log_rows.back().fps
+    fit(tail,Vector2(L+170,y+570),R-L-170,19,Color("8fabad"),-1)
+    var foot=B-122.
+    chevron(Rect2(L,foot,92,92))
+    text_at("Pirate Fury "+str(ProjectSettings.get_setting("application/config/version")),Vector2(R,foot+46),19,Color("8fabad"),1,0)
+
+func set_level(key,x):
+    var own=prefs()
+    var from=col_l()+196.
+    var v=clampi(roundi((x-from)/372.*20.)*5,0,100)
+    if key=="set_volume":
+        if v!=own.volume or not own.sound:
+            own.volume=v if v else own.volume
+            own.sound=v>0
+            apply_prefs()
+    elif v!=own.music:
+        own.music=v
+        apply_prefs()
+
+func set_option(key):
+    var own=prefs()
+    match key.trim_prefix("set_").rstrip("0123456789"):
+        "volume":
+            own.volume=20+posmod(own.volume,100)
+            own.sound=true
+        "music":own.music=posmod(own.music+20,120)
+        "haptics":
+            own.haptics=not own.haptics
+            buzz(40)
+        "calm":own.calm=0 if calm() else 1
+        "hand":
+            for port in [g.story_port,g.trial_port]:port.left_handed=key.ends_with("0")
+        "language":
+            for port in [g.story_port,g.trial_port]:port.english=key.ends_with("1")
+        "detail":own.detail=key.to_int()
+    apply_prefs()
+    save_prefs()
+    sound("stick36",1.2,-8.)
+
+func save_prefs():
+    g.story_port.save()
+    if g.dock!=g.story_port:g.dock.save()
+
+# --- pause ---------------------------------------------------------------------------
+var leave_at=-10.
+func pause_ui():
+    buttons.clear()
+    var L=col_l()
+    var R=col_r()
+    var B=base()
+    draw_rect(Rect2(Vector2.ZERO,bounds),Color(.0,.06,.10,.42))
+    if sheet=="settings":
+        settings()
+        return
+    var y=B-404.
+    shelf(y)
+    bold("Tạm dừng",Vector2(L,y+14),440,48,PAPER,Color("04141b"),-1)
+    var place="Thử lái  ·  "+Kit.HULLS[g.pilot] if r.kind=="demo" else (voyage_name() if g.dock.coral else "Chơi tự do")
+    fit(place,Vector2(L,y+60),440,21,Color("b9d0d0"),-1)
+    quiet_button(Rect2(R-190,y-8,190,88),"Cài đặt","settings",22)
+    stat_line(y+122.)
+    var foot=B-200.
+    var at=solid_button(Rect2(L,foot,R-L,104),"gold","back")
+    bold("Tiếp tục",at,500,38,Color("4a2505"))
+    var armed=Time.get_ticks_msec()*.001-leave_at<3.
+    var box=Rect2(L,foot+110,R-L,88)
+    if press_of(box):draw_style_box(flat(Color(1,1,1,.08),18),box)
+    var words="Về xưởng" if r.kind=="demo" else ("Chạm lần nữa để bỏ chuyến. Phần thưởng sẽ mất." if armed else "Bỏ chuyến và về cảng")
+    fit(words,box.get_center(),600,22,RUST if armed else Color("b9d0d0"))
+    buttons.append([box,"home" if armed or r.kind=="demo" else "leave"])
+
+# Each reward lands with a sound. A tap on the sea shows everything at once.
+var rung=0
+func _process(dt):
+    super._process(dt)
+    if not g or g.mode!="result" or g.test or g.primer.active:
+        rung=0
+        return
+    var beats=[[.30,"timber33",.9,30]]
+    if r and r.has("blue") and r.get("kind","")!="demo":
+        beats.append([.75,"loot",1.,20])
+        for k in r.blue.filter(func(n):return n>0).size():beats.append([.98+.16*k,"loot",1.12+.1*k,14])
+        for k in mini(5,r.gifts.size()):beats.append([1.45+.18*k,"level",1.1+.08*k,34])
+        beats.append([2.4,"iron36",1.5,24])
+    while rung<beats.size() and g.ending>=beats[rung][0]:
+        sound(beats[rung][1],beats[rung][2],-6.)
+        buzz(beats[rung][3])
+        rung+=1
+
+func voyage_name():
+    if r.kind=="day":return "Thử thách ngày"
+    if r.kind=="deep":return "Biển Vô Tận  ·  Tầng %d"%r.get("floor",1)
+    if r.contract>=0:return ["Truy nã","Truy nã","Truy nã","Đại trùm tuần","Mùa biển"][r.contract]+"  ·  "+Coral.BOOK.SEAS[r.zone]
+    return "Ải %02d  ·  %s"%[r.stop+1,Coral.ROUTES[r.stop][0]] if r.stop>=0 else "Chơi tự do"
+
+func stat_line(y,t=9.):
+    var numbers=[time_label(r.time),str(r.kills),str(r.boxes),str(r.loops),str(r.get("boarded",0)) if r.get("boarded",0) else str(r.salvos)]
+    var names=["Thời gian","Tàu hạ","Kiện đồ","Khép vòng","Cướp tàu" if r.get("boarded",0) else "Bão pháo"]
+    for i in 5:
+        var u=clampf((t-.25-.09*i)/.25,0.,1.)
+        if u<=0.:continue
+        var at=Vector2(c.x+(i-2)*130.,y)
+        bold(numbers[i],at+Vector2(0,18*(1.-u)),124,32,Color(PAPER,u))
+        text_at(names[i],at+Vector2(0,34),18,Color(ICE,u),0,0)
+
+# --- results -------------------------------------------------------------------------
+# The gun this voyage helped most. The bar grows from where it stood before.
+func gun_goal():
+    var best={}
+    var port=g.dock
+    for k in 4:
+        if not port.available(0,k) or port.grade[k]>=port.grade_cap():continue
+        var need=Kit.COST[port.grade[k]]
+        var have=port.prints[k]
+        var share=float(have)/need+.35*float(r.blue[k]>0)
+        if have>=need:share=3.+float(k in port.active_guns())
+        if best and best.share>=share:continue
+        var up=Kit.QUALITY[port.grade[k]+1]
+        best={"art":"gun"+str(k),"gun":k,"share":share,"have":have,"was":maxi(0,have-r.blue[k]),"need":need,"hot":have>=need,"text":"%s đủ bản vẽ lên %s"%[Kit.GUN[k],up] if have>=need else "%s còn thiếu %d bản vẽ để lên %s"%[Kit.GUN[k],need-have,up]}
+    return best
+
+# Lasting gifts that deserve their own reveal at the port.
+func finds():
+    var list=[]
+    if r.kind=="demo" or not g.dock.coral:return list
+    for gift in r.gifts:
+        for part in str(gift).split("  ·  "):
+            var text=part.replace(" và Biển Vô Tận","")
+            var id=Kit.HULLS.find(text)
+            if id>=0:list.append({"type":"hull","id":id})
+            id=Kit.UNIQUE.find(text)
+            if id>=0:list.append({"type":"unique","id":id})
+            id=Kit.GUN.find(text)
+            if id>=0:list.append({"type":"gun","id":id})
+    if r.kind=="story" and r.won and r.stop%10==9 and r.stop<79 and Coral.GIFTS[r.stop] in r.gifts:list.append({"type":"sea","id":int(r.stop/10)+1})
+    return list
+
+func report_panel(done):
+    if not done:
+        pause_ui()
+        return
+    var t=g.ending if not g.test else maxf(g.ending,3.)
+    if calm():t=maxf(t,1.8)
+    var story=g.dock.coral
+    var demo=r.kind=="demo"
+    var L=col_l()
+    var R=col_r()
+    var B=base()
+    if r.won:
+        draw_texture_rect(tex("glow"),Rect2(c.x-560,-420,1120,1120),false,Color(1.,.72,.28,.42*smoothstep(0.,1.,t)))
+        if not calm():fireworks(t)
+    else:shade_on(self,Rect2(0,0,bounds.x,bounds.y*.6),Color(.01,.05,.09,.80*smoothstep(0.,1.5,t)),false)
+    var head=Vector2(c.x,roof+132)
+    var drop=1.+1.4*pow(1.-clampf(t/.34,0.,1.),2.)
+    if r.won:
+        turn_to(head,0. if calm() else t*.12,Vector2.ONE*drop)
+        draw_texture_rect(tex("rays"),Rect2(-330,-330,660,660),false,Color(1.,.82,.42,.34))
+    turn_to(head,0.,Vector2.ONE*drop)
+    var title=("Khải hoàn" if r.won else "Tàu đã chìm") if not demo else "Hết giờ thử"
+    bold(title,Vector2.ZERO,640,84 if r.won else 70,Color("ffe08a") if r.won else Color("d5e4e6"),Color("3a1a06") if r.won else Color("06171f"))
+    turn_to(Vector2.ZERO)
+    var place=voyage_name()
+    if demo:place=Kit.HULLS[g.pilot]+"  ·  Không nhận thưởng"
+    var tag=font.get_string_size(loc(place),HORIZONTAL_ALIGNMENT_LEFT,-1,24).x+48.
+    draw_style_box(flat(Color(.01,.07,.10,.55),22),Rect2(c.x-tag*.5,head.y+54,tag,44))
+    fit(place,Vector2(c.x,head.y+76),600,24,PAPER)
+    var gifts=[]
+    var news=[]
+    for gift in r.gifts:
+        for part in str(gift).split("  ·  "):
+            for piece in (part.split(" và ") if "kim cương" in part else [part.replace(" và Biển Vô Tận","")]):
+                var text=piece.strip_edges()
+                # A score or a miss is news, not a gift.
+                if ["Điểm","Kỷ lục","Vượt","Chưa"].any(func(w):return text.begins_with(w)):news.append(text)
+                elif text and text not in gifts:gifts.append(text)
+    var aim={} if demo else gun_goal()
+    var tall=310.+(0. if demo else 74.)+(134. if gifts else 0.)+(104. if aim else 0.)
+    var y=B-tall
+    shelf(y+30)
+    var hint=""
+    if not r.won and story and r.kind=="story":hint=story.tip(r.stop) if story.losses>=2 else "Vẫn giữ mọi bản vẽ và một nửa số vàng"
+    if demo:hint=Kit.TRAITS[g.pilot]
+    if news:hint="  ·  ".join(news)
+    if hint:fit(hint,Vector2(c.x,y+26),640,21,Color("ffd88e"))
+    stat_line(y+72.,t)
+    var row=y+128.
+    if not demo:
+        # Gold rolls, plans land one gun at a time.
+        var items=[["coin",r.paid]]
+        for k in 4:
+            if r.blue[k]:items.append(["gun"+str(k),r.blue[k]])
+        var w=minf(150.,(R-L)/items.size())
+        for k in items.size():
+            var u=clampf((t-.7-.16*k)/.3,0.,1.)
+            if u<=0.:continue
+            var at=Vector2(c.x+(k-(items.size()-1)*.5)*w,row+30)
+            var hop=1.+.25*sin(u*PI)
+            if k:paint_art("scroll",at-Vector2(34,-2),44,Color(1,1,1,u))
+            paint_art(items[k][0],at-Vector2(30 if k==0 else 26,2 if k else 0),(50. if k==0 else 58.)*hop,Color(1,1,1,u))
+            var amount=roundi(items[k][1]*(1. if g.test else smoothstep(0.,.8,t-.7-.16*k)))
+            bold("+"+coins_text(amount),at+Vector2(4,0),w*.5+10,26,Color("ffd76a") if k==0 else PAPER,Color(0,0,0,0),-1)
+        row+=74.
+    if gifts:
+        var n=mini(5,gifts.size())
+        var w=minf(170.,(R-L)/n)
+        for i in n:
+            var u=clampf((t-1.3-.18*i)/.32,0.,1.)
+            if u<=0.:continue
+            var at=Vector2(c.x+(i-(n-1)*.5)*w,row+44)
+            var art=spoil_art(gifts[i])
+            var hop=stage.bounce(u)
+            draw_texture_rect(tex("glow"),Rect2(at-Vector2.ONE*76,Vector2.ONE*152),false,Color(1.,.78,.35,.55*u))
+            if art[0]=="hull":fleet_icon(art[1],at,164*hop,Color.WHITE,3)
+            else:paint_art(art[0],at,92*hop)
+            fit(gifts[i],at+Vector2(0,64),w-8,19,PAPER)
+        row+=134.
+    if aim:
+        var v=smoothstep(0.,1.,(t-1.5)/.9)
+        goal_bar(aim,Rect2(L,row,R-L,92),"fix",lerpf(aim.was,aim.have,v))
+        row+=104.
+    row=B-134.
+    var found=finds()
+    var advance=r.won and r.kind=="story" and r.stop<79 and r.stop>=0 and story
+    var again=r.contract<0 or g.dock.cycle.allowed(r.contract)
+    var side=170.
+    var home_box=Rect2(L,row,side,96)
+    quiet_button(home_box,"Về xưởng" if demo else "Về cảng","home",22)
+    var main=Rect2(L+side+10,row,R-L-side-10,96)
+    if advance or found:
+        quiet_button(Rect2(L+side+10,row,side,96),"Chơi lại","again",22)
+        main=Rect2(L+side*2+20,row,R-L-side*2-20,96)
+        if found:
+            var what=found[0]
+            var word="Xem "+({"hull":Kit.HULLS,"unique":Kit.UNIQUE,"gun":Kit.GUN,"sea":Coral.BOOK.SEAS}[what.type][what.id])
+            bold(word,solid_button(main,"gold","continue" if advance else "home"),main.size.x-30,30,Color("4a2505"))
+        else:
+            var at=solid_button(main,"gold","onward")
+            bold("Đi tiếp",at-Vector2(0,14),main.size.x-30,32,Color("4a2505"))
+            fit("Ải %02d  ·  %s"%[r.stop+2,Coral.ROUTES[r.stop+1][0]],at+Vector2(0,22),main.size.x-24,19,Color("6b3a0c"))
+    elif again:bold("Thử lại" if not r.won or demo else ("Vượt kỷ lục" if r.kind=="deep" else "Ra khơi lần nữa"),solid_button(main,"gold","again"),main.size.x-30,34,Color("4a2505"))
+    else:bold("Bảng truy nã",solid_button(main,"gold","board"),main.size.x-30,32,Color("4a2505"))
+
+# --- routing ---------------------------------------------------------------------------
+func _draw():
+    if ledger!=null:ledger.clear()
+    super._draw()
+    if g and g.player and g.mode=="home" and not g.primer.active:
+        if sheet=="settings":settings()
+        elif sheet=="crowns":crowns_book(g.dock)
+
+func contact(idx,p,pressed):
+    if pressed and sheet=="settings" and not stage.busy() and sliding<0:
+        for item in buttons:
+            if item[1] in ["set_volume","set_music"] and item[0].has_point(p):
+                sliding=idx
+                slide_key=item[1]
+                set_level(slide_key,p.x)
+                queue_redraw()
+                return
+    if pressed and g.mode=="result" and g.ending<2.6 and not buttons.any(func(b):return b[0].has_point(p)):
+        g.ending=2.6
+        return
+    if idx==sliding:
+        if not pressed:
+            sliding=-1
+            save_prefs()
+            sound("loot",1.2,-4.)
+            queue_redraw()
+        return
+    super.contact(idx,p,pressed)
+
+func motion(idx,p):
+    if idx==sliding:
+        set_level(slide_key,p.x)
+        queue_redraw()
+        return
+    super.motion(idx,p)
+
+func reset_touch():
+    super.reset_touch()
+    sliding=-1
+
+var reveals=[]
+func select_item(key):
+    r=g.r
+    if not reveals.is_empty():reveals.clear()
+    if key in NAV and g.dock.coral:
+        var bit=1<<NAV.find(key)
+        if not prefs().seen & bit:prefs().seen|=bit
+    if key.begins_with("set_"):
+        set_option(key)
+        return
+    match key:
+        "settings":
+            if stage.busy():stage.close()
+            sheet="settings"
+            leave_at=-10.
+        "leave":
+            leave_at=Time.get_ticks_msec()*.001
+            sound("warning",1.3,-12.)
+        "goal":
+            var aim=goal()
+            if aim:select_item(aim.key)
+        "onward":
+            select_item("continue")
+            select_item("short")
+        "board":
+            g.home()
+            select_item("shop_orders")
+        "fix":
+            var aim=gun_goal()
+            g.home()
+            if aim:
+                select_item("slot0")
+                candidate=aim.gun
+        "continue","home":
+            var list=finds() if g.mode=="result" else []
+            super.select_item(key)
+            reveals=list
+            next_reveal()
+        _:super.select_item(key)
+
+# Show the new ship, weapon or sea, then leave the player where it can be used.
+func next_reveal():
+    if reveals.is_empty():return
+    var what=reveals.pop_front()
+    var rest=reveals.duplicate()
+    reveals.clear()
+    match what.type:
+        "hull":
+            super.select_item("shop_view"+str(what.id))
+            stage.play("sail",{"name":Kit.HULLS[what.id],"col":Color(Kit.COLORS[what.id]),"title":"TÀU MỚI","note":Kit.TRAITS[what.id],"stay":true})
+        "unique":
+            super.select_item("slot2")
+            unique_pick=what.id
+            stage.play("item",{"art":"unique"+str(what.id),"name":Kit.UNIQUE[what.id],"title":"VŨ KHÍ ĐỘC NHẤT","note":Kit.DESC[what.id],"col":Color("5fe0cf")})
+        "gun":
+            super.select_item("slot0")
+            candidate=what.id
+            stage.play("item",{"art":"gun"+str(what.id),"name":Kit.GUN[what.id],"title":"PHÁO MỚI","note":ROLE[what.id],"col":Color("ffc650")})
+        "sea":
+            super.select_item("chart")
+            stage.play("sea",{"zone":what.id,"name":Coral.BOOK.SEAS[what.id],"title":"VÙNG BIỂN MỚI","note":Coral.WATER[what.id],"col":Color(SKIES[what.id][2])})
+    reveals=rest
+
+func moment_over():
+    if g.mode=="home" and not reveals.is_empty():next_reveal()
+
+func workshop(action_id,n):
+    if action_id=="crowns":
+        sheet="crowns"
+        return
+    if action_id=="awaken":
+        var id=g.dock.kits[g.dock.hull][2]
+        if g.dock.cycle.enhance(id):
+            g.persist()
+            stage.play("item",{"art":"unique"+str(id),"name":Kit.UNIQUE[id],"title":"THỨC TỈNH","note":"Từ nay mỗi kiện đồ cho thêm khiên","col":Color("5fe0cf")})
+        return
+    if action_id.begins_with("boss"):
+        super.select_item("chart")
+        sea_index=n
+        super.select_item("stop"+str(n*10+9))
+        return
+    super.workshop(action_id,n)

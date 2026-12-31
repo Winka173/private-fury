@@ -33,11 +33,12 @@ void fragment(){
     vec2 uv=water_uv+n*vec2(.025,.057)+vec2(chop*.005,.0);
     float index=mod(floor(angle*10.185916+.5),64.);
     vec4 val=texture(atlas,(clamp(uv,.01,.99)+vec2(mod(index,8.),floor(index/8.)))/8.);
-    ALBEDO=val.rgb*vec3(.45,.53,.61)+vec3(.0,.024,.048);
+    // One muted tone per patch. The water keeps its own colour through it.
+    ALBEDO=mix(vec3(dot(val.rgb,vec3(.3,.5,.2))),val.rgb,.62)*vec3(.42,.53,.62)+vec3(.0,.040,.070);
     vec2 offset=water_uv-vec2(.549,.378);
     vec2 local=mat2(vec2(cos(angle),-sin(angle)),vec2(sin(angle),cos(angle)))*offset;
     float shade=1.-smoothstep(.64,1.08,length((local+.012*n)*vec2(3.01,7.16)));
-    float sky=val.a*(.59+.17*n.y+.065*chop)*(1.-smoothstep(.66,.97,uv.y));
+    float sky=val.a*(.47+.17*n.y+.065*chop)*(1.-smoothstep(.66,.97,uv.y));
     ALBEDO=mix(ALBEDO,vec3(.01,.062,.096),shade*.86);
     float opacity=reflection*max(.56*shade,sky);
     if(broken>.001){

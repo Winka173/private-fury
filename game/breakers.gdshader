@@ -37,12 +37,14 @@ void vertex(){
 }
 void fragment(){
     vec2 p=UV*2.-1.;
-    vec3 n=texture(noise_map,world*.31+clock*vec2(.022,-.036)).rgb;
-    vec3 m=texture(noise_map,world.yx*.87+clock*vec2(.064,.016)).rgb;
+    vec4 n4=texture(noise_map,world*.20+clock*vec2(.012,-.020));
+    vec4 m4=texture(noise_map,world.yx*.47+n4.ga*.06+clock*vec2(.030,.010));
+    vec3 n=n4.agb;
+    vec3 m=m4.agb;
     float edge=length(p);
-    float noise=n.r*.67+m.g*.61+n.b*.29;
+    float noise=n.r*.70+m.r*.52+m4.b*.20+.05;
     float cover=1.-smoothstep(.42,1.,edge);
-    float foam=smoothstep(.49,.99,noise-.26*age);
+    float foam=smoothstep(.70,.86,noise+.16-.24*age);
     float opacity=0.;
     if(kind==8.){
         vec2 seed=UV*4.2;
@@ -56,20 +58,20 @@ void fragment(){
     }else if(kind>5.5){
         float d=edge+.29*(n.g-.5)+.16*(m.g-.5);
         float lips=1.-smoothstep(.03,.31,abs(d-.32-age*.39));
-        float churn=smoothstep(.34,.87,noise+.18*(1.-age));
+        float churn=smoothstep(.62,.84,noise+.20*(1.-age));
         opacity=cover*churn*(.42+.51*lips);
         if(kind<6.5)opacity+=.6*(1.-smoothstep(.08,.32,d))*(1.-age);
     }else if(kind==0.||kind==2.){
         float band=abs(p.x+.38*(n.b-.5)+.19*(m.g-.52));
         float ridge=1.-smoothstep(.0,.29+age*.28,band);
-        opacity=cover*(.18+.82*foam)*(.23+ridge)*.51;
+        opacity=cover*(.10+.90*foam)*(.26+ridge)*.62;
     }else if(kind==5.){
         float wave=abs(p.x+.5*p.y*p.y-.18+noise*.18);
         opacity=cover*(.31+foam)*(1.-smoothstep(.04,.42,wave));
     }else if(kind==4.){
         float line=abs(p.y+.18*(n.g-.5)+.14*sin(p.x*3.4+age));
-        float streak=texture(noise_map,vec2(p.x*.31-age,p.y*2.8)).r;
-        opacity=cover*smoothstep(.38,.85,streak)*(.045+.41*(1.-smoothstep(.02,.22,line)));
+        float streak=texture(noise_map,vec2(p.x*.21-age*.5,p.y*.9)).a;
+        opacity=cover*smoothstep(.45,.75,streak)*(.02+.26*(1.-smoothstep(.02,.22,line)));
     }else{
         float crest=1.-smoothstep(.02,.16,abs(edge-.26-age*.54+(n.r-.5)*.19));
         opacity=cover*foam*(kind==3.?.56:.31)+crest*(kind==3.?.26:.0);

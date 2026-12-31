@@ -9,7 +9,7 @@ func run():
     g.switch_port()
     g.ui.sheet="fleet"
     var stage=SubViewport.new()
-    stage.size=Vector2i(384,312)
+    stage.size=Vector2i(768,624)
     stage.transparent_bg=true
     stage.own_world_3d=true
     stage.msaa_3d=Viewport.MSAA_4X
@@ -19,7 +19,8 @@ func run():
     stage.add_child(camera)
     camera.projection=Camera3D.PROJECTION_ORTHOGONAL
     camera.rotation_degrees.x=-24.
-    var atlas=Image.create(1728,1872,false,Image.FORMAT_RGBA8)
+    var atlas=Image.create(384*9,312*12,false,Image.FORMAT_RGBA8)
+    var bosses=Image.create(768*4,624*2,false,Image.FORMAT_RGBA8)
     var gallery="gallery" in OS.get_cmdline_user_args()
     var grid
     var board
@@ -48,12 +49,15 @@ func run():
         stage.add_child(craft)
         craft.position=Vector3.ZERO
         craft.scale=Vector3.ONE*(g.player.size if i<20 else 1.)
-        craft.rotation=Vector3(.04,.39 if i<20 or i in [20,25] else -.53,.03)
+        craft.rotation=Vector3(.04,.39 if i<20 or i in [20,25] else (-1.02 if i==26 else -.53),.03)
         if i in [22,26]:
             var rig=g.abyss.rig(g,craft,i==26,true)
-            g.abyss.pose(g,rig,1.,.5,.2,.4)
+            g.abyss.pose(g,rig,1.,.5 if i==22 else -3.,.2,.4)
+            if rig.has("shadow"):rig.shadow.hide()
+        var cast=craft.get_node_or_null("shade")
+        if cast:cast.hide()
         var bounds=craft.mesh.get_aabb()
-        camera.size=7.8 if i in [20,25] else (11.65 if i in [22,26] else maxf(7.1,maxf(bounds.size.x*1.14,bounds.size.y*1.36)))
+        camera.size=7.8 if i in [20,25] else (11.65 if i==22 else 10.6 if i==26 else maxf(7.1,maxf(bounds.size.x*1.14,bounds.size.y*1.36)))
         camera.position=Vector3(.13,2.49 if i<20 else bounds.get_center().y,0)+camera.basis.z*22.
         if i<20:
             # One orthographic projection for every ship. The waterline is fixed.
@@ -81,11 +85,15 @@ func run():
                 board.textures.clear()
         else:
             # Centre the occupied pixels in each card without changing the scale.
-            icon.resize(192,156,Image.INTERPOLATE_BILINEAR)
+            if i>=20:
+                var full=icon.get_used_rect()
+                bosses.blit_rect(icon,full,Vector2i(768*((i-20)%4),624*int((i-20)/4))+Vector2i(384,312)-full.size/2)
+            icon.resize(384,312,Image.INTERPOLATE_LANCZOS)
             var area=icon.get_used_rect()
-            var offset=Vector2i(96,78)-area.size/2
-            atlas.blit_rect(icon,area,Vector2i(192*(index%9),156*int(index/9))+offset)
+            var offset=Vector2i(192,156)-area.size/2
+            atlas.blit_rect(icon,area,Vector2i(384*(index%9),312*int(index/9))+offset)
     var status=OK if gallery else atlas.save_png(ProjectSettings.globalize_path("res://art/fury_fleet.png"))
+    if not gallery:bosses.save_png(ProjectSettings.globalize_path("res://art/fury_bosses.png"))
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
     await create_timer(.32).timeout
     quit(status)

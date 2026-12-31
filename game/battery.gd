@@ -34,6 +34,8 @@ func contact(ship,origin,step):
     if ship.has("keel"):
         p.x/=ship.keel
         v.x/=ship.keel
+        p.y/=ship.get("beam",1.)
+        v.y/=ship.get("beam",1.)
     if absf(p.y)>1.07+absf(v.y) or absf(p.x)>3.23+absf(v.x):return 2.
     if Geometry2D.is_point_in_polygon(p,polygon):return 0.
     var best=2.

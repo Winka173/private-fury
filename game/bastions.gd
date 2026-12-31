@@ -133,7 +133,10 @@ func build(g,index,item):
     var site=null
     for s in g.r.sites:
         if s.index==index:site=s
-    if not site:return g.prop(item[3],Vector2(item[0],item[1]),g.r.scale)
+    if not site:
+        # Each sea has its own six islands.
+        var kind=item[3]+("ab"[(index/2)%2] if item[3]=="palm" else "")
+        return g.prop("isle%d_%s"%[g.r.zone,kind],Vector2(item[0],item[1]),g.r.scale)
     var base=g.prop("coast34_base"+str(int(site.large)),site.p,site.size)
     var model=g.models.make("coast34_"+site.kind,1.,true)
     base.add_child(model)

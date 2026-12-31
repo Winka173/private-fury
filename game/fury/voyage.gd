@@ -10,6 +10,8 @@ var pilot=0
 var run_type="story"
 var rules=preload("res://fury/battle.gd").new()
 var studio=preload("res://fury/studio.gd").new()
+var hulls=preload("res://fury/hulls.gd").new()
+var feel=preload("res://fury/feel.gd").new()
 var chain_slow=0.
 var boss_trip=false
 var sea_test={}
@@ -38,7 +40,7 @@ func _process(delta):
 
 func _init():
     ui.free()
-    ui=preload("res://fury/yard.gd").new()
+    ui=preload("res://fury/quay.gd").new()
 
 func _ready():
     super._ready()
@@ -70,27 +72,27 @@ func open_profile(_sparring):
     d.cinema=false
     d.shake=false
     d.sound=dock.sound
-    d.quality=2 if ui.desktop else 0
+    d.quality=2
     d.build.fill(0)
     d.rank.fill(0)
     apply_settings()
     home()
 
+var tiers=preload("res://tiers.gd").new()
 func apply_settings():
+    if not ui.desktop:tiers.settle(self)
     super.apply_settings()
     mobile_detail()
 
 func mobile_detail():
-    if ui.desktop:return
-    # Keep the shipyard sharp. Leave more room for particles and adaptive
-    # scaling in battle. Measure actual device pixels, not the UI canvas.
-    var viewport=get_viewport()
-    var w=maxi(1,get_window().size.x)
-    var docked=mode=="home"
-    var scale_3d=clampf((900. if docked else 680.)/w,.55,1. if docked else .86)
-    viewport.scaling_3d_scale=scale_3d
-    viewport.msaa_3d=Viewport.MSAA_2X if docked else Viewport.MSAA_DISABLED
-    meter.reset(scale_3d)
+    if not ui.desktop:tiers.apply(self)
+
+# -1 automatic, 0 low, 1 medium, 2 high.
+func set_tier(id):tiers.pick(self,id)
+# The settings sheet counts Auto, High, Medium, Low.
+func set_detail(id):
+    var want=[-1,2,1,0][clampi(id,0,3)]
+    if want!=tiers.choice:set_tier(want)
 
 func switch_port():
     if mode!="home":return
@@ -137,17 +139,20 @@ func home():
 # Every sea has its own fleet: two small hulls and one large.
 const FACTION=[["corsair_1","wood_2","corsair_3"],["decoy_2","saw_2","rhino_3"],["thunder_2","storm_2","thunder_4"],["eagle_2","tide_2","iron_3"],
     ["fire_2","demon_1","fire_4"],["ghost_1","ghost_2","ghost_4"],["fish_3","twins_2","tide_4"],["demon_3","hive_2","emperor_4"]]
+func hull_of(e):
+    if e.boss:return "corsair_5" if e.get("zone",r.zone)==0 else "ghost_5"
+    if e.has("merchant"):return "wood_3"
+    if e.role==8 or e.has("bullion"):return "emperor_2"
+    return FACTION[r.zone][2 if e.role==4 else (0 if e.role in [0,3,6] else 1)]
+
 func enlist(e):
     var view=views[e.id]
     view.enlisted=true
-    var name_of=""
-    if e.boss:name_of="corsair_5" if e.get("zone",r.zone)==0 else "ghost_5"
-    elif e.has("merchant"):name_of="wood_3"
-    elif e.role==8 or e.has("bullion"):name_of="emperor_2"
-    else:name_of=FACTION[r.zone][2 if e.role==4 else (0 if e.role in [0,3,6] else 1)]
-    e.faction="tier_"+name_of
+    e.faction="tier_"+hull_of(e)
     var node=view.node
-    node.mesh=models.make_mesh(e.faction)
+    # Low and Medium leave out fittings too small to see on other ships.
+    node.mesh=models.make_mesh(("lod_" if not ui.desktop and tiers.level<2 and not e.boss else "")+e.faction)
+    models.throw_shade(node,e.faction)
     node.material_override.set_shader_parameter("rig_mask",7)
     node.material_override.set_shader_parameter("foe",1.)
     node.material_override.set_shader_parameter("livery",Vector4(1.,1.,1.,99.))
@@ -175,7 +180,7 @@ func direct(dt):
             if e.boss and e.hp>0 and e.id!=met_boss:
                 met_boss=e.id
                 boss_age=0.
-                if not test:chain_slow=1.5
+                if not test and not ui.calm():chain_slow=1.5
             if e.boss and e.id==met_boss and boss_age<2.6:
                 var pull=smoothstep(0.,.5,boss_age)*(1.-smoothstep(1.7,2.6,boss_age))
                 var gap=(e.p-player.p).limit_length(13.)
@@ -230,6 +235,12 @@ func visuals(dt):
             if views.has(e.id) and not views[e.id].has("enlisted") and not e.model.begins_with("beast"):enlist(e)
     soundings()
     direct(dt)
+    feel.draw(self)
+    if mode=="play":
+        feel.pose(self)
+        feel.camera(self,dt)
+        for box in r.loot:
+            if box.has("coin") and box.p.distance_to(player.p)<25.:visual_extra("coin"+str(box.p),"cargo",box.p,.62,.10+.09*sin(clock*2.+box.p.y),clock*.8)
     if mode=="play" and r.has("fury") and buff("aloft") and views.has(player.id):
         var lift=clampf((r.timer.aloft-r.time)/2.6,0.,1.)
         views[player.id].node.position.y+=1.26*sin(PI*lift)
@@ -360,6 +371,7 @@ func sail(challenge,level_index=-1,kind="story"):
     player.turn_rate=2.71+.075*Dock.SPEED[pilot]
     player.size=Dock.hull_scale(pilot,tier)
     player.keel=Dock.DECK[pilot]/6.3
+    player.beam=studio.Hulls.BEAM[pilot]
     player.max=dock.health(pilot,tier)
     player.hp=player.max
     if kind=="deep":
@@ -459,6 +471,7 @@ func soundings():
         var under=Vector2.ZERO if mode=="home" else player.p.snappedf(8.)
         water_plane.position.x=under.x
         water_plane.position.z=under.y
+        artillery.follow(under)
     if mode!="home":
         for trader in sea_detail.cargo:
             if trader.origin.distance_to(player.p)>58.:trader.origin=player.p+Vector2.from_angle(player.dir+landfall.randf_range(-1.2,1.2))*44.
@@ -506,7 +519,7 @@ func spawn(role,p,boss=false):
         else:
             if role==4:e.max=42
             elif role!=8:e.max=roundi(e.max*(.8+.052*(stop_index%10)))
-            e.max=roundi(e.max*multiplier*(1.2 if r.zone==3 else 1.))
+            e.max=roundi(e.max*multiplier*(1.2 if r.zone==3 else 1.)*(1.18 if stop_index>9 else 1.))
         if r.get("kind","")=="deep":e.max=roundi(e.max*(1.+r.curses*.18))
         e.hp=e.max
     return e
@@ -531,9 +544,13 @@ func record_sink(foe,element):
     var treasure=foe.get("bullion",0.)>r.time
     if treasure:r.treasures+=1
     var plans=6 if treasure else (5 if foe.has("merchant") else 1)
+    if foe.get("boarded",false):plans*=2
     r.loot.append({"id":7,"p":constrain(foe.p,1.45),"count":1,"dropped":r.time,
         "gun":foe.manifest,"plans":plans*(2 if r.rough else 1),"elite":foe.role==8 and not foe.boss,"hold":0.})
     if 8 in r.uniques and foe.p.distance_to(player.p)<3. and player.v.length()>4.:
+        r.loot.back().p=player.p
+        r.loot.back().elite=false
+    if foe.get("boarded",false):
         r.loot.back().p=player.p
         r.loot.back().elite=false
     if foe.boss:
@@ -543,6 +560,14 @@ func record_sink(foe,element):
 func salvage(dt):
     for box in r.loot.duplicate():
         var dist=player.p.distance_to(box.p)
+        if box.has("coin"):
+            if dist<2.1:
+                r.gold+=4+r.zone
+                effect(box.p,"heal","+%d vàng"%(4+r.zone))
+                if sfx and not sfx[3].playing:sfx[3].play()
+            elif r.time<box.coin:continue
+            r.loot.erase(box)
+            continue
         if dist>2.2:
             box.hold=0.
             continue
@@ -573,7 +598,7 @@ func salvage(dt):
         grant("slot"+str(slot),1.35)
         if r.get("weather",-1)==2:r.gold+=15
         if buff("blessing"):grant("shield",.7)
-        heal(roundi((.4 if r.contract==0 else 1.)*(65 if box.has("rescue") else (4 if dock.coral else 11))*pow(1.23,r.zone)))
+        heal(roundi((.4 if r.contract==0 else 1.)*(65 if box.has("rescue") else (3 if dock.coral else 11))*pow(1.23,r.zone)))
         if sfx:sfx[3].play()
 
 func gain_charge(amount,source=""):
@@ -744,7 +769,7 @@ func schedule():
             ship.until=r.time+7.
         if ship.has("until") and (r.time>=ship.until or not horizon_bounds(1.1).has_point(ship.p)):
             if horizon_bounds(1.1).has_point(ship.p):
-                ship.escape_course=ship.p.direction_to(Vector2.ZERO)
+                ship.escape_course=player.p.direction_to(ship.p)
                 ship.until=r.time+5.
             else:enemies.erase(ship)
     if r.time>=r.limit:
@@ -763,8 +788,8 @@ func schedule():
     if r.time>=r.next_wave:
         r.next_wave=r.time+(4.3 if r.rough else 6.4)-.35*r.stage
         if dock.coral:
-            r.next_wave=r.time+Coral.ROUTES[r.stop][3]-(1.65 if r.rough else 0.)-.3*(r.stage-1)
-        if enemies.size()<(8 if r.rough else (5 if r.zone>=6 else 6)):
+            r.next_wave=r.time+(Coral.ROUTES[r.stop][3]-(1.65 if r.rough else 0.)-.3*(r.stage-1))*(.92 if r.stop<3 else .74)
+        if enemies.size()<(9 if r.rough else (6 if r.stop<3 or r.zone>=6 else 8)):
             var role=2 if rng.randf()<.17 else rng.randi_range(0,1)
             if dock.coral:
                 r.wave_index+=1
@@ -777,6 +802,7 @@ func schedule():
 
 func fight(dt):
     var turning=buff("turn")
+    hulls.mark(self)
     helm(dt)
     if not turning and buff("turn"):rules.hard_turn(self)
     if not r.start:return
@@ -790,9 +816,13 @@ func fight(dt):
     schedule()
     if dock.coral:dock.coral.current(self,dt)
     rules.environment(self,dt)
+    rules.pulse(self,dt)
     guns(dt)
     for e in enemies.duplicate():
         if e.hp>0:hostile(e,dt)
+    hulls.solve(self,dt)
+    hulls.wrecks(self,dt)
+    hulls.traders(self,dt)
     projectiles(dt)
     bombard(dt)
     salvage(dt)
@@ -847,6 +877,13 @@ func anchor_sweep(dt,quarry):
 func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false):
     if e.has("yielded"):return
     if e.get("protected",0.)>r.time and not r.get("in_loop",false):amount*=.48
+    # Raking fire runs the length of the deck through the thin bow or stern.
+    if e.hp>0 and point!=null and not arrow and not r.get("hull_blow",false) and not e.model.begins_with("beast") and absf(axis.dot(Vector2.from_angle(e.dir)))>.93:
+        amount*=1.6
+        if r.time>=r.get("rake_note",0.):
+            r.rake_note=r.time+2.5
+            r.rakes=r.get("rakes",0)+1
+            effect(e.p,"heal","Bắn dọc tàu ×1,6")
     if e.hp>0 and e.has("parts") and point!=null and not arrow:
         var x=(point-e.p).rotated(-e.dir).x/e.size
         var i=0 if x<-.88 else (2 if x>.88 else 1)
@@ -888,7 +925,7 @@ func boss_move(e,dir):
         for lane in [-3,-2,-1,1,2,3]:
             fire(e.p,dir.rotated(lane*.19),false,26,-1,5.85)
     if station_active(e,2) and e.p.distance_to(player.p)<11.:
-        e.rush=.95
+        rules.wind_charge(self,e,.95)
 
 func hostile(e,dt):
     if e.has("yielded"):
@@ -926,3 +963,94 @@ func closed_loop(poly):
 func has_reflector(shot):
     if 4 in r.uniques:return true
     return pilot==14 and absf((shot.p-player.p).rotated(-player.dir).y)>1.
+
+
+# Ahead of the bow more often than not: on an open sea the fight comes to you.
+func offshore(radius=15.):
+    if not r.has("fury") or player.v.length()<2.:return super.offshore(radius)
+    var p=player.p
+    for i in 12:
+        var turn=rng.randf_range(-1.,1.)
+        p=constrain(player.p+Vector2.from_angle(player.v.angle()+signf(turn)*pow(absf(turn),1.7)*PI)*radius,1.6)
+        if p.distance_to(player.p)>radius*.68:break
+    return p
+
+func captain(e,dir,distance,side,wish):return rules.captain(self,e,dir,distance,side,wish)
+func cleared_to_fire(e,dir,distance):return rules.cleared_to_fire(self,e,dir,distance)
+func wind_charge(e,seconds):rules.wind_charge(self,e,seconds)
+
+# Lay alongside a crippled ship to take it whole. Powder ships and kings refuse.
+func can_board(e):
+    return e.hp>0 and e.hp<=e.max*.34 and not e.boss and not e.has("yielded") and e.get("magazine",0.)<=r.time and not e.model.begins_with("beast")
+
+func on_contact(a,b,n,point,closing,graze):
+    if a.rank==0 and b.rank==1:meet(b.ship,n,point,closing,graze)
+    elif a.rank==1 and b.rank==1:
+        # A charge that misses you can still end in a friend.
+        for pair in [[a.ship,b.ship,n],[b.ship,a.ship,-n]]:
+            var ram=pair[0]
+            var other=pair[1]
+            other.fend=r.time+.7
+            other.fend_axis=pair[2]
+            if ram.rush<=0. or closing<3.5 or r.time<other.get("hull_at",0.):continue
+            other.hull_at=r.time+.9
+            ram.rush=0.
+            feel.crash(self,ram,other,point,pair[2],1.)
+            blow(other,34.*pow(1.35,r.zone),point,pair[2])
+            effect(point,"heal","Địch đâm nhau!")
+    elif a.rank==1 and b.ship.get("behavior","")=="bee":b.ship.until=0.
+
+func blow(e,power,point,n):
+    r.hull_blow=true
+    hit(e,power,-1,point,n)
+    r.hull_blow=false
+
+func meet(e,n,point,closing,graze):
+    if e.has("yielded"):return
+    e.fend=r.time+1.1
+    e.fend_axis=n
+    if can_board(e):
+        e.boarded=true
+        r.boarded=r.get("boarded",0)+1
+        r.gold+=8+2*r.zone
+        feel.crash(self,player,e,point,n,.7)
+        heal(roundi(player.max*.035))
+        say("Cướp tàu  ·  ×2 bản vẽ")
+        blow(e,e.hp*4.+20.,point,n)
+        return
+    if r.time<e.get("hull_at",0.):return
+    if closing<1.7:
+        if absf(graze)<2.4:return
+        e.hull_at=r.time+.8
+        feel.crash(self,player,e,point,n,.3,true)
+        blow(e,24.*strength(),point,n)
+        damage(5.,point,-n)
+        return
+    e.hull_at=r.time+.9
+    var force=clampf(closing/5.4,.35,1.7)
+    var axis=Vector2.from_angle(player.dir)
+    var mine=axis.dot(n)>.55 and (point-player.p).dot(axis)>player.size*1.1
+    var head=Vector2.from_angle(e.dir)
+    var charge=(e.rush>0. or e.role==2 or e.boss) and head.dot(-n)>.5
+    feel.crash(self,player,e,point,n,force)
+    if mine:
+        r.rams+=1
+        var power=88.*strength()*force
+        if pilot in [2,17]:power*=1.8
+        elif "B" in r.sockets and not r.slots[4]:power*=1.35
+        if absf(head.dot(n))<.5:power*=1.3
+        blow(e,power,point,n)
+        if not charge:grant("dodge",.35)
+    else:blow(e,22.*strength()*force,point,n)
+    if e.hp<=0:return
+    if charge:
+        damage(32.*clampf(force,.5,1.4),point,-n)
+        e.rush=0.
+    elif not mine:damage(9.*force,point,-n)
+
+func wreck_rub(w,point):
+    if w.get("rubbed",-9.)>clock-.7:return
+    w.rubbed=clock
+    feel.crash(self,player,{"id":-1,"model":"beast","size":.6,"dir":0.},point,player.p.direction_to(point),.25,true)
+
+func shell_power():return 20. if r.stop<4 else (26. if r.stop<20 else 35.)

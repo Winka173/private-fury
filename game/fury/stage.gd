@@ -2,7 +2,7 @@ extends Control
 # Full-screen moments: refit a gun, refit a hull, open a purchase.
 # State is already saved when a moment starts. Skipping never changes the result.
 const TIERNAME=["Thường","Lam","Tím","Cam"]
-const REVEAL={"gun":2.45,"ship":3.4,"gold":.62,"prints":.55,"sail":.5}
+const REVEAL={"gun":2.45,"ship":3.4,"gold":.62,"prints":.55,"sail":.5,"item":.7,"sea":.6}
 const CLOSE={"gold":2.1,"prints":2.3,"sail":2.0}
 const HITS=[1.0,1.4,1.8]
 var g
@@ -33,6 +33,7 @@ func play(what,info):
     bits.clear()
     tally[what]=tally.get(what,0)+1
     rate=1. if tally[what]<3 else 1.7
+    if ui.calm():rate=2.2
     beats=[]
     match what:
         "gun":beats=[[.42,"thud"],[HITS[0],"hit"],[HITS[1],"hit"],[HITS[2],"hit"],[2.1,"quench"],[REVEAL.gun,"bloom"],[2.75,"tick"],[2.95,"tick"],[3.15,"tick"]]
@@ -42,6 +43,8 @@ func play(what,info):
             beats.append_array([[2.05 if data.new_guns-data.old_guns>4 else 1.8,"grow"],[REVEAL.ship,"salute"],[3.65,"tick"],[3.85,"tick"],[4.05,"tick"]])
         "gold":beats=[[.2,"thud"],[REVEAL.gold,"coins"],[1.2,"bank"]]
         "prints":beats=[[.2,"thud"],[REVEAL.prints,"open"],[1.35,"tick"]]
+        "item":beats=[[.12,"rope"],[REVEAL.item,"found"]]
+        "sea":beats=[[.1,"rope"],[REVEAL.sea,"horizon"]]
         "sail":beats=[[.12,"rope"],[REVEAL.sail,"unfurl"]]
     visible=true
 
@@ -53,6 +56,7 @@ func close():
     ui.gold_free=true
     g.studio.level_at=minf(g.studio.level_at,g.clock-1.)
     queue_redraw()
+    ui.moment_over()
 
 func tap():
     if kind=="":return
@@ -75,6 +79,9 @@ func tick(dt):
         queue_redraw()
         return
     t+=dt*rate
+    if ui.calm():
+        shake=0.
+        flash=0.
     shake=move_toward(shake,0.,dt*70.)
     flash=move_toward(flash,0.,dt*3.6)
     if kind=="gun" and t>2.1:heat=move_toward(heat,0.,dt*3.)
@@ -96,7 +103,7 @@ func tick(dt):
             b.p=b.leave.lerp(b.home,u*u*(3.-2.*u))
             if u>=1.:b.age=b.life
     bits=bits.filter(func(b):return b.age<b.life)
-    if CLOSE.has(kind) and t>CLOSE[kind]:close()
+    if CLOSE.has(kind) and not data.get("stay",false) and t>CLOSE[kind]:close()
     queue_redraw()
 
 func mid():
@@ -182,6 +189,19 @@ func cue(what):
             flash=.35
             ui.sound("rope36",1.3,2.)
             spray(mid()-Vector2(0,60),26,Color("ffe9b8"),560.,500.,"paper",1.2)
+        "found":
+            hold=.05
+            shake=16.
+            flash=.7
+            ui.sound("level",1.,2.)
+            ui.sound("loot",.8,0.)
+            ui.buzz(70)
+            spray(mid()-Vector2(0,110),64,data.col,860.,620.,"gem",1.8)
+        "horizon":
+            flash=.5
+            ui.sound("level",.9,2.)
+            ui.sound("gust33",.8,2.)
+            ui.buzz(70)
         "rope":ui.sound("rope36",.9,3.)
         "unfurl":
             shake=10.
@@ -261,8 +281,8 @@ func footer(at):
     if t<at:return
     var s=ui.loc("Chạm để tiếp tục")
     var w=ui.font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,24).x
-    draw_string_outline(ui.font,Vector2((size.x-w)*.5,size.y-62.),s,HORIZONTAL_ALIGNMENT_LEFT,-1,24,5,Color("06121a"))
-    draw_string(ui.font,Vector2((size.x-w)*.5,size.y-62.),s,HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color(1,.95,.84,.6+.4*sin(t*4.)))
+    draw_string_outline(ui.font,Vector2((size.x-w)*.5,size.y-62.-ui.sill),s,HORIZONTAL_ALIGNMENT_LEFT,-1,24,5,Color("06121a"))
+    draw_string(ui.font,Vector2((size.x-w)*.5,size.y-62.-ui.sill),s,HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color(1,.95,.84,.6+.4*sin(t*4.)))
 
 func particles():
     for b in bits:
@@ -296,6 +316,8 @@ func _draw():
         "gold":chest()
         "prints":plans()
         "sail":canvas()
+        "item":treasure()
+        "sea":frontier()
     if flash>0.:draw_rect(Rect2(-Vector2.ONE*40,size+Vector2.ONE*80),Color(1.,.93,.78,flash*.8))
 
 # The real gun on the real deck takes the heat, the blows and the new colour.
@@ -418,9 +440,74 @@ func plans():
     particles()
 
 func canvas():
-    ui.modulate.a=1.-ease_out(t/.2)*(1.-ease_out((t-1.7)/.3))
+    var stay=data.get("stay",false)
+    var fade=1. if stay else 1.-ease_out((t-1.65)/.3)
+    ui.modulate.a=0. if stay and t>.2 else 1.-ease_out(t/.2)*(1.-ease_out((t-1.7)/.3))
+    if stay:
+        for side in 2:
+            var h=size.y*.06*ease_out(t/.4)
+            draw_rect(Rect2(-40,-40 if side==0 else size.y-h,size.x+80,h+40),Color("050b10"))
+        ui.shade_on(self,Rect2(-40,size.y*.66,size.x+80,size.y*.34),Color(.01,.06,.09,.92*ease_out(t/.4)),true)
     if t>REVEAL.sail:
-        var fade=1.-ease_out((t-1.65)/.3)
-        quad(Vector2(size.x*.5,size.y*.17),Vector2(1000,420),"rays",Color(data.col.lightened(.2),.6*fade),t*.2)
-        words(data.name,Vector2(size.x*.5,size.y*.17),56*minf(1.1,bounce((t-REVEAL.sail)/.35)),Color(1.,.93,.78,fade),11)
+        var top=ui.roof+size.y*.17
+        quad(Vector2(size.x*.5,top),Vector2(1000,460),"rays",Color(data.col.lightened(.2),.6*fade),t*.2)
+        if data.has("title"):words(data.title,Vector2(size.x*.5,top-66),26,Color(1.,.85,.5,fade),7)
+        words(data.name,Vector2(size.x*.5,top),(70 if stay else 56)*minf(1.1,bounce((t-REVEAL.sail)/.35)),Color(1.,.93,.78,fade),11)
+        if data.has("note"):caption(data.note,size.y*.80,t-.9)
+        if stay:footer(1.4)
+    particles()
+
+func caption(s,y,from):
+    var u=ease_out(from/.35)
+    if u<=0.:return
+    s=ui.loc(s)
+    var w=ui.font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x
+    var sz=25 if w<size.x-70. else maxi(18,int(25*(size.x-70.)/w))
+    w=ui.font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x
+    draw_string_outline(ui.font,Vector2((size.x-w)*.5,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,7,Color(.02,.07,.10,.9*u))
+    draw_string(ui.font,Vector2((size.x-w)*.5,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,Color(1.,.95,.84,u))
+
+# A weapon rises out of the dark, then stays until the player has looked at it.
+func treasure():
+    draw_rect(Rect2(Vector2.ZERO,size).grow(40),Color(.0,.04,.07,.80*ease_out(t/.25)))
+    var p=mid()-Vector2(0,110)
+    var open=t>=REVEAL.item
+    if open:rays(p,data.col,t-REVEAL.item,1150.)
+    else:quad(p,Vector2.ONE*(120.+380.*t),"glow",Color(data.col,.5*t))
+    var side=340.*(bounce((t-REVEAL.item)/.4) if open else .55*ease_out(t/.5))
+    quad(p+Vector2(0,0. if ui.calm() else 7.*sin(t*2.)),Vector2.ONE*side,data.art,Color.WHITE if open else Color(.02,.07,.10))
+    particles()
+    if open:
+        words(data.title,Vector2(size.x*.5,p.y-268),27,Color("ffd27a"),7)
+        words(data.name,Vector2(size.x*.5,p.y+236),58*minf(1.1,bounce((t-REVEAL.item)/.35)),Color("fff0cf"),11)
+        caption(data.note,p.y+306,t-1.)
+        footer(1.5)
+
+# The next sea opens like a curtain of its own sky.
+func frontier():
+    var sky=ui.SKIES[data.zone].map(func(q):return Color(q))
+    var u=ease_out(t/.6)
+    var a=u*(1. if t<9. else 1.)
+    var line_y=size.y*.60
+    var full=Rect2(Vector2(-40,-40),size+Vector2(80,80))
+    draw_polygon(PackedVector2Array([full.position,Vector2(full.end.x,-40),Vector2(full.end.x,line_y),Vector2(-40,line_y)]),PackedColorArray([Color(sky[0],a),Color(sky[0],a),Color(sky[1],a),Color(sky[1],a)]))
+    draw_rect(Rect2(-40,line_y,size.x+80,size.y-line_y+40),Color(sky[3].darkened(.45),a))
+    var sun=Vector2(size.x*.5,line_y-30.-150.*ease_out((t-.3)/1.2))
+    quad(sun,Vector2.ONE*800.,"glow",Color(sky[2],.8*a))
+    draw_circle(sun,92,Color(sky[2],a),true,-1,true)
+    for k in 4:
+        var pts=PackedVector2Array()
+        for i in 31:
+            var x=(size.x+80.)*i/30.-40.
+            pts.append(Vector2(x,line_y-16.+k*58.+16.*sin(x*.012+(0. if ui.calm() else t*(1.1-.2*k))+k*2.)))
+        pts.append(Vector2(size.x+40,size.y+40))
+        pts.append(Vector2(-40,size.y+40))
+        draw_colored_polygon(pts,Color(sky[3].lerp(sky[1],.34-.11*k),a))
+    if t>REVEAL.sea:
+        var foe=Vector2(size.x*.5,line_y-20.)
+        ui.stamp_icon(self,20+data.zone,foe,430,Color(sky[3].darkened(.55),.9*ease_out((t-.8)/.6)))
+        words(data.title,Vector2(size.x*.5,size.y*.16),27,Color("ffe08a"),7)
+        words(data.name,Vector2(size.x*.5,size.y*.23),78*minf(1.1,bounce((t-REVEAL.sea)/.35)),Color("fff6e2"),12)
+        caption(data.note,size.y*.83,t-1.)
+        footer(1.5)
     particles()

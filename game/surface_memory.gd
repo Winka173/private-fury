@@ -15,7 +15,7 @@ func setup(g):
     quad.size=Vector2.ONE
     material=ShaderMaterial.new()
     material.shader=preload("res://breakers.gdshader")
-    material.set_shader_parameter("noise_map",preload("res://art/squall.png"))
+    material.set_shader_parameter("noise_map",preload("res://art/atlas_noise.png"))
     material.render_priority=-1
     bed=g.artillery.batch(g,quad,material,LIMIT,true)
 

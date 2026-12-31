@@ -39,7 +39,7 @@ func _init():
     clean.set_pixel(6,0,Color(-1.23,1.16,.72,1.))
     paint.set_shader_parameter("marks",ImageTexture.create_from_image(clean))
     ocean.shader = preload("res://water.gdshader")
-    ocean.set_shader_parameter("swell",preload("res://art/swell.png"))
+    ocean.set_shader_parameter("grain",preload("res://art/atlas_noise.png"))
     ocean.set_shader_parameter("shelf",preload("res://art/shelf.png"))
 
 func make_mesh(id):
@@ -51,16 +51,35 @@ func make(id:String, scale_factor=1.0, unique=false):
     var model=MeshInstance3D.new()
     model.mesh=make_mesh(id)
     model.material_override=paint.duplicate() if unique else paint
-    if id in ["port","lagoon","village","palm","arch"]:
-        if not daylight.has(id):
-            var lit=paint.duplicate()
-            lit.set_shader_parameter("is_land",true)
-            lit.set_shader_parameter("visibility_map",load("res://art/"+id+"_light.png"))
-            daylight[id]=lit
-        model.material_override=daylight[id]
+    if id.begins_with("isle"):
+        if not daylight.has("isle"):
+            var baked=ShaderMaterial.new()
+            baked.shader=preload("res://isle.gdshader")
+            baked.set_shader_parameter("grain",preload("res://art/atlas_noise.png"))
+            baked.set_shader_parameter("sources",sources)
+            daylight.isle=baked
+        model.material_override=daylight.isle
     model.scale=Vector3.ONE*scale_factor
     model.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
     return model
+
+# The shadow a ship throws on the water. A few big faces stand in for the whole rig.
+func throw_shade(node,id):
+    if not ResourceLoader.exists("res://art/shade_"+id+".res"):return
+    var cast=node.get_node_or_null("shade")
+    if not cast:
+        if not daylight.has("shade"):
+            daylight.shade=ShaderMaterial.new()
+            daylight.shade.shader=preload("res://shade.gdshader")
+            daylight.shade.render_priority=-3
+        cast=MeshInstance3D.new()
+        cast.name="shade"
+        cast.material_override=daylight.shade
+        cast.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        cast.extra_cull_margin=4.
+        cast.layers=node.layers
+        node.add_child(cast)
+    cast.mesh=make_mesh("shade_"+id)
 
 func sea():
     var node=MeshInstance3D.new()
