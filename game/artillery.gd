@@ -223,8 +223,9 @@ func discharge(fx,p,axis,size,kind):
 
 func ball_at(p,axis,speed,color,scale_factor):
     if sparks>=balls.instance_count:return
-    var radius=.119*scale_factor
-    var length=clampf(speed*.023*scale_factor,.16,.33)
+    # Sized for the far battle camera: a ball must read on a phone held at arm's length.
+    var radius=.19*scale_factor
+    var length=clampf(speed*.052*scale_factor,.42,.9)
     var side=axis.cross(Vector3.UP)
     if side.length_squared()<.0001:side=Vector3.RIGHT
     side=side.normalized()
@@ -348,12 +349,12 @@ func foundering(g,w):
             heat.append(Vector4(p.x,p.z,2.64*radius,brightness*pulse))
 
 func muzzle_size(fx):
-    if fx.get("enemy",false) or fx.get("escort",false):return .6
-    return .73+.12*clampf(fx.get("weight",1.)-1.,0.,.75)
+    if fx.get("enemy",false) or fx.get("escort",false):return .85
+    return 1.15+.2*clampf(fx.get("weight",1.)-1.,0.,.75)
 
 func contact_size(fx):
-    if fx.get("critical",false) or fx.get("lethal",false) or fx.get("surface")==11:return 1.22
-    return .81 if fx.get("surface",0) in [0,6,7,8,9] else .95
+    if fx.get("critical",false) or fx.get("lethal",false) or fx.get("surface")==11:return 1.6
+    return 1.08 if fx.get("surface",0) in [0,6,7,8,9] else 1.25
 
 # Contact flame belongs to a rotating deck or broken hull. Detached chips and
 # the outer pressure fan retain the original world-space point of impact.

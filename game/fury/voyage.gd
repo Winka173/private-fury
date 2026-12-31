@@ -671,6 +671,11 @@ func guns(dt):
             best=gap.length()
             target=e
         if not target:continue
+        # A rolling broadside: the guns of one side speak one after another, bow to stern.
+        var bank="rolled"+str(i%2)
+        if r.time-r.get(bank,-9.)<.07:continue
+        r[bank]=r.time
+        if gun!=1:feel.shake=maxf(feel.shake,.05 if gun==0 or gun==2 else .09)
         var orange=r.grades[gun]==3
         r.cool[i]=Dock.RELOAD[gun]*[1.,1.17,.78][barrel]*(.78 if orange and r.forks[gun] else 1.)
         r.period[i]=r.cool[i]

@@ -138,9 +138,9 @@ func draw(g,active):
             var head=g.to3(s.p,maxf(.05,h))
             var dir=s.v.normalized()
             var axis=g.to3(dir,slope).normalized()
-            pose(head,axis,.32,s.good)
+            pose(head,axis,.5,s.good)
             # Trace the actual previous arc, stopping at the fletching. Never extend past the bow.
-            var back=minf(t*s.flight,s.v.length()*.046)
+            var back=minf(t*s.flight,s.v.length()*.08)
             if back<.21 or h<=.05:continue
             var u=t-back/s.flight
             var prev_h=lerpf(s.h0,s.h1,u)+4.*s.lift*u*(1.-u)

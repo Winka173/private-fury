@@ -27,7 +27,20 @@ func run():
     port.prints=[70,60,70,60]
     port.grade=[2,1,2,1]
     port.coral.diamonds=16
-    if OS.get_environment("SEG")=="A":
+    if OS.get_environment("SEG")=="V":
+        # A short fight for judging gunfire frame by frame.
+        port.coral.cleared=30
+        port.coral.selected=int(OS.get_environment("STAGE")) if OS.get_environment("STAGE")!="" else 5
+        port.hull=int(OS.get_environment("HULL")) if OS.get_environment("HULL")!="" else 5
+        port.tiers[port.hull]=3
+        port.kits[port.hull]=[0,2,0]
+        g.home()
+        g.test=false
+        await roll(10)
+        await cast_off()
+        skip_to(float(OS.get_environment("AT")) if OS.get_environment("AT")!="" else 40.,3)
+        await sail(8.)
+    elif OS.get_environment("SEG")=="A":
         port.coral.cleared=9
         port.coral.selected=9
         port.hull=5

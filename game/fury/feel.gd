@@ -328,5 +328,6 @@ func camera(g,dt):
     if shake<=.004:return
     shake*=exp(-dt*7.5)
     beat+=dt
-    if not g.d.shake or g.mode!="play":return
+    # The old desktop switch is off in this game; "less motion" in Settings is the one that counts.
+    if g.ui.calm() or g.mode!="play":return
     g.cam.position+=g.cam.basis.x*sin(beat*61.)*shake*.55+g.cam.basis.y*sin(beat*47.+1.)*shake*.45
