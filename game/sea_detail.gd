@@ -84,11 +84,15 @@ func splinter(g,p,normal,force):
 
 func populate(g):
     if g.r.intro:return
-    for j in range(1,g.islands.size(),5):
+    for j in range(1,g.lands.size(),5):
         var island=g.islands[j]
         var mid=Vector2(island[0],island[1])
         var dir=Vector2.from_angle(.73+j*2.4)
         var p=mid+dir*(island[2]+.47)
+        for turn in 9:
+            if not g.islands.any(func(a):return a[3]=="lobe" and p.distance_to(Vector2(a[0],a[1]))<a[2]+.9):break
+            dir=dir.rotated(.7)
+            p=mid+dir*(island[2]+.47)
         var wreck=g.prop("wreck_scarlet_0",p,.62)
         wreck.rotation=Vector3(.44,-dir.angle()+.86,-.27)
         var mast=g.prop("wreck_scarlet_fore",p-dir*.51,.51)

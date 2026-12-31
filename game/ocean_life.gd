@@ -37,13 +37,6 @@ func animal(g,key,id,p,scale_factor):
 func populate(g,home):
     var origin=g.home_center if home else Vector2.ZERO
     if not home:
-        for i in g.lands.size():
-            var island=g.islands[i]
-            if island[3] in ["port","village"]:
-                var gate=g.models.make("blue_gate"+str(g.r.zone),.91)
-                gate.position=Vector3(0,1.455,3.49)
-                g.lands[i].add_child(gate)
-                gates.append(gate)
         land_zone=g.r.zone
     # Simulate small groups in open water. No gameplay RNG or camera-relative orbit.
     flock_origin=origin if home else g.player.p

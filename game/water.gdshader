@@ -90,7 +90,9 @@ void fragment(){
         // Banks and channels keep the open water from looking flat.
         d=mix(5.4,15.,smoothstep(-.8,.35,drift(pos*.055+vec2(3.1,.7))));
         vec2 shore=pos+wave*.34+.10*sin(pos.yx*3.1)+.30*sin(pos.yx*.83+1.7);
-        for(int i=0;i<near_count;i++){
+        // Islands bring their lobes along, so a few more circles than islands. Unused slots lie far off.
+        int circles=min(near_count+6,16);
+        for(int i=0;i<circles;i++){
             float h=length(shore-outer[i].xy)-outer[i].z;
             d=min(d,h);
             // Shade of the land, away from the sun.

@@ -36,6 +36,8 @@ var wildlife=preload("res://ocean_life.gd").new()
 var finish_length=0.
 var sinking_at=Vector2.ZERO
 var tides=preload("res://tides.gd").new()
+var shores=preload("res://shores.gd").new()
+var isle_life=preload("res://isle_life.gd").new()
 var cam=Camera3D.new()
 var ui=Hud.new()
 var views={}
@@ -256,6 +258,7 @@ func start(n,quick=false,level_id=0,tutorial=false):
         render_map()
 
 func clear_scene():
+    isle_life.clear()
     sea_detail.clear()
     powder.clear()
     abyss.clear()
@@ -415,14 +418,27 @@ func render_map():
         models.ocean.set_shader_parameter("shelf",models.cache[shelf])
     models.ocean.set_shader_parameter("turn",r.turn)
     models.ocean.set_shader_parameter("spread",r.scale)
+    shores.build(self)
     for i in islands.size():
         var item=islands[i]
+        if item[3]=="lobe":break
         var land=bastions.build(self,i,item)
         lands.append(land)
-        # The lamp room of the lighthouse
-        if item[3]=="port":tides.lamps.append([Vector2(item[0],item[1])+Vector2(-2.5,-2.4)*r.scale,4.9*r.scale,true])
     wildlife.populate(self,false)
     sea_detail.populate(self)
+    isle_life.build(self)
+
+# Pushed off one lobe a hull may land on the next. Go round until it lies free of all.
+func constrain(p:Vector2,r:float):
+    for turn in 4:
+        var free=super.constrain(p,r)
+        if free.distance_squared_to(p)<.000001:return free
+        p=free
+    return p
+
+func sample_track(final_sample=false):
+    shores.follow(self)
+    super.sample_track(final_sample)
 
 func home():
     dock_size=0.
@@ -575,6 +591,7 @@ func visuals(dt):
     sea_detail.animate(self,at_home,dt)
     squall=tempest.update(self,at_home)
     cam.position=to3(focus)+cam.basis.z*48.
+    isle_life.update(self,dt)
     for blades in rotors:blades.rotation.z-=dt*(.41+wildlife.gust*.93)
     for mat in models.daylight.values():mat.set_shader_parameter("biome",-1 if at_home else r.zone)
     var flash_level=pow(maxf(.0,strike/.42),2.) if d.flashes and not at_home else 0.

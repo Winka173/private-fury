@@ -539,6 +539,7 @@ func sea_chart():
     draw_rect(Rect2(origin-Vector2.ONE*half,Vector2.ONE*half*2.),Color("d8c69752"),false,1.)
     if large:
         for item in g.islands:
+            if item[3]=="lobe":continue
             var center=origin+Vector2(item[0],item[1])*k
             var rim=minf(half-maxf(absf(center.x-origin.x),absf(center.y-origin.y)),k*(item[2]+2.7))
             if rim<=1.:continue
@@ -554,6 +555,7 @@ func sea_chart():
     var cell=64 if large else 24
     for i in g.islands.size():
         var island=g.islands[i]
+        if island[3]=="lobe":break
         var pos=origin+Vector2(island[0],island[1])*k
         var size=maxf((30. if large else 15.),3.25*island[2]*k)
         var site=sites.get(i)

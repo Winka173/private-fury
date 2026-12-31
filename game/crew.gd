@@ -29,6 +29,7 @@ static func make(g,role,hull=-1,zone=0,index=0):
     mat.set_shader_parameter("ghost",1. if hull==11 or (hull<0 and zone==5) else 0.)
     mat.set_shader_parameter("phase",index*1.9+hull)
     node.material_override=mat
+    node.set_meta("role",role)
     node.set_meta("act",0)
     node.set_meta("turn",1.)
     return node

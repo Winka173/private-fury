@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled;
 // Battle islands. Sun, sky and bounce are baked in the corners by tools/isles.py, as on the chart.
-// Alpha: 1-80 sways, 128 falling water, 160 lava, 200 own light.
+// Alpha: 1-80 sways, 128 falling water, 140 still water of a lagoon, 160 lava, 200 own light.
 uniform sampler2D grain:filter_linear_mipmap,repeat_enable;
 uniform sampler2D sources:filter_nearest,repeat_disable;
 uniform float clock=0.;
@@ -16,6 +16,8 @@ uniform vec2 blast_origin;
 uniform vec3 player_clear=vec3(0.);
 uniform int biome=0;
 // Lanterns of the home port: x, z, height, reach. Zero of them in battle.
+// Older kits have no light of their own in the glass, so the port finds panes by their yellow. Islands need no guess.
+uniform bool panes=true;
 uniform int lamp_count=0;
 uniform vec4 lamps[16];
 const vec3 FOAM[8]={vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.62,.30),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.)};
@@ -46,6 +48,10 @@ void fragment(){
         own=1.;
         float f=texture(grain,vec2(wp.x*.22+wp.z*.12,wp.y*.20+wp.z*.10+clock*.05)).a;
         col=mix(vec3(.80,.13,.03),vec3(1.,.80,.28),smoothstep(.34,.70,f));
+    }else if(w>134.){
+        vec4 n=texture(grain,wp.xz*.13+vec2(clock*.012,-clock*.016));
+        float net=texture(grain,wp.zx*.17+n.ga*.08+vec2(-clock*.010,clock*.007)).r;
+        col=col*(.80+.30*n.g)+vec3(.20,.26,.24)*smoothstep(.45,.85,net+.3*(n.a-.5));
     }else if(w>100.){
         float f=texture(grain,vec2((wp.x-wp.z*.6)*.36,wp.y*.13+clock*.30)).a;
         float g=texture(grain,vec2((wp.x-wp.z*.5)*.7,wp.y*.10+clock*.42)).g;
@@ -70,7 +76,7 @@ void fragment(){
     vec3 dusk=col*vec3(.27,.36,.58)+vec3(.012,.026,.060);
     // Lit windows are the only strong yellow in the baked colours.
     float glass=1.-smoothstep(.02,.07,abs(COLOR.r-COLOR.g*1.16)+abs(COLOR.b-COLOR.g*.53));
-    dusk=mix(dusk,vec3(1.,.78,.34),glass*step(.45,COLOR.r)*step(w,1.)*.85);
+    dusk=mix(dusk,vec3(1.,.78,.34),glass*step(.45,COLOR.r)*step(w,1.)*.85*float(panes));
     col=mix(col,mix(dusk,col*1.12,own),night);
     col+=vec3(.34,.49,.71)*bolt*.35;
     col+=COLOR.rgb*vec3(1.,.50,.18)*.9*(glow(texelFetch(sources,ivec2(0,0),0))+glow(texelFetch(sources,ivec2(1,0),0))+glow(texelFetch(sources,ivec2(2,0),0)));
