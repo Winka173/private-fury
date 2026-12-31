@@ -276,6 +276,8 @@ func update(g,dt,home):
             aurora=smoothstep(.0,1.,r.extra/65.)
     var sun=sin(TAU*cycle)
     night=1.-smoothstep(-.52,.1,sun)
+    # Dark seas keep some day: a fight must stay readable on a phone in daylight.
+    if not home:night*=[.9,.9,.78,.9,.42,.66,.9,.7][clampi(r.get("zone",0),0,7)]
     amber=1.-smoothstep(.0,.48,abs(sun))
     glow=night*aurora
     for mat in [g.models.ocean,g.models.paint]+g.models.daylight.values():

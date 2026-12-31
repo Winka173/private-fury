@@ -72,7 +72,7 @@ void vertex(){
     pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
 }
 // Water of the harbour, then one body, shoal and foam colour for each of the eight seas.
-const vec3 DEEP[9]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.085,.150,.275),vec3(.110,.390,.560),vec3(.150,.075,.110),vec3(.085,.185,.200),vec3(.025,.260,.520),vec3(.085,.045,.220)};
+const vec3 DEEP[9]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.100,.200,.360),vec3(.110,.390,.560),vec3(.330,.105,.070),vec3(.100,.245,.255),vec3(.025,.260,.520),vec3(.140,.070,.330)};
 const vec3 SHOAL[9]={vec3(.25,.84,.78),vec3(.28,.88,.80),vec3(.31,.76,.60),vec3(.23,.48,.63),vec3(.60,.92,.96),vec3(.54,.19,.12),vec3(.29,.52,.44),vec3(.17,.84,.90),vec3(.37,.20,.68)};
 const vec3 FOAM[9]={vec3(1.),vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.72,.45),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.)};
 void fragment(){
@@ -155,7 +155,9 @@ void fragment(){
     float spec=spark*(.05+.75*path*path)*soften*(1.-storm*.7);
     col+=vec3(.045,.062,.070)*path*(1.-storm);
     col+=spec*vec3(1.,1.,.93);
-    col=mix(col,col*vec3(.46,.48,.63)+vec3(.030,.024,.050),storm);
+    // Heavy weather dims the sea. The dark seas dim less, or the whole fight turns black.
+    float gloom=storm*(region==4?.34:(region==5||region==7?.62:1.));
+    col=mix(col,col*vec3(.46,.48,.63)+vec3(.030,.024,.050),gloom);
     // Evening
     float glowing=exp(-abs(sin(pos.x*.144+pos.y*.033+wave.x*.27))*4.6);
     vec3 sunset=col*vec3(1.02,.76,.68)+vec3(.27,.095,.060)*(.35+glowing);
@@ -171,6 +173,8 @@ void fragment(){
     }
     col=mix(col,moon,night);
     if(region==4)col+=vec3(.95,.22,.03)*(1.-smoothstep(.10,2.6,d))*(.15+net*net);
+    // Out at sea the fire sea still glows through its cracks.
+    if(region==4)col+=vec3(.60,.15,.02)*net*net*.42*open_water;
     if(region==5 || region==7 || region==6){
         // Lights that drift under the surface.
         vec2 cell=pos*.72;

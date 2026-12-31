@@ -29,8 +29,8 @@ func run():
     port.coral.diamonds=16
     if OS.get_environment("SEG")=="V":
         # A short fight for judging gunfire frame by frame.
-        port.coral.cleared=30
         port.coral.selected=int(OS.get_environment("STAGE")) if OS.get_environment("STAGE")!="" else 5
+        port.coral.cleared=maxi(30,port.coral.selected+1)
         port.hull=int(OS.get_environment("HULL")) if OS.get_environment("HULL")!="" else 5
         port.tiers[port.hull]=3
         port.kits[port.hull]=[0,2,0]
@@ -39,7 +39,13 @@ func run():
         await roll(10)
         await cast_off()
         skip_to(float(OS.get_environment("AT")) if OS.get_environment("AT")!="" else 40.,3)
-        await sail(8.)
+        await sail(4.5 if OS.get_environment("PROBE")!="" else 8.)
+        if OS.get_environment("PROBE")!="":
+            var m=g.models.ocean
+            print("PROBE zone ",g.r.zone," time ",g.r.time," limit ",g.r.limit," rough ",g.r.get("rough")," storm ",g.storm," night ",g.tides.night," amber ",g.tides.amber)
+            await RenderingServer.frame_post_draw
+            root.get_texture().get_image().save_png("res://../tmp/probe_%s.png"%OS.get_environment("PROBE"))
+            for k in ["night","amber","storm","tint","calm","sea_state","region","engagement","aurora"]:print("PROBE ",k," = ",m.get_shader_parameter(k))
     elif OS.get_environment("SEG")=="A":
         port.coral.cleared=9
         port.coral.selected=9
