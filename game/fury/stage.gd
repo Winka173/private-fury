@@ -510,7 +510,7 @@ func canvas():
         ui.shade_on(self,Rect2(-40,size.y*.66,size.x+80,size.y*.34),Color(.01,.06,.09,.92*ease_out(t/.4)),true)
     if t>REVEAL.sail:
         var top=ui.roof+size.y*.17
-        if not stay:ui.shade_on(self,Rect2(-40,-40,size.x+80,top+200.),Color(.01,.06,.09,.78*fade),false)
+        if not stay:ui.shade_on(self,Rect2(-40,-40,size.x+80,top+420.),Color(.01,.06,.09,.94*fade),false)
         if data.has("title"):words(data.title,Vector2(size.x*.5,top-66),26,Color(1.,.85,.5,fade),7)
         words(data.name,Vector2(size.x*.5,top),(70 if stay else 56)*minf(1.1,bounce((t-REVEAL.sail)/.35)),Color(1.,.93,.78,fade),11)
         if data.has("note"):caption(data.note,size.y*.80,t-.9)

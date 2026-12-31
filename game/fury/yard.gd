@@ -1718,7 +1718,8 @@ func sea_ui(port):
 func boss_card(t):
     var show=ease(clampf(t/.28,0.,1.),.35)*(1.-smoothstep(2.15,2.6,t))
     var mid=bounds.y*.60
-    var ink=Color(.01,.02,.04,.86*show)
+    # Nearly solid: labels on the water must not show through behind the name.
+    var ink=Color(.01,.02,.04,minf(1.,1.12*show)*.985)
     draw_rect(Rect2(0,0,bounds.x,46*show),Color(.01,.02,.04,show))
     draw_polygon(PackedVector2Array([Vector2(0,mid-92),Vector2(bounds.x,mid-136),Vector2(bounds.x,mid+104),Vector2(0,mid+136)]),PackedColorArray([ink,ink,ink,ink]))
     var slide=(1.-show)*420.
