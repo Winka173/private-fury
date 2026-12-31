@@ -1,0 +1,737 @@
+extends "res://sea.gd"
+
+const Dock=preload("res://fury/loadout.gd")
+const Coral=preload("res://fury/coral.gd")
+var dock=Dock.new()
+var trial_port=dock
+var story_port=Dock.new()
+var stop_index=-1
+var pilot=0
+var run_type="story"
+var rules=preload("res://fury/battle.gd").new()
+var studio=preload("res://fury/studio.gd").new()
+var chain_slow=0.
+var boss_trip=false
+var sea_test={}
+var primer=preload("res://fury/prime.gd").new()
+
+func prime_mobile():
+    await primer.prepare(self)
+
+func _process(delta):
+    if primer.active:return
+    if mode=="play" and run_type!="demo" and r.get("start",false):
+        dock.journal.sample(Time.get_ticks_usec())
+    if chain_slow>0 and mode=="play":
+        chain_slow=maxf(0.,chain_slow-delta)
+        delta*=.38
+    super._process(delta)
+
+func _init():
+    ui.free()
+    ui=preload("res://fury/portrait.gd").new()
+
+func _ready():
+    super._ready()
+    if ui.desktop and not test and DisplayServer.get_name()!="headless":
+        get_tree().auto_accept_quit=false
+        get_window().close_requested.connect(close_port,CONNECT_ONE_SHOT)
+
+func close_port():
+    # Let the audio mixer release the active voices before the tree is torn down.
+    set_process(false)
+    ui.set_process_input(false)
+    persist()
+    for voice in sfx+score.tracks+powder.voices+[artillery.gust]:voice.stop()
+    await get_tree().create_timer(.25).timeout
+    get_tree().quit()
+
+func open_profile(_sparring):
+    book.path=""
+    story_port.campaign()
+    if test:
+        trial_port.path=""
+        story_port.path=""
+    trial_port.restore()
+    story_port.restore()
+    trial_port.english=story_port.english
+    dock=trial_port if test else story_port
+    d=book.d
+    d.intro=true
+    d.cinema=false
+    d.shake=false
+    d.sound=dock.sound
+    d.quality=2 if ui.desktop else 0
+    d.build.fill(0)
+    d.rank.fill(0)
+    apply_settings()
+    home()
+
+func apply_settings():
+    super.apply_settings()
+    mobile_detail()
+
+func mobile_detail():
+    if ui.desktop:return
+    # Keep the shipyard sharp. Leave more room for particles and adaptive
+    # scaling in battle. Measure actual device pixels, not the UI canvas.
+    var viewport=get_viewport()
+    var w=maxi(1,get_window().size.x)
+    var docked=mode=="home"
+    var scale_3d=clampf((900. if docked else 680.)/w,.55,1. if docked else .86)
+    viewport.scaling_3d_scale=scale_3d
+    viewport.msaa_3d=Viewport.MSAA_2X if docked else Viewport.MSAA_DISABLED
+    meter.reset(scale_3d)
+
+func switch_port():
+    if mode!="home":return
+    dock=trial_port if dock==story_port else story_port
+    d.sound=dock.sound
+    apply_settings()
+    home()
+
+func persist():
+    last_save=0.
+    if dock.save()!=OK:say("Không thể lưu cấu hình cảng")
+
+func home():
+    var returning=run_type=="demo" and not sea_test.is_empty()
+    if mode=="pause" and not returning and r.get("start",false):dock.journal.record(self,2)
+    chain_slow=0.
+    run_type="story"
+    pilot=dock.hull
+    if dock.coral:dock.cycle.roll(dock.coral.today())
+    studio.reset(self)
+    d.hull=Dock.MODEL[pilot]
+    d.rank.fill(0)
+    d.rank[d.hull]=dock.tiers[pilot] if dock.coral else 1
+    super.home()
+    # Clear the dock even when the largest flagship swings stern-first.
+    player.p+=Vector2(.98,1.42)
+    player.fore_archers=pilot==14
+    player.armament=Vector2i(Dock.pairs(pilot,dock.tiers[pilot] if dock.coral else 1),Dock.ARCHERS[pilot])
+    player.dir=-.37
+    ui.sheet=""
+    if returning:
+        if sea_test.sheet=="gear":
+            ui.select_item("slot"+str(sea_test.slot))
+            ui.candidate=sea_test.gun
+            ui.preview_barrel=sea_test.barrel
+            ui.preview_priority=sea_test.priority
+        else:
+            ui.sheet="fleet"
+            studio.change(self,sea_test.hull)
+            studio.preview_tier=sea_test.tier
+        sea_test.clear()
+    visuals(0.)
+
+func visuals(dt):
+    if mode=="home":studio.pose(self,dt)
+    super.visuals(dt)
+    if views.has(player.id):studio.paint(self,views[player.id].node)
+    if mode=="play" and r.has("fury") and buff("aloft") and views.has(player.id):
+        var lift=clampf((r.timer.aloft-r.time)/2.6,0.,1.)
+        views[player.id].node.position.y+=1.26*sin(PI*lift)
+        views[player.id].wake.hide()
+    if mode=="play" and dock.coral:
+        for enemy in enemies:
+            if enemy.get("ambush_until",0.)>r.time and views.has(enemy.id):
+                var dist=enemy.p.distance_to(player.p)
+                views[enemy.id].node.position.y-=3.5*smoothstep(8.,14.,dist)*smoothstep(0.,.85,enemy.ambush_until-r.time)
+        for crate in r.loot:
+            if not crate.has("rescue") or crate.p.distance_to(player.p)>25.:continue
+            var key="rescue"+str(crate.dropped)
+            visual_extra(key,"wreck_scarlet_0",crate.p,.66,.05+.07*sin(clock*2.),-.72)
+            extras[key].rotation.x=.42
+            visual_extra(key+"mast","wreck_scarlet_fore",crate.p+Vector2(.58,.23),.46,.13,.8)
+            extras[key+"mast"].rotation.x=1.21
+    if mode=="home":
+        studio.frame(self,dt)
+
+func duration(_n,_quick):
+    return 240. if boss_trip else 180.
+
+# A dry run uses the combat simulation with a temporary loadout. No changes
+# to doctrine, ownership, economy, session log or campaign completion.
+func try_at_sea():
+    if mode!="home" or not dock.coral or ui.sheet not in ["fleet","gear"]:return
+    var id=studio.display if ui.sheet=="fleet" else dock.hull
+    sea_test={"hull":id,"tier":studio.preview_tier if ui.sheet=="fleet" else 0,"sheet":ui.sheet,"slot":ui.focus_slot,"index":studio.aim,
+        "gun":ui.candidate,"barrel":ui.preview_barrel,"priority":ui.preview_priority}
+    sail(false,3,"demo")
+
+func sail(challenge,level_index=-1,kind="story"):
+    stop_index=-1
+    pilot=dock.hull
+    var saved_seed=map_seed
+    var day=0
+    if dock.coral:
+        day=dock.coral.today()
+        dock.cycle.roll(day)
+        stop_index=dock.coral.selected if level_index<0 else level_index
+        if kind=="demo":
+            if sea_test.is_empty():return
+            pilot=sea_test.hull
+            stop_index=3
+        elif kind=="day":
+            map_seed=day*103
+            battery.dispersion.seed=map_seed
+            stop_index=(day%8)*10+day%9
+            pilot=day%20
+        elif kind.begins_with("order"):
+            var order=kind.to_int()
+            if dock.coral.cleared<80 or order<0 or order>4 or not dock.cycle.allowed(order):return
+            stop_index=dock.cycle.level(order)
+        elif kind=="deep":
+            if dock.coral.cleared<80:return
+            stop_index=78
+        elif stop_index>mini(79,dock.coral.cleared):return
+        challenge=stop_index%10==9
+    run_type=kind
+    d.hull=Dock.MODEL[pilot]
+    var tier=1 if not dock.coral else (1+int(stop_index/20) if kind=="day" else dock.tiers[pilot])
+    if kind=="demo" and sea_test.tier:tier=sea_test.tier
+    d.rank.fill(0)
+    d.rank[d.hull]=tier
+    if kind!="demo":dock.journal.begin(self)
+    cam.rotation_degrees.x=-PITCH
+    boss_trip=challenge
+    start(0)
+    map_seed=saved_seed
+    r.merge({"fury":true,"stop":stop_index,"gifts":[],"treasures":0,"broken":0,"chains_won":0,"kit":dock.kits[dock.hull].duplicate(),"boost":[0,0],"cool":[0.,0.],
+        "boxes":0,"grazes":0,"chain":0,"last_graze":-10.,"burst":0,"stage":1,
+        "fork":[],"skipped":[],"rough":false,"chosen":[],"blue":[0,0,0,0],"unique_at":3.,
+        "prize_at":32.,"phase_span":80. if boss_trip else 90.,"next_wave":5.,"mine_at":6.})
+    r.merge({"kind":kind,"day":day,"floor":1,"curses":0,"tier":tier,"units":dock.guns_for(pilot,tier),"sockets":Dock.sockets(pilot,tier),
+        "slots":dock.extra[pilot].duplicate() if dock.coral else [0,0,0,0,0,0,0,-1],
+        "tune":dock.tuning[pilot].duplicate() if dock.coral else [0,0,0,0,0,0,0,0,0,0,0,0],
+        "grades":dock.grade.duplicate(),"arrow":dock.arrow,"arrow_grade":dock.arrow_grade,"forks":dock.fork.duplicate(),
+        "wings":[],"ready":{},"wave_index":0,"allies":0})
+    if kind=="day":
+        r.kit=[day%4,(day+1)%4,day%15]
+        r.slots=[0,0,0,0,0,0,0,-1]
+        r.units=[]
+        for i in Dock.pairs(pilot,tier)*2:r.units.append(r.kit[i%2])
+        r.grades.fill(mini(3,1+int(r.zone/3)))
+        r.tune.fill(0)
+        r.forks.fill(0)
+        r.arrow=0
+        r.arrow_grade=1
+        dock.journal.opening=[Dock.GUN[r.kit[0]],Dock.GUN[r.kit[1]],Dock.UNIQUE[r.kit[2]]]
+    if kind=="demo":
+        r.limit=60.
+        r.kit=dock.kits[pilot].duplicate()
+        if not dock.owned(pilot):
+            r.kit=[0,1,-1]
+            for i in r.units.size():r.units[i]=r.kit[i%2]
+            r.grades.fill(0)
+            r.arrow=0
+            r.arrow_grade=0
+        elif sea_test.sheet=="gear":
+            var i=sea_test.index
+            r.units[i]=sea_test.gun
+            if i<2:r.kit[i]=sea_test.gun
+            r.tune[2*i]=sea_test.barrel
+            r.tune[2*i+1]=sea_test.priority
+    r.uniques=[r.kit[2]]
+    if "U" in r.sockets and r.slots[7]>=0 and r.slots[7]!=r.kit[2]:r.uniques.append(r.slots[7])
+    r.cool.resize(r.units.size())
+    r.cool.fill(0.)
+    r.period=r.cool.duplicate()
+    r.boost.resize(r.units.size())
+    r.boost.fill(0)
+    if dock.coral:
+        r.prize_at=INF if kind=="demo" else 23.
+        r.next_wave=8. if stop_index<2 else 5.
+    r.charge=0.
+    r.stats.fill(0)
+    r.stats[3]=dock.speed_bonus(pilot,tier)
+    dock.cycle.prepare(self)
+    r.awake=0 if kind=="day" else dock.cycle.awoken
+    for id in r.uniques:
+        if id>=0 and r.awake & (1<<id):
+            grant("blessing",999999.)
+            break
+    r.loot.clear()
+    player.dir=-PI*.5
+    player.fore_archers=pilot==14
+    player.armament=Vector2i(Dock.pairs(pilot,tier),Dock.ARCHERS[pilot])
+    player.turn_rate=2.71+.075*Dock.SPEED[pilot]
+    player.size=Dock.hull_scale(pilot,tier)
+    player.keel=Dock.DECK[pilot]/6.3
+    player.max=dock.health(pilot,tier)
+    player.hp=player.max
+    if kind=="deep":
+        r.limit=INF
+        r.prize_at=INF
+    if pilot==4:
+        for i in 2:rules.launch(self,"wing",player.p+Vector2(3. if i else -3.,0.),INF)
+    zoom=clampf(sea_aspect()*12./12.4,.39,.85)
+    ui.sheet=""
+    visuals(0.)
+    if not test:prime_mobile()
+
+func chart():
+    if stop_index>=0:
+        var route_data=Coral.ROUTES[stop_index]
+        r.n=stop_index
+        r.zone=int(stop_index/10)
+        r.layout=str(route_data[1])
+        r.turn=route_data[2]
+        r.scale=1.
+    super.chart()
+    r.sites.clear()
+
+func action(id):
+    if primer.active:return
+    if id!="back":return
+    if ui.sheet!="":
+        ui.sheet=""
+        ui.queue_redraw()
+    elif mode=="result":home()
+    elif mode=="play":phase("pause")
+    elif mode=="pause":phase("play")
+
+func phase(id):
+    dock.journal.previous=0
+    var change_detail=(mode=="home")!=(id=="home")
+    super.phase(id)
+    if change_detail:mobile_detail()
+    if id=="result":finale=0.
+    ui.reset_touch()
+
+func spawn(role,p,boss=false):
+    var e=super.spawn(role,p,boss)
+    e.max=650 if boss else (61 if role==8 else (20 if role==1 else 27))
+    e.hp=e.max
+    e.manifest=rng.randi_range(0,3)
+    if stop_index>=0:
+        e.manifest=Coral.ROUTES[stop_index][4] if rng.randf()<.74 else rng.randi_range(0,mini(3,r.zone+1))
+        if stop_index==0:e.manifest=0
+        var multiplier=pow(1.35,r.zone)
+        if boss:
+            if run_type=="order3":multiplier*=1.44
+            e.parts=[48.*multiplier,64.*multiplier,48.*multiplier]
+            e.max=roundi([650,780,890,760,650,610,600,650][r.zone]*multiplier)
+        else:
+            if role==4:e.max=42
+            elif role!=8:e.max=roundi(e.max*(.8+.052*(stop_index%10)))
+            e.max=roundi(e.max*multiplier*(1.2 if r.zone==3 else 1.))
+        if r.get("kind","")=="deep":e.max=roundi(e.max*(1.+r.curses*.18))
+        e.hp=e.max
+    return e
+
+func drop(_p,_id):
+    # Legacy XP and card rewards are replaced by one durable crate per wreck.
+    pass
+
+func secret(_id):
+    pass
+
+func record_sink(foe,element):
+    var before=r.convoys
+    super.record_sink(foe,element)
+    if r.convoys-before>=5:
+        chain_slow=.56
+        r.chains_won+=1
+        r.gold+=60
+        say("Nổ liên hoàn  ·  +60 vàng")
+    if 12 in r.uniques and not foe.boss and r.boats.size()<7:rules.launch(self,"ghost",foe.p,10.)
+    if not r.has("first_sink"):r.first_sink=r.time
+    var treasure=foe.get("bullion",0.)>r.time
+    if treasure:r.treasures+=1
+    var plans=6 if treasure else (5 if foe.has("merchant") else 1)
+    r.loot.append({"id":7,"p":constrain(foe.p,1.45),"count":1,"dropped":r.time,
+        "gun":foe.manifest,"plans":plans*(2 if r.rough else 1),"elite":foe.role==8 and not foe.boss,"hold":0.})
+    if 8 in r.uniques and foe.p.distance_to(player.p)<3. and player.v.length()>4.:
+        r.loot.back().p=player.p
+        r.loot.back().elite=false
+    if foe.boss:
+        r.gold+=50
+        r.blue[foe.manifest]+=4
+
+func salvage(dt):
+    for box in r.loot.duplicate():
+        var dist=player.p.distance_to(box.p)
+        if dist>2.2:
+            box.hold=0.
+            continue
+        if box.elite:
+            box.hold+=dt
+            if box.hold<1.:continue
+        elif dist>1.75:continue
+        r.loot.erase(box)
+        var slot=0 if (box.p-player.p).rotated(-player.dir).y<0 else 1
+        var cap=4 if 14 in r.uniques else 3
+        for j in range(slot,r.units.size(),2):
+            if r.boost[j]<r.boost[slot]:slot=j
+        if r.boost[slot]>=cap:slot=r.boost.find(r.boost.min())
+        if box.elite:
+            r.units[slot]=box.gun
+            if slot<2:r.kit[slot]=box.gun
+            r.cool[slot]=minf(r.cool[slot],Dock.RELOAD[box.gun])
+        var old=r.boost[slot]
+        r.boost[slot]=mini(cap,old+(2 if pilot==0 and r.boxes==0 else 1))
+        if not r.boxes:r.first_pickup=r.time
+        r.boxes+=1
+        r.gold+=10 if r.rough else 6
+        r.blue[box.gun]+=box.plans
+        var side="Trái" if slot%2==0 else "Phải"
+        var reward_text="%s · %s +%d"%[side,Dock.GUN[r.units[slot]],r.boost[slot]]
+        if r.kind!="demo":reward_text+="  /  %d bản vẽ %s"%[box.plans,Dock.GUN[box.gun]]
+        say(reward_text)
+        grant("slot"+str(slot),1.35)
+        if r.get("weather",-1)==2:r.gold+=15
+        if buff("blessing"):grant("shield",.7)
+        heal(roundi((.4 if r.contract==0 else 1.)*(65 if box.has("rescue") else (4 if dock.coral else 11))*pow(1.23,r.zone)))
+        if sfx:sfx[3].play()
+
+func gain_charge(amount,source=""):
+    if source not in ["loop","graze"]:return
+    if source=="graze":
+        r.grazes+=1
+        r.burst=Dock.ARCHERS[pilot]
+        if pilot==4:grant("wing_burst",.24)
+        if pilot==12:grant("rapid",2.6)
+        r.chain=r.chain+1 if r.time-r.last_graze<=6. else 1
+        r.last_graze=r.time
+        if pilot==1 and r.chain>=3:
+            grant("aloft",2.6)
+            grant("dodge",2.6)
+            grant("dash",2.6)
+            r.chain=0
+            say("Lướt gió")
+    else:
+        signal_wave(player.p,4.5,"9ffff4")
+    super.gain_charge(amount*(1.5 if pilot==15 else 1.),source)
+
+func sail_skill():
+    if mode!="play" or not r.start or not "S" in r.sockets or buff("sail_cd"):return
+    grant("sail_cd",6.)
+    if r.slots[6]:
+        grant("dash",2.3)
+        say("Căng gió")
+        return
+    grant("dodge",.72)
+    grant("dash",.88)
+    say("Lướt né")
+
+func strength():
+    # The old hull collision, closed loop and salvo use the larger 5.2 damage scale.
+    return .13*pow(1.23,r.get("zone",0))
+
+func guns(dt):
+    for i in r.units.size():
+        r.cool[i]=maxf(0.,r.cool[i]-dt*((2. if player.hp<player.max*.4 else 1.48) if buff("rapid") else 1.))
+        if r.cool[i]>0.:continue
+        var gun=r.units[i]
+        var side=-1. if i%2==0 else 1.
+        var barrel=r.tune[2*i]
+        var prefer=r.tune[2*i+1]
+        var target=null
+        var reach=Dock.REACH[gun]*[1.,1.22,.8][barrel]
+        var best=INF
+        var score=INF
+        for e in enemies:
+            var gap=e.p-player.p
+            if e.hp<=0 or e.has("yielded") or gap.length()>reach:continue
+            if gap.normalized().rotated(-player.dir).y*side<.56:continue
+            var priority=gap.length()
+            if prefer==1:priority=e.hp
+            if prefer==2 and e.boss:priority-=100.
+            if priority>=score:continue
+            score=priority
+            best=gap.length()
+            target=e
+        if not target:continue
+        var orange=r.grades[gun]==3
+        r.cool[i]=Dock.RELOAD[gun]*[1.,1.17,.78][barrel]*(.78 if orange and r.forks[gun] else 1.)
+        r.period[i]=r.cool[i]
+        var power=Dock.POWER[gun]*Dock.MULT[r.grades[gun]]*(1.+r.boost[i]*.32)*(1.25 if orange and not r.forks[gun] else 1.)
+        var slot=battery.ORDER[int(i/2)]
+        var port_xy=battery.port(slot,side)
+        var muzzle=player.p+port_xy.rotated(player.dir)*player.size
+        player.kick_x=port_xy.x
+        player["port_"+str(slot)+"_"+str(int(side))]=r.time
+        var speed=[15.5,21.,15.5,9.][gun]
+        var offset=battery.aim_offset(muzzle,target,rng.randf_range(-.55,.55))
+        if prefer==2 and target.has("parts") and target.parts.max()>0:
+            var weak=-1
+            for j in 3:
+                if target.parts[j]>0 and (weak<0 or target.parts[j]<target.parts[weak]):weak=j
+            if r.get("marked_part",-1)>=0 and target.parts[r.marked_part]>0:weak=r.marked_part
+            offset=Vector2.from_angle(target.dir)*(weak-1)*target.size*1.58
+        var aim=lead(muzzle,target,speed,offset)
+        var length=maxf(1.,muzzle.distance_to(target.p+target.v*best/speed))
+        var miss=smoothstep(9.,18.,best)*rng.randf_range(-.065,.065)
+        for j in (5 if gun==2 else 1):
+            var axis=aim.rotated((j-2)*.123 if gun==2 else miss)
+            fire(player.p,axis,true,power,-1,speed,null,muzzle)
+            var shot=shots[-1]
+            if j>0:effects.pop_back()
+            else:
+                effects[-1].weight=[1.,.48,.93,1.32][gun]
+                effects[-1].h=.94*player.size
+            shot.heavy=gun!=1
+            if gun==3:
+                shot.mortar=maxf(1.15,length/speed)
+                shot.life=shot.mortar
+                shot.end_at=muzzle+axis*length
+                shot.v=axis*length/shot.life
+                shot.merge({"h0":.92,"h1":.0,"lift":3.45,"arc_length":length,"high_arc":true,"slope":1.})
+            else:battery.trajectory(self,shot,.85,target.size*.68,length)
+    var quarry=near(player.p,14.)
+    if r.burst and quarry and not buff("flurry"):
+        r.burst=0
+        grant("flurry",.3)
+        r.remaining_bows=0
+        r.bow_cd=0.
+    archery.volley(self,player,quarry,dt)
+    rules.abilities(self,dt,quarry)
+    for mine in r.mines.duplicate():
+        if near(mine[0],2.) or r.time>=mine[1]:
+            area(mine[0],3.,mine[2])
+            if mine.size()>3:
+                for j in 5:
+                    var pos=constrain(mine[0]+Vector2.from_angle(j*TAU/5.)*3.2,.5)
+                    r.mines.append([pos,r.time+6.,11.])
+            r.mines.erase(mine)
+
+
+func fork_position(side):
+    # Prefer a gate at the bow, rotate both alternatives into free water at coastlines.
+    var best=player.p
+    var score=-INF
+    for i in 24:
+        var delta=Vector2.from_angle(i*TAU/24.)*8.
+        var point=constrain(player.p+delta,2.)
+        var gap=point-player.p
+        if gap.length()<4. or constrain(point,2.).distance_to(point)>.1:continue
+        var rank=gap.dot(Vector2(side,-.6))-point.distance_to(player.p+delta)
+        for step in [0.25,0.5,0.75]:
+            var sample=player.p.lerp(point,step)
+            if constrain(sample,1.5).distance_to(sample)>.1:rank-=10.
+        if r.fork:rank+=minf(9.,point.distance_to(r.fork[0]))*2.
+        if rank>score:
+            score=rank
+            best=point
+    return best
+
+func choose_passage():
+    var end=r.stage*r.phase_span
+    if end>=r.limit:return
+    if r.chosen.size()<r.stage and r.time>=end-18.:
+        if not r.fork:
+            r.fork.append(fork_position(-1.))
+            r.fork.append(fork_position(1.))
+            say("Lái qua cờ để chọn luồng kế tiếp")
+        for i in 2:
+            if player.p.distance_to(r.fork[i])<2.65 or r.time>=end:
+                if r.time>=end:r.skipped.append(r.chosen.size())
+                r.chosen.append(i)
+                r.fork.clear()
+                say("Đã chọn luồng dữ" if i else "Đã chọn luồng êm")
+                break
+    if r.time>=end:
+        r.rough=r.chosen.back()==1
+        r.stage+=1
+        r.prize_at=end+26.
+        if r.rough:deploy(8,offshore())
+        say("Chặng %d  ·  %s"%[r.stage,"Luồng dữ   ×2 bản vẽ" if r.rough else "Luồng êm"])
+
+func schedule():
+    if r.kind=="demo" and r.time>=26. and not r.boss:
+        r.boss=true
+        r.boss_at=r.time
+        deploy(8,offshore(11.),true)
+        say(Book.BOSSES[0]+" đang tới")
+    if r.kind!="deep":choose_passage()
+    else:rules.depth_tick(self)
+    for ship in enemies.duplicate():
+        if ship.get("bullion",INF)<=r.time:
+            ship.erase("bullion")
+            ship.escape_course=player.p.direction_to(ship.p)
+            ship.until=r.time+7.
+        if ship.has("until") and (r.time>=ship.until or not horizon_bounds(1.1).has_point(ship.p)):
+            if horizon_bounds(1.1).has_point(ship.p):
+                ship.escape_course=ship.p.direction_to(Vector2.ZERO)
+                ship.until=r.time+5.
+            else:enemies.erase(ship)
+    if r.time>=r.limit:
+        if boss_trip and not r.boss:
+            r.boss=true
+            r.boss_at=r.time
+            deploy(8,offshore(11.),true)
+            say(Book.BOSSES[r.zone]+" đang tới")
+        return
+    if dock.coral and r.time>=r.prize_at:dock.coral.begin_event(self)
+    if r.time>=r.prize_at:
+        var prize=deploy(1,offshore())
+        prize.bullion=r.time+30.
+        say("Tàu chở vàng  ·  30 giây")
+        r.prize_at=INF
+    if r.time>=r.next_wave:
+        r.next_wave=r.time+(4.3 if r.rough else 6.4)-.35*r.stage
+        if dock.coral:
+            r.next_wave=r.time+Coral.ROUTES[r.stop][3]-(1.65 if r.rough else 0.)-.3*(r.stage-1)
+        if enemies.size()<(8 if r.rough else (5 if r.zone>=6 else 6)):
+            var role=2 if rng.randf()<.17 else rng.randi_range(0,1)
+            if dock.coral:
+                r.wave_index+=1
+                role=rules.wave_role(self)
+                if r.stop>=3 and r.stage==2 and not r.elite:
+                    r.elite=true
+                    role=8
+            var spawned=deploy(role,offshore(12.))
+            rules.assign(self,spawned)
+
+func fight(dt):
+    var turning=buff("turn")
+    helm(dt)
+    if not turning and buff("turn"):rules.hard_turn(self)
+    if not r.start:return
+    r.time+=dt
+    sample_track()
+    for ship in enemies:battery.drift(self,ship,dt)
+    for wave in r.signals.duplicate():
+        if wave[3]<=r.time:r.signals.erase(wave)
+    storm=move_toward(storm,.55 if r.rough or r.boss else .0,dt*.16)
+    schedule()
+    if dock.coral:dock.coral.current(self,dt)
+    rules.environment(self,dt)
+    guns(dt)
+    for e in enemies.duplicate():
+        if e.hp>0:hostile(e,dt)
+    projectiles(dt)
+    bombard(dt)
+    salvage(dt)
+    var alive=false
+    for e in enemies.duplicate():
+        if e.hp<=0:enemies.erase(e)
+        elif e.boss:alive=true
+    if player.hp<=0:finish(false)
+    elif (not boss_trip and r.time>=r.limit) or (r.boss and not alive):finish(true)
+
+func finish(won):
+    if r.has("paid"):return
+    r.won=won
+    if r.kind=="demo":
+        r.paid=0
+        phase("result")
+        return
+    if dock.coral:dock.coral.settle(self,won)
+    r.paid=r.gold if won or r.kind=="deep" else int(r.gold*.5)
+    dock.gold+=r.paid
+    for i in r.blue.size():dock.prints[i]+=r.blue[i]
+    dock.voyages+=1
+    if dock.coral:dock.cycle.played+=1
+    if won:dock.wins+=1
+    dock.journal.record(self,int(won))
+    persist()
+    phase("result")
+
+
+func anchor_sweep(dt,quarry):
+    if r.time>=r.unique_at and quarry and quarry.p.distance_to(player.p)<=6.:
+        r.unique_at=r.time+8.
+        r.sweep={"age":0.,"angle":player.p.direction_to(quarry.p).angle(),"hit":[]}
+    if not r.has("sweep"):return
+    var swing=r.sweep
+    swing.age+=dt
+    var axis=Vector2.from_angle(swing.angle)
+    var end=player.p+axis*6.
+    swing.tip=end
+    for e in enemies:
+        if e.hp<=0 or e.id in swing.hit:continue
+        if e.p.distance_to(Geometry2D.get_closest_point_to_segment(e.p,player.p,end))>1.55:continue
+        swing.hit.append(e.id)
+        hit(e,16.)
+        if not e.boss:e.v+=axis.orthogonal()*12.
+        effect(e.p,"splash")
+    swing.angle+=dt*TAU/1.35
+    if swing.age>=1.35:r.erase("sweep")
+
+# Project a shell contact onto the moving hull's local longitudinal axis.
+# Damage without a contact (e.g. fire) only reduces hull HP.
+func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false):
+    if e.has("yielded"):return
+    if e.get("protected",0.)>r.time and not r.get("in_loop",false):amount*=.48
+    if e.hp>0 and e.has("parts") and point!=null and not arrow:
+        var x=(point-e.p).rotated(-e.dir).x/e.size
+        var i=0 if x<-.88 else (2 if x>.88 else 1)
+        if e.parts[i]>0.:
+            e.parts[i]=maxf(0.,e.parts[i]-amount)
+            if e.parts[i]<=0.:
+                e.stage+=1
+                e.phase_at=r.time
+                r.broken+=1
+                if i==r.get("marked_part",-1):r.claimed_part=true
+                if i==2:e.rush=0.
+                wreck_station(e,i)
+                if pilot==16:grant("freeze",1.4)
+    super.hit(e,amount,element,point,axis,height,arrow)
+
+func wreck_station(e,i):
+    var piece=e.p+Vector2.from_angle(e.dir)*[-1.85,.0,1.85][i]*e.size
+    effect(piece,"burst")
+    r.loot.append({"id":7,"p":constrain(piece,1.45),"count":1,"dropped":r.time,
+        "gun":e.manifest,"plans":3,"elite":false,"hold":0.})
+    if r.zone:
+        say("Vỡ "+Coral.PARTS[r.zone][i]+"  ·  Mất một đòn")
+        return
+    say(["Vỡ pháo đuôi  ·  Hết bắn tỏa","Vỡ dàn pháo  ·  Hết bắn quạt","Gãy mũi tàu  ·  Hết lao đâm"][i])
+
+func station_active(e,i):
+    return e.parts[i]>0. if e.has("parts") else e.stage<=i
+
+func boss_move(e,dir):
+    e.cast47=r.time
+    e.weak_until=r.time+2.35
+    e.weak_angle=dir.angle()+PI
+    if r.zone>0:
+        rules.boss(self,e,dir)
+        return
+    if station_active(e,0):
+        for j in 10:fire(e.p,dir.rotated((j+.5)*TAU/10.),false,24,-1,5.1)
+    if station_active(e,1):
+        for lane in [-3,-2,-1,1,2,3]:
+            fire(e.p,dir.rotated(lane*.19),false,26,-1,5.85)
+    if station_active(e,2) and e.p.distance_to(player.p)<11.:
+        e.rush=.95
+
+func hostile(e,dt):
+    if e.has("yielded"):
+        e.p=constrain(e.p+e.v*dt,1.1)
+        if r.time>=e.yielded or not horizon_bounds(1.).has_point(e.p):e.hp=0
+        return
+    if 5 in r.uniques and e.role in [0,1] and not e.has("bullion") and not e.has("magazine") and e.hp<=e.max*.32 and e.p.distance_to(player.p)<9.:
+        e.yielded=r.time+9.
+        e.v=player.p.direction_to(e.p)*6.
+        e.dir=e.v.angle()
+        r.loot.append({"id":7,"p":constrain(e.p,1.45),"count":1,"dropped":r.time,"gun":e.manifest,
+            "plans":2 if r.rough else 1,"elite":false,"hold":0.})
+        say("Cờ Đầu Lâu  ·  Địch đầu hàng")
+        return
+    if e.has("guard_id"):
+        for trader in enemies:
+            if trader.id!=e.guard_id or trader.hp<=0:continue
+            if e.p.distance_to(trader.p)>4.:
+                e.cross_end=r.time+.3
+                e.cross_to=trader.p
+            break
+    var old=e.stage
+    if not rules.enemy_tick(self,e,dt):return
+    if r.contract==2 or r.get("weather",-1)==3:e.reload-=dt*.42
+    super.hostile(e,dt)
+    if e.boss and not e.has("parts") and e.stage>old:wreck_station(e,old)
+
+func damage(amount,point=null,axis=Vector2.ZERO,arrow=false):
+    if pilot==7 and point!=null and (point-player.p).rotated(-player.dir).x>.5:amount*=.5
+    super.damage(amount*pow(1.2,r.zone)*(1.+.1*r.curses)/(1.+.03*r.zone),point,axis,arrow)
+
+func closed_loop(poly):
+    rules.encircle(self,poly)
+
+func has_reflector(shot):
+    if 4 in r.uniques:return true
+    return pilot==14 and absf((shot.p-player.p).rotated(-player.dir).y)>1.

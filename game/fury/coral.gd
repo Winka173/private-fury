@@ -1,0 +1,305 @@
+extends RefCounted
+
+# Each stop sets a coastline, orientation, enemy interval, blueprint focus
+# and ordered encounters. All numbers are provisional for playtesting.
+const FILE="user://fury-coral-v1.cfg"
+enum { WRECK, GOLD, CONVOY, CYCLONE, POWDER }
+const EVENTS=["Tàu mắc cạn","Tàu kho báu","Đoàn buôn","Mắt xoáy","Kho thuốc súng"]
+const ROUTES=[
+    ["Cửa vịnh",1,.12,8.0,0,[WRECK,GOLD]],
+    ["Bãi cát vàng",3,.85,7.8,1,[GOLD,WRECK]],
+    ["Bến dầu",2,1.32,7.5,0,[CONVOY,POWDER]],
+    ["Đường buôn",6,2.01,7.1,1,[GOLD,CONVOY]],
+    ["Eo gió",5,2.48,6.9,0,[CYCLONE,WRECK]],
+    ["Rạn sương",4,.37,6.7,1,[WRECK,CYCLONE]],
+    ["Hạm đội đỏ",2,3.71,6.5,0,[POWDER,CONVOY]],
+    ["Lạch ngầm",5,4.33,6.2,1,[CYCLONE,GOLD]],
+    ["Tiền đồn",6,5.73,6.0,0,[CONVOY,CYCLONE]],
+    ["Vua Hải Tặc",3,3.45,5.9,1,[GOLD,POWDER,CONVOY]],
+    ["Cánh buồm lạ",4,1.280,6.70,0,[CONVOY,POWDER]],
+    ["Bãi xương",3,3.680,6.58,1,[CYCLONE,GOLD]],
+    ["Lạch cá kiếm",2,6.079,6.46,2,[POWDER,CYCLONE]],
+    ["Sườn đá",1,2.199,6.34,0,[WRECK,GOLD]],
+    ["Đảo sấm",6,4.599,6.22,1,[GOLD,CYCLONE]],
+    ["Cửa hẹp",5,0.719,6.10,2,[CONVOY,WRECK]],
+    ["Mũi săn",4,3.119,5.98,0,[CYCLONE,CONVOY]],
+    ["Bến hoang",3,5.519,5.86,1,[POWDER,WRECK]],
+    ["Biển đỏ",2,1.639,5.74,2,[WRECK,CONVOY]],
+    ["Cá Mập Khổng Lồ",1,4.039,5.62,0,[GOLD,POWDER,GOLD]],
+    ["Gió đổi chiều",1,0.159,6.60,3,[POWDER,CONVOY]],
+    ["Vành đai thép",6,2.559,6.48,0,[WRECK,POWDER]],
+    ["Đảo tổ ong",5,4.959,6.36,1,[GOLD,CONVOY]],
+    ["Dòng song sinh",4,1.079,6.24,2,[CONVOY,POWDER]],
+    ["Đầm độc",3,3.479,6.12,3,[CYCLONE,GOLD]],
+    ["Vách chắn",2,5.879,6.00,0,[POWDER,CYCLONE]],
+    ["Trạm pháo",1,1.999,5.88,1,[WRECK,GOLD]],
+    ["Sóng chéo",6,4.399,5.76,2,[GOLD,CYCLONE]],
+    ["Vòng xoáy",5,0.519,5.64,3,[CONVOY,WRECK]],
+    ["Kraken",4,2.919,5.52,0,[CYCLONE,CONVOY,POWDER]],
+    ["Cảng tuyết",4,5.319,6.50,2,[GOLD,WRECK]],
+    ["Lưỡi băng",3,1.439,6.38,3,[CONVOY,CYCLONE]],
+    ["Thung lũng trắng",2,3.839,6.26,0,[CYCLONE,WRECK]],
+    ["Đảo kính",1,6.239,6.14,1,[POWDER,CONVOY]],
+    ["Băng trôi",6,2.359,6.02,2,[WRECK,POWDER]],
+    ["Cực quang",5,4.759,5.90,3,[GOLD,CONVOY]],
+    ["Hồ sâu",4,0.879,5.78,0,[CONVOY,POWDER]],
+    ["Cửa bắc",3,3.278,5.66,1,[CYCLONE,GOLD]],
+    ["Răng rồng",2,5.678,5.54,2,[POWDER,CYCLONE]],
+    ["Hải Long Băng",1,1.798,5.42,3,[WRECK,GOLD,CYCLONE]],
+    ["Bãi tro",1,4.198,6.40,1,[CYCLONE,POWDER]],
+    ["Đá nóng",6,0.318,6.28,2,[POWDER,GOLD]],
+    ["Lưỡi xuyên",5,2.718,6.16,3,[WRECK,CYCLONE]],
+    ["Vịnh lửa",4,5.118,6.04,0,[GOLD,WRECK]],
+    ["Dung nham",3,1.238,5.92,1,[CONVOY,CYCLONE]],
+    ["Sông lưu huỳnh",2,3.638,5.80,2,[CYCLONE,WRECK]],
+    ["Bến than",1,6.038,5.68,3,[POWDER,CONVOY]],
+    ["Rừng cột đá",6,2.158,5.56,0,[WRECK,POWDER]],
+    ["Tổ lửa",5,4.558,5.44,1,[GOLD,CONVOY]],
+    ["Phượng Hoàng Lửa",4,0.678,5.32,2,[CONVOY,POWDER,GOLD]],
+    ["Sương xám",4,3.078,6.30,0,[WRECK,CONVOY]],
+    ["Cảng câm",3,5.478,6.18,1,[GOLD,POWDER]],
+    ["Tháp đổ",2,1.598,6.06,2,[CONVOY,GOLD]],
+    ["Con tàu mất tích",1,3.998,5.94,3,[CYCLONE,POWDER]],
+    ["Vầng trăng khuyết",6,0.118,5.82,0,[POWDER,GOLD]],
+    ["San hô đen",5,2.518,5.70,1,[WRECK,CYCLONE]],
+    ["Đèn lạc",4,4.918,5.58,2,[GOLD,WRECK]],
+    ["Vịnh quên",3,1.038,5.46,3,[CONVOY,CYCLONE]],
+    ["Nghĩa địa tàu",2,3.438,5.34,0,[CYCLONE,WRECK]],
+    ["Chiến Hạm U Linh",1,5.838,5.22,1,[POWDER,CONVOY,POWDER]],
+    ["Trụ đá",1,1.958,6.20,3,[CONVOY,WRECK]],
+    ["Đền sóng",6,4.358,6.08,0,[CYCLONE,CONVOY]],
+    ["Mạch vàng",5,0.477,5.96,1,[POWDER,WRECK]],
+    ["Cổng ngọc",4,2.877,5.84,2,[WRECK,CONVOY]],
+    ["Tháp triều",3,5.277,5.72,3,[GOLD,POWDER]],
+    ["Hành lang đá",2,1.397,5.60,0,[CONVOY,GOLD]],
+    ["Cầu nước",1,3.797,5.48,1,[CYCLONE,POWDER]],
+    ["Bến vương miện",6,6.197,5.36,2,[POWDER,GOLD]],
+    ["Điện sâu",5,2.317,5.24,3,[WRECK,CYCLONE]],
+    ["Hải Thần",4,4.717,5.12,0,[GOLD,WRECK,CONVOY]],
+    ["Tầng tối",4,0.837,6.10,2,[POWDER,CYCLONE]],
+    ["Vách vực",3,3.237,5.98,3,[WRECK,GOLD]],
+    ["Dòng ngược",2,5.637,5.86,0,[GOLD,CYCLONE]],
+    ["Rãnh đen",1,1.757,5.74,1,[CONVOY,WRECK]],
+    ["Thềm sâu",6,4.157,5.62,2,[CYCLONE,CONVOY]],
+    ["Màn đêm",5,0.277,5.50,3,[POWDER,WRECK]],
+    ["Nanh biển",4,2.677,5.38,0,[WRECK,CONVOY]],
+    ["Đáy đại dương",3,5.077,5.26,1,[GOLD,POWDER]],
+    ["Bình minh cuối",2,1.197,5.14,2,[CONVOY,GOLD]],
+    ["Leviathan",1,3.597,5.02,3,[CYCLONE,POWDER,GOLD]]
+]
+const GIFTS=["Liên thanh","Hải Ưng","Vòi dầu cháy","+4 bản vẽ Liên thanh","+4 bản vẽ Đại bác","Bình sương giá","+6 bản vẽ Đại bác","+6 bản vẽ Liên thanh","+8 bản vẽ Đại bác","Neo Vua Hải Tặc",
+    "Pháo chùm","Tê Giác","Phao mồi","Pháo mũi","Cột điện","Tên móc","Căng gió","+6 bản vẽ Liên thanh","+6 bản vẽ Pháo chùm","Hàm Cá Mập",
+    "Súng cối","+7 bản vẽ Đại bác","Ong Chúa","Song Kình","Thùng độc","+7 bản vẽ Đại bác","Pháo Đài","+7 bản vẽ Pháo chùm","+7 bản vẽ Súng cối","Vòi Mực Kraken",
+    "Tinh chỉnh súng","+8 bản vẽ Súng cối","+8 bản vẽ Đại bác","+8 bản vẽ Liên thanh","+8 bản vẽ Pháo chùm","+8 bản vẽ Súng cối","+8 bản vẽ Đại bác","+8 bản vẽ Liên thanh","+8 bản vẽ Pháo chùm","Pháo sương Hải Long",
+    "+9 bản vẽ Liên thanh","+9 bản vẽ Pháo chùm","Tên xuyên","+9 bản vẽ Đại bác","+9 bản vẽ Liên thanh","+9 bản vẽ Pháo chùm","+9 bản vẽ Súng cối","+9 bản vẽ Đại bác","+9 bản vẽ Liên thanh","Súng phun lửa Phượng Hoàng",
+    "+10 bản vẽ Đại bác","+10 bản vẽ Liên thanh","+10 bản vẽ Pháo chùm","+10 bản vẽ Súng cối","+10 bản vẽ Đại bác","+10 bản vẽ Liên thanh","+10 bản vẽ Pháo chùm","+10 bản vẽ Súng cối","+10 bản vẽ Đại bác","Đèn U Linh",
+    "Phẩm Cam và nhánh súng","+11 bản vẽ Đại bác","+11 bản vẽ Liên thanh","+11 bản vẽ Pháo chùm","+11 bản vẽ Súng cối","+11 bản vẽ Đại bác","+11 bản vẽ Liên thanh","+11 bản vẽ Pháo chùm","+11 bản vẽ Súng cối","Đinh Ba Sấm",
+    "+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Đại bác","+12 bản vẽ Liên thanh","+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Đại bác","+12 bản vẽ Liên thanh","+12 bản vẽ Pháo chùm","Vảy Leviathan và Biển Vô Tận"
+]
+const BOOK=preload("res://logbook.gd")
+const WATER=["Vùng nước êm","Gió ngược · tàu truy đuổi","Bão · đoàn hộ vệ","Băng trôi · giáp dày","Tro nóng · hỏa lực kép","Sương mù · phục kích","Thủy triều · tàu sửa chữa","Dòng xiết · hỏa lực ba lớp"]
+const BOSS_GIFT=[2,8,9,10,11,12,13,14]
+const PARTS=[["Đuôi","Pháo","Mũi"],["Đuôi","Vây","Hàm"],["Vòi","Mắt","Mỏ"],["Đuôi","Vảy","Sừng"],["Cánh","Lõi","Mỏ"],["Đuôi","Đèn","Mũi"],["Sóng","Giáp","Đinh ba"],["Đuôi","Lõi","Hàm"]]
+const FEATS=["Khép 5 vòng","Lướt sát 20 viên đạn","Hạ 3 tàu kho báu"]
+const GOALS=[5,20,3]
+const REWARDS=["Thủy lôi Mẹ","Gương Tiên Cá","Cờ Đầu Lâu"]
+var cleared=0
+var selected=0
+var losses=0
+var lost_at=-1
+var diamonds=0
+var crowns=0
+var medals=[0,0,0,0,0,0,0,0]
+var daily_day=-1
+var daily_best=0
+var daily_wins=0
+var depth=0
+var feats=[0,0,0]
+
+func restore(file):
+    for key in ["cleared","selected","losses","lost_at","diamonds","crowns","daily_day","daily_best","daily_wins","depth"]:
+        var n=file.get_value("coral",key,get(key))
+        if n is int:set(key,clampi(n,-1 if key in ["lost_at","daily_day"] else 0,281474976710655))
+    cleared=mini(cleared,80)
+    selected=mini(selected,mini(79,cleared))
+    var saved=file.get_value("coral","medals",[])
+    if saved is Array and saved.size()==8:
+        for i in 8:
+            if saved[i] is int:medals[i]=saved[i]
+    medals[0]=crowns
+    var progress=file.get_value("coral","feats",[])
+    if progress is Array and progress.size()==3:
+        for i in 3:
+            if progress[i] is int:feats[i]=clampi(progress[i],0,GOALS[i])
+
+func store_state(file):
+    file.set_value("coral","medals",medals)
+    for key in ["cleared","selected","losses","lost_at","diamonds","crowns","daily_day","daily_best","daily_wins","depth","feats"]:
+        file.set_value("coral",key,get(key))
+
+func owns(item):
+    if item<0:return true
+    if item<3:return cleared>=[3,6,10][item]
+    if item<6:return feats[item-3]>=GOALS[item-3]
+    return item<15 and cleared>=[15,25,20,30,40,50,60,70,80][item-6]
+
+func crown(zone,hull):
+    return 1<<hull
+
+func today():
+    return int(Time.get_unix_time_from_system()/86400.)
+
+func title():
+    if daily_wins>=30:return "Chúa Tể Đại Dương"
+    if daily_wins>=7:return "Chinh Phục Bảy Biển"
+    return "Hoa Tiêu" if daily_wins else ""
+
+func special(g,won):
+    var r=g.r
+    if r.kind=="day":
+        if r.day<daily_day:return
+        if daily_day!=r.day:
+            daily_day=r.day
+            daily_best=0
+        var first=daily_best<10000
+        var score=mini(9999,r.kills*40+r.boxes*20+r.loops*60+r.grazes*5+int(r.time))+(10000 if won else 0)
+        daily_best=maxi(score,daily_best)
+        if won and first:
+            daily_wins+=1
+            if daily_wins in [1,7,30]:r.gifts.append(title())
+            r.gold+=120
+            r.blue[r.stop%4]+=6
+        r.gifts.append("Điểm %d  ·  Kỷ lục %d"%[score,daily_best])
+    elif r.kind=="deep":
+        if r.floor-1>depth:
+            if depth<5 and r.floor>5:r.gifts.append("Mở buồm Ánh Trăng")
+            depth=r.floor-1
+        r.gifts.append("Vượt %d tầng  ·  Kỷ lục %d"%[r.floor-1,depth])
+
+
+func gift(level):
+    var text=GIFTS[level]
+    if level+1 in [18,20,34,45,48,55,60,70,75,80]:
+        text+="  ·  "+{18:"Thiết Giáp",20:"Hải Tặc",34:"Lôi Điểu",45:"Hỏa Long",48:"Cá Đao",55:"Lốc Xoáy",60:"U Linh",70:"Hải Thần",75:"Đô Đốc",80:"Long Vương"}[level+1]
+    return text
+
+func tip(level):
+    if level>=10:
+        return ["Pháo chùm chặn tàu đâm  ·  Săn ở ải 12","Súng cối phá hộ vệ  ·  Săn ở ải 21","Nòng dài để giữ khoảng cách  ·  Tinh chỉnh ở cảng","Tên xuyên đội hình  ·  Nhận ở ải 43","Liên thanh hạ phục binh  ·  Săn ở ải 2","Diệt tàu sửa trước  ·  Dùng Đèn U Linh từ ải 60","Đinh Ba Sấm trị cụm tàu  ·  Nhận ở ải 70"][int(level/10)-1]
+    if level==0:return "Lái ngang mục tiêu để cả hai Đại bác luân phiên bắn"
+    if level<3:return "Liên thanh hạ tàu nhỏ nhanh  ·  Săn bản vẽ ở ải 2"
+    if level<6:return "Vòi dầu cháy trị nhóm hộ tống  ·  Nhận ở ải 3"
+    return "Bình sương giá giữ chân địch cho Đại bác  ·  Ải 6"
+
+func inherit_kit(port,h):
+    var src=port.hull
+    port.kits[h]=port.kits[src].duplicate()
+    port.tuning[h]=port.tuning[src].duplicate()
+    port.extra[h]=port.extra[src].duplicate()
+    if h==1:port.kits[h][1]=1
+    for i in range(port.pairs(src,port.tiers[src])*2,6):
+        port.extra[h][i-2]=port.kits[h][i%2]
+        port.tuning[h][i*2]=port.tuning[h][(i%2)*2]
+        port.tuning[h][i*2+1]=port.tuning[h][(i%2)*2+1]
+    if "U" not in port.SLOTS[h]:port.extra[h][7]=-1
+
+func settle(g,won):
+    var r=g.r
+    if r.contract>=0:
+        g.dock.cycle.complete(g,won)
+        return
+    if r.kind!="story":
+        special(g,won)
+        return
+    var level=r.stop
+    var counts=[r.loops,r.grazes,r.treasures]
+    for i in 3:
+        var was=feats[i]
+        feats[i]=mini(GOALS[i],was+counts[i])
+        if was<GOALS[i] and feats[i]==GOALS[i]:r.gifts.append(REWARDS[i])
+    if not won:
+        losses=losses+1 if lost_at==level else 1
+        lost_at=level
+        return
+    for i in 4:
+        if not g.dock.records[i] and [r.loops>=5,r.grazes>=30,g.boss_trip and r.units.size()==2,r.get("loop_max",0)>=5][i]:
+            g.dock.records[i]=1
+            inherit_kit(g.dock,[6,12,14,18][i])
+            r.gifts.append(g.Dock.HULLS[[6,12,14,18][i]])
+    losses=0
+    lost_at=-1
+    if level==cleared:
+        cleared+=1
+        selected=mini(79,cleared)
+        r.gifts.append(GIFTS[level])
+        if level in [3,4,6,7,8]:r.blue[ROUTES[level][4]]+=[0,0,0,4,4,0,6,6,8,0][level]
+        if level>=10 and GIFTS[level].begins_with("+"):r.blue[ROUTES[level][4]]+=5+r.zone
+        for i in range(1,20):
+            if cleared==g.Dock.OPEN[i]:
+                inherit_kit(g.dock,i)
+                if g.Dock.HULLS[i] not in r.gifts:r.gifts.append(g.Dock.HULLS[i])
+        if level==2:
+            for kit in g.dock.kits:
+                if kit[2]<0:kit[2]=0
+    var flag=crown(r.zone,g.dock.hull)
+    if level%10==9 and not (medals[r.zone] & flag):
+        medals[r.zone]|=flag
+        crowns=medals[0]
+        diamonds+=5
+        r.blue[0]+=4
+        r.blue[1]+=4
+        r.gifts.append("5 kim cương và 8 bản vẽ")
+
+func begin_event(g):
+    var r=g.r
+    var id=ROUTES[r.stop][5][r.stage-1]
+    var pos=g.fork_position(-1. if r.stage%2 else 1.)
+    var focus=ROUTES[r.stop][4]
+    r.prize_at=INF
+    match id:
+        GOLD:
+            var ship=g.deploy(1,g.offshore())
+            ship.bullion=r.time+30.
+            ship.manifest=focus
+            g.say("Tàu kho báu  ·  Hạ trong 30 giây")
+        WRECK:
+            r.loot.append({"id":7,"p":pos,"count":1,"dropped":r.time,"gun":focus,"plans":4,"elite":false,"hold":0.,"rescue":true})
+            g.signal_wave(pos,2.,"94ffdf")
+            g.say("Tàu mắc cạn  ·  Cứu người để hồi 65 máu")
+        CONVOY:
+            var heading=g.offshore()
+            var trader=g.deploy(4,heading)
+            trader.merchant=true
+            trader.manifest=focus
+            trader.max=roundi(45*pow(1.35,r.zone))
+            trader.hp=trader.max
+            for sign_x in [-1,1]:
+                var escort=g.deploy(0,heading+Vector2(sign_x*3.,0.))
+                escort.guard_id=trader.id
+            g.say("Đoàn buôn  ·  Hạ tàu buôn để lấy 5 bản vẽ")
+        CYCLONE:
+            r.extra_vortex=[pos,r.time+17.,true,r.time]
+            r.loot.append({"id":7,"p":pos,"count":1,"dropped":r.time,"gun":focus,"plans":5,"elite":false,"hold":0.,"cache":true})
+            g.say("Mắt xoáy  ·  Đưa địch vào dòng hút")
+        POWDER:
+            var heading=g.offshore()
+            for i in 5:
+                var boat=g.deploy(1,g.player.p+(heading-g.player.p).rotated((i-2)*.085))
+                boat.magazine=r.time+40.
+                boat.manifest=focus
+            g.say("Kho thuốc súng  ·  Nổ liên hoàn 5 tàu để lấy vàng")
+
+func current(g,dt):
+    var r=g.r
+    var whirl=r.extra_vortex
+    if whirl==null:return
+    if r.time>=whirl[1]:
+        r.extra_vortex=null
+        return
+    var p=whirl[0]
+    for e in g.enemies:
+        if e.hp>0 and e.p.distance_to(p)<8.:g.entrain(e,p,dt,.57)
+    var offset=g.player.p-p
+    if whirl[2] and offset.length()<8. and not g.buff("aloft"):
+        var flow=offset.orthogonal()*.34-offset*.23
+        g.player.p=g.navigate(g.player,g.player.p+flow*dt)

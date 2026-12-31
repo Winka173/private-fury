@@ -1,0 +1,55 @@
+extends RefCounted
+# Compatibility/GLES builds compile a material variant at its first draw.
+# Submit the actual pooled effects under a loading curtain, without ticking
+# combat, advancing timers, creating enemies or playing their sounds.
+var completed=false
+var active=false
+var progress=0.
+var caption=""
+
+func prepare(g):
+    if active or completed or g.ui.desktop or DisplayServer.get_name()=="headless":return
+    active=true
+    g.ui.reset_touch()
+    g.ui.buttons.clear()
+    # Present the chart before the first effect. On a cold driver any one
+    # of the following draws may wait for shader compilation.
+    caption="Mở hải đồ"
+    progress=.04
+    g.ui.queue_redraw()
+    await RenderingServer.frame_post_draw
+    await g.get_tree().process_frame
+    var a=g.artillery
+    var sets=[
+        ["Chuẩn bị đạn", [a.balls,a.trails,g.archery.batch,g.archery.slipstream,a.flight.vapor]],
+        ["Chuẩn bị pháo", [a.jets,a.bursts,a.strikes,a.vents]],
+        ["Dựng sóng", [a.water.mesh,a.water.mist,g.surface.bed]],
+        ["Chuẩn bị khói lửa", [a.impacts,a.clouds,a.fire.tongues,a.fire.ash]],
+        ["Kiểm tra boong tàu", [g.tides.wreckage.chips,g.tides.wreckage.contact_shadows,a.ejected]]
+    ]
+    var point=g.to3(g.player.p,1.)
+    var total=0
+    for group in sets:total+=group[1].size()
+    var submitted=0
+    for group in sets:
+        caption=group[0]
+        if submitted==0:
+            g.wash.rebuild(g,[[g.player.p,0.,4.],[g.player.p+Vector2.UP,0.,4.]])
+            g.wash.trail.show()
+        for mm in group[1]:
+            submitted+=1
+            progress=.05+.95*float(submitted)/total
+            g.ui.queue_redraw()
+            if mm.visible_instance_count!=0:continue
+            mm.set_instance_transform(0,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*.02),point))
+            if mm.use_custom_data:mm.set_instance_custom_data(0,Color(.2,.1,.25,.5))
+            if mm.use_colors:mm.set_instance_color(0,Color.WHITE)
+            mm.visible_instance_count=1
+            await RenderingServer.frame_post_draw
+            mm.visible_instance_count=0
+            if submitted==1:g.wash.trail.hide()
+            await g.get_tree().process_frame
+    completed=true
+    active=false
+    g.ui.queue_redraw()
+

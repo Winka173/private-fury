@@ -1,0 +1,124 @@
+extends SceneTree
+# Offscreen portrait renders from the actual 3D fleet. Re-bake when changing rigs.
+func _initialize():call_deferred("run")
+func run():
+    var g=load("res://fury/main.tscn").instantiate()
+    g.test=true
+    root.add_child(g)
+    g.set_process(false)
+    g.switch_port()
+    g.ui.sheet="fleet"
+    var stage=SubViewport.new()
+    stage.size=Vector2i(384,312)
+    stage.transparent_bg=true
+    stage.own_world_3d=true
+    stage.msaa_3d=Viewport.MSAA_4X
+    stage.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+    root.add_child(stage)
+    var camera=Camera3D.new()
+    stage.add_child(camera)
+    camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+    camera.rotation_degrees.x=-24.
+    var atlas=Image.create(1728,1872,false,Image.FORMAT_RGBA8)
+    var gallery="gallery" in OS.get_cmdline_user_args()
+    var grid
+    var board
+    if gallery:
+        stage.size=Vector2i(388,292)
+        grid=SubViewport.new()
+        grid.size=Vector2i(2240,1760)
+        grid.disable_3d=true
+        grid.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+        root.add_child(grid)
+        board=Sheet.new()
+        grid.add_child(board)
+    for index in (100 if gallery else 108):
+        var i=int(index/5) if gallery else (index%20 if index<100 else index-80)
+        var rank=index%5+1 if gallery else 1+int(index/20)
+        var craft
+        if i<20:
+            g.studio.change(g,i)
+            g.studio.preview_tier=rank
+            g.visuals(.04)
+            craft=g.views[g.player.id].node.duplicate()
+        else:
+            craft=g.models.make(["admiral","titan0","titan1","titan2","titan3","admiral","titan4","titan5"][i-20],1.,true)
+            craft.material_override.set_shader_parameter("vessel",true)
+            if i==25:craft.material_override.set_shader_parameter("spectral",true)
+        stage.add_child(craft)
+        craft.position=Vector3.ZERO
+        craft.scale=Vector3.ONE*(g.player.size if i<20 else 1.)
+        craft.rotation=Vector3(.04,.39 if i<20 or i in [20,25] else -.53,.03)
+        if i in [22,26]:
+            var rig=g.abyss.rig(g,craft,i==26,true)
+            g.abyss.pose(g,rig,1.,.5,.2,.4)
+        var bounds=craft.mesh.get_aabb()
+        camera.size=7.8 if i in [20,25] else (11.65 if i in [22,26] else maxf(7.1,maxf(bounds.size.x*1.14,bounds.size.y*1.36)))
+        camera.position=Vector3(.13,2.49 if i<20 else bounds.get_center().y,0)+camera.basis.z*22.
+        if i<20:
+            # One orthographic projection for every ship. The waterline is fixed.
+            camera.size=9.25
+            camera.position=camera.basis*Vector3(0,2.88,22.)
+        await process_frame
+        await RenderingServer.frame_post_draw
+        var icon=stage.get_texture().get_image()
+        icon.convert(Image.FORMAT_RGBA8)
+        if i<20:
+            var bounds2d=icon.get_used_rect()
+            if bounds2d.position.x==0 or bounds2d.position.y==0 or bounds2d.end.x>=icon.get_width() or bounds2d.end.y>=icon.get_height()-(15 if gallery else 0):
+                print("Margin ",i," tier ",rank," ",bounds2d)
+        craft.queue_free()
+        if gallery:
+            board.textures.append(ImageTexture.create_from_image(icon))
+            if index%25==24:
+                board.page=int(index/25)
+                board.queue_redraw()
+                await process_frame
+                await RenderingServer.frame_post_draw
+                var path="res://../tmp/fury/fleet-%d.png"%(board.page+1)
+                var err=grid.get_texture().get_image().save_png(ProjectSettings.globalize_path(path))
+                assert(err==OK)
+                board.textures.clear()
+        else:
+            # Centre the occupied pixels in each card without changing the scale.
+            icon.resize(192,156,Image.INTERPOLATE_BILINEAR)
+            var area=icon.get_used_rect()
+            var offset=Vector2i(96,78)-area.size/2
+            atlas.blit_rect(icon,area,Vector2i(192*(index%9),156*int(index/9))+offset)
+    var status=OK if gallery else atlas.save_png(ProjectSettings.globalize_path("res://art/fury_fleet.png"))
+    for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
+    await create_timer(.32).timeout
+    quit(status)
+
+
+class Sheet extends Node2D:
+    const Dock=preload("res://fury/loadout.gd")
+    const FontBody=preload("res://art/BeVietnamPro.ttf")
+    const FontTitle=preload("res://art/Lora.ttf")
+    const GOLD=Color("edc184")
+    const INK=Color("071521")
+    var textures=[]
+    var page=0
+
+    func _draw():
+        draw_rect(Rect2(0,0,2240,1760),INK)
+        if textures.size()!=25:return
+        draw_string(FontTitle,Vector2(50,78),"Pirate Fury • Ship Battle",HORIZONTAL_ALIGNMENT_LEFT,-1,52,GOLD)
+        draw_string(FontBody,Vector2(50,76),"XƯỞNG TÀU      /      0%d    –    04"%(page+1),HORIZONTAL_ALIGNMENT_RIGHT,2140,26,Color("a7bec8"))
+        draw_line(Vector2(50,114),Vector2(2190,114),Color("926e43"),2.)
+        var captions=["Dáng gốc","Giáp đồng","Buồm thêu","Lầu lái","Cờ chiến"]
+        for j in 5:
+            var x=278+384*j
+            draw_string(FontBody,Vector2(x,179),["I","II","III","IV","V"][j]+"    /    "+captions[j],HORIZONTAL_ALIGNMENT_CENTER,384,25,GOLD)
+        for row in 5:
+            var i=page*5+row
+            var y=214+row*302
+            draw_rect(Rect2(40,y,2160,298),Color("102938") if row%2==0 else Color("0b1e2c"))
+            draw_string(FontBody,Vector2(71,y+100),"%02d"%(i+1),HORIZONTAL_ALIGNMENT_LEFT,-1,23,GOLD)
+            draw_string(FontTitle,Vector2(70,y+153),Dock.HULLS[i],HORIZONTAL_ALIGNMENT_LEFT,-1,33,Color("fff3da"))
+            draw_string(FontBody,Vector2(71,y+203),Dock.NAMES[i],HORIZONTAL_ALIGNMENT_LEFT,-1,23,Color("9ebdc6"))
+            for j in 5:
+                var cell=Vector2(275+384*j,y-7)
+                draw_texture(textures[row*5+j],cell)
+                var values="%.1f m    ·    %d pháo    ·    %d ô"%[Dock.meters(i,j+1),2*Dock.pairs(i,j+1),Dock.slot_count(i,j+1)]
+                draw_string(FontBody,cell+Vector2(0,288),values,HORIZONTAL_ALIGNMENT_CENTER,388,18,Color("f1ddb1"))

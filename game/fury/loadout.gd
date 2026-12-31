@@ -1,0 +1,249 @@
+extends RefCounted
+
+const Coral=preload("res://fury/coral.gd")
+const FILE="user://fury-port-v1.cfg"
+const HULLS=["Thuyền Gỗ", "Hải Ưng", "Tê Giác", "Ong Chúa", "Song Kình", "Pháo Đài", "Phi Ngư", "Thiết Giáp", "Hải Tặc", "Lôi Điểu", "Hỏa Long", "U Linh", "Dạ Xoa", "Hải Thần", "Quy Thuyền", "Đô Đốc", "Long Vương", "Cá Đao", "Nộm Rơm", "Lốc Xoáy"]
+const MODEL=[8, 0, 1, 3, 5, 2, 0, 1, 3, 7, 6, 4, 3, 5, 2, 7, 6, 0, 1, 4]
+const ARCHERS=[2, 6, 3, 4, 5, 2, 8, 2, 4, 5, 3, 6, 5, 4, 2, 6, 3, 4, 3, 3]
+const LIFE=[2, 2, 5, 3, 3, 4, 1, 5, 3, 2, 3, 2, 2, 3, 5, 3, 4, 3, 3, 3]
+const SPEED=[3, 5, 3, 2, 3, 1, 5, 2, 3, 4, 3, 4, 4, 3, 1, 2, 2, 4, 3, 3]
+const PAIRS=[1, 1, 1, 1, 1, 3, 1, 2, 2, 1, 2, 1, 2, 2, 3, 2, 3, 1, 2, 2]
+const SLOTS=["T", "S", "B", "T", "TS", "TU", "B", "B", "BT", "BS", "T", "TS", "BS", "TS", "BT", "BTSU", "BSU", "S", "T", "S"]
+# Length between deck stems in fictional metres. Spars, blades, turrets
+# and figureheads overhang the hull. One simulation unit is five metres.
+const DECK=[5.3776, 6.468, 5.759, 5.9906, 6.3, 6.4816, 6.0658, 6.3, 6.4498, 6.2418, 6.1986, 6.483, 5.5524, 6.9838, 5.4802, 6.8742, 6.3762, 5.709, 5.6828, 6.0628]
+const LENGTH=[22,28,29,27,31,36,23,32,31,29,32,29,28,34,32,37,38,25,26,30]
+const GROWTH=[.74,.80,.87,.935,1.]
+const ROMAN=["I","II","III","IV","V"]
+
+static func meters(id,rank):
+    return LENGTH[id]*GROWTH[rank-1]
+
+static func hull_scale(id,rank):
+    return meters(id,rank)/(5.*DECK[id])
+
+# Keep two usable broadsides on a new hull. Light ships earn a second
+# pair at V, medium ships at III and heavy ships gain pairs at II and IV.
+static func gun_tier(id,pair):
+    if pair==0:return 1
+    if pair==1:return [5,3,2][PAIRS[id]-1]
+    return 4 if PAIRS[id]==3 else 99
+
+static func pairs(id,rank):
+    return 1+int(rank>=gun_tier(id,1))+int(rank>=gun_tier(id,2))
+
+static func tool_tier(id,tool):
+    if tool=="U":return 5 if tool in SLOTS[id] else 99
+    var tools=SLOTS[id].replace("U","")
+    var index=tools.find(tool)
+    if index>=0:return [1,3,4][index]
+    # Single-utility hulls unlock a second fitting separately from their guns.
+    if tools.length()==1 and tool==("B" if tools=="S" else "S"):
+        return 3 if PAIRS[id]==1 else 4
+    return 99
+
+static func sockets(id,rank):
+    var result=""
+    for tool in ["B","T","S","U"]:
+        if rank>=tool_tier(id,tool):result+=tool
+    return result
+
+static func slot_count(id,rank):
+    return 2*pairs(id,rank)+1+sockets(id,rank).length()
+
+func slot_open(slot):
+    if slot in [0,1,2]:return true
+    if not coral:return false
+    if slot==10:return "U" in sockets(hull,tiers[hull])
+    return slot>=3 and slot<=6 and slot-1<2*pairs(hull,tiers[hull])
+
+const OPEN=[0, 2, 12, 23, 24, 27, -1, 18, 20, 34, 45, 60, -2, 70, -3, 75, 80, 48, -4, 55]
+const NAMES=["Chắp vá", "Lướt gió", "Lao sừng", "Đàn ong", "Hộ tống", "Xoay pháo", "Rẽ sóng", "Vỏ sắt", "Cướp boong", "Gọi sấm", "Kho thuốc nổ", "Bóng ma", "Liều mạng", "Thủy triều", "Mai rùa", "Hiệu lệnh", "Long hống", "Lưỡi mạn", "Thế thân", "Bão đạn"]
+const SKILLS=["Kiện đầu tăng hai cấp", "Lướt sát 3 lần để bay", "Lái thẳng 2 giây để đâm xuyên tàu nhỏ", "Thả thuyền lửa mỗi 8 giây và khi khép vòng", "Hai tàu đỡ đạn và bắn khi lướt sát", "Bẻ lái gấp khai hỏa cả hai mạn", "Bẻ lái gấp lật tàu nhỏ", "Đạn vào mũi giảm nửa sát thương", "Khép vòng cướp kiện từ tàu yếu", "Khép vòng giật sét cả cụm", "Tàu chìm khi khép vòng nổ lan", "Bẻ lái ẩn mình và để bóng bắn thay", "Lướt sát bắn nhanh hơn, máu thấp gấp đôi", "Khép vòng tạo xoáy hút địch", "Lướt sát hông phản đạn", "Nạp Bão pháo nhanh gấp rưỡi", "Phá bộ phận trùm làm choáng địch", "Lướt sượt chém địch và né va chạm", "Bẻ lái để lại tàu giả phát nổ", "Khép vòng bắn tỏa mọi hướng"]
+const TRAITS=["Chắp vá  ·  Kiện đầu tăng hai cấp", "Lướt gió  ·  Lướt sát 3 lần để bay", "Lao sừng  ·  Lái thẳng 2 giây để đâm xuyên tàu nhỏ", "Đàn ong  ·  Thả thuyền lửa mỗi 8 giây và khi khép vòng", "Hộ tống  ·  Hai tàu đỡ đạn và bắn khi lướt sát", "Xoay pháo  ·  Bẻ lái gấp khai hỏa cả hai mạn", "Rẽ sóng  ·  Bẻ lái gấp lật tàu nhỏ", "Vỏ sắt  ·  Đạn vào mũi giảm nửa sát thương", "Cướp boong  ·  Khép vòng cướp kiện từ tàu yếu", "Gọi sấm  ·  Khép vòng giật sét cả cụm", "Kho thuốc nổ  ·  Tàu chìm khi khép vòng nổ lan", "Bóng ma  ·  Bẻ lái ẩn mình và để bóng bắn thay", "Liều mạng  ·  Lướt sát bắn nhanh hơn, máu thấp gấp đôi", "Thủy triều  ·  Khép vòng tạo xoáy hút địch", "Mai rùa  ·  Lướt sát hông phản đạn", "Hiệu lệnh  ·  Nạp Bão pháo nhanh gấp rưỡi", "Long hống  ·  Phá bộ phận trùm làm choáng địch", "Lưỡi mạn  ·  Lướt sượt chém địch và né va chạm", "Thế thân  ·  Bẻ lái để lại tàu giả phát nổ", "Bão đạn  ·  Khép vòng bắn tỏa mọi hướng"]
+const GUN=["Đại bác","Liên thanh","Pháo chùm","Súng cối"]
+const POWER=[10.,3.,4.,22.]
+const RELOAD=[3.4,1.,3.4,6.]
+const REACH=[18.,14.,10.,18.]
+const UNIQUE=["Vòi dầu cháy","Bình sương giá","Neo Vua Hải Tặc","Thủy lôi Mẹ","Gương Tiên Cá","Cờ Đầu Lâu","Cột điện","Thùng độc","Hàm Cá Mập","Vòi Mực Kraken","Pháo sương Hải Long","Súng phun lửa Phượng Hoàng","Đèn U Linh","Đinh Ba Sấm","Vảy Leviathan"]
+const DETAILS=["Một viên thẳng","Đạn nhỏ liên tục","Năm viên hình quạt","Đạn cầu nổ lan"]
+const QUALITY=["Thường","Lam","Tím","Cam"]
+const MULT=[1.,2.,3.5,5.]
+const UNLOCK=[3,6,10,-1,-2,-3,15,25,20,30,40,50,60,70,80]
+const DESC=["Đốt cụm tàu","Đóng băng mục tiêu và tàu bên cạnh","Quét neo quanh thân tàu, hất lệch địch","Nổ tách thành 5 quả mìn con","Lướt sát để phản đạn","Tàu yếu đầu hàng và nộp kiện","Phóng sét qua 3 mục tiêu","Đầu độc cả cụm","Đâm chìm tự lấy kiện","Trói bằng xúc tu và gây độc","Đóng băng diện rộng","Quạt lửa bám lâu ở phía mũi","Tàu chìm quay lại giúp 10 giây","Sét lan qua 7 mục tiêu","Kiện nâng pháo tới cấp 4"]
+const ARROW=["Tên thường","Tên móc","Tên xuyên"]
+const COST=[12,56,120,0]
+const COLORS=["dc9e4a","337f96","d18a39","efa629","3bc6cf","a46b47","5cd8cf","8a9fad","ce453c","6ea6eb","e95020","5effcc","ae70df","3382cf","4db08c","eac064","fd7b35","4ed5eb","e6bd67","8b8cfa"]
+var tiers=[]
+var extra=[]
+var tuning=[]
+var preset=[]
+var fork=[0,0,0,0]
+var arrow=0
+var arrow_grade=0
+var records=[0,0,0,0]
+var skins=0
+var skin=0
+var cycle=preload("res://fury/calendar.gd").new()
+var coral
+var hull=0
+var left_handed=false
+var sound=true
+var english=false
+var kits=[[0,1,0],[2,3,1]]
+var gold=0
+var prints=[0,0,0,0]
+var grade=[0,0,0,0]
+var voyages=0
+var wins=0
+var path=FILE
+var journal=preload("res://fury/journal.gd").new()
+
+func campaign():
+    coral=Coral.new()
+    path=Coral.FILE
+    kits=[]
+    for i in HULLS.size():
+        kits.append([0,0,-1])
+        tiers.append(1)
+        extra.append([0,0,0,0,0,0,0,-1])
+        tuning.append([0,0,0,0,0,0,0,0,0,0,0,0])
+
+func available(slot,item):
+    if slot in [2,10]:return item>=0 and item<UNIQUE.size() and (coral.owns(item) if coral else item<2)
+    return item>=0 and item<4 and (not coral or coral.cleared>=[0,1,11,21][item])
+
+func restore():
+    if not path:return
+    var f=ConfigFile.new()
+    if f.load(path)!=OK:return
+    journal.restore(f)
+    if coral:coral.restore(f)
+    for key in ["gold","voyages","wins","hull"]:
+        var n=f.get_value("dock",key,0)
+        if n is int:set(key,maxi(0,n))
+    if coral:
+        cycle.load_from(f)
+        restore_fleet(f)
+        if not owned(hull):hull=0
+    else:hull=mini(1,hull)
+    for key in ["left_handed","sound","english"]:
+        var value=f.get_value("dock",key,get(key))
+        if value is bool:set(key,value)
+    for key in ["prints","grade","wood","eagle"]:
+        var array=f.get_value("dock",key,[])
+        var list=prints if key=="prints" else (grade if key=="grade" else kits[int(key=="eagle")])
+        if not array is Array or array.size()!=list.size():continue
+        for i in list.size():
+            if array[i] is int:
+                if coral and key in ["wood","eagle"]:
+                    if available(i,array[i]):list[i]=array[i]
+                    continue
+                if coral and key=="grade":
+                    grade[i]=clampi(array[i],0,grade_cap())
+                    continue
+                var cap=10000000 if key=="prints" else (1 if key=="grade" or i==2 and key in ["wood","eagle"] else 3)
+                list[i]=clampi(array[i],0,cap)
+
+func save():
+    if not path:return OK
+    var f=ConfigFile.new()
+    for key in ["gold","voyages","wins","hull","left_handed","sound","english","prints","grade"]:
+        f.set_value("dock",key,get(key))
+    f.set_value("dock","wood",kits[0])
+    f.set_value("dock","eagle",kits[1])
+    if coral:
+        coral.store_state(f)
+        cycle.save_to(f)
+        for k in ["kits","extra","tiers","tuning","fork","arrow","arrow_grade","records","preset","skins","skin"]:
+            f.set_value("fleet",k,get(k))
+    f.set_value("journal","entries",journal.entries)
+    return f.save(path)
+
+func owned(i):
+    if i<0 or i>=OPEN.size():return false
+    if not coral:return i<2
+    return records[-OPEN[i]-1]>=1 if OPEN[i]<0 else coral.cleared>=OPEN[i]
+
+func requirement(i):
+    if OPEN[i]<0:return ["Thắng với 5 vòng","Thắng với 30 lướt sát","Thắng trùm bằng tàu 2 ô pháo","Hạ 5 tàu trong một vòng"][-OPEN[i]-1]
+    return "Qua ải %02d"%OPEN[i]
+
+func grade_cap():
+    return 3 if coral and coral.cleared>=61 else (2 if coral and coral.cleared>=21 else 1)
+
+func tier_cap():
+    return 1+int(coral.cleared/20) if coral else 1
+
+func price(i):
+    return [0,420,1100,2400,4500,0][tiers[i]]*(.5 if tiers.max()>tiers[i] else 1.)
+
+func tier_up(i):
+    if not owned(i) or tiers[i]>=tier_cap() or gold<price(i):return false
+    gold-=int(price(i))
+    tiers[i]+=1
+    return true
+
+func health(i,t):
+    return roundi((300+60*LIFE[i])*(1.+.65*(t-1)))
+
+func speed_bonus(i,t):
+    return (SPEED[i]-3)*9+3*(t-1)
+
+func upgrade(gun):
+    var rank=grade[gun]
+    if not available(0,gun) or rank>=grade_cap() or prints[gun]<COST[rank]:return false
+    prints[gun]-=COST[rank]
+    grade[gun]+=1
+    return true
+
+func gun_at(idx):
+    return kits[hull][idx] if idx<2 else extra[hull][idx-2]
+
+func guns_for(id,rank):
+    var guns=kits[id].slice(0,2)
+    if coral:guns.append_array(extra[id].slice(0,pairs(id,rank)*2-2))
+    return guns
+
+func active_guns():
+    return guns_for(hull,tiers[hull] if coral else 1)
+
+func apply_template():
+    if not preset:return
+    kits[hull]=preset[0].duplicate()
+    extra[hull]=preset[1].duplicate()
+    tuning[hull]=preset[2].duplicate()
+
+func restore_fleet(f):
+    for k in ["records","tiers","fork","kits","extra","tuning"]:
+        var raw=f.get_value("fleet",k,[])
+        var dst=get(k)
+        if raw is not Array:continue
+        for i in mini(raw.size(),dst.size()):
+            if dst[i] is int:
+                if raw[i] is int:dst[i]=clampi(raw[i],1 if k=="tiers" else 0,tier_cap() if k=="tiers" else 1)
+            elif raw[i] is Array:
+                for j in mini(raw[i].size(),dst[i].size()):
+                    var v=raw[i][j]
+                    if v is not int:continue
+                    if k=="tuning":dst[i][j]=clampi(v,0,2) if coral.cleared>=31 else 0
+                    elif k=="extra" and j in [4,5,6]:dst[i][j]=int(v==1 and coral.cleared>=[14,13,17][j-4])
+                    elif available(j if k=="kits" else (10 if j==7 else 0),v):dst[i][j]=v
+    for k in ["arrow","arrow_grade","skins","skin"]:
+        var n=f.get_value("fleet",k,0)
+        if n is int:set(k,clampi(n,0,{"arrow":2 if coral.cleared>=43 else (1 if coral.cleared>=16 else 0),"arrow_grade":grade_cap(),"skins":7,"skin":4}[k]))
+    var raw=f.get_value("fleet","preset",[])
+    if raw is Array and raw.size()==3:
+        var valid=true
+        for i in 3:
+            if raw[i] is not Array or raw[i].size()!=[3,8,12][i]:
+                valid=false
+                break
+            for j in raw[i].size():
+                var v=raw[i][j]
+                if v is not int:valid=false
+                elif i==2:valid=valid and v in [0,1,2]
+                elif i==1 and j in [4,5,6]:valid=valid and v in [0,1]
+                elif (i==0 and j==2) or (i==1 and j==7):valid=valid and (v==-1 or available(2,v))
+                else:valid=valid and available(0,v)
+        if valid:preset=raw
