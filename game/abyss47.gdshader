@@ -13,6 +13,7 @@ uniform float flash;
 uniform float frost;
 uniform float bolt;
 uniform float fadeout;
+uniform vec3 broken=vec3(0.);   // 1 when gone: tentacle, eye, beak
 uniform sampler2D ripple:filter_linear_mipmap,repeat_enable;
 varying vec3 world;
 varying vec3 skin;
@@ -34,6 +35,9 @@ void vertex(){
         p=mix(a,b,t)+(n*d.x+v*d.y)*(1.+.066*sin(p.y*11.-clock*4.1));
     }else{
         if(tag>94. && tag<118.)p.y=mix(p.y,1.91+.32*(abs(p.z)-.99),blink*.98);
+        // The lost eye stays shut. The lost beak is a cracked stump.
+        if(broken.y>0. && p.z>0. && tag>94. && tag<118.)p.y=mix(p.y,1.91+.32*(abs(p.z)-.99),broken.y*.98);
+        if(tag>205. && tag<215.)p=mix(p,vec3(1.15,.85,p.z*.8),broken.z*smoothstep(1.2,2.1,p.x)*.85);
         if(tag>44. && tag<55.)p.xz+=max(0.,1.4-p.y)*vec2(.114*sin(clock*3.+p.z*3.),.14*sin(clock*2.1+p.z));
         float weight=smoothstep(.66,3.95,p.y);
         p.y+=breath*weight;
@@ -67,6 +71,10 @@ void fragment(){
     }
     if(tag>155. && tag<165.)base=mix(vec3(.21,1.,.95),vec3(1.,.72,.23),float(regal))*(.86+.19*sin(clock*4.4+skin.y*7.)+.51*charge);
     if(tag>190.)base=mix(base,COLOR.rgb,.48);
+    if(!limb && tag>205. && tag<215.)base+=vec3(.9,.8,.6)*gleam*.5;
+    if(!limb && tag>215.)base=COLOR.rgb*(.42+lambert*.72);
+    float wound=limb?broken.x*smoothstep(.90,1.,skin.y):max(broken.y*step(0.,skin.z)*exp(-3.2*length(skin-vec3(1.25,1.93,.92))),broken.z*exp(-3.*length(skin-vec3(1.4,.85,0.))));
+    base=mix(base,mix(vec3(.12,.02,.07),vec3(1.,.25,.22),smoothstep(.08,0.,abs(micro.y-.5))),clamp(wound*1.5,0.,.85));
     base+=vec3(.7,.87,1.)*bolt*.55;
     base+=vec3(1.,.41,.18)*flash*.56;
     base=mix(base,vec3(.52,.88,1.),frost);

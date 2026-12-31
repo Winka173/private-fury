@@ -426,6 +426,7 @@ def slice_long(tri,col,most=.8):
         t,j=tri[cut],k[cut];n=np.arange(len(t));a,b,c=t[n,j],t[n,(j+1)%3],t[n,(j+2)%3];m=(a+b)*.5
         tri=np.concatenate([tri[~cut],np.stack([a,m,c],1),np.stack([m,b,c],1)]);col=np.concatenate([col[~cut],col[cut],col[cut]])
     return tri.astype('f'),col
+DEPTH=1.35   # how dark corners get
 def light(tri,col,i,trim=True):
     tri,col=slice_long(tri,col)
     sc=EmbreeScene();TriangleMesh(sc,tri.copy());mid=tri.mean(1,keepdims=True);n=unit(np.cross(tri[:,2]-tri[:,0],tri[:,1]-tri[:,0]))
@@ -451,7 +452,7 @@ def light(tri,col,i,trim=True):
         dr=unit(SUN+.05*np.array([cos(j*2.4),0,sin(j*2.4)]));sun+=(sc.run(o,np.tile(dr.astype('f'),(len(p),1)))<0)/6.
     lam=np.clip(nn@SUN,0,1);soft=np.repeat((code>0)&(code<=80),3);lam=np.where(soft,.35+.65*lam,lam)
     a,b,c=(np.array(q) for q in LIGHT[i]);near=np.exp(-np.maximum(p[:,1],0)/.9)*(1-np.maximum(nn[:,1],0))
-    lum=a*(lam*sun)[:,None]+b*(ao**1.35*(.72+.28*nn[:,1]))[:,None]+c*near[:,None]*ao[:,None]
+    lum=a*(lam*sun)[:,None]+b*(ao**DEPTH*(.72+.28*nn[:,1]))[:,None]+c*near[:,None]*ao[:,None]
     out=col.reshape(-1,4).astype(float);raw=np.repeat(code>=FLOW,3);rgbv=out[:,:3]*np.where(raw[:,None],1.,lum)
     hot=code>=LAVA
     if hot.any():

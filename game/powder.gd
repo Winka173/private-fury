@@ -1,31 +1,40 @@
 extends RefCounted
 # A fixed voice pool. Positions are mapped to the listener's viewport, including flybys.
-const CLIPS={"groan":preload("res://art/wreck.wav"),"horn":preload("res://art/warning.wav"),"bow":preload("res://art/bow36.wav"),"stick":preload("res://art/stick36.wav"),"wood":preload("res://art/timber33.wav"),"snap":preload("res://art/rope36.wav"),
-    "metal":preload("res://art/iron36.wav"),"ram":preload("res://art/ram36.wav"),
-    "report":preload("res://art/broadside34.wav"),"light":preload("res://art/cannon.wav"),
-    "air":preload("res://art/fly36.wav"),"bass":preload("res://art/boom36.wav"),
-    "wash":preload("res://art/sea_hit36.wav"),"break":preload("res://art/rupture34.wav")}
+# Older names, with the level their callers were tuned to: [sound, reference dB].
+const CLIPS={"groan":["creak",-19.],"horn":["charge",-15.],"bow":["bow",-15.],"stick":["arrow",-10.],"wood":["wood",-8.],"snap":["snap",-9.],
+    "metal":["iron",-9.],"ram":["ram",-7.],"report":["gun0",-8.],"light":["gun0",-13.5],
+    "air":["flyby",-14.],"bass":["thump",-8.],"wash":["splash",-12.],"break":["boom",-8.]}
+var bank=preload("res://fury/sounds.gd").new()
+var foley=preload("res://fury/foley.gd").new()
+var notes=[]
 var voices=[]
 var echoes=[]
 var flights={}
 var cooldowns={}
-var cursor=0
 var dip=0.
 var last=-1.
 
 func setup(g):
+    g.add_child(bank)
+    bank.setup(g)
+    foley.bank=bank
+    g.score.bank=bank
+    g.score.foley=foley
     for j in 28:
         var a=AudioStreamPlayer2D.new()
         a.max_distance=5600.
         a.panning_strength=1.72
         g.add_child(a)
         voices.append(a)
+        notes.append({"key":"","prio":0,"at":0.})
 
 func clear():
     for v in voices:v.stop()
     cooldowns.clear()
     echoes.clear()
     flights.clear()
+    foley.reset()
+    bank.gaps.clear()
     dip=0.
 
 func pan(g,v,p):
@@ -38,46 +47,63 @@ func ready_at(g,key,delay):
     return true
 
 func emit(g,key,p,db,pitch=1.,gate=.06):
-    if not g.d.sound:return
+    var level=0.
+    var name_of=key
+    if CLIPS.has(key):
+        name_of=CLIPS[key][0]
+        level=db-CLIPS[key][1]
+    if not ready_at(g,key,gate):return
+    return at(g,name_of,p,clampf(level,-14.,5.),pitch)
+
+# A sound at a place. Distance takes level, then the bright part of it.
+func at(g,key,p,level=0.,pitch=1.):
+    if not g.d.sound or bank.asleep:return
+    key=bank.real(key)
     var distance=p.distance_to(g.player.p)
-    if distance>27. or not ready_at(g,key,gate):return
-    var v=voices[cursor]
-    flights.erase(cursor)
-    cursor=(cursor+1)%voices.size()
+    if distance>27. or not bank.BANK.has(key):return
+    var i=bank.choose(voices,notes,key)
+    if i<0:return
+    var row=bank.BANK[key]
+    var v=voices[i]
+    flights.erase(i)
     v.stop()
-    v.stream=CLIPS[key]
-    v.volume_db=db-.56*distance
-    v.pitch_scale=pitch*(1.+.037*sin(g.clock*21.))
+    v.stream=bank.take(key)
+    v.bus="Far" if distance>11. and row[3]=="Effects" and row[4]<9 else row[3]
+    v.volume_db=row[1]+level-.5*distance
+    v.pitch_scale=clampf(pitch*(1.+randf_range(-row[2],row[2])),.4,2.5)
     pan(g,v,p)
     v.play()
     return v
 
+# Which gun spoke: the shot carries only its weight.
+const HEFT=[1.,.48,.93,1.32]
 func report(g,fx):
     var p=fx.p
     var strong=not fx.get("enemy",false) and not fx.get("escort",false)
     var power=fx.get("weight",1.)
-    var pitch=clampf(1.14-.19*g.player.size-.061*(power-1.)+.016*(g.d.hull%4),.79,1.14)
+    var pitch=clampf(1.14-.17*g.player.size-.04*(power-1.),.84,1.12)
     if strong:
-        var leading=ready_at(g,"front",.31)
-        if fx.get("last_gun",false) and not leading:
-            emit(g,"ram",p,-16.,.83,.08)
-            emit(g,"bass",p,-13.8,pitch*.92,.17)
-        emit(g,"report" if leading else "light",p,(-8. if leading else -13.6),pitch*1.055,.038)
+        var gun=0
+        for j in 4:
+            if absf(HEFT[j]-power)<absf(HEFT[gun]-power):gun=j
+        var grade=int(g.dock.grade[gun]) if g.get("dock")!=null else 0
+        # The first gun of a volley carries the weight, the rest rattle after it.
+        var leading=ready_at(g,"front",.30)
+        at(g,"gun%d"%gun,p,0. if leading else -5.,pitch)
         if leading:
-            emit(g,"bass",p,-10.,pitch,.26)
-            dip=maxf(dip,.43)
-            emit(g,"ram",p,-17.,1.43,.24)
-            emit(g,"metal",p,-19.5,.98,.19)
+            if grade>0:at(g,"gem%d"%mini(grade,3),p,0.)
+            at(g,"thump",p,-3. if gun!=1 else -8.,pitch)
+            dip=maxf(dip,.35 if gun!=1 else .2)
             var coast=22.
             for island in g.islands:
                 var offset=Vector2(island[0],island[1])-p
                 coast=minf(coast,maxf(1.,offset.length()-island[2]))
-            echoes.append([g.clock+.093+coast*.019,p+fx.axis*minf(8.,coast),-.48*coast-17.5,pitch*.82])
+            if ready_at(g,"echo",.9):echoes.append([g.clock+.093+coast*.019,p+fx.axis*minf(8.,coast),-6.-.4*coast,pitch*.9])
     else:
         var distance=p.distance_to(g.player.p)
         if distance>10.:
-            if echoes.size()<15:echoes.append([g.clock+distance/62.,p,-14.6,.83])
-        else:emit(g,"light",p,-15.,1.27 if fx.get("escort",false) else fx.get("pitch",1.11),.095)
+            if echoes.size()<15:echoes.append([g.clock+distance/62.,p,0.,1.])
+        elif ready_at(g,"foe",.09):at(g,"gun1" if fx.get("escort",false) else "gun0",p,-5.,1.12*fx.get("pitch",1.))
     g.surface.stamp(p+fx.axis*.29,fx.axis,1.68*minf(power,1.2),.97,5.,.46 if strong else .27)
 
 func contact(g,ship,p):
@@ -95,7 +121,7 @@ func contact(g,ship,p):
             8:emit(g,"wash",p,-11.,1.12,.106)
             9:emit(g,"snap",p,-7.,.78,.083)
         var variant=sin(g.clock*43.+p.x)*.09
-        emit(g,"wood",p,-5.6 if big else (-14. if surface==5 else -7.),(.89 if big else 1.08)+variant,.083)
+        at(g,"wood_big" if big else "wood",p,-6. if surface==5 else 0.,1.+variant)
         emit(g,"snap",p,-11. if big else -15.,1.17,.22)
         if surface==10:emit(g,"ram",p,-12.,.91)
         if surface==11:emit(g,"metal",p,-11.,.72)
@@ -107,7 +133,7 @@ func update(g,dt):
     if g.clock<last:clear()
     last=g.clock
     dip=move_toward(dip,0.,dt*1.87)
-    g.sfx[0].volume_db=14.-8.*dip
+    foley.update(g,dt)
     if g.mode!="play":return
     var strain=absf(g.player.get("yaw",0.))*minf(g.player.v.length()*.17,1.)
     if strain>1.1 and ready_at(g,"tension",3.8):
@@ -117,7 +143,7 @@ func update(g,dt):
     for echo in echoes.duplicate():
         if echo[0]>g.clock:continue
         echoes.erase(echo)
-        emit(g,"light",echo[1],echo[2],echo[3],.059)
+        at(g,"gun_far",echo[1],echo[2],echo[3])
     if g.r.has("ram_at") and g.r.time>=g.r.ram_at:
         g.r.erase("ram_at")
         emit(g,"ram",g.player.p,-18.,.95)
@@ -138,7 +164,7 @@ func update(g,dt):
             voices[i].pitch_scale=lerpf(voices[i].pitch_scale,flights[i][1]*ratio,1.-exp(-dt*21.))
             if shell.life>0. and not shell.good:
                 var proximity=1.-smoothstep(.2,5.,shell.p.distance_to(g.player.p))
-                voices[i].volume_db=-24.+14.*proximity
+                voices[i].volume_db=-22.+14.*proximity
             if shell.life<=0.:voices[i].volume_db=maxf(-60.,voices[i].volume_db-dt*111.)
             pan(g,voices[i],shell.p)
 

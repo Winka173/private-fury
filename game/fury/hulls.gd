@@ -19,6 +19,11 @@ var normal=Vector2.RIGHT
 var depth=0.
 var touching=0
 var cost=0
+# Full shape tests in one step. Past the budget only the player's own contacts go on;
+# a heap of enemies finishes untangling on the next step.
+const BUDGET=96
+var tests=0
+var peak_tests=0
 
 func outline(stern,nose,side,size):
     var key=Vector4(stern,nose,side,size)
@@ -35,7 +40,9 @@ func outline(stern,nose,side,size):
         var out=Vector2(edge.y,-edge.x).normalized()
         faces.append(out)
         offsets.append(out.dot(points[j]))
-    var shape={"points":points,"faces":faces,"offsets":offsets,"reach":(maxf(stern,nose)+.15)*size}
+    var native=ConvexPolygonShape2D.new()
+    native.points=points
+    var shape={"native":native,"points":points,"faces":faces,"offsets":offsets,"reach":(maxf(stern,nose)+.15)*size}
     if shapes.size()>90:shapes.clear()
     shapes[key]=shape
     return shape
@@ -47,14 +54,17 @@ func form(i):
     return [STERN[i],NOSE[i],SIDE[i]] if i>=0 else COMMON
 
 func body(g,ship,rank):
-    var b={"ship":ship,"rank":rank,"angle":ship.dir,"p":ship.p}
+    var b={"ship":ship,"rank":rank,"angle":ship.dir,"p":ship.p,"moves":0}
     if ship.model.begins_with("beast"):
         b.round=ship.size*2.1
+        b.native=CircleShape2D.new()
+        b.native.radius=b.round
         b.reach=b.round
         b.mass=ship.size*ship.size*4.4
     else:
         var f=form(g.pilot if ship.id==g.player.id else (-1 if ship.role<0 else index_of(g.hull_of(ship))))
         b.shape=outline(f[0],f[1],f[2],ship.size)
+        b.native=b.shape.native
         b.reach=b.shape.reach
         b.mass=ship.size*ship.size*(f[0]+f[1])*f[2]*.125
     if ship.boss:b.mass*=3.
@@ -67,14 +77,32 @@ func body(g,ship,rank):
 func place(b):
     if b.has("round"):return
     b.poly=Transform2D(b.ship.dir,b.ship.p)*b.shape.points
-    b.out=Transform2D(b.ship.dir,Vector2.ZERO)*b.shape.faces
+    # Nobody turns while a step is being solved.
+    if not b.has("out"):b.out=Transform2D(b.ship.dir,Vector2.ZERO)*b.shape.faces
 
 func solid(g,ship):
     if ship.hp<=0:return false
     if ship.id==g.player.id:return not (g.buff("aloft") or g.buff("phantom"))
     if ship.get("behavior","")=="ghost":return false
     if ship.has("dive_to") or (ship.role==7 and g.buff("dive"+str(ship.id))):return false
+    if absf(ship.get("sunk",0.))>.4 or ship.get("fade",0.)>.5:return false
     return not (ship.get("ambush_until",0.)>g.r.time and ship.p.distance_to(g.player.p)>8.)
+
+# The engine's own convex test. It reports the deepest pair of points, one on each hull.
+func touch(a,b):
+    if a.has("round") and b.has("round"):return overlap(a,b)
+    var pairs=a.native.collide_and_get_contacts(Transform2D(a.ship.dir,a.ship.p),b.native,Transform2D(b.ship.dir,b.ship.p))
+    if pairs.is_empty():return false
+    depth=0.
+    for i in range(0,pairs.size()-1,2):
+        var gap=pairs[i]-pairs[i+1]
+        var deep=gap.length()
+        if deep<=depth:continue
+        depth=deep
+        normal=gap/deep
+    if depth<.0005:return false
+    if normal.dot(b.ship.p-a.ship.p)<0. and depth<minf(a.reach,b.reach)*.2:normal=-normal
+    return true
 
 # Overlap of two bodies, b shifted by an offset. Normal points from a to b.
 func overlap(a,b,shift=Vector2.ZERO,pad=0.):
@@ -92,8 +120,11 @@ func overlap(a,b,shift=Vector2.ZERO,pad=0.):
     var axis=Vector2.RIGHT
     var there=b.poly
     var spin=a.ship.p
+    # Only sides that face the other hull can be the shortest way out.
+    var way=b.ship.p+shift-a.ship.p
     for j in a.out.size():
         var n=a.out[j]
+        if n.dot(way)<0.:continue
         var base=a.shape.offsets[j]+n.dot(spin-shift)
         var low=INF
         for q in there:
@@ -108,6 +139,7 @@ func overlap(a,b,shift=Vector2.ZERO,pad=0.):
     spin=b.ship.p
     for j in b.out.size():
         var n=b.out[j]
+        if n.dot(way)>0.:continue
         var base=b.shape.offsets[j]+n.dot(spin+shift)
         var low=INF
         for q in here:
@@ -189,9 +221,16 @@ func gather(g):
         if solid(g,e):bodies.append(body(g,e,1))
     for b in g.r.get("boats",[]):
         if solid(g,b):bodies.append(body(g,b,2))
+    for i in g.sea_detail.cargo.size():
+        var t=g.sea_detail.cargo[i]
+        if t.origin.distance_to(g.player.p)>t.span+30.:continue
+        var hulk=berth(t)
+        hulk.ship.id=-900-i
+        bodies.append(hulk)
 
 func solve(g,dt):
     var began=Time.get_ticks_usec()
+    tests=0
     gather(g)
     touching=0
     var pairs=[]
@@ -203,16 +242,30 @@ func solve(g,dt):
             # Anything faster than this was set down elsewhere, it did not sail there.
             if rel.length()>4.:rel=Vector2.ZERO
             if a.ship.p.distance_to(b.ship.p)>a.reach+b.reach+rel.length()+2.4:continue
-            pairs.append([a,b,rel,false])
+            pairs.append([a,b,rel,false,-1,-1])
     for turn in ROUNDS:
         var moved=false
         for pair in pairs:
             var a=pair[0]
             var b=pair[1]
+            # Neither has moved since they were last found apart.
+            if pair[4]==a.moves and pair[5]==b.moves:continue
+            if tests>=BUDGET and a.rank!=0:continue
             var found=false
-            if turn==0 and pair[2].length()>.34:found=sweep(a,b,pair[2])
-            if not found:found=overlap(a,b)
-            if not found or depth<=SLOP:continue
+            if turn==0 and pair[2].length()>.34:
+                tests+=2
+                found=sweep(a,b,pair[2])
+            if not found:
+                if a.ship.p.distance_to(b.ship.p)>a.reach+b.reach:
+                    pair[4]=a.moves
+                    pair[5]=b.moves
+                    continue
+                tests+=1
+                found=touch(a,b)
+            if not found or depth<=SLOP:
+                pair[4]=a.moves
+                pair[5]=b.moves
+                continue
             moved=true
             var n=normal
             var amount=depth
@@ -225,6 +278,7 @@ func solve(g,dt):
             if a.ship.hp<=0 or b.ship.hp<=0:continue
             part(g,a,b,n,amount,turn)
         if not moved:break
+    peak_tests=maxi(peak_tests,tests)
     cost=Time.get_ticks_usec()-began
 
 # At rush speed a hull crosses a small ship in two steps. Walk the path.
@@ -257,8 +311,19 @@ func shift(g,b,step):
     var ship=b.ship
     var from=ship.p
     if b.rank==0:ship.p=g.navigate(ship,from+step)
+    elif not b.has("shore"):
+        b.shore=g.islands.any(func(q):return absf(q[0]-from.x)<q[2]+7. and absf(q[1]-from.y)<q[2]+7.)
+        return shift(g,b,step)
+    elif not b.shore:
+        ship.p=from+step
+        if b.rank==3:b.trader.origin+=step
+    elif b.rank==3:
+        ship.p=g.constrain(from+step,.75)
+        b.trader.origin+=ship.p-from
     else:ship.p=g.constrain(from+step,room(ship) if b.rank==1 else .64)
-    place(b)
+    if ship.p!=from:
+        b.moves+=1
+        place(b)
     return ship.p-from
 
 func room(e):
@@ -304,6 +369,9 @@ func turn(ship,yaw):
 # Hulls that went under still float for a while. They are shoved aside, and the
 # ship that shoves them loses a little way.
 func wrecks(g,dt):
+    if g.tides.debris.is_empty():return
+    # Runs before the ships are solved, so a ship held back by a hulk is then set clear of its neighbours.
+    gather(g)
     for w in g.tides.debris:
         if w.age>w.span*.46 or w.boss and w.age>w.span*.35:continue
         var f=form(index_of(w.model))
@@ -313,48 +381,36 @@ func wrecks(g,dt):
         for b in bodies:
             if b.rank==2 or b.ship.hp<=0 or w.pos.distance_to(b.ship.p)>hulk.reach+b.reach:continue
             if not overlap(b,hulk):continue
-            var step=normal*minf(depth,dt*(9.+b.ship.v.length()))
+            # A waterlogged hulk is heavy. It gives way slowly, a little faster to a
+            # king, and the ship that leans on it is held back and loses its way.
+            var into=maxf(0.,b.ship.v.dot(normal))
+            var give=minf(depth,dt*(.12+into*(.34 if b.ship.get("boss",false) else .16)))
+            var step=normal*give
             w.p+=step
             w.pos+=step
             hulk.ship.p=w.pos
             place(hulk)
+            if depth-give>SLOP:
+                shift(g,b,-normal*(depth-give))
+                place(b)
             var spin=(contact_point(b,hulk)-w.pos).cross(normal)
-            w.dir=wrapf(w.dir+clampf(spin,-1.,1.)*dt*.5,-PI,PI)
-            b.ship.v*=exp(-dt*(1.1 if b.rank==0 else .7))
+            w.dir=wrapf(w.dir+clampf(spin,-1.,1.)*dt*.12*minf(1.,into*.4),-PI,PI)
+            b.ship.v-=normal*into*minf(1.,dt*9.)
+            b.ship.v*=exp(-dt*(1.6 if b.rank==0 else 1.))
             if b.rank==0:g.wreck_rub(w,b.ship.p+normal*minf(b.reach,w.pos.distance_to(b.ship.p)*.6))
 
 # Peaceful traders sail a fixed loop. They are as solid as anyone else: a hull that
-# leans on one moves the whole loop, and stops against it if there is land behind.
+# leans on one moves the whole loop. They are solved together with the fighting ships,
+# so nobody is squeezed through anybody between a trader and a shore.
 func berth(t):
     var axis=t.axis
     var w=t.angle
     var p=t.origin+axis*sin(w)*t.span+axis.orthogonal()*cos(w)*1.23
     var v=axis*cos(w)*t.span-axis.orthogonal()*sin(w)*1.23
-    var hulk={"ship":{"id":0,"p":p,"dir":v.angle()},"shape":outline(3.1,3.24,1.16,.53)}
+    var hulk={"ship":{"id":-900,"p":p,"dir":v.angle(),"v":v*.082,"hp":1,"size":.53,"model":"trader","role":-9,"boss":false},"shape":outline(3.1,3.24,1.16,.53),"rank":3,"moves":0,"trader":t}
     hulk.reach=hulk.shape.reach
+    hulk.native=hulk.shape.native
+    hulk.mass=.27
+    hulk.inertia=hulk.mass*hulk.reach*hulk.reach*.30
     place(hulk)
     return hulk
-
-func traders(g,dt):
-    for t in g.sea_detail.cargo:
-        if t.origin.distance_to(g.player.p)>t.span+30.:continue
-        var hulk=berth(t)
-        for turn in 3:
-            var moved=false
-            for b in bodies:
-                if b.ship.hp<=0 or hulk.ship.p.distance_to(b.ship.p)>hulk.reach+b.reach or not overlap(b,hulk) or depth<=SLOP:continue
-                moved=true
-                var n=normal
-                var amount=depth
-                var spot=hulk.ship.p
-                if b.rank==0:
-                    var closing=b.ship.v.dot(n)
-                    if closing>.2:b.ship.v-=n*closing*.45
-                    if turn==0:g.wreck_rub(t,contact_point(b,hulk))
-                var to=g.constrain(spot+n*amount,.75)
-                t.origin+=to-spot
-                hulk.ship.p=to
-                place(hulk)
-                var left=amount-(to-spot).dot(n)
-                if left>.004:shift(g,b,-n*left)
-            if not moved:break

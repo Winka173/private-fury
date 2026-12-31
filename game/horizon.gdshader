@@ -8,5 +8,5 @@ void fragment(){
     vec2 uv=vec2(SCREEN_UV.x,SCREEN_UV.y);
     uv.y=clamp(uv.y*1.59,0.,1.);
     vec3 sky=texture(cloud,uv).rgb;
-    ALBEDO=mix(sky*tint+vec3(.21,.28,.36)*flash,vec3(.35,.43,.51),smoothstep(.89,1.,uv.y)*.95);
+    ALBEDO=mix(sky*tint+vec3(.21,.28,.36)*flash,vec3(.40,.44,.49)*mix(vec3(1.),tint*1.25,.75),smoothstep(.89,1.,uv.y)*.95);
 }

@@ -1,12 +1,24 @@
 extends RefCounted
 var cargo=[]
 var motes=preload("res://motes.gd").new()
+var haven=preload("res://haven.gd").new()
+var harbour_lit=false
+# Foam of the eight seas and how far it takes over from plain white. Lava throws up embers, not milk.
+const FOAM=[Vector3(1.,1.,1.),Vector3(.95,1.,.92),Vector3(.80,.89,1.),Vector3(1.,1.,1.),Vector3(1.08,.52,.20),Vector3(.70,.96,.84),Vector3(.94,1.,1.),Vector3(.88,.70,1.08)]
+const STAIN=[0.,.25,.35,0.,1.,.65,.15,.80]
+var toned=-1
+func tone(zone):
+    if zone==toned:return
+    toned=zone
+    RenderingServer.global_shader_parameter_set("sea_foam",FOAM[zone])
+    RenderingServer.global_shader_parameter_set("sea_stain",STAIN[zone])
 var drift=[]
 var tide=0.
 var wave=0.
 func clear():
     cargo.clear()
     drift.clear()
+    harbour_lit=false
 
 func merchant(g,origin,axis,span):
     var node=g.models.make("ship0",.53,true)
@@ -39,6 +51,36 @@ func port(g):
     if g.d.estate>=3:
         g.prop("isle0_village",c+Vector2(2.,-9.6),.73)
         for i in 3:g.prop("life_lamp",c+Vector2(9.7+i*.87,.3),.52,.48)
+
+# Planks fly where hulls collide. Force runs from 0 to about 1.6. Called by feel.crash.
+const SHEAF=26
+var chips
+var sheaf=0
+var chips_at=-9.
+func splinter(g,p,normal,force):
+    if not is_instance_valid(chips):
+        chips=MultiMeshInstance3D.new()
+        var heap=MultiMesh.new()
+        heap.transform_format=MultiMesh.TRANSFORM_3D
+        heap.use_custom_data=true
+        var stick=BoxMesh.new()
+        stick.size=Vector3.ONE
+        heap.mesh=stick
+        heap.instance_count=SHEAF*4
+        for i in heap.instance_count:heap.set_instance_custom_data(i,Color(-99.,0.,0.,0.))
+        chips.multimesh=heap
+        chips.custom_aabb=AABB(Vector3(-9999,-10,-9999),Vector3(19998,40,19998))
+        chips.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        chips.material_override=ShaderMaterial.new()
+        chips.material_override.shader=preload("res://splinters.gdshader")
+        g.add_child(chips)
+    var many=int(SHEAF*[.45,.7,1.,1.][g.d.quality]*clampf(.35+.7*force,.3,1.))
+    for i in SHEAF:
+        var j=sheaf*SHEAF+i
+        chips.multimesh.set_instance_transform(j,Transform3D(Basis(),g.to3(p)))
+        chips.multimesh.set_instance_custom_data(j,Color(g.clock if i<many else -99.,fposmod(p.x*3.1+p.y*1.7+i*.37,7.),force,normal.angle()))
+    sheaf=(sheaf+1)%4
+    chips_at=g.clock
 
 func populate(g):
     if g.r.intro:return
@@ -74,7 +116,16 @@ func populate(g):
 
 func animate(g,home,dt):
     motes.update(g,home)
+    tone(0 if home else int(g.r.zone)%8)
+    if home:haven.animate(g,dt)
+    if home!=harbour_lit:
+        harbour_lit=home
+        haven.lanterns(g,home)
     tide=sin(g.clock*.081)*.23
+    if is_instance_valid(chips):
+        chips.visible=g.clock-chips_at<2.6 and g.clock>=chips_at
+        chips.material_override.set_shader_parameter("clock",g.clock)
+        chips.material_override.set_shader_parameter("night",g.tides.night)
     wave=(.16+.84*g.wildlife.rain)*(.61+.39*sin(g.clock*.31))
     g.models.ocean.set_shader_parameter("sea_state",Vector2(tide,wave))
     for item in drift:
@@ -132,7 +183,7 @@ func transition(g,b):
             node.rotation.z+=lift*.53
     if b.get("roared",-1)!=b.stage:
         b.roared=b.stage
-        g.powder.emit(g,["horn","wash","groan","snap","break","horn","wash","groan"][zone],b.p,-10.,.72+zone*.045,.4)
+        g.powder.at(g,"boss%d"%zone,b.p,-2.)
     if age>=b.get("next_surf",0.) or b.get("surf_phase",-1)!=b.stage:
         b.surf_phase=b.stage
         b.next_surf=age+.18

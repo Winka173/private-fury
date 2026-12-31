@@ -106,7 +106,7 @@ func pilot(g,b,dt):
         var delta=b.p-foe.p
         if delta.length_squared()<8.:wish+=delta.normalized()*(2.85-delta.length())
     var heading=wish.angle()
-    g.turn_ship(b,heading,dt,2.28,6.4)
+    g.turn_ship(b,heading,dt,1.6,4.5)
     # Match a moving flagship only when falling behind. Avoid rushing past a pickup.
     var gap=b.p.distance_to(g.player.p)
     var pace=4.35 if b.slot==SALVAGER else 3.85

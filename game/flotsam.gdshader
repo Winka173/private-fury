@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,blend_mix,cull_disabled,depth_draw_never;
+#include "res://sea_tone.gdshaderinc"
 varying vec2 sea;
 varying vec2 state;
 uniform float clock;
@@ -16,5 +17,6 @@ void fragment(){
     float rim=smoothstep(.39,.55,d)*(1.-smoothstep(.55,.78,d));
     float ripple=rim*smoothstep(.12,.66,sin(sea.y*17.+sea.x*12.+clock*4.))*max(.0,-p.y);
     ALBEDO=mix(vec3(.018,.066,.084),vec3(.72,.91,.94)*(1.-state.y*.58),ripple*1.6);
+    ALBEDO=at_sea(ALBEDO);
     ALPHA=(body*.54+ripple*.26)*state.x;
 }

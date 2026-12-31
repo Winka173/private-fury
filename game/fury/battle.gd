@@ -140,7 +140,7 @@ func encircle(g,poly):
     r.in_loop=false
     match g.pilot:
         3:
-            for i in 4:launch(g,"bee",g.player.p+Vector2.from_angle(i*PI*.5),6.)
+            for i in 4:launch(g,"bee",g.player.p+Vector2.from_angle(g.player.dir+(i+.5)*PI*.5)*3.2,6.)
         13:r.extra_vortex=[center,r.time+5.,false,r.time]
         19:
             for i in 16:g.fire(g.player.p,Vector2.from_angle(i*TAU/16.),true,18.)
@@ -152,6 +152,8 @@ func environment(g,dt):
     if r.zone==5:r.fog=true
     if r.zone==6:g.player.p=g.navigate(g.player,g.player.p+Vector2.RIGHT*sin(r.time*.6)*dt*.92)
     if r.zone==7:g.player.p=g.navigate(g.player,g.player.p+Vector2.from_angle(r.wind)*dt*1.13)
+    # A king asks his own questions. The sea keeps quiet meanwhile.
+    if r.boss and r.kind!="deep":r.sea_at=r.time+4.
     if r.time>=r.get("sea_at",13.):
         r.sea_at=r.time+13.
         if r.get("weather",-1)==1:g.danger(g.player.p,4.,1.8,27)
@@ -229,49 +231,6 @@ func abilities(g,dt,target):
                     r.zones.append({"p":e.p,"radius":0.,"end":r.time+1.6,"hit":0,"ice":false,"arm47":true,"angle47":e.dir})
         g.effect(at,"splash" if id in [1,10,6,13] else "burst")
 
-func boss(g,e,dir):
-    var r=g.r
-    var z=r.zone
-    var p=g.player.p
-    var mult=1.+.06*z
-    if g.station_active(e,0):
-        for i in (8+z):
-            g.fire(e.p,dir.rotated((i+.5)*TAU/(8+z)),false,19,-1,4.8*mult)
-    if g.station_active(e,1):
-        match z:
-            1,4:
-                for i in [-3,-2,-1,1,2,3]:g.fire(e.p,dir.rotated(.23*i),false,21,0 if z==4 else -1,6.2)
-            2:
-                if g.enemies.size()<7:
-                    var guard=g.deploy(9,g.offshore(8.))
-                    guard.guardian47=e.id
-            3:
-                for i in [-2,-1,1,2]:g.danger(p+dir.orthogonal()*i*2.5,1.6,1.55,22,true)
-            5:
-                if not g.buff("light") and not r.has("beacon"):
-                    r.beacon=g.constrain(p+dir*5.,1.)
-                    g.say("Lái qua ngọn đèn để phá sương")
-            6:r.extra_vortex=[g.constrain(p+dir*2.,1.),r.time+4.,true,r.time]
-            7:
-                e.maw=p
-                e.devour=r.time+2.6
-                g.danger(p,4.65,2.6,44)
-    if not g.station_active(e,2):return
-    match z:
-        1,5:
-            e.shock_at=r.time+.86
-            e.strike_dir=e.p.direction_to(p+g.player.v*.35).angle()
-            g.say("Bẻ lái né cú lao")
-        2:
-            for i in 4:
-                var angle=TAU*i/4.+r.time
-                g.danger(p+Vector2.from_angle(angle)*3.4,2.,1.64+.18*i,25)
-                r.zones[-1].merge({"arm47":true,"angle47":angle+PI})
-        3,4:
-            for i in 3:g.danger(p+g.player.v*.39*i,2.4,1.65+.17*i,24,z==3)
-        6,7:
-            for i in 6:g.fire(e.p,dir.rotated((i-2.5)*.15),false,24,1,6.4)
-
 func depth_tick(g):
     var r=g.r
     if r.time<r.floor*45.:return
@@ -318,15 +277,7 @@ func captain(g,e,dir,distance,side,wish):
 # A volley is announced: the lane is fixed when the ports open, the shot follows it.
 func cleared_to_fire(g,e,dir,distance):
     var r=g.r
-    if e.boss:
-        if not e.has("wind_up"):
-            e.wind_up=r.time+.8
-            e.wind_dir=dir.angle()
-            g.powder.emit(g,"horn",e.p,-17.,1.2,2.)
-            return false
-        if e.wind_up>r.time:return false
-        e.erase("wind_up")
-        return true
+    if e.boss:return true
     if e.role in [2,3,5,7,9]:return distance<(10. if e.role==2 else 17.)
     if e.role==6:return true
     if distance>14.:return false
@@ -335,9 +286,14 @@ func cleared_to_fire(g,e,dir,distance):
     if beam<.62 and r.time-e.ready_at<2.4:return false
     e.erase("ready_at")
     var guns=g.battery.complement(g,e).x+int(r.get("stop",0)>9)
-    e.aim_for=1.05 if r.get("stop",0)<4 else .8
+    e.aim_for=1.1 if r.get("stop",0)<3 else (.95 if r.get("stop",0)<10 else .8)
     e.aim_at=r.time+e.aim_for
-    e.aim_dir=e.p.direction_to(g.player.p+g.player.v*minf(1.7,.4+distance/7.5)*g.rng.randf_range(.25,1.)).angle()
+    # Green crews shoot at where you were. From the fourth stage they lay the lane where
+    # you will be if you hold your course: leave it, and the volley is wasted.
+    var lead=minf(1.7,.4+distance/7.5)*g.rng.randf_range(.25,1.)
+    if r.get("stop",0)>2:lead=minf(2.3,e.aim_for*.8+distance/6.8)*g.rng.randf_range(.72,1.02)
+    var bend=clampf(g.player.get("yaw",0.),-1.2,1.2)*lead*.38
+    e.aim_dir=e.p.direction_to(g.player.p+(g.player.v*lead).rotated(bend if r.get("stop",0)>2 else 0.)).angle()
     e.aim_wide=.105*maxi(0,guns-1)+.075
     return true
 
@@ -355,18 +311,25 @@ func pulse(g,dt):
         if e.hp<=0:continue
         var gap=e.p.distance_to(g.player.p)
         if gap<11.5:close=true
-        elif gap>24. and not e.boss and not e.has("until") and not e.has("escape_course") and not e.has("yielded"):
+        elif gap>19. and not e.boss and not e.has("until") and not e.has("escape_course") and not e.has("yielded"):
             e.p=g.approach_point(g.offshore(12.),.8)
             e.approaching=true
-            e.v=e.p.direction_to(g.player.p)*3.4
+            e.v=e.p.direction_to(g.player.p)*6.
             e.dir=e.v.angle()
             e.erase("shock_at")
             e.erase("aim_at")
     r.calm=0. if close else r.get("calm",0.)+dt
-    if r.calm>1.4 and r.time<r.limit:
+    # After every fourth wave the sea is allowed to lie still for a few seconds.
+    if r.calm>(2.2 if r.time<r.get("lull",0.) else .6) and r.time<r.limit:
         r.calm=-1.6
         r.next_wave=minf(r.next_wave,r.time)
+        # The screen is tall. A sail over the beam is here in half the time.
+        r.abeam=true
     stream(g,dt)
+    # The streaks on the water show the wind. One line, once, says what it is worth.
+    if not r.has("wind_told") and r.time>22. and r.get("breeze",0.)>.8 and r.get("stop",0)>0 and g.remaining<=0.:
+        r.wind_told=true
+        g.say("Xuôi gió  ·  Tàu chạy nhanh hơn")
 
 # A fast current with coins in it. Ride it to outrun a hunter or to catch a prize.
 func stream(g,dt):

@@ -38,6 +38,7 @@ func loc(s):
 # The layout audit in tools/ui_tour.gd reads what was written on the frame.
 var ledger=null
 var afloat=false
+var signs=preload("res://fury/callouts.gd").new()
 var draw_at=Transform2D.IDENTITY
 func jot(f,s,p,sz,align):
     var wide=f.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x
@@ -50,6 +51,7 @@ func turn_to(p,rot=0.,s=Vector2.ONE):
 
 func text_at(s,p,sz=18,col=IVORY,align=0,stroke=3):
     s=loc(s)
+    if signs.big and sz<22:sz+=2
     if ledger!=null:jot(font,s,p,sz,align)
     super.text_at(s,p,sz,col,align,stroke)
 
@@ -286,7 +288,7 @@ func _draw():
             fit(msg,at,span-40,23,PAPER)
     elif g.mode=="play":sea_ui(g.dock)
     elif g.mode in ["pause","result"]:report_panel(g.mode=="result")
-    if g.remaining>0 and g.notice and g.mode=="play" and r.start:
+    if g.remaining>0 and g.notice and not signs.crate_news(g.notice) and g.mode=="play" and r.start:
         var pos=Vector2(c.x,roof+236)
         var span=minf(648.,font.get_string_size(loc(g.notice),HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+52.)
         bevel(Rect2(pos-Vector2(span*.5,27),Vector2(span,54)),10,Color("031724c8"),Color.TRANSPARENT)
@@ -294,15 +296,6 @@ func _draw():
 
 func purse(_port):
     pass
-
-func mark(p,label,col):
-    var dir=(p-c).normalized()
-    var lim=Vector2(c.x-34,c.y-164)
-    var scale_xy=lim/dir.abs().max(Vector2(.001,.001))
-    var pt=c+dir*minf(scale_xy.x,scale_xy.y)
-    var right=dir.orthogonal()*10.
-    draw_colored_polygon(PackedVector2Array([pt+dir*15.,pt-dir*9.+right,pt-dir*9.-right]),col)
-    if label:text_at(label,pt-dir*46.,18,col)
 
 func crate_mark(p):
     draw_style_box(flat(Color("6b3d1b"),4),Rect2(p-Vector2(15,14),Vector2(30,28)))
@@ -344,76 +337,34 @@ func hull_bar(_rect,_hp,_top):pass
 func blast_orb(_p,_charge,_ready):pass
 func gun_tile(_p,_side,_item,_rank,_share,_hot,_boost,_slots):pass
 func soft_card(_rect):pass
+func shelf(_y):pass
+func thread(_y):pass
+func bold(_s,_p,_w,_sz,_col=PAPER,_edge=Color.TRANSPARENT,_align=0):pass
+func paint_art(_name_of,_p,_side,_col=Color.WHITE):pass
+func tex(_name_of):return null
+func calm():return false
 func voyage_card(_progress,_caption):pass
 
 func sea_ui(port):
-    var screen=Rect2(20,roof+130,bounds.x-40,bounds.y-246-roof-sill)
+    signs.begin(self)
     afloat=true
     var king=null
+    for e in g.enemies:
+        if e.boss:king=e
     if r.has("sweep") and r.sweep.has("tip"):
         var hook=g.project(r.sweep.tip,.5)
         var origin=g.project(g.player.p,.9)
         draw_dashed_line(origin,hook,OCHRE,4.,9.)
         draw_circle(hook,27,NAVY)
         gun_mark(hook,2,true)
-    for e in g.enemies:
-        var pt=g.project(e.p,5.6*e.size)
-        if e.has("yielded"):
-            if screen.has_point(pt):text_at("Đầu hàng",pt,18,ICE)
-            continue
-        var treasure=e.has("bullion")
-        var cargo=e.has("merchant") or e.get("magazine",0.)>r.time
-        var col=OCHRE if treasure or cargo else RED
-        if e.boss:king=e
-        if not screen.has_point(pt):
-            if e.p.distance_to(g.player.p)<21. or e.boss or treasure:
-                mark(pt,"Vàng" if treasure else ("Trùm" if e.boss else ""),col)
-        elif not e.boss:
-            if e.hp<e.max or treasure or cargo:life_bar(Rect2(pt-Vector2(33,5),Vector2(66,10)),e.hp/float(e.max),col,str(e.id))
-            else:poly([pt.x-9,pt.y-7,pt.x+9,pt.y-7,pt.x,pt.y+6],col)
-            if g.can_board(e):text_at("Cướp",pt-Vector2(0,25),21,OCHRE)
-            elif treasure or e.role==8 or cargo:
-                var tip="Vàng · %ds"%ceili(e.bullion-r.time) if treasure else Kit.GUN[e.manifest]
-                if cargo:tip="Tàu buôn" if e.has("merchant") else "Thuốc súng"
-                var name_pt=Vector2(clampf(pt.x,88.,bounds.x-88.),pt.y-22.)
-                text_at(tip,name_pt,19,OCHRE)
-    for box in r.loot:
-        var pt=g.project(box.p,1.3)
-        if box.has("rescue") or box.has("cache"):
-            var label="Cứu hộ" if box.has("rescue") else "Kho báu"
-            if not screen.has_point(pt):
-                mark(pt,label,MINT)
-                continue
-            pt.y-=47. if box.has("rescue") else 0.
-            text_at(label,pt-Vector2(0,35),20,MINT)
-            if box.has("rescue"):chart_glyph("yard",pt,14.)
-            else:gem_at(pt,12,OCHRE)
-            continue
-        if not screen.has_point(pt):continue
-        if box.elite:
-            text_at(Kit.GUN[box.gun]+" · 1s",Vector2(clampf(pt.x,110.,bounds.x-110.),pt.y),19,OCHRE)
-            draw_arc(pt+Vector2(0,34),24,-PI*.5,-PI*.5+box.hold*TAU,36,OCHRE,5.,true)
-        else:gem_at(pt,6.,OCHRE)
-    for i in r.fork.size():
-        var pt=g.project(r.fork[i])
-        var col=RED if i else Color("96ffe9")
-        var label="DỮ" if i else "ÊM"
-        if not screen.has_point(pt):
-            mark(pt,label,col)
-            continue
-        line(pt,pt-Vector2(0,78),PAPER,4.)
-        var corner=pt-Vector2(73 if pt.x>bounds.x-88 else 2,81)
-        draw_rect(Rect2(corner,Vector2(74,45)),col)
-        text_at(label,corner+Vector2(37,22),21,INK,0,0)
-        gem_at(pt,10,col)
+    signs.sea()
     afloat=false
     shade(Rect2(0,0,bounds.x,roof+206),Color("02131dfa"),true)
-    hull_bar(Rect2(30,roof+76,214,34),g.player.hp,g.player.max)
-    var stage="Tầng %d"%r.floor if r.kind=="deep" else "Chặng %d/%d"%[r.stage,3 if g.boss_trip else 2]
-    typeface(time_label(ceilf(maxf(0.,60.-r.time)) if r.kind=="demo" else r.time),Vector2(c.x,roof+84),36,PAPER)
-    text_at("Thử lái" if r.kind=="demo" else stage,Vector2(c.x,roof+118),19,ICE)
+    signs.hull(Rect2(24,roof+72,228,40))
+    typeface(time_label(ceilf(maxf(0.,60.-r.time)) if r.kind=="demo" else r.time),Vector2(c.x,roof+80),40,PAPER)
+    signs.course(Vector2(c.x,roof+122))
     crate_mark(Vector2(bounds.x-196,roof+92))
-    text_at("%d"%r.boxes,Vector2(bounds.x-172,roof+92),24,PAPER,-1)
+    bold("%d"%r.boxes,Vector2(bounds.x-172,roof+91),60,26,PAPER,Color("06141b"),-1)
     var pause_pt=Vector2(bounds.x-73,roof+93)
     draw_circle(pause_pt,36,Color(.01,.09,.13,.78),true,-1,true)
     icon("pause",pause_pt,1.5)
@@ -449,18 +400,23 @@ func sea_ui(port):
             typeface(("Biển Vô Tận" if r.kind=="deep" else ("Thử thách ngày" if r.kind=="day" else "%02d   %s"%[r.stop+1,Coral.ROUTES[r.stop][0]])),Vector2(c.x,roof+210),35)
             text_at(("Mỗi 5 tầng thêm một lời nguyền" if r.kind=="deep" else ("Sống sót 3 phút" if not g.boss_trip else "Hạ "+Coral.BOOK.BOSSES[r.zone])),Vector2(c.x,roof+261),22,OCHRE)
         var here=Vector2(c.x,bounds.y*.62)
+        if port.coral and port.coral.cleared>0:
+            # An old hand only needs to be told that the ship waits.
+            text_at("Kéo để ra khơi",here+Vector2(0,60),26,PAPER,0,6)
+            steer_ghost(here+Vector2(0,166))
+            return
         soft_card(Rect2(here-Vector2(293,66),Vector2(586,132)))
         steer_ghost(here+Vector2(0,176))
         typeface("Kéo nửa dưới màn hình để lái",here-Vector2(0,21),30)
         text_at("Xoay mạn về phía địch để pháo tự bắn",here+Vector2(0,25),22,ICE)
-    elif r.time<12. or r.fork or (r.loot and not r.boxes and r.time<30.):
-        var hint="Bẻ lái gấp để né đòn" if r.time<6. else "Lướt sát đạn hoặc khép vòng để nạp Bão pháo"
-        if r.loot and not r.boxes:hint="Lái qua kiện để nâng pháo trên một mạn"
-        if r.fork:hint="Chọn cờ trong %ds  ·  Dữ nhận gấp đôi bản vẽ"%ceili(r.stage*r.phase_span-r.time)
+    signs.combo()
+    signs.lessons()
+    if r.fork and signs.lesson<0:
+        var hint="Chọn cờ trong %ds"%ceili(r.stage*r.phase_span-r.time)
         var tip=Vector2(c.x,bounds.y-sill-(400 if r.units.size()>2 else 300))
-        var w=font.get_string_size(loc(hint),HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+44.
-        bevel(Rect2(tip-Vector2(w*.5,26),Vector2(w,52)),9,Color("041c2bd0"),Color.TRANSPARENT,1.)
-        text_at(hint,tip,22)
+        var w=font.get_string_size(loc(hint),HORIZONTAL_ALIGNMENT_LEFT,-1,24).x+48.
+        bevel(Rect2(tip-Vector2(w*.5,28),Vector2(w,56)),9,Color("041c2be0"),Color.TRANSPARENT,1.)
+        text_at(hint,tip,24)
     if drag_id>=0 and moved:
         draw_circle(anchor,84,Color("02172a4c"))
         ring(anchor,84,Color("f9edbf80"),2.)
@@ -469,6 +425,7 @@ func sea_ui(port):
     var diagram=Vector2(bounds.x-blast.x+(-14. if port.left_handed else 14.),blast.y)
     blast_orb(blast,r.charge,g.can_salvo())
     if g.can_salvo():buttons.append([Rect2(blast-Vector2.ONE*78,Vector2.ONE*156),"blast"])
+    signs.haul(diagram,true)
     var rows=int(r.units.size()/2)-1
     var pad=rows*54
     for j in r.units.size():
@@ -476,11 +433,13 @@ func sea_ui(port):
         var pos=diagram+Vector2(-52 if j%2==0 else 52,16 if not small else -66-54*int((j-2)/2))
         var reload=clampf(1.-r.cool[j]/maxf(.01,r.period[j]),0.,1.)
         gun_tile(pos,94. if not small else 58.,r.units[j],r.grades[r.units[j]],reload,g.buff("slot"+str(j)),r.boost[j],4 if 14 in r.uniques else 3)
+    signs.haul(diagram)
     if "S" in r.sockets:
         var cd=ceili(r.timer.get("sail_cd",0.)-r.time)
         var at=diagram-Vector2(0,60+pad)
-        draw_style_box(flat(Color(.01,.07,.10,.62),14),Rect2(at-Vector2(74,18),Vector2(148,36)))
-        text_at("Buồm  %ds"%cd if cd>0 else "Chạm kép",at,19,Color("b9d0d0") if cd>0 else Color("ffd88e"),0,0)
+        draw_style_box(flat(Color(.01,.07,.10,.78),20),Rect2(at-Vector2(80,20),Vector2(160,40)))
+        paint_art("sail1",at-Vector2(56,0),40,Color.WHITE if cd<=0 else Color(.5,.57,.62))
+        text_at("%ds"%cd if cd>0 else "Chạm ×2",at+Vector2(18,0),20,Color("d3e2e2") if cd>0 else Color("ffd88e"),0,0)
 
 func gun_mark(pt,kind,unique):
     if unique:
@@ -522,7 +481,7 @@ func log_time(t):
 func feedback(label):
     msg=label
     msg_until=g.clock+1.55
-    if g.d.sound and g.sfx:g.sfx[3].play()
+    g.powder.bank.play("switch",-2.)
 
 func workshop(action_id,n):
     var port=g.dock

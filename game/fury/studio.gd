@@ -75,7 +75,6 @@ func pose(g,dt):
             g.player[shot.key]=g.clock
             g.effect(shot.start,"gun")
             g.effects[-1].merge({"axis":shot.v.normalized(),"weight":shot.weight,"h":shot.h0,"element":-1})
-            if g.sfx and g.d.sound:g.sfx[1].play()
     var handling=g.ui.orbit_id!=-1
     if not handling:
         yaw+=velocity*dt
@@ -137,30 +136,25 @@ func paint(g,node):
         if selected:
             barrel=g.ui.preview_barrel
             bore=lerpf(bore,[1.,1.19,.83][barrel],.16)
-        gun.scale=Vector3([.73,.66,.61,.51][kind]*(bore if selected else [1.,1.19,.83][barrel]),[.67,.49,.69,.87][kind],[.64,.45,.83,.94][kind])
+        # Each kind has its own mesh in four qualities, the same piece as on its icon.
+        var length=bore if selected else [1.,1.19,.83][barrel]
+        gun.scale=Vector3(.90*length,.90,.90)
+        var grade=clampi(g.ui.seen_grade(kind) if home else g.r.get("grades",[0,0,0,0])[kind],0,3)
+        var piece=kind*4+grade
+        if gun.get_meta("piece",-1)!=piece:
+            gun.set_meta("piece",piece)
+            gun.mesh=g.models.make_mesh("gun_%d_%d"%[kind,grade])
+        gun.material_override=bronze(g,selected)
         if selected:
-            if gun.material_override==g.models.paint:gun.material_override=g.models.paint.duplicate()
-            gun.material_override.set_shader_parameter("flash",.12+.09*sin(g.clock*5.))
             focus=g.cam.unproject_position(gun.global_position)
             gun.position.z+=side*.08
-        elif gun.material_override!=g.models.paint:gun.material_override=g.models.paint
-        if home and g.ui.seen_grade(kind):gun.material_override=tinted(g,g.ui.seen_grade(kind),selected)
-        if gun.get_meta("kind",-1)!=kind:
-            gun.set_meta("kind",kind)
-            for child in gun.get_children():child.queue_free()
-            if kind in [1,2]:
-                for j in [-1,1]:
-                    var twin=g.models.make("carriage36",.72 if kind==1 else .69)
-                    twin.position=Vector3(.03,.11,j*.245)
-                    twin.rotation.y=-j*.19 if kind==2 else 0.
-                    gun.add_child(twin)
-        if kind==3:gun.rotation.z+=.38
         gun.position.z+=side*1.1*(Hulls.BEAM[id]-1.)
         if selected and g.ui.stage.kind=="gun":g.ui.stage.work(g,gun)
         if home:
             # Run the old gun in, run the new one out.
             var run=g.clock-mount_at
-            if run<.6 and i in mount_guns:
+            if run<0. and i in mount_guns:gun.scale*=.001
+            elif run<.6 and i in mount_guns:
                 var slide=1.-smoothstep(0.,.10,run) if run<.10 else sin(minf(1.,(run-.10)/.34)*PI*.5)*(1.+.35*sin(PI*clampf((run-.10)/.34,0.,1.)))
                 gun.position.z-=side*.62*(1.-slide)
             var cast=g.ui.stage
@@ -171,6 +165,43 @@ func paint(g,node):
     var hands=g.views[g.player.id].get("hands",[])
     for i in mini(2,hands.size()):hands[i].position.z=(-1. if i==0 else 1.)*(.69+1.05*(Hulls.BEAM[id]-1.))
     if hands.size()>2:hands[2].position=Vector3(Hulls.HELM_X[id],Hulls.HELM[id][hull_rank(g,home)-1],hands[2].position.z)
+    # One pair of eyes at the bow.
+    var watch=node.get_node_or_null("Lookout")
+    if not watch:
+        watch=Crew.make(g,"lookout",id,0,3)
+        watch.name="Lookout"
+        node.add_child(watch)
+    var tier=clampi(hull_rank(g,home),1,5)
+    watch.position=Deck.LOOKOUT[id][tier-1]
+    # The unique weapons stand on deck.
+    var carried=[-1,-1]
+    if home:
+        carried=[g.dock.kits[id][2],g.dock.extra[id][7] if g.dock.coral and "U" in g.Dock.sockets(id,tier) else -1]
+        if g.ui.sheet=="gear" and g.ui.focus_slot in [2,10] and id==g.pilot:carried[int(g.ui.focus_slot==10)]=g.ui.candidate
+    else:
+        for i in mini(2,g.r.get("uniques",[]).size()):carried[i]=g.r.uniques[i]
+    for i in 2:
+        var spot=Deck.UNIQUE[id][tier-1][i]
+        var prop=node.get_node_or_null("Unique%d"%i)
+        var shown=int(carried[i]) in range(15) and spot.y>0. and (i==0 or carried[1]!=carried[0])
+        if not shown:
+            if prop:prop.visible=false
+            continue
+        if not prop:
+            prop=g.models.make("unique_%d"%carried[i])
+            prop.name="Unique%d"%i
+            prop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            node.add_child(prop)
+        if prop.get_meta("kind",-1)!=carried[i]:
+            prop.set_meta("kind",carried[i])
+            prop.mesh=g.models.make_mesh("unique_%d"%carried[i])
+        prop.visible=true
+        prop.material_override=bronze(g,false)
+        prop.position=spot
+        prop.scale=Vector3.ONE*1.05
+    var glad=(g.clock if home else g.r.get("time",0.))-g.views[g.player.id].get("cheer_at",-9.)
+    var hurt=g.r.get("time",0.)-g.views[g.player.id].get("impact_at",-50.)
+    Crew.act(g,watch,"cheer" if glad>=0. and glad<2.2 else ("brace" if not home and hurt>=0. and hurt<.5 else "spy"),g.get_process_delta_time())
     if home and g.dock.coral:
         var rank=rank_shown(g)
         for part in node.get_meta("parts"):
@@ -181,15 +212,20 @@ func paint(g,node):
                 part.visible=cast.t>.5
                 part.position.y=5.5*pow(1.-clampf((cast.t-.5)/.55,0.,1.),2.)
 
-# Quality shows on the metal itself. One material per quality.
+const Crew=preload("res://crew.gd")
+const Deck=preload("res://deck_data.gd")
 var metal={}
-func tinted(g,rank,selected):
-    var key=rank*2+int(selected)
-    if not metal.has(key):
-        metal[key]=g.models.paint.duplicate()
-        metal[key].set_shader_parameter("dye",[Vector3.ONE,Vector3(.55,.95,1.55),Vector3(1.15,.65,1.6),Vector3(1.7,.95,.4)][rank])
-    if selected:metal[key].set_shader_parameter("flash",.10+.07*sin(g.clock*5.))
-    return metal[key]
+func bronze(g,selected):
+    if metal.is_empty():
+        for k in 2:
+            metal[k]=ShaderMaterial.new()
+            metal[k].shader=preload("res://bronze.gdshader")
+            metal[k].set_shader_parameter("grain",preload("res://art/atlas_noise.png"))
+    var mat=metal[int(selected)]
+    mat.set_shader_parameter("clock",g.clock)
+    mat.set_shader_parameter("night",g.tides.night)
+    if selected:mat.set_shader_parameter("flash",.10+.07*sin(g.clock*5.))
+    return mat
 
 # Hulls that are rebuilt for every tier instead of wearing add-ons.
 const Hulls=preload("res://fury/fleet_data.gd")
@@ -215,7 +251,8 @@ func frame(g,dt):
     var fleet=sheet=="fleet"
     var fitting=sheet=="gear" and g.ui.focus_slot not in [2,10]
     # Shared framing in the yard, close inspection for guns, hero framing in port.
-    var target_width=4.3*g.player.size if fitting else (10.65 if fleet else 11.3*g.player.size)
+    var target_width=4.3*g.player.size if fitting else (10.65 if fleet else (12.2 if sheet=="" else 11.3)*g.player.size)
+    if sheet=="":target_width=maxf(target_width,11.2)
     if fleet:target_width=maxf(target_width,7200./maxf(600.,size.y-648.))
     if fleet and g.clock-level_at<1.65:target_width-=.73*sin(PI*clampf((g.clock-level_at)/1.65,0.,1.))
     var plan=sheet=="outfit"
@@ -223,7 +260,8 @@ func frame(g,dt):
     var cast=g.ui.stage
     var cine=cast.kind in ["ship","sail"]
     if cine:target_width=maxf(8.2,g.Dock.meters(display,rank_shown(g))/5.*1.36)*(1.-.10*float(cast.kind=="ship" and cast.t>cast.REVEAL.ship))
-    if cast.kind=="gun":target_width=(2.7-.10*cast.heat)*g.player.size if cast.t<cast.REVEAL.gun else 3.5*g.player.size
+    if cine and cast.data.get("stay",false):target_width=maxf(5.4,g.Dock.meters(display,rank_shown(g))/5.*1.24)
+    if cast.kind=="gun":target_width=(1.75-.10*cast.heat)*g.player.size if cast.t<cast.REVEAL.gun else 1.5*g.player.size
     var flight=g.clock-burst
     var recoil=smoothstep(0.,.28,flight)*(1.-smoothstep(.58,1.1,flight)) if fitting else 0.
     target_width+=2.7*recoil
@@ -245,7 +283,7 @@ func frame(g,dt):
     if cine:dock_top=size.y*.86
     if cast.kind=="gun":
         dock_top=size.y*.86
-    var offset=(size.y*.5-(dock_top+(157. if fleet else 108.))*.5)*width/size.x
+    var offset=(size.y*.5-(dock_top+(157. if fleet else (150. if sheet=="" else 108.)))*.5)*width/size.x
     g.cam.position=center+g.cam.basis.z*48.-g.cam.basis.y*offset
     if fitting:
         var node=g.views[g.player.id].node
@@ -290,12 +328,12 @@ func poke(g,p):
         if g.clock-cheer<1.5:return
         cheer=g.clock
         broadside(g)
-        g.ui.sound("cannon36",1.,-5.)
+        g.ui.sound("broadside",1.05,-6.)
         g.ui.buzz(35)
         return
     if point.distance_to(g.home_center)<6.2:
         cheer=g.clock-.2
-        g.ui.sound("stick36",1.8,-10.)
+        g.ui.sound("statue" if statues.size() else "tap",1.,-6.)
         return
     if leaps.size()>4:return
     for j in 1+randi()%3:
@@ -322,12 +360,10 @@ func play(g):
             leap.wet+=1
             g.effect(leap.p+way*(u-.5)*3.1,"spout")
             g.effects[-1].merge({"axis":way,"caliber":.3})
-    # Crew hop while the guns salute.
-    var glad=g.clock-cheer
-    if g.mode=="home" and glad<2.2 and g.views.has(g.player.id):
-        for child in g.views[g.player.id].node.get_children():
-            if str(child.name).begins_with("Archer") or child in g.views[g.player.id].get("hands",[]):
-                child.position.y+=.26*absf(sin(glad*8.+child.get_index()))*(1.-smoothstep(1.5,2.2,glad))
+    # Crew cheer while the guns salute.
+    if g.mode=="home" and g.clock-cheer<2.2 and g.views.has(g.player.id):
+        g.player.cheer_at=cheer
+        g.views[g.player.id].cheer_at=cheer
     trophies(g)
     if gilt:gilt.set_shader_parameter("night",g.tides.night)
 
@@ -342,18 +378,19 @@ func trophies(g):
     statues.clear()
     if g.mode!="home":return
     for i in beaten:
-        var at=g.home_center+Vector2([-.95,.55,1.62,2.7][i%4]+.35*int(i/4),1.0+int(i/4)*1.35+.22*absf(i%4-1.5))
+        var at=g.home_center+Vector2(2.02+.84*(i%4),2.30-1.36*int(i/4))
         var base=g.models.make("post_stone",1.,false)
         g.add_child(base)
-        base.position=g.to3(at,.90)
+        var step=.94+.30*int(i/4)
+        base.position=g.to3(at,step)
         base.scale=Vector3.ONE*.62
         statues.append(base)
         var node=g.models.make(["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5"][i],1.,true)
         g.add_child(node)
         var box=node.mesh.get_aabb()
-        var fit=1.22/maxf(box.size.x,box.size.y*1.2)
+        var fit=1.0/maxf(box.size.x,box.size.y*1.2)
         node.scale=Vector3.ONE*fit
-        node.position=g.to3(at,1.19-box.position.y*fit)
+        node.position=g.to3(at,step+.29-box.position.y*fit)
         node.rotation.y=-.7
         if not gilt:
             gilt=ShaderMaterial.new()

@@ -131,6 +131,7 @@ func run():
                     if a.ship.p.distance_to(hulk.ship.p)>a.reach+hulk.reach:continue
                     met+=1
                     var deep=bite(a,hulk)
+                    if a.rank==0 and deep>TOLERANCE and "log" in OS.get_cmdline_user_args():print("TRADER %.2f h%d s%d t%.2f dt%.3f trader land %.2f ship land %.2f crowd %d v%s"%[deep,h,item[1]+1,g.r.time,dt,g.islands.map(func(q):return Vector2(q[0],q[1]).distance_to(hulk.ship.p)-q[2]).min() if g.islands else 0.,g.islands.map(func(q):return Vector2(q[0],q[1]).distance_to(a.ship.p)-q[2]).min(),list.size(),g.player.v])
                     if a.rank==0:trader=maxf(trader,deep)
             still=0. if g.player.p.distance_to(mark)>.6 else still+dt
             if still==0.:mark=g.player.p
@@ -144,7 +145,7 @@ func run():
     print("HULLS traders met %d steps · deepest %.3f"%[met,trader])
     check(longest_stop<2.5,"player held still for %.1f s"%longest_stop)
     print("HULLS 20 hulls · 40 fights · %d steps · %d contacts · deepest %.3f (%s) · over tolerance %d"%[frames,contacts,worst,where,clip])
-    print("HULLS longest stop %.2f s · longest rub on one ship %.2f s · solver mean %.0f us · peak %d us · %d steps over 1 ms · failed %d"%[longest_stop,longest_grip,float(micro)/frames,peak,slow,failed])
+    print("HULLS longest stop %.2f s · longest rub on one ship %.2f s · most shape tests %d · solver mean %.0f us · peak %d us · %d steps over 1 ms · failed %d"%[longest_stop,longest_grip,g.hulls.peak_tests,float(micro)/frames,peak,slow,failed])
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
     await create_timer(.3).timeout
     g.queue_free()

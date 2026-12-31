@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,blend_mix,depth_draw_never,cull_disabled;
+#include "res://sea_tone.gdshaderinc"
 uniform sampler2D turbulence:repeat_enable,filter_linear_mipmap;
 uniform float breeze;
 uniform float flashes;
@@ -78,7 +79,7 @@ void vertex(){
             rotation=cos(a)*(.22+f*.63);
             float jet=sin(3.14159*f);
             q*=smoke?vec2(.96,.76):vec2(.38,1.2+.9*jet);
-            color=mix(vec3(.04,.42,.54),vec3(.87,.97,1.),.36+seed.b*.58);
+            color=at_sea(mix(vec3(.04,.42,.54),vec3(.87,.97,1.),.36+seed.b*.58));
             opacity*=smoke?.48:.76;
         }
         vec2 p=mat2(vec2(cos(rotation),sin(rotation)),vec2(-sin(rotation),cos(rotation)))*q;
@@ -109,7 +110,7 @@ void vertex(){
             offset=(tangent*VERTEX.x*(.16+.71*seed.b)*(1.-f)+side*VERTEX.y*.041+up*VERTEX.z*.039);
             color=hot+vec3(.51,.41,.2)*(1.-f);
             if(kind==2.)color=mix(color,vec3(1.,.19,.017),smoothstep(.15,.83,f));
-            if(spray)color=vec3(.81,.96,1.);
+            if(spray)color=at_sea(vec3(.81,.96,1.));
         }
         if(wood && sustained)opacity=0.;
         if(!spray && code>2.5)point+=air*f*f*1.64;
@@ -131,7 +132,7 @@ void vertex(){
         point.y=t*((2.3+seed.g*3.76)*(1.-t)-.77);
         offset=VERTEX*.074;
         offset.y*=1.84;
-        color=vec3(.8,.96,1.);
+        color=at_sea(vec3(.8,.96,1.));
         opacity=code==3.?1.-smoothstep(.42,.81,t):0.;
     }
     if(kind==6. && code>.5)opacity=0.;

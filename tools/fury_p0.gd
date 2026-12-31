@@ -264,7 +264,9 @@ func coral_tests():
             g.fight(.1)
             for e in g.enemies:
                 if e.boss:g.hit(e,9999.)
-            if g.mode=="play":g.fight(.1)
+            # The king takes a few seconds to go down.
+            for k in 60:
+                if g.mode=="play":g.fight(.1)
         check(g.mode=="result" and g.r.won and story.cleared==i+1,"route cleared "+str(i+1))
         if i==2:await snap("unlock")
         if i==9:await snap("victory")
@@ -282,16 +284,18 @@ func coral_tests():
     g.hit(king,50.,-1,bow,Vector2.RIGHT)
     g.hit(king,10.,-1,bow,Vector2.RIGHT)
     check(king.parts==[48.,64.,0.] and g.r.loot.size()==1,"bow can break first exactly once")
+    # A king asks one question at a time. A wrecked station takes its attacks with it.
     g.boss_move(king,Vector2.RIGHT)
-    check(king.rush<=0 and g.shots.size()==16,"lost ram retains both guns")
+    var script=func():return g.kings.script_for(g,king).map(func(a):return a[1])
+    check(king.rush<=0 and not 2 in script.call() and 0 in script.call() and 1 in script.call(),"lost ram retains both guns")
     g.hit(king,72.,-1,king.p,Vector2.RIGHT)
     g.shots.clear()
     g.boss_move(king,Vector2.RIGHT)
-    check(g.shots.size()==10 and g.r.broken==2,"center disables fan")
+    check(g.r.broken==2 and not 1 in script.call() and 0 in script.call(),"center disables fan")
     g.hit(king,60.,-1,king.p-Vector2.from_angle(king.dir)*2.,Vector2.RIGHT)
     g.shots.clear()
     g.boss_move(king,Vector2.RIGHT)
-    check(not g.shots and g.r.loot.size()==3,"stern disables radial shot")
+    check(g.r.loot.size()==3 and script.call().all(func(i):return i==-1),"stern disables kegs")
     g.r.loops=5
     g.r.treasures=3
     g.r.grazes=20

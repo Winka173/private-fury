@@ -12,6 +12,8 @@ var rules=preload("res://fury/battle.gd").new()
 var studio=preload("res://fury/studio.gd").new()
 var hulls=preload("res://fury/hulls.gd").new()
 var feel=preload("res://fury/feel.gd").new()
+var kings=preload("res://fury/kings.gd").new()
+var tidings=preload("res://fury/tidings.gd").new()
 var chain_slow=0.
 var boss_trip=false
 var sea_test={}
@@ -186,6 +188,12 @@ func direct(dt):
                 var gap=(e.p-player.p).limit_length(13.)
                 cam.position+=to3(gap*.55*pull)
                 cam.size*=1.-.10*pull
+        if r.has("fall"):
+            # Stay with the king while the sea takes him.
+            var age=r.time-r.fall.born
+            var pull=smoothstep(0.,.5,age)*(1.-smoothstep(kings.FALL-.5,kings.FALL,age))
+            cam.position+=to3((r.fall.p-player.p).limit_length(11.)*.62*pull)
+            cam.size*=1.-.16*pull
     if mode!="result" or finale>0. or not views.has(player.id):return
     if ending<=0.:r.loot.clear()
     ending+=dt
@@ -233,6 +241,8 @@ func visuals(dt):
     if mode=="play" and r.has("fury"):
         for e in enemies:
             if views.has(e.id) and not views[e.id].has("enlisted") and not e.model.begins_with("beast"):enlist(e)
+    kings.draw(self)
+    tidings.draw(self)
     soundings()
     direct(dt)
     feel.draw(self)
@@ -368,7 +378,7 @@ func sail(challenge,level_index=-1,kind="story"):
     player.dir=-PI*.5
     player.fore_archers=pilot==14
     player.armament=Vector2i(Dock.pairs(pilot,tier),Dock.ARCHERS[pilot])
-    player.turn_rate=2.71+.075*Dock.SPEED[pilot]
+    player.turn_rate=1.42+.045*Dock.SPEED[pilot]
     player.size=Dock.hull_scale(pilot,tier)
     player.keel=Dock.DECK[pilot]/6.3
     player.beam=studio.Hulls.BEAM[pilot]
@@ -379,8 +389,9 @@ func sail(challenge,level_index=-1,kind="story"):
         r.prize_at=INF
     if pilot==4:
         for i in 2:rules.launch(self,"wing",player.p+Vector2(3. if i else -3.,0.),INF)
-    zoom=clampf(sea_aspect()*12./12.4,.39,.85)
+    zoom=clampf(sea_aspect()*12./11.,.44,.96)
     ui.sheet=""
+    feel.due.clear()
     visuals(0.)
     if not test:prime_mobile()
 
@@ -518,7 +529,7 @@ func spawn(role,p,boss=false):
             e.max=roundi([650,780,890,760,650,610,600,650][r.zone]*multiplier)
         else:
             if role==4:e.max=42
-            elif role!=8:e.max=roundi(e.max*(.8+.052*(stop_index%10)))
+            elif role!=8:e.max=roundi(e.max*(.8+.052*(stop_index%10)+(.26 if stop_index in range(3,10) else 0.)))
             e.max=roundi(e.max*multiplier*(1.2 if r.zone==3 else 1.)*(1.18 if stop_index>9 else 1.))
         if r.get("kind","")=="deep":e.max=roundi(e.max*(1.+r.curses*.18))
         e.hp=e.max
@@ -533,6 +544,7 @@ func secret(_id):
 
 func record_sink(foe,element):
     var before=r.convoys
+    if foe.boss and r.kind!="deep" and not r.has("fall"):kings.begin_fall(self,foe)
     super.record_sink(foe,element)
     if r.convoys-before>=5:
         chain_slow=.56
@@ -564,7 +576,7 @@ func salvage(dt):
             if dist<2.1:
                 r.gold+=4+r.zone
                 effect(box.p,"heal","+%d vàng"%(4+r.zone))
-                if sfx and not sfx[3].playing:sfx[3].play()
+                powder.at(self,"coin",box.p,0.,1.35-.07*r.loot.filter(func(x):return x.has("coin")).size())
             elif r.time<box.coin:continue
             r.loot.erase(box)
             continue
@@ -599,7 +611,7 @@ func salvage(dt):
         if r.get("weather",-1)==2:r.gold+=15
         if buff("blessing"):grant("shield",.7)
         heal(roundi((.4 if r.contract==0 else 1.)*(65 if box.has("rescue") else (3 if dock.coral else 11))*pow(1.23,r.zone)))
-        if sfx:sfx[3].play()
+        powder.at(self,"crate",player.p)
 
 func gain_charge(amount,source=""):
     if source not in ["loop","graze"]:return
@@ -788,7 +800,10 @@ func schedule():
     if r.time>=r.next_wave:
         r.next_wave=r.time+(4.3 if r.rough else 6.4)-.35*r.stage
         if dock.coral:
-            r.next_wave=r.time+(Coral.ROUTES[r.stop][3]-(1.65 if r.rough else 0.)-.3*(r.stage-1))*(.92 if r.stop<3 else .74)
+            r.next_wave=r.time+(Coral.ROUTES[r.stop][3]-(1.65 if r.rough else 0.)-.3*(r.stage-1))*(1. if r.stop<3 else (.64 if r.stop<10 else .74))
+            if r.wave_index%4==3 and r.stop>1:
+                r.next_wave+=2.6
+                r.lull=r.time+9.
         if enemies.size()<(9 if r.rough else (6 if r.stop<3 or r.zone>=6 else 8)):
             var role=2 if rng.randf()<.17 else rng.randi_range(0,1)
             if dock.coral:
@@ -797,7 +812,11 @@ func schedule():
                 if r.stop>=3 and r.stage==2 and not r.elite:
                     r.elite=true
                     role=8
-            var spawned=deploy(role,offshore(12.))
+            var from=offshore(12.)
+            if r.has("abeam"):
+                r.erase("abeam")
+                from=player.p+Vector2(12. if from.x>player.p.x else -12.,-1.5)
+            var spawned=deploy(role,from)
             rules.assign(self,spawned)
 
 func fight(dt):
@@ -816,13 +835,15 @@ func fight(dt):
     schedule()
     if dock.coral:dock.coral.current(self,dt)
     rules.environment(self,dt)
+    kings.sea_tick(self,dt)
+    tidings.tick(self,dt)
     rules.pulse(self,dt)
     guns(dt)
     for e in enemies.duplicate():
         if e.hp>0:hostile(e,dt)
-    hulls.solve(self,dt)
     hulls.wrecks(self,dt)
-    hulls.traders(self,dt)
+    hulls.solve(self,dt)
+    feel.show_crashes(self)
     projectiles(dt)
     bombard(dt)
     salvage(dt)
@@ -831,6 +852,9 @@ func fight(dt):
         if e.hp<=0:enemies.erase(e)
         elif e.boss:alive=true
     if player.hp<=0:finish(false)
+    elif r.has("fall"):
+        kings.fall_tick(self,dt)
+        if r.time>=r.fall.until:finish(true)
     elif (not boss_trip and r.time>=r.limit) or (r.boss and not alive):finish(true)
 
 func finish(won):
@@ -913,19 +937,8 @@ func station_active(e,i):
     return e.parts[i]>0. if e.has("parts") else e.stage<=i
 
 func boss_move(e,dir):
-    e.cast47=r.time
-    e.weak_until=r.time+2.35
-    e.weak_angle=dir.angle()+PI
-    if r.zone>0:
-        rules.boss(self,e,dir)
-        return
-    if station_active(e,0):
-        for j in 10:fire(e.p,dir.rotated((j+.5)*TAU/10.),false,24,-1,5.1)
-    if station_active(e,1):
-        for lane in [-3,-2,-1,1,2,3]:
-            fire(e.p,dir.rotated(lane*.19),false,26,-1,5.85)
-    if station_active(e,2) and e.p.distance_to(player.p)<11.:
-        rules.wind_charge(self,e,.95)
+    if not e.has("king"):kings.enter(self,e)
+    kings.attack(self,e,dir)
 
 func hostile(e,dt):
     if e.has("yielded"):
@@ -949,6 +962,7 @@ func hostile(e,dt):
             break
     var old=e.stage
     if not rules.enemy_tick(self,e,dt):return
+    if e.boss and not kings.tick(self,e,dt):return
     if r.contract==2 or r.get("weather",-1)==3:e.reload-=dt*.42
     super.hostile(e,dt)
     if e.boss and not e.has("parts") and e.stage>old:wreck_station(e,old)
@@ -984,6 +998,9 @@ func can_board(e):
     return e.hp>0 and e.hp<=e.max*.34 and not e.boss and not e.has("yielded") and e.get("magazine",0.)<=r.time and not e.model.begins_with("beast")
 
 func on_contact(a,b,n,point,closing,graze):
+    if b.rank==3:
+        if a.rank==0:wreck_rub(b.trader,point)
+        return
     if a.rank==0 and b.rank==1:meet(b.ship,n,point,closing,graze)
     elif a.rank==1 and b.rank==1:
         # A charge that misses you can still end in a friend.
@@ -1053,4 +1070,5 @@ func wreck_rub(w,point):
     w.rubbed=clock
     feel.crash(self,player,{"id":-1,"model":"beast","size":.6,"dir":0.},point,player.p.direction_to(point),.25,true)
 
-func shell_power():return 20. if r.stop<4 else (26. if r.stop<20 else 35.)
+# Three gentle stages, then the guns are real.
+func shell_power():return 18. if r.stop<3 else (36.+1.5*(r.stop-3) if r.stop<10 else (45. if r.stop<20 else (39. if r.stop<40 else (43. if r.stop<70 else 30.))))

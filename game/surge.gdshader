@@ -1,5 +1,9 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "res://sea_tone.gdshaderinc"
+// Every beast rises from its own water.
+const vec3 DEEP[8]={vec3(.012,.049,.08),vec3(.008,.060,.062),vec3(.012,.030,.075),vec3(.030,.120,.190),vec3(.050,.012,.010),vec3(.014,.055,.055),vec3(.008,.060,.150),vec3(.040,.014,.095)};
+const vec3 CREST[8]={vec3(.04,.29,.32),vec3(.05,.33,.27),vec3(.06,.18,.32),vec3(.22,.52,.66),vec3(.36,.075,.022),vec3(.11,.31,.27),vec3(.06,.36,.58),vec3(.24,.10,.44)};
 uniform sampler2D swell:filter_linear_mipmap,repeat_enable;
 uniform float age;
 uniform float flash;
@@ -38,14 +42,14 @@ void fragment(){
     vec3 m=texture(swell,u.yx*1.76+vec2(age*.08,age*.11)).rgb;
     vec2 ripple=n.xy+m.xy-1.;
     vec3 normal=normalize(cross(dFdx(pos),dFdy(pos)));
-    vec3 col=mix(vec3(.012,.049,.08),vec3(.04,.29,.32),clamp(pos.y*1.5+.37+ripple.x*.31,0.,1.));
+    vec3 col=mix(DEEP[clamp(region,0,7)],CREST[clamp(region,0,7)],clamp(pos.y*1.5+.37+ripple.x*.31,0.,1.));
     float froth=texture(swell,u*4.23+ripple*.075-vec2(.13,.075)*age).b;
     float foam=smoothstep(.58,1.13,crest*(.37+.47*froth)+pos.y*.36+n.b*.32+m.b*.31);
     if(region==5)col=mix(col,vec3(.07,.25,.24),.43);
-    if(region==4)col+=vec3(.45,.098,.024)*exp(-length(pos.xz)*.32)*(.74+froth);
+    if(region==4)col+=vec3(1.,.30,.05)*(exp(-length(pos.xz)*.30)*(.50+froth)+.55*smoothstep(.09,.0,abs(n.g-.5)));
     float glint=smoothstep(.37,.69,abs(ripple.x*.6+ripple.y*.5+normal.z*.65));
-    col+=glint*vec3(.44,.66,.8)*(.45+flash);
-    col=mix(col,vec3(.7,.91,.97),foam*(.41+.45*froth));
-    col=mix(col,vec3(.33,.42,.47),smoothstep(11.,77.,length(pos)));
+    col+=glint*at_sea(vec3(.44,.66,.8))*(.45+flash);
+    col=mix(col,at_sea(vec3(.7,.91,.97)),foam*(.41+.45*froth));
+    col=mix(col,vec3(.33,.42,.47),smoothstep(11.,77.,length(pos))*(region==4?.45:1.));
     ALBEDO=col*(1.+flash*.7);
 }

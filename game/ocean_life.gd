@@ -45,10 +45,6 @@ func populate(g,home):
                 g.lands[i].add_child(gate)
                 gates.append(gate)
         land_zone=g.r.zone
-    else:
-        var reef=animal(g,"reef0",-1,origin+Vector2(7.,4.),.85)
-        reef.position.y=.045
-        reef.scale.y=.13
     # Simulate small groups in open water. No gameplay RNG or camera-relative orbit.
     flock_origin=origin if home else g.player.p
     var groups=[[3,5,Vector2(-9.,4.)],[2,12,Vector2(4.,2.)],[0,3,Vector2(-6.,-5.)],

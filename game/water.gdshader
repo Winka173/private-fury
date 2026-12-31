@@ -180,7 +180,8 @@ void fragment(){
         col+=lamp*step(.90,seed)*(.12+.75*beat)*(.35+.65*max(night,storm))*(exp(-jelly*jelly*150.)+.28*exp(-jelly*jelly*22.))*open_water*(.45+.55*night);
     }
     col+=vec3(.68,.9,1.)*rim*(.38+n.b*.5+net*.4);
-    col+=vec3(.26,.5,.73)*bolt*(.24+spec+.33*net);
+    // Lightning catches crests and foam, never the net of light on the sea bed.
+    col+=vec3(.26,.5,.73)*bolt*(.17+spec+.05*net+.55*cap+.30*glowing+.22*long_wave*long_wave+.35*white);
     if(fine && storm>.12){
         vec2 cell=pos*2.5;
         float id=fract(sin(dot(floor(cell),vec2(5.723,17.03)))*3897.);

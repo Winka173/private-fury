@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never;
+#include "res://sea_tone.gdshaderinc"
 uniform sampler2D noise_map: repeat_enable,filter_linear_mipmap;
 uniform float dark;
 varying vec3 pos;
@@ -8,7 +9,8 @@ varying float thick;
 
 void vertex(){
     float part=UV2.x;
-    float t=INSTANCE_CUSTOM.x;
+    // Water jumps at once and falls slowly.
+    float t=INSTANCE_CUSTOM.x+.075*smoothstep(0.,.05,INSTANCE_CUSTOM.x);
     float id=INSTANCE_CUSTOM.y*13.187;
     float angle=UV.x*6.283185;
     float z=VERTEX.y;
@@ -62,7 +64,7 @@ void fragment(){
     float bubbles=smoothstep(.57,1.28,froth+.19*z+.08*rim+.1*flow.w);
     vec3 col=mix(vec3(.026,.20,.28),vec3(.28,.64,.73),light);
     col=mix(col,vec3(.94,1.,1.05),bubbles*(.7+.28*light));
-    ALBEDO=col*(1.-dark*.79);
+    ALBEDO=at_sea(col*(1.-dark*.79));
     float grit=froth*.64+.39*fine.g+.32*fine.b;
     float coverage=smoothstep(.33,1.08,grit+.32-.37*z-.25*flow.w);
     float skirt=1.-smoothstep(.51,.98,z);

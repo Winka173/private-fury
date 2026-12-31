@@ -5,7 +5,8 @@ const RED=Color("ff4a2e")
 const COLD=Color("7fe6ff")
 const GOLD=Color("ffd25e")
 const STREAM=Color("9dfff0")
-const AMOUNT=72
+const MINT=Color("8dffc9")
+const AMOUNT=150
 const CODE="""
 shader_type spatial;
 render_mode unshaded,blend_mix,depth_draw_never,cull_disabled,shadows_disabled;
@@ -19,6 +20,7 @@ void fragment(){
     float kind=data.x;
     float t=data.y;
     float a=0.;
+    float hot=0.;
     if(kind<.5){
         // Shell or tentacle: the inner disc reaches the rim at the moment of impact.
         float r=length(p);
@@ -35,7 +37,7 @@ void fragment(){
     }else if(kind<2.5){
         // Charge: arrows run down the lane the bow will take.
         float side=abs(p.y);
-        float run=fract(UV.x*data.z-clock*2.6-side*.42);
+        float run=fract(UV.x*data.z-clock*2.6+side*.42);
         a=(1.-smoothstep(.86,.98,side))*(.13+.28*step(UV.x,t))*(1.-smoothstep(.82,1.,UV.x));
         a+=band(side,.9,.08)*.6*(1.-smoothstep(.8,1.,UV.x))+step(.62,run)*(1.-smoothstep(.7,.8,side))*.32*(1.-smoothstep(.75,1.,UV.x));
     }else if(kind<3.5){
@@ -43,15 +45,62 @@ void fragment(){
         float r=length(p);
         float turn=fract(atan(p.y,p.x)*.6366+clock*.55);
         a=band(r,.90-.05*sin(clock*6.),.06)*step(.28,turn)+band(r,.70,.03)*.45;
+    }else if(kind>4.5&&kind<5.5){
+        // A ring that runs outward with two openings. data.z half angle, tone.a thickness.
+        float r=length(p);
+        float turn=abs(atan(p.y,p.x));
+        float hole=min(turn,3.14159-turn);
+        float shut=smoothstep(data.z-.03,data.z+.03,hole);
+        float edge=.955;
+        a=(smoothstep(edge-tone.a*2.6,edge-tone.a*.3,r)*(1.-smoothstep(edge,edge+.03,r)))*shut*(.35+.5*t);
+        a+=band(r,edge-tone.a*.4,tone.a*.5)*shut*.8;
+        a+=(1.-smoothstep(.0,.05,abs(hole-data.z)*r))*smoothstep(.1,.3,r)*(1.-smoothstep(.8,.95,r))*.35*(1.-t);
+    }else if(kind>5.5&&kind<6.5){
+        // Foam foot of a wave. x runs with the wave, y along its crest.
+        float ragged=.12*sin(p.y*41.+clock*5.)+.08*sin(p.y*93.-clock*7.);
+        a=smoothstep(-1.,.35+ragged,p.x)*(1.-smoothstep(.55+ragged,.72+ragged,p.x))*.75;
+        a*=1.-smoothstep(.9,1.,abs(p.y));
+    }else if(kind>6.5&&kind<7.5){
+        // Whirlpool.
+        float r=length(p);
+        float arm=fract(atan(p.y,p.x)*.4775+log(max(r,.02))*1.35+clock*.55);
+        a=smoothstep(.55,.95,arm)*(1.-smoothstep(.95,1.,arm))*(1.-smoothstep(.6,1.,r))*.62;
+        a+=(1.-smoothstep(.0,.34,r))*.42;
+    }else if(kind>7.5&&kind<8.5){
+        // Burning water.
+        float r=length(p);
+        float an=atan(p.y,p.x);
+        float lick=.76+.05*sin(an*2.+clock*1.7+data.z)+.03*sin(an*5.-clock*3.7+data.z*2.)+.02*sin(p.x*9.+clock*6.)*sin(p.y*11.-clock*5.);
+        a=(1.-smoothstep(lick-.30,lick+.06,r))*.82;
+        hot=(1.-smoothstep(.0,.62,r+.16*sin(p.x*7.+clock*5.+data.z)*sin(p.y*8.-clock*6.)+.08*sin(clock*8.+data.z)));
+    }else if(kind>8.5&&kind<9.5){
+        // Ink, fog and shadow: no edge, only depth.
+        float r=length(p);
+        float an=atan(p.y,p.x);
+        float rag=.80+.09*sin(an*4.+clock*.7+data.z)+.06*sin(an*7.-clock*1.1);
+        a=(1.-smoothstep(rag*.55,rag,r))*.80;
+        a+=band(r,rag*.86,.10)*.34*(.5+.5*sin(an*2.+data.z+clock*.8));
+    }else if(kind>9.5&&kind<10.5){
+        // A chevron that points the way.
+        float side=abs(p.y);
+        float x=p.x+side*.85;
+        a=(1.-smoothstep(.32,.38,abs(x-.1)))*(1.-smoothstep(.78,.84,side));
+        a+=(1.-smoothstep(.10,.15,abs(x+.72)))*(1.-smoothstep(.62,.68,side))*.6;
+    }else if(kind>10.5&&kind<11.5){
+        // A streak of wind on the water.
+        float along=UV.x;
+        float bend=p.y+.28*sin(along*5.+data.z*6.);
+        a=(1.-smoothstep(.08,.30,abs(bend)))*smoothstep(0.,.35,along)*(1.-smoothstep(.55,1.,along))*.55;
+        a+=(1.-smoothstep(.05,.2,abs(bend-.48)))*smoothstep(.2,.45,along)*(1.-smoothstep(.5,.8,along))*.25;
     }else{
         // A fast current.
         float side=abs(p.y);
-        float run=fract(UV.x*data.z-clock*1.1-side*.55);
+        float run=fract(UV.x*data.z-clock*1.1+side*.55);
         a=smoothstep(.70,.98,run)*(1.-smoothstep(.45,.95,side))*.50;
         a+=(1.-smoothstep(.2,1.,side))*.10;
         a*=smoothstep(0.,.14,UV.x)*(1.-smoothstep(.84,1.,UV.x));
     }
-    ALBEDO=tone.rgb;
+    ALBEDO=mix(tone.rgb,vec3(1.,.88,.42),hot);
     ALPHA=clamp(a,0.,.92)*data.w;
 }
 """
@@ -107,28 +156,138 @@ func draw(g):
             if not z.has("born"):z.born=r.time
             var t=clampf(inverse_lerp(z.born,z.end,r.time),0.,1.)
             put(z.p,Vector2.RIGHT,Vector2.ONE*z.radius*2.1,Color(0.,t,0.,minf(1.,(r.time-z.born)*6.)),COLD if z.ice else RED)
+            if z.has("track"):put(z.p,Vector2.RIGHT,Vector2.ONE*z.radius*1.5,Color(9.,0.,z.born,.75*minf(1.,(r.time-z.born)*2.)),Color("06222e"))
+        sea(g)
+        guide(g)
+        if r.has("breeze"):streaks(g)
         for e in g.enemies:
             if e.hp<=0 or e.p.distance_squared_to(g.player.p)>625.:continue
             if e.get("aim_at",0.)>r.time:
                 var t=1.-(e.aim_at-r.time)/e.aim_for
                 put(e.p,Vector2.from_angle(e.aim_dir),Vector2.ONE*24.,Color(1.,t,e.aim_wide,minf(1.,t*6.)),RED)
             if e.get("shock_at",INF)<INF:
-                var t=clampf(1.-(e.shock_at-r.time)/.8,0.,1.)
+                var t=clampf(1.-(e.shock_at-r.time)/e.get("shock_for",.8),0.,1.)
                 var axis=Vector2.from_angle(e.strike_dir)
-                put(e.p+axis*5.6,axis,Vector2(11.2,e.size*3.),Color(2.,t,5.,minf(1.,t*5.)),RED)
-            if e.get("wind_up",0.)>r.time:
-                var t=1.-(e.wind_up-r.time)/.8
-                if g.station_active(e,0):put(e.p,Vector2.RIGHT,Vector2.ONE*e.size*11.,Color(0.,t,0.,.8),RED)
-                if g.station_active(e,1) and int(e.get("zone",r.zone)) in [0,1,4]:put(e.p,Vector2.from_angle(e.wind_dir),Vector2.ONE*26.,Color(1.,t,.78,.75),RED)
+                var long=9.*e.get("rush_for",1.25)+2. if e.boss else 11.2
+                put(e.p+axis*long*.5,axis,Vector2(long,e.size*(4.7 if e.boss and e.model.begins_with("beast") else 3.)),Color(2.,t,long*.45,minf(1.,t*5.)),RED)
+            if e.get("open_until",0.)>r.time:
+                put(e.p,Vector2.from_angle(e.dir),Vector2.ONE*e.size*(7.6+.5*sin(g.clock*7.)),Color(3.,0.,0.,1.),GOLD)
             if g.can_board(e) and e.p.distance_squared_to(g.player.p)<196.:
                 put(e.p,Vector2.from_angle(e.dir),Vector2(8.2,5.4)*e.size,Color(3.,0.,0.,.95),GOLD)
     if not used:put(g.player.p,Vector2.RIGHT,Vector2.ONE,Color(0.,0.,0.,0.),RED)
     field.visible_instance_count=used
 
+# Everything the kings lay on the water.
+func sea(g):
+    var r=g.r
+    if r.has("way_out"):
+        var w=r.way_out
+        if r.time>w.until:r.erase("way_out")
+        else:
+            var axis=Vector2.from_angle(w.dir)
+            put(w.p+axis*w.span*.62,axis,Vector2(w.span*.95,2.6),Color(2.,1.,2.2,.62),MINT)
+    if not r.has("sea"):return
+    for f in r.sea.fields:
+        if f.p.distance_squared_to(g.player.p)>700.:continue
+        var fade=smoothstep(0.,.5,r.time-f.born)*smoothstep(0.,.6,f.until-r.time)
+        match f.kind:
+            "fire":put(f.p,Vector2.RIGHT,Vector2.ONE*f.radius*2.5,Color(8.,0.,f.seed,fade),Color("ff8a2a"))
+            "ink":put(f.p,Vector2.from_angle(f.seed),Vector2.ONE*f.radius*2.5,Color(9.,0.,f.seed,fade),Color("5a2796"))
+            "whirl":
+                put(f.p,Vector2.RIGHT,Vector2.ONE*f.radius*2.,Color(7.,0.,0.,fade),Color("d9fbff"))
+                put(f.p,Vector2.RIGHT,Vector2.ONE*8.,Color(9.,0.,f.seed,fade*.8),Color("03202e"))
+            "storm":put(f.p,Vector2.from_angle(g.clock*.2),Vector2.ONE*f.radius*2.5,Color(9.,0.,f.seed,fade*.8),Color("5468b8"))
+    for s in r.sea.lanes:
+        if r.time>s.end:continue
+        var t=clampf(inverse_lerp(s.born,s.end,r.time),0.,1.)
+        var axis=Vector2.from_angle(s.dir)
+        var tone=COLD if s.get("ice",false) else (Color("b58cff") if s.has("ghost") else RED)
+        if s.has("wide"):put(s.p,axis,Vector2.ONE*s.span*2.,Color(1.,t,s.wide,minf(1.,t*6.)),tone)
+        else:put(s.p+axis*s.span*.5,axis,Vector2(s.span,s.half*2.1),Color(2.,t,s.span*.42,minf(1.,t*5.)),tone)
+    for s in r.sea.walls:
+        var axis=Vector2.from_angle(s.dir)
+        var side=axis.orthogonal()
+        var at=s.p+axis*maxf(0.,r.time-s.go)*s.speed
+        var ready=clampf(inverse_lerp(s.born,s.go,r.time),0.,1.)
+        var gone=smoothstep(0.,.5,s.until-r.time)
+        for pair in [[-s.half,s.gap-s.open],[s.gap+s.open,s.half]]:
+            var wide=pair[1]-pair[0]
+            if wide<.3:continue
+            put(at+side*(pair[0]+pair[1])*.5,axis,Vector2(3.4,wide),Color(6.,0.,0.,gone*(.4+.6*ready)),Color("f2ffff"))
+            # The water it will cross, until it comes.
+            if ready<1.:put(at+side*(pair[0]+pair[1])*.5+axis*8.,axis,Vector2(16.,wide),Color(2.,ready,5.,.62*minf(1.,ready*5.)),RED)
+        put(at+side*s.gap+axis*7.,-axis,Vector2(14.,s.open*1.7),Color(2.,1.,5.,.8*gone),MINT)
+    for s in r.sea.rings:
+        var wait=r.time<s.go
+        var reach=.8+maxf(0.,r.time-s.go)*s.speed
+        var gone=smoothstep(0.,.6,s.until-r.time)
+        if wait:reach=4.6
+        var t=clampf(inverse_lerp(s.born,s.go,r.time),0.,1.)
+        var tone=Color(s.tone,clampf(.62/reach,.02,.3))
+        put(s.p,Vector2.from_angle(s.dir),Vector2.ONE*reach*2.1,Color(5.,t if wait else 1.,s.open,gone*(.55 if wait else 1.)),tone)
+        if wait:
+            for k in [0.,PI]:
+                var axis=Vector2.from_angle(s.dir+k)
+                put(s.p+axis*6.6,axis,Vector2(7.,3.2),Color(2.,1.,2.6,.55*minf(1.,t*4.)),MINT)
+
+# Where something worth sailing for lies: a mark near the edge of the screen, no words.
+func guide(g):
+    if not g.r.has("calls"):return
+    var frame=g.horizon_bounds(0.).grow_individual(-1.7,-5.4,-1.7,-5.6)
+    for c in g.r.calls:
+        if c.get("quiet",false):continue
+        var tone=c.get("tone",MINT)
+        var p=c.p
+        if c.id=="wisp":put(p,Vector2.RIGHT,Vector2.ONE*(4.6+.5*sin(g.clock*3.)),Color(9.,0.,c.born,.85),Color("7dffce"))
+        if frame.has_point(p):
+            put(p,Vector2.RIGHT,Vector2.ONE*(c.get("size",2.4)*2.+.25*sin(g.clock*4.)),Color(3.,0.,0.,.62),tone)
+            continue
+        var way=g.player.p.direction_to(p)
+        var room=Vector2(frame.end.x if way.x>0. else frame.position.x,frame.end.y if way.y>0. else frame.position.y)-g.player.p
+        var step=(room.abs()/way.abs().max(Vector2(.001,.001)))
+        var at=g.player.p+way*minf(step.x,step.y)
+        var beat=1.+.10*sin(g.clock*5.)
+        put(at,way,Vector2.ONE*1.75*beat,Color(10.,0.,0.,.98),tone)
+        put(at-way*1.9,Vector2.RIGHT,Vector2.ONE*1.5,Color(3.,0.,0.,.8),tone)
+
+# The wind is drawn where it blows. A following wind is bright, a headwind is faint.
+func streaks(g):
+    var axis=Vector2.from_angle(g.r.wind)
+    var side=axis.orthogonal()
+    var help=g.r.breeze
+    var cell=Vector2(9.,5.2)
+    var base=Vector2(g.player.p.dot(axis),g.player.p.dot(side))
+    for i in range(-2,3):
+        for j in range(-2,3):
+            var row=roundi(base.y/cell.y)+j
+            var slide=g.clock*(4.2+fposmod(row*1.7,1.6))
+            var spot=roundi((base.x-slide)/cell.x)+i
+            var dice=fposmod(sin(row*12.9898+spot*78.233)*43758.5453,1.)
+            if dice<.42:continue
+            var local=Vector2(spot*cell.x+slide+dice*4.,row*cell.y+(dice-.5)*3.)
+            var fade=1.-smoothstep(9.,13.,local.distance_to(base))
+            put(axis*local.x+side*local.y,axis,Vector2(5.4+2.*dice,1.05),Color(11.,0.,dice,fade*(.34+.40*maxf(0.,help))),Color("f4ffff") if help>=0. else Color("bcd6e6"))
+
 # Two hulls meet. Force runs from 0 for a rub to about 1.6 for a full charge.
+# The blow is felt at once; splinters, spray and noise wait for show_crashes, two a step,
+# so a pile-up never lands on one frame.
+var due=[]
 func crash(g,ship,other,point,n,force,scrape=false):
     if point.distance_squared_to(g.player.p)>500.:return
-    var mine=ship.id==g.player.id or other.id==g.player.id
+    lean(g,ship,-n,force)
+    lean(g,other,n,force)
+    if ship.id==g.player.id or other.id==g.player.id:
+        due.push_front([ship,other,point,n,force,scrape])
+        shake=maxf(shake,(.10 if scrape else .22+.42*minf(1.4,force)))
+        if g.ui.has_method("buzz"):g.ui.buzz(12 if scrape else int(22+30*minf(1.4,force)))
+    elif due.size()<5:due.append([ship,other,point,n,force,scrape])
+
+func show_crashes(g):
+    for i in mini(2,due.size()):
+        var c=due.pop_front()
+        splinter(g,c[1],c[2],c[3],c[4],c[5])
+
+func splinter(g,other,point,n,force,scrape):
     if scrape:
         g.effect(point,"hit")
         g.effects[-1].merge({"contact":true,"surface":g.battery.IRON,"axis":n.orthogonal(),"h":.62*other.size})
@@ -136,20 +295,16 @@ func crash(g,ship,other,point,n,force,scrape=false):
         g.effect(point,"splash")
         g.effects[-1].caliber=.8+.5*force
         g.battery.wave(g,point,.35*force)
+        g.sea_detail.splinter(g,point,n,force)
     for side in [-1.,1.]:
         g.surface.stamp(point+n.orthogonal()*side*.7,n.orthogonal()*side,2.+1.6*force,1.1+force,2.,clampf(.4+.4*force,0.,.95))
-    g.powder.emit(g,"wood",point,(-13. if scrape else -5.),.74+.2*randf(),.12)
-    if scrape:g.powder.emit(g,"groan",point,-17.,1.35,.5)
+    g.powder.at(g,"wood_big",point,-6. if scrape else 0.,.85+.2*randf())
+    if scrape:g.powder.at(g,"scrape",point)
     else:
-        g.powder.emit(g,"ram",point,-9.+4.*force,.8,.12)
+        g.powder.at(g,"ram",point,-4.+3.*force,1.1-.15*force)
         g.powder.emit(g,"snap",point,-10.,.8,.12)
-        g.powder.emit(g,"wash",point,-9.,.8,.12)
+        g.powder.at(g,"splash_big",point,-2.)
         if force>.8:g.powder.emit(g,"bass",point,-8.,.7,.2)
-    lean(g,ship,-n,force)
-    lean(g,other,n,force)
-    if mine:
-        shake=maxf(shake,(.10 if scrape else .22+.42*minf(1.4,force)))
-        if g.ui.has_method("buzz"):g.ui.buzz(12 if scrape else int(22+30*minf(1.4,force)))
 
 # Local roll and pitch from the push, damped like a hull in water.
 func lean(g,ship,push,force):

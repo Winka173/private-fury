@@ -76,7 +76,7 @@ func update(g,dt):
                 g.effects[-1].axis=axis
                 g.effects[-1].h=site.size*3.26
                 g.danger(site.aim,2.12,FLIGHT,24.+r.zone*3.)
-                if g.sfx and distance<20.:g.sfx[1].play()
+                if g.sfx and distance<20.:g.sfx[12].play()
         elif site.kind=="lava":
             if distance<13. and r.time>=site.next:
                 var foe=g.near(site.p,10.)
@@ -99,7 +99,7 @@ func update(g,dt):
                 g.say("Đền thủy tinh  •  Khiên 8 giây")
             site.used=true
             g.signal_wave(site.p,6.,"6effd8")
-            if g.sfx.size()>3:g.sfx[3].play()
+            if g.sfx.size()>11:g.sfx[10 if site.kind=="yard" else 11].play()
 
 func damage(g,site,power,point,axis):
     if not available(g,site):return

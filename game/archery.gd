@@ -1,4 +1,5 @@
 extends RefCounted
+const Crew=preload("res://crew.gd")
 # Archers shoot between volleys. Their timer lives in the save, independent of the powder reload.
 const SPEED=17.5
 const PERIOD=.46
@@ -17,7 +18,7 @@ func crew(g,b,total):
         var name="Archer"+str(j)
         var actor=b.node.get_node_or_null(name)
         if not actor:
-            actor=g.models.make("archer36")
+            actor=Crew.make(g,"archer",g.pilot if b.id==g.player.id and "pilot" in g else -1,g.r.zone,j+1)
             actor.name=name
             b.node.add_child(actor)
         var loc=station(j,total,b.get("fore_archers",false))
@@ -25,7 +26,10 @@ func crew(g,b,total):
         if b.has("armament"):actor.scale=Vector3.ONE*(.82/b.size)
         actor.position=Vector3(loc.x,.91+.057*absf(loc.x),loc.y)
         actor.rotation.y=-b.get("bow_dir",signf(loc.y)*PI*.5)
-        actor.rotation.z=sin(g.clock*2.32+j)*.045+exp(-age*11.)*.24
+        actor.rotation.z=exp(-age*11.)*.10
+        var glad=g.r.get("time",g.clock) if g.mode!="home" else g.clock
+        glad-=b.get("cheer_at",-9.)
+        Crew.act(g,actor,"cheer" if glad>=0. and glad<2.2 else ("shoot" if b.has("bow_dir") and age<1.2 else "idle"),g.get_process_delta_time())
 
 func volley(g,b,target,dt):
     var main=b.id==g.player.id

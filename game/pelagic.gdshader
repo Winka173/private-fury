@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,blend_mix,depth_draw_never;
+#include "res://sea_tone.gdshaderinc"
 uniform float clock;
 uniform float darkness;
 uniform int species;
@@ -28,6 +29,8 @@ void fragment(){
     float submerged=1.-smoothstep(.065,.21,xyz.y+a.x*.075);
     col=mix(col,col*vec3(.46,.87,.88)+vec3(.018,.19,.2)+.14*a.b,submerged);
     ALBEDO=col*mix(vec3(1.),vec3(.22,.35,.61),darkness);
+    // Nothing blue swims in lava: there they are cinder with a glowing back. Elsewhere they lean to the water.
+    if(species<3)ALBEDO=mix(ALBEDO,mix(vec3(.10,.045,.04),sea_foam,smoothstep(.10,.55,dot(ALBEDO,vec3(.33)))*(sea_stain>.95?1.:.75)),sea_stain*(sea_stain>.95?.92:.45));
     ALPHA=mix(1.,species<0?.56:.57,submerged);
     if(species>=0 && species<3)ALPHA*=smoothstep(-.12,.015,MODEL_MATRIX[3].y);
     if(species==4){ALBEDO=vec3(.015,.063,.094);ALPHA=.34;}

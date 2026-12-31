@@ -1,0 +1,64 @@
+[gd_resource type="AudioBusLayout" format=3 uid="uid://vvsux3u0mtye"]
+
+[sub_resource type="AudioEffectHardLimiter" id="Ceiling"]
+resource_name = "Ceiling"
+pre_gain_db = 4.0
+ceiling_db = -1.6
+release = 0.12
+
+[sub_resource type="AudioEffectLowPassFilter" id="Veil"]
+resource_name = "Veil"
+cutoff_hz = 20000.0
+resonance = 0.4
+
+[sub_resource type="AudioEffectCompressor" id="Glue"]
+resource_name = "Glue"
+threshold = -13.0
+ratio = 3.0
+attack_us = 6000.0
+release_ms = 160.0
+
+[sub_resource type="AudioEffectLowPassFilter" id="Haze"]
+resource_name = "Haze"
+cutoff_hz = 1900.0
+resonance = 0.35
+
+[resource]
+bus/0/effect/0/effect = SubResource("Ceiling")
+bus/0/effect/0/enabled = true
+bus/1/name = &"Music"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/1/effect/0/effect = SubResource("Veil")
+bus/1/effect/0/enabled = false
+bus/2/name = &"Effects"
+bus/2/solo = false
+bus/2/mute = false
+bus/2/bypass_fx = false
+bus/2/volume_db = 1.0
+bus/2/send = &"Master"
+bus/2/effect/0/effect = SubResource("Glue")
+bus/2/effect/0/enabled = true
+bus/3/name = &"Far"
+bus/3/solo = false
+bus/3/mute = false
+bus/3/bypass_fx = false
+bus/3/volume_db = 0.0
+bus/3/send = &"Effects"
+bus/3/effect/0/effect = SubResource("Haze")
+bus/3/effect/0/enabled = true
+bus/4/name = &"Interface"
+bus/4/solo = false
+bus/4/mute = false
+bus/4/bypass_fx = false
+bus/4/volume_db = 0.0
+bus/4/send = &"Master"
+bus/5/name = &"Ambience"
+bus/5/solo = false
+bus/5/mute = false
+bus/5/bypass_fx = false
+bus/5/volume_db = 0.0
+bus/5/send = &"Master"

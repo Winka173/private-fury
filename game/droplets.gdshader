@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,blend_mix,cull_disabled,depth_draw_never;
+#include "res://sea_tone.gdshaderinc"
 uniform sampler2D cloud:filter_linear_mipmap;
 uniform vec2 air;
 uniform float dark;
@@ -54,6 +55,6 @@ void fragment(){
         a*=smoothstep(.26,.91,bubbles.r)*(1.-smoothstep(.24,.495,length(UV-.5)));
         foam=mix(vec3(.36,.59,.72),vec3(1.22,1.17,1.16),smoothstep(.14,.76,bubbles.g));
     }
-    ALBEDO=tint.rgb*foam;
+    ALBEDO=at_sea(tint.rgb*foam);
     ALPHA=a;
 }

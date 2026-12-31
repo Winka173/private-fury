@@ -5,6 +5,14 @@ var dt=1./30.
 func _initialize():call_deferred("run")
 func run():
     seed(902)
+    # Windows clamps a window to the monitor unless a larger maximum is set.
+    var film=Vector2i(int(OS.get_environment("W")),int(OS.get_environment("H")))
+    if film.x>0:
+        root.max_size=film
+        root.size=film
+        await process_frame
+        await process_frame
+    print("PLAY window ",root.size)
     g=load("res://fury/main.tscn").instantiate()
     g.test=true
     g.map_seed=902
@@ -28,9 +36,10 @@ func run():
         g.home()
         g.test=false
         await roll(75)
-        await tap(Vector2(330,470),42)
-        await tap(Vector2(470,700),50)
-        await press("short",20)
+        await press("shop_roster",70)
+        g.home()
+        await roll(20)
+        await cast_off()
         await sail(24.)
         skip_to(100.,3)
         await sail(15.)
@@ -51,7 +60,7 @@ func run():
         for i in range(43,48):
             if port.coral.selected==4 and g.ui.preview_stop==4:await press("stop"+str(i),45)
         await press("route",40)
-        await press("short",20)
+        await cast_off()
         skip_to(30.,3)
         await sail(20.)
         g.finish(false)
@@ -60,7 +69,7 @@ func run():
         port.hull=8
         port.tiers[8]=2
         await roll(30)
-        await press("short",20)
+        await cast_off()
         skip_to(30.,3)
         await sail(12.)
         g.player.hp=g.player.max*.2
@@ -95,6 +104,15 @@ func press(key,n):
             g.ui.contact(3,b[0].get_center(),false)
             break
     await roll(n)
+
+# Never film a menu by accident: say so and start the voyage directly.
+func cast_off():
+    if g.mode!="play":await press("short",20)
+    if g.mode!="play":
+        print("PLAY stuck in ",g.mode)
+        g.home()
+        g.sail(false)
+        await roll(20)
 
 func swipe(k):
     var p=Vector2(330,330)

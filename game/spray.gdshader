@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,depth_draw_never,blend_mix;
+#include "res://sea_tone.gdshaderinc"
 uniform sampler2D turbulence:repeat_enable,filter_linear_mipmap;
 uniform float age;
 uniform float power;
@@ -79,7 +80,7 @@ void fragment(){
         a=smoothstep(.14,.72,(.50-length(uv))*.98+n.x*.61+n.y*.26-.22);
         col*=.63+.56*n.x+.26*(1.-UV.y);
     }
-    ALBEDO=col;
+    ALBEDO=hostile?col:at_sea(col);
     ALPHA=a*tint.a;
 }
 

@@ -86,14 +86,7 @@ func _ready():
     clarity.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     ui.g=self
     layer.add_child(ui)
-    for stream in [preload("res://art/sea.wav"),preload("res://art/broadside34.wav"),preload("res://art/crash.wav"),preload("res://art/loot.wav"),preload("res://art/level.wav"),preload("res://art/warning.wav"),preload("res://art/salvo.wav"),preload("res://art/rupture34.wav"),preload("res://art/thunder.wav")]:
-        var a=AudioStreamPlayer.new()
-        a.stream=stream
-        a.max_polyphony=5
-        a.volume_db=[14.,-5.,-8.,-13.,-9.,-6.,-9.,-7.,-7.][sfx.size()]
-        add_child(a)
-        sfx.append(a)
-    sfx[0].play()
+    for key in ["","gun0","wood_big","coin","reveal0","","broadside","boom","thunder","ready","heal","shield","gun3"]:sfx.append(powder.bank.Cue.new(powder.bank,key))
     powder.setup(self)
     score.setup(self)
     Input.joy_connection_changed.connect(_pad_connection)
@@ -181,7 +174,7 @@ func apply_settings():
     models.paint.set_shader_parameter("fine",d.quality>=2)
     for mat in models.daylight.values():mat.set_shader_parameter("fine",d.quality>=2)
     for b in views.values():b.node.material_override.set_shader_parameter("fine",d.quality>=2)
-    AudioServer.set_bus_volume_db(0,linear_to_db(d.volume*.0125) if d.volume>0 else -80)
+    AudioServer.set_bus_volume_db(0,linear_to_db(d.volume*.01) if d.volume>0 else -80)
     Engine.max_fps=[30,60,90,120][d.cap] if ui.desktop else [30,45,60,60][d.quality]
 
 var finale=0.
@@ -317,6 +310,7 @@ func update_coast():
     for node in coast_props:
         node.mesh=models.make_mesh("craft_reef"+str(r.zone))
 
+const Crew=preload("res://crew.gd")
 func deckhands(view,main):
     if view.model.begins_with("beast") or view.model=="galley":return
     if view.model.begins_with("ship") or view.model in ["azure","admiral"]:
@@ -325,7 +319,10 @@ func deckhands(view,main):
     view.hands=[]
     view.crew_jobs=[]
     for i in (1 if view.model=="wood" else (3 if main else 2)):
-        var sailor=models.make("craft_sailor",1. if main else 1.13)
+        var hull=get("pilot") if main and get("pilot")!=null else -1
+        if main and mode=="home" and get("studio"):hull=get("studio").display
+        var sailor=Crew.make(self,"captain" if i==2 or view.model=="wood" else ["gunner","hand"][i%2],hull,r.zone,i)
+        if not main:sailor.scale=Vector3.ONE*1.1
         view.node.add_child(sailor)
         view.hands.append(sailor)
         view.crew_jobs.append({})
@@ -391,9 +388,13 @@ func crew_motion(view,dt):
         work.job=task
         work.lean=lerpf(work.get("lean",.0),bend*(1.-walk),1.-exp(-dt*13.))
         hand.rotation.y=rotate_toward(hand.rotation.y,turn,dt*6.3)
-        hand.rotation.z=-.055-work.lean
-        hand.rotation.x=.105*walk*sin(phase*11.)+.038*sin(phase*2.6)
-        var foot=.033*absf(sin(phase*10.))*walk
+        # The figure bends its own back and swings its own limbs.
+        var glad=now-view.get("cheer_at",-9.)
+        if glad>=0. and glad<2.2:task="cheer"
+        Crew.act(self,hand,"walk" if walk>.35 and task!="cheer" else ("cheer" if task=="cheer" else Crew.TASK[task]),dt)
+        hand.rotation.z=0.
+        hand.rotation.x=.03*sin(phase*2.6)
+        var foot=0.
         hand.position=Vector3(x,.872+.028*x*x+foot,side*.69)
         if wood:hand.position=Vector3(x,.81+foot,.19)
         elif i==2:hand.position=Vector3(x,1.805,.04*sin(phase))
@@ -456,14 +457,9 @@ func build_port():
     models.ocean.set_shader_parameter("shelf",preload("res://art/shelf.png"))
     models.ocean.set_shader_parameter("turn",0.)
     models.ocean.set_shader_parameter("spread",1.)
-    prop("home",home_center)
-    tides.build_pier(self)
+    sea_detail.haven.build(self)
     if tab in ["Cảng",TABS[2]] and ward==0:sea_detail.port(self)
     if tab=="Cảng":wildlife.populate(self,true)
-    if tab=="Cảng":
-        for j in 3:
-            if d.estate>=2 and j==1:continue
-            prop(["isle0_arch","isle0_palma","isle0_lagoon"][j],home_center+[Vector2(-10.8,-5.2),Vector2(10.1,-5.5),Vector2(13.9,8.5)][j],[.76,1.1,.72][j])
     for id in 10:
         if not d.build[id] or d.isles.get(id,0)!=ward:continue
         var loc=plot_pos(id)
@@ -619,8 +615,7 @@ func visuals(dt):
     
             if boat_data.model.begins_with("beast"):
                 view.node.material_override.set_shader_parameter("beast",1 if boat_data.model in ["beast1","beast4"] else 2)
-            if boat_data.model in ["beast1","beast4"]:
-                view.deep=abyss.rig(self,view.node,boat_data.model=="beast4",boat_data.boss)
+                view.deep=abyss.beast(self,view.node,boat_data.model,boat_data.boss)
             if (main and not boat_data.has("armament")) or boat_data.model=="admiral":
                 var fittings=models.make("blue_deck"+str(int(boat_data.model=="wood")))
                 view.node.add_child(fittings)
@@ -1208,15 +1203,15 @@ func arrive(enemy):
     mat.set_shader_parameter("beast",1 if r.zone in [1,2,6] else (0 if r.zone in [0,5] else 2))
     mat.set_shader_parameter("spectral",r.zone==5)
     mat.set_shader_parameter("dramatic",true)
-    if enemy.model in ["beast1","beast4"]:
-        abyss.entry=abyss.rig(self,rival,enemy.model=="beast4",true)
+    if enemy.model.begins_with("beast"):
+        abyss.entry=abyss.beast(self,rival,enemy.model,true)
     elif r.zone==0:
         var crest=models.make("rank3" if not r.zone else "crown"+str(r.zone))
         crest.layers=2
         rival.add_child(crest)
     var span=rival.get_aabb().size
     reveal_distance=max(8.7,span.x*.92,span.y*2.07,span.z*.8)
-    if abyss.entry:reveal_distance=9.75
+    if abyss.entry:reveal_distance={"beast0":12.6,"beast1":13.2,"beast2":15.5,"beast3":9.6,"beast5":15.8}.get(enemy.model,9.75)
     if r.zone==4:reveal_distance*=1.33
     cam.cull_mask=2
     cam.projection=Camera3D.PROJECTION_PERSPECTIVE

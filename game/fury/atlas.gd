@@ -759,7 +759,7 @@ func stops_in_view():
         for j in 10:
             var i=s*10+j
             var p=seat(face_at(i))
-            if p.y>ui.roof+184. and p.y<shelf_top()+64. and p.x>8. and p.x<ui.bounds.x-8.:list.append(i)
+            if p.y>ui.roof+184. and p.y<shelf_top()+4. and p.x>8. and p.x<ui.bounds.x-8.:list.append(i)
     # Near stops last, so their taps win over those behind.
     list.sort()
     list.reverse()

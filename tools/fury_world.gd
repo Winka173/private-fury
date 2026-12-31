@@ -54,7 +54,9 @@ func run():
         if not balance:g.grant("shield",750.)
         var events=0
         var saw=false
+        var low=1.
         for frame in 4000:
+            low=minf(low,g.player.hp/float(g.player.max))
             g.steer=Vector2.from_angle(.69*g.r.time)
             g.clock+=.1
             g.age_effects(.1)
@@ -70,6 +72,7 @@ func run():
                             await snap("guardian"+str(g.r.zone))
                             if g.mode=="pause":g.phase("play")
                         if not balance and g.r.time>320.:g.hit(e,120.)
+        if balance and i<20:print("STAGE %d hull %d%% lowest %d%% in %d s"%[i+1,roundi(100.*g.player.hp/g.player.max),roundi(100*low),int(g.r.time)])
         if balance and (g.mode!="result" or not g.r.won):
             lost.append(i+1)
             print("DID NOT CLEAR ",i+1," t=",int(g.r.time)," hull=",port.hull," hp=",g.player.hp)

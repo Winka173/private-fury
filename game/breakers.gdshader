@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,blend_mix,cull_disabled,depth_draw_never;
+#include "res://sea_tone.gdshaderinc"
 uniform sampler2D noise_map:repeat_enable,filter_linear_mipmap;
 uniform float clock;
 uniform float night;
@@ -80,5 +81,6 @@ void fragment(){
     ALBEDO=mix(daylight,vec3(.08,.76,.91)+vec3(.39)*foam,night*.87);
     if(kind==6.)ALBEDO=mix(vec3(.018,.125,.17),ALBEDO,smoothstep(.06,.37,edge+.27*age));
     if(kind==8.)ALBEDO=vec3(.64,.88,.95)*(1.-.45*night);
+    ALBEDO=at_sea(ALBEDO);
     ALPHA=opacity*strength*(1.-smoothstep(.23,1.,age))*smoothstep(.0,.054,age);
 }

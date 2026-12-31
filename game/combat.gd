@@ -452,7 +452,9 @@ func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false
     if e.boss:
         if 5 in r.legend and e.stage>=2:amount*=1.5
         if 18 in d.team:amount*=1.18
-        if e.get("weak_until",0)>r.time and abs(angle_difference(e.weak_angle,e.p.direction_to(player.p).angle()))<1.04:amount*=1.8
+        if e.get("sunk",0.)>.5 or e.get("fade",0.)>.5:return
+        if e.get("open_until",0.)>r.time:amount*=1.8
+        elif e.get("weak_until",0)>r.time and abs(angle_difference(e.weak_angle,e.p.direction_to(player.p).angle()))<1.04:amount*=1.8
         if buff("boss_guard"+str(e.id)):return
         if not e.has("parts") and e.stage<3 and e.hp<=e.max*[.7,.4,.15][e.stage]:return
 
@@ -479,6 +481,7 @@ func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false
             var cap=.16-.015*r.diff-.003*r.zone
             if r.diff<2 and not r.hunt and not r.endless:
                 cap-=smoothstep(1.,6.,r.zone)*(.077 if r.diff==0 else .045)
+            if e.get("open_until",0.)>r.time:cap*=1.5
             e.budget=e.max*cap
         amount=min(amount,e.budget)
         if amount<=0:return
@@ -792,7 +795,7 @@ func gain_charge(amount,source=""):
     r.charge=min(100.,r.charge+amount)
     if r.charge>=100.:
         r.charge_cue=r.time+1.8
-        if sfx.size()>3 and not sfx[3].playing:sfx[3].play()
+        if sfx.size()>9:sfx[9].play()
 
 func can_salvo():
     return mode=="play" and r.start and not r.intro and r.charge>=100. and not r.barrage
@@ -1052,8 +1055,9 @@ func helm(dt):
             if 10 in d.team:grant("dash",1.25)
             effect(player.p,"heal","Né!")
         r.straight=r.straight+dt if turn<.18 else 0.
-        var rate=player.get("turn_rate",2.64 if d.hull==8 else 2.39)-min(.32,player.v.length()*.038)
-        turn_ship(player,goal,dt,rate,10.8)
+        # A ship answers the helm in about a third of a second and needs room to come about.
+        var rate=player.get("turn_rate",1.6 if d.hull==8 else 1.5)-min(.16,player.v.length()*.019)
+        turn_ship(player,goal,dt,rate,5.2)
     else:
         r.straight=0.
         player.yaw=player.get("yaw",0.)*exp(-dt*8.5)
@@ -1061,16 +1065,25 @@ func helm(dt):
     var dir=Vector2.from_angle(player.dir)
     var speed=5.7*(1.+r.stats[3]*.01+level(9)*.05*r.power[9])*(1.32 if r.straight>2 else 1.)*(.5 if buff("slow") else 1.)
     if buff("dash"):speed*=1.5
-    r.wind=sin(r.time*.076)*PI
+    var drift=.73
+    if r.has("fury"):
+        # Wind in the sails: a good eighth faster before it, a shade slower against it.
+        r.wind=(PI*.5 if r.zone==1 else r.turn)+.85*sin(r.time*.043)
+        var help=dir.dot(Vector2.from_angle(r.wind))
+        speed*=1.+(.13*help if help>0. else .05*help)
+        r.breeze=lerpf(r.get("breeze",0.),help,1.-exp(-dt*3.))
+        if buff("pod"):speed*=1.18
+        drift=0.
+    else:r.wind=sin(r.time*.076)*PI
     speed*=1.-.17*clampf(abs(player.yaw)/2.4,0.,1.)
-    player.v=player.v.lerp((dir*speed+Vector2.from_angle(r.wind)*.73)*move.length(),1-exp(-dt*(4.3 if move.length()>.09 else 3.15)))
+    player.v=player.v.lerp((dir*speed+Vector2.from_angle(r.wind)*drift)*move.length(),1-exp(-dt*(4.3 if move.length()>.09 else 3.15)))
     player.p=navigate(player,player.p+player.v*dt)
     if not r.start:return
     if r.trail.size()>0 and r.trail[0][1]<r.time:r.trail.pop_front()
     if player.v.length()>3. and not buff("trail"):
         grant("trail",.16)
         r.path=4 if level(13) else (1 if level(4) else (2 if level(1) else (3 if level(3) else 0)))
-        r.trail.append([player.p,r.time+(8. if 16 in d.team else 6.),player.v.length()])
+        r.trail.append([player.p,r.time+(9.5 if 16 in d.team else 7.5),player.v.length()])
         for i in max(0,r.trail.size()-12):
             if buff("loop") or r.trail[i][0].distance_to(player.p)>1.65:continue
             var poly=PackedVector2Array()
@@ -1254,14 +1267,15 @@ func hostile(e,dt):
             if near.length()<gap:wish+=near.normalized()*.56
     if e.get("fend",0.)>r.time and e.rush<=0. and not e.has("shock_at"):wish=wish.normalized()*.5+e.fend_axis*1.3
     if e.has("shock_at"):wish=Vector2.from_angle(e.strike_dir)
-    turn_ship(e,wish.angle(),dt,(4. if e.has("shock_at") else .55) if e.rush>0 or e.has("shock_at") else (1.5 if e.boss else 1.98),8.2)
+    turn_ship(e,wish.angle(),dt,(4. if e.has("shock_at") else .55) if e.rush>0 or e.has("shock_at") else (.95 if e.boss else 1.3),4.8)
     var speed=2.42 if not ram else 4.15
     if e.rush>0:speed=9.
     if e.role==4:speed=1.7
     if e.has("bullion"):speed=3.4
     if e.has("shock_at"):speed=.8
     if e.get("drag_until",0.)>r.time:speed*=.4
-    if e.get("approaching",false):speed=maxf(speed,6.2 if r.has("fury") else 4.8)
+    if e.get("still_until",0.)>r.time:speed*=.1
+    if e.get("approaching",false):speed=maxf(speed,7.6 if r.has("fury") else 4.8)
     if e.has("escape_course"):speed=6.2
     if e.get("cross_end",0.)>r.time:speed=maxf(speed,3.65)
     if e.boss:speed=lerpf(speed,10.,smoothstep(15.,25.,distance))
@@ -1297,12 +1311,13 @@ func hostile(e,dt):
     if r.has("fury") and not call("cleared_to_fire",e,dir,distance):return
     e.reload=rng.randf_range(3.7,5.5)-.46*e.stage-.38*r.diff
     if not e.boss and battery.complement(self,e).x>0:e.reload+=1.2
-    if r.has("fury"):e.reload*=.92 if r.stop<4 else .74
+    if r.has("fury"):e.reload*=.98 if r.stop<3 else (.70 if r.stop<10 else .74)
     if e.boss:
         boss_move(e,dir)
-        e.broad_count=battery.complement(self,e).x
-        e.uncork=e.broad_count
-        e.next_gun=r.time+.56
+        if not r.has("fury"):
+            e.broad_count=battery.complement(self,e).x
+            e.uncork=e.broad_count
+            e.next_gun=r.time+.56
     else:
         match e.role:
             2,7:

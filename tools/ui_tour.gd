@@ -41,6 +41,7 @@ func fresh(cleared=46,selected=-1):
     story.daily_day=story.today()
     story.daily_best=2140
     story.daily_wins=8
+    ui.signs.learned=0
     story.depth=7 if cleared==80 else 0
     port.gold=5200
     port.prints=[70,9,31,4]
@@ -156,6 +157,15 @@ func scenes():
         ["gun-other",func():
             fresh()
             press(["slot0","shop_gun2"]),30],
+        ["gun-short",func():
+            fresh()
+            press(["slot1","shop_gun3"])
+            port.kits[5][1]=3,30],
+        ["port-lure",func():
+            fresh(4)
+            port.prints=[0,0,0,0]
+            port.gold=0
+            port.kits[0][2]=-1,24],
         ["gun-tune",func():
             fresh()
             press(["slot0","shop_drawer","shop_setbarrel1"]),30],
@@ -270,6 +280,32 @@ func scenes():
         ["hud-low",func():
             fight_setup(2)
             g.player.hp=g.player.max*.14,3],
+        ["hud-edge",func():
+            # Everything a captain can miss: a shot, a charge, a prize, a wreck and the king, all out of view.
+            fight_setup(6,true)
+            g.enemies.clear()
+            var at=[Vector2(-13,-3),Vector2(13,4),Vector2(1,-19),Vector2(12,-9),Vector2(-12,9),Vector2(-3,20),Vector2(13,1)]
+            for j in 7:g.spawn(1 if j<6 else 8,g.player.p+at[j],j==6)
+            g.boss_age=9.
+            g.met_boss=g.enemies[-1].id
+            g.enemies[0].merge({"aim_at":g.r.time+.6,"aim_for":1.,"aim_wide":.2,"aim_dir":0.},true)
+            g.enemies[1].merge({"shock_at":g.r.time+.3,"strike_dir":PI,"rush_for":1.},true)
+            g.enemies[2].bullion=g.r.time+11.
+            g.enemies[3].merchant=true
+            g.enemies[4].magazine=g.r.time+30.
+            g.r.loot.append({"id":7,"p":g.player.p+Vector2(-13,3),"count":1,"dropped":g.r.time,"gun":1,"plans":4,"elite":false,"hold":0.,"rescue":true}),4],
+        ["hud-prize",func():
+            fight_setup(4)
+            g.enemies[0].hp=g.enemies[0].max*.2
+            g.enemies[1].bullion=g.r.time+6.
+            g.enemies[2].merchant=true
+            g.enemies[3].magazine=g.r.time+30.
+            g.r.loot.append({"id":7,"p":g.player.p+Vector2(1.5,-9),"count":1,"dropped":g.r.time,"gun":1,"plans":4,"elite":false,"hold":0.,"rescue":true})
+            g.r.streak=5
+            g.r.last_sink=g.r.time-.6
+            for k in 5:g.effect(g.enemies[k%5].p+Vector2(k*.4,0),"hit",str([12,38,124,9,61][k]))
+            g.effect(g.player.p,"hit","−18")
+            g.effect(g.enemies[4].p,"heal","Bắn dọc tàu ×1,6"),3],
         ["contract",func():
             fresh(80)
             g.sail(false,-1,"order1"),4],
@@ -277,6 +313,22 @@ func scenes():
             fight_setup(6,true)
             g.r.boss=true
             g.spawn(8,g.player.p+Vector2(5,-6),true),22],
+        ["lesson-loop",func():
+            fight_setup(2)
+            ui.signs.run_seen=g.r
+            ui.signs.lesson=5
+            ui.signs.lesson_at=g.clock,8],
+        ["lesson-board",func():
+            fight_setup(6)
+            g.enemies[2].hp=g.enemies[2].max*.2
+            ui.signs.run_seen=g.r
+            ui.signs.lesson=4
+            ui.signs.lesson_at=g.clock,8],
+        ["lesson-ram",func():
+            fight_setup(4)
+            ui.signs.run_seen=g.r
+            ui.signs.lesson=2
+            ui.signs.lesson_at=g.clock,8],
         ["pause",func():
             fight_setup(4)
             hold_pause=true
@@ -332,6 +384,15 @@ func scenes():
         ["m-ship",func():
             fresh(66)
             press(["shop_fleet","shop_upgrade"]),92],
+        ["m-gun-end",func():
+            fresh()
+            press(["slot0","shop_rank"]),96],
+        ["m-ship-end",func():
+            fresh(66)
+            press(["shop_fleet","shop_upgrade"]),110],
+        ["m-ready",func():
+            fresh()
+            press(["shop_depot","shop_ware1"]),20],
         ["m-gold",func():
             fresh()
             press(["shop_depot","shop_gold"]),24],
@@ -365,7 +426,15 @@ func audit():
         for j in i:
             var cut=a.intersection(list[j][0])
             if cut.size.x>2. and cut.size.y>2.:fault("buttons %s and %s overlap by %s"%[list[j][1],list[i][1],cut.size])
-    var ink=ui.ledger
+    var ink=ui.stage.ink if ui.stage.busy() else ui.ledger
+    # Lettering over the water: on the screen, and never on top of anything else.
+    for i in ink.size():
+        if not ink[i].world:continue
+        if not Rect2(Vector2.ZERO,ui.bounds).encloses(ink[i].rect):fault("label '%s' leaves the screen"%ink[i].text)
+        for j in ink.size():
+            if j==i or ink[j].world and j>i:continue
+            var cut=ink[i].rect.intersection(ink[j].rect)
+            if cut.size.x>3. and cut.size.y>4.:fault("label '%s' runs into '%s'"%[ink[i].text,ink[j].text])
     for i in ink.size():
         var a=ink[i]
         if a.size<18:fault("text '%s' is %d"%[a.text,a.size])
@@ -405,10 +474,11 @@ func run():
     story=port.coral
     port.english="en" in args
     g.trial_port.english=port.english
+    ui.signs.big="big" in args
     if "notch" in args:
         ui.roof=74.
         ui.sill=46.
-    var tag=OS.get_environment("SIZE")+("-en" if port.english else "")
+    var tag=OS.get_environment("SIZE")+("-en" if port.english else "")+("-big" if ui.signs.big else "")
     for row in scenes():
         if only and not only.any(func(w):return row[0].begins_with(w)):continue
         last=row[0]

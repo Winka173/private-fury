@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,blend_mix,depth_draw_never,cull_disabled;
+#include "res://sea_tone.gdshaderinc"
 uniform sampler2D turbulence:repeat_enable,filter_linear_mipmap;
 uniform float clock;
 uniform float night;
@@ -40,7 +41,7 @@ void fragment(){
         alpha=(1.-smoothstep(.005,.13,surf))*(.22+n.b)*strength;
         tint=mix(tone,vec3(1.),n.g*.52);
     }
-    ALBEDO=tint;
+    ALBEDO=at_sea(tint);
     ALPHA=alpha;
 }
 

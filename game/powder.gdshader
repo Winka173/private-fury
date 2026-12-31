@@ -48,24 +48,24 @@ void vertex(){
         center+=across*(.16*sin(6.*age+id)*push);
         center.y+=.12*push*cos(age*5.+id);
         spin+=push*(s.z-.5)*1.83+life*(s.x-.5);
-        width=(.19+.62*push+.91*life)*(.94+.53*s.y);
+        width=(.19+.62*push+.91*life)*(.94+.53*s.y)*(muzzle?1.24:1.);
         float fade=smoothstep(.005,.092,age)*(1.-smoothstep(.17,1.,life));
-        opacity=(muzzle?.46:.57)*fade;
+        opacity=(muzzle?.60:.57)*fade;
         cooling=1.-smoothstep(.008,muzzle?.18:.52,t);
     }else if(layer<1.5){
         // Separate pockets of burning gas. Their hot centers disperse at different rates.
-        float life=age/((muzzle?.177:.74)*(.76+.24*s.y));
+        float life=age/((muzzle?.215:.74)*(.76+.24*s.y));
         float push=1.-exp(-age*(muzzle?34.:14.));
         float radius=(.44+.56*push)*(.7+.34*s.x);
         float scatter=j*push;
-        center=axis*(muzzle?.074+push*(.072+.88*j):.066+scatter*.47);
+        center=axis*(muzzle?.16+push*(.12+1.42*j):.066+scatter*.47);
         center+=across*(s.y-.5)*scatter*(muzzle?.56:1.28);
         center.y=push*(.04+scatter*(s.w-.5)*(muzzle?.58:1.18));
         if(!muzzle)center.y+=.18*life;
         spin+=life*(s.w-.5)*1.5;
-        width=radius*(muzzle?.71:1.48);
+        width=radius*(muzzle?1.12*(1.-.45*j):1.48);
         cooling=life;
-        opacity=(1.-smoothstep(.27,1.,life))*(.25+.75*flashes)*(muzzle?.82:.96);
+        opacity=(1.-smoothstep(.27,1.,life))*(.25+.75*flashes)*(muzzle?1.:.96);
     }else if(layer<3.5){
         // A few isolated powder grains leave the gas cloud on ballistic paths.
         float life=t/(.14+.14*s.w);
@@ -79,8 +79,9 @@ void vertex(){
         opacity=flashes*(1.-smoothstep(.3,1.,life));
     }else{
         float life=t/(muzzle?.155:.46);
-        center=axis*(muzzle?.25:.075);
-        shape=(right*VERTEX.x+up*VERTEX.y)*(muzzle?1.66:2.64);
+        center=axis*(muzzle?.75:.075);
+        // The muzzle throws a spear of light along the shot, a hit throws a round one.
+        shape=muzzle?axis*VERTEX.x*3.5+(across*VERTEX.y+vec3(0.,VERTEX.y*.6,0.))*1.9:(right*VERTEX.x+up*VERTEX.y)*2.64;
         opacity=flashes*(1.-smoothstep(.16,1.,life));
         cooling=life;
     }

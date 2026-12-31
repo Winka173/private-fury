@@ -33,6 +33,12 @@ func limb(g,parent,lite,king):
     return arm
 
 const Colossus=preload("res://colossus.gd")
+const Titan=preload("res://titan.gd")
+# One door for every sea beast: Kraken and its arms here, sea god in colossus.gd, the rest in titan.gd.
+func beast(g,head,model,big):
+    if model in ["beast1","beast4"]:return rig(g,head,model=="beast4",big)
+    return Titan.rig(g,head,model,big)
+
 func rig(g,head,king,big):
     # The sea god has a body of his own. Only the Kraken is all arms.
     if king and big:return Colossus.rig(g,head)
@@ -44,7 +50,7 @@ func rig(g,head,king,big):
     head.mesh=g.models.make_mesh("deep47_mantle")
     head.material_override=material(king,false)
     head.extra_cull_margin=9.
-    var body={"node":head,"arms":[],"age":0.,"yaw":head.rotation.y,"stage":0,"last":{},"big":big}
+    var body={"node":head,"arms":[],"age":0.,"yaw":head.rotation.y,"stage":0,"last":{},"big":big,"gone":Vector3.ZERO}
     if head.layers==1:
         var shadow=MeshInstance3D.new()
         var pad=PlaneMesh.new()
@@ -75,6 +81,11 @@ func _init():
         tip_curve.append(smoothstep(.61,1.,u))
 
 func pose(g,body,t:float,cast:float,anger:float,light:float,dying:float=0.,intro:bool=false):
+    if body.has("beast"):
+        var act=body.get("act",{})
+        if intro or dying>0.:act=Titan.drive(body,{"stage":0},cast)
+        Titan.pose(g,body,t,act,light,dying,intro,body.get("dt",.016))
+        return
     if body.has("god"):
         Colossus.pose(g,body,t,cast,anger,light,dying,intro)
         return
@@ -98,6 +109,8 @@ func pose(g,body,t:float,cast:float,anger:float,light:float,dying:float=0.,intro
         m.set_shader_parameter("roll",.66*sin(t*2.4))
         m.set_shader_parameter("fadeout",dying)
         return
+    for i in 3:body.gone[i]=move_toward(body.gone[i],0. if body.get("parts",[1.,1.,1.])[i]>0. else 1.,.03)
+    m.set_shader_parameter("broken",body.gone)
     var blink:float=pow(maxf(0.,cos(t*1.48+1.7)),155.)
     var windup:float=smoothstep(-.74,-.09,cast)*(1.-smoothstep(.04,.54,cast))
     var rage:float=anger*.1
@@ -130,7 +143,10 @@ func pose(g,body,t:float,cast:float,anger:float,light:float,dying:float=0.,intro
         var low:bool=i==0 or i==7
         var rise:float=.48*smoothstep(1.9,2.62,t) if intro and (i==1 or i==6) else 0.
         var p:=Vector3.ZERO
-        var seg:float=LENGTH[i]/N
+        # Two arms are cut short when the tentacle station breaks.
+        var cut:float=body.gone.x if i in [1,6] else 0.
+        var seg:float=LENGTH[i]/N*(1.-.58*cut)
+        arm.material_override.set_shader_parameter("broken",Vector3(cut,0.,0.))
         for j in N:
             var u:float=(j+.5)/N
             var middle:float=middle_curve[j]
@@ -194,8 +210,15 @@ func swim(g,boat,dt,light):
     var t=body.age+boat.id*2.891
     var phase=g.r.time-boat.get("cast47",-8.)
     if not frozen and phase>1.62 and boat.reload>0. and boat.reload<.76:phase=-boat.reload
+    # Kraken and sea god read the same drives as titan.gd: windup, attack and submerge.
+    var act=boat.get("act",{})
+    if act.get("attack",0.)>.02:phase=lerpf(-.05,.30,act.attack)
+    elif act.get("windup",0.)>.02:phase=lerpf(-.76,-.11,act.windup)
     if frozen:phase=body.get("cast",phase)
     body.cast=phase
+    if body.has("beast"):
+        roam(g,boat,body,t,phase,target,dt,light)
+        return
     var snap=smoothstep(.02,.38,phase)*(1.-smoothstep(.36,1.19,phase))
     var node=body.node
     body.stage=boat.stage
@@ -203,13 +226,39 @@ func swim(g,boat,dt,light):
     body.pain=minf(boat.flash, .16) if g.d.flashes else .0
     body.ice=.45 if frozen else .0
     node.rotation=Vector3(.048*sin(t*2.1),body.yaw,.076*cos(t*1.54)-.16*snap)
-    node.position.y+=boat.size*(.15*sin(t*2.67)-.42*snap+.12)
+    node.position.y+=boat.size*(.15*sin(t*2.67)-.42*snap+.12-6.2*act.get("submerge",0.))
     pose(g,body,t,phase,boat.stage,light)
     if dt>0 and g.clock>=body.get("foam",0.):
         body.foam=g.clock+.18
         var width=5.4 if body.big else 2.3
         g.surface.stamp(boat.p,Vector2.from_angle(target),width*boat.size,width*boat.size,6.,.43)
         if body.big and phase>.18 and phase<.59:
+            for i in [0,7]:
+                var tip=body["elbow"+str(i)]
+                g.surface.stamp(Vector2(tip.x,tip.z),Vector2.from_angle(target),2.7,2.1,2.,.81)
+
+func roam(g,boat,body,t,phase,target,dt,light):
+    var node=body.node
+    var act=Titan.drive(body,boat,phase)
+    body.act=act
+    body.dt=dt
+    body.stage=boat.stage
+    body.parts=boat.get("parts",[1.,1.,1.])
+    body.pain=minf(boat.flash,.16) if g.d.flashes else 0.
+    body.ice=.45 if boat.ice>0. or g.buff("freeze") else 0.
+    if act.windup==0.:node.rotation=Vector3(0.,body.yaw,0.)
+    pose(g,body,t,phase,boat.stage,light)
+    var now=body.now
+    var bird=body.beast=="phoenix"
+    node.rotation=Vector3((.05*sin(t*1.3) if bird else .03*sin(t*1.7))+.25*now.lean,body.yaw,body.get("tip",0.))
+    # sea.gd bobs every beast. Here each one gets its own height.
+    if bird:node.position.y=boat.size*(.15+body.lift+9.*now.submerge)*(1. if not boat.get("egg",false) or boat.get("reborn",false) else 0.)+node.position.y*.4
+    else:node.position.y+=boat.size*(.20+.06*sin(t*1.6)-4.6*now.submerge)
+    if dt>0 and g.clock>=body.get("foam",0.) and not bird and now.submerge<.6:
+        body.foam=g.clock+.18
+        var width=3.6 if body.big else 1.9
+        g.surface.stamp(boat.p,Vector2.from_angle(target),width*boat.size,width*boat.size,6.,.34)
+        if body.big and now.attack>.55:
             for i in [0,7]:
                 var tip=body["elbow"+str(i)]
                 g.surface.stamp(Vector2(tip.x,tip.z),Vector2.from_angle(target),2.7,2.1,2.,.81)
@@ -248,6 +297,11 @@ func update(g):
             lost.erase(body)
             continue
         body.node.position=body.origin+Vector3.DOWN*(7.2*smoothstep(.08,1.,a))*body.node.scale.x
+        if body.has("beast"):
+            # The Phoenix burns out in the air, the swimmers fold and go down.
+            body.dt=g.get_process_delta_time()
+            if body.beast=="phoenix":body.node.position=body.origin+Vector3.DOWN*(1.3*a*a)*body.node.scale.x
+            else:body.node.position=body.origin+Vector3.DOWN*(4.4*smoothstep(.34,1.,a))*body.node.scale.x
         body.node.rotation=Vector3(.34*a,body.yaw+.84*a,-.42*a)
         pose(g,body,body.age+elapsed,-3.,body.stage,0.,a)
         if g.clock>=body.get("foam",0.):

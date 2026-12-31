@@ -15,6 +15,9 @@ uniform float blast_age=8.;
 uniform vec2 blast_origin;
 uniform vec3 player_clear=vec3(0.);
 uniform int biome=0;
+// Lanterns of the home port: x, z, height, reach. Zero of them in battle.
+uniform int lamp_count=0;
+uniform vec4 lamps[16];
 const vec3 FOAM[8]={vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.62,.30),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.)};
 varying vec3 wp;
 float glow(vec4 source){
@@ -71,5 +74,13 @@ void fragment(){
     col=mix(col,mix(dusk,col*1.12,own),night);
     col+=vec3(.34,.49,.71)*bolt*.35;
     col+=COLOR.rgb*vec3(1.,.50,.18)*.9*(glow(texelFetch(sources,ivec2(0,0),0))+glow(texelFetch(sources,ivec2(1,0),0))+glow(texelFetch(sources,ivec2(2,0),0)));
+    if(lamp_count>0 && night>.01){
+        float warm=0.;
+        for(int i=0;i<lamp_count;i++){
+            vec3 q=wp-vec3(lamps[i].x,lamps[i].z,lamps[i].y);
+            warm+=1./(1.+dot(q,q)*5./(lamps[i].w*lamps[i].w));
+        }
+        col+=COLOR.rgb*vec3(1.35,.80,.34)*warm*(.92+.08*sin(clock*7.+wp.x))*night*.62*(1.-own);
+    }
     ALBEDO=col;
 }

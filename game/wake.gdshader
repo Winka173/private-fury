@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+#include "res://sea_tone.gdshaderinc"
 uniform sampler2D swell:repeat_enable,filter_linear_mipmap;
 uniform float speed=0.;
 uniform float pressure=1.;
@@ -18,7 +19,7 @@ void fragment(){
     float aft=smoothstep(-3.,-.84,p.x);
     float fill=mix(foam,ridge,smoothstep(-.86,.92,p.x));
     float power=.04+speed*(.53+.41*smoothstep(1.,2.87,p.x))*(1.+.32*heel*sign(p.y));
-    ALBEDO=mix(vec3(.85,1.,1.),vec3(.19,.83,.96),night);
+    ALBEDO=at_sea(mix(vec3(.85,1.,1.),vec3(.19,.83,.96),night));
     ALPHA=pressure*fill*aft*power*(.41+.6*n.b+.65*n.g)*(1.-smoothstep(3.62,4.,x));
 }
 

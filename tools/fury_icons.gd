@@ -19,7 +19,13 @@ func run():
     stage.add_child(camera)
     camera.projection=Camera3D.PROJECTION_ORTHOGONAL
     camera.rotation_degrees.x=-24.
+    # BOSSES=1 redraws the eight bosses and keeps the ships as they are.
+    var only=OS.get_environment("BOSSES")!=""
     var atlas=Image.create(384*9,312*12,false,Image.FORMAT_RGBA8)
+    if only:
+        atlas=load("res://art/fury_fleet.png").get_image()
+        atlas.decompress()
+        atlas.convert(Image.FORMAT_RGBA8)
     var bosses=Image.create(768*4,624*2,false,Image.FORMAT_RGBA8)
     var gallery="gallery" in OS.get_cmdline_user_args()
     var grid
@@ -34,6 +40,7 @@ func run():
         board=Sheet.new()
         grid.add_child(board)
     for index in (100 if gallery else 108):
+        if only and index<100:continue
         var i=int(index/5) if gallery else (index%20 if index<100 else index-80)
         var rank=index%5+1 if gallery else 1+int(index/20)
         var craft
@@ -49,16 +56,22 @@ func run():
         stage.add_child(craft)
         craft.position=Vector3.ZERO
         craft.scale=Vector3.ONE*(g.player.size if i<20 else 1.)
-        craft.rotation=Vector3(.04,.39 if i<20 or i in [20,25] else (-1.02 if i==26 else -.53),.03)
-        if i in [22,26]:
-            var rig=g.abyss.rig(g,craft,i==26,true)
-            g.abyss.pose(g,rig,1.,.5 if i==22 else -3.,.2,.4)
+        craft.rotation=Vector3(.04,.39 if i<20 or i in [20,25] else [0,-.98,-.53,-.95,-1.02,0,-1.02,-1.0][i-20],.03)
+        if i in [21,22,23,24,26,27]:
+            var rig=g.abyss.beast(g,craft,"beast"+str([0,0,1,2,3,0,4,5][i-20]),true)
+            if rig.has("beast"):rig.act={"windup":[0,.55,0,.35,.55,0,0,.75][i-20],"breath":.25}
+            rig.dt=0.
+            g.tides.night=0.
+            g.abyss.pose(g,rig,1. if i!=24 else .3,.5 if i==22 else -3.,.2,0.)
             if rig.has("shadow"):rig.shadow.hide()
         var cast=craft.get_node_or_null("shade")
         if cast:cast.hide()
         var bounds=craft.mesh.get_aabb()
-        camera.size=7.8 if i in [20,25] else (11.65 if i==22 else 10.6 if i==26 else maxf(7.1,maxf(bounds.size.x*1.14,bounds.size.y*1.36)))
+        camera.size=7.8
         camera.position=Vector3(.13,2.49 if i<20 else bounds.get_center().y,0)+camera.basis.z*22.
+        if i>20 and i!=25:
+            camera.size=[0,7.0,10.4,8.2,9.6,0,11.4,8.0][i-20]
+            camera.position=Vector3([0,.0,.13,-.3,-.2,0,.13,.2][i-20],[0,.95,2.2,2.6,2.2,0,2.6,1.7][i-20],0)+camera.basis.z*22.
         if i<20:
             # One orthographic projection for every ship. The waterline is fixed.
             camera.size=9.25
@@ -91,6 +104,7 @@ func run():
             icon.resize(384,312,Image.INTERPOLATE_LANCZOS)
             var area=icon.get_used_rect()
             var offset=Vector2i(192,156)-area.size/2
+            atlas.fill_rect(Rect2i(384*(index%9),312*int(index/9),384,312),Color(0,0,0,0))
             atlas.blit_rect(icon,area,Vector2i(384*(index%9),312*int(index/9))+offset)
     var status=OK if gallery else atlas.save_png(ProjectSettings.globalize_path("res://art/fury_fleet.png"))
     if not gallery:bosses.save_png(ProjectSettings.globalize_path("res://art/fury_bosses.png"))

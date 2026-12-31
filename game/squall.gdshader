@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,blend_mix,depth_draw_never,cull_disabled;
+#include "res://sea_tone.gdshaderinc"
 uniform sampler2D turbulence:repeat_enable,filter_linear_mipmap;
 uniform float age;
 uniform float power;
@@ -50,7 +51,7 @@ void fragment(){
     float light=clamp(.035+sun*.32+(.42-h)*.22+density*.26+.12*bands,0.,1.);
     vec3 shadow=hostile?vec3(.105,.046,.20):vec3(.012,.062,.095);
     vec3 middle=hostile?vec3(.42,.27,.68):vec3(.19,.406,.47);
-    vec3 surf=hostile?vec3(1.,.69,.93):vec3(.85,.998,1.);
+    vec3 surf=hostile?vec3(1.,.69,.93):at_sea(vec3(.85,.998,1.));
     vec3 col=mix(shadow,middle,smoothstep(.16,.66,light));
     col=mix(col,surf,smoothstep(.54,.98,light+.12*detail.b));
     float froth=smoothstep(.62,.89,density+.12*bands+layer*.055);

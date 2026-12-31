@@ -110,7 +110,9 @@ func setup(g):
     balls=batch(g,ball,iron,400)
     var spine=QuadMesh.new()
     trails=batch(g,spine,lit,400)
-    gust.stream=preload("res://art/gust33.wav")
+    gust.stream=preload("res://art/snd/wind.ogg")
+    gust.stream.loop=true
+    gust.bus="Ambience"
     g.add_child(gust)
     var gun=g.models.make("carriage36")
     ejected=batch(g,gun.mesh,g.models.paint,18)
