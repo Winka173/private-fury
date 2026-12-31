@@ -1741,7 +1741,7 @@ func boss_card(t):
     text_at("TRÙM HẢI VỰC %02d"%(r.zone+1),Vector2(38-slide,mid-68),20,Color(OCHRE,show),-1)
     # One line whenever the name fits beside the portrait: a lone last word looks broken.
     var wide=serif.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,60).x
-    var room=bounds.x-330.
+    var room=bounds.x-372.
     if wide*46./60.<=room:bold(title,Vector2(36-slide,mid+14),room,clampi(int(60.*room/wide),46,60),Color(PAPER,show),Color(.2,0,0,show),-1)
     elif words.size()>2:
         bold(" ".join(words.slice(0,cut)),Vector2(36-slide,mid-14),400,54,Color(PAPER,show),Color(.2,0,0,show),-1)

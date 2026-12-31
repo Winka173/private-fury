@@ -269,6 +269,8 @@ func first_fire():
             learn(11+side)
         var age=g.clock-fan_at[side]
         if age<0. or age>1.8:continue
+        # Not under the king's card: half-hidden words look like a fault.
+        if g.boss_age<2.6 and r.get("boss",false):continue
         var show=smoothstep(0.,.18,age)*(1.-smoothstep(1.3,1.8,age))
         var way=g.player.dir+(-PI*.5 if side==0 else PI*.5)
         var span=minf(11.,ui.Kit.REACH[r.units[side]])

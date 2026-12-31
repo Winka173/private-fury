@@ -505,7 +505,8 @@ func canvas():
     var fade=1. if stay else 1.-ease_out((t-1.65)/.3)
     ui.modulate.a=0. if stay and t>.2 else 1.-ease_out(t/.2)*(1.-ease_out((t-1.7)/.3))
     if stay:
-        ui.shade_on(self,Rect2(-40,-40,size.x+80,ui.roof+360.),Color(.01,.06,.09,.85*ease_out(t/.4)),false)
+        # Deep enough to sit behind the name itself: the quay behind it is bright stone.
+        ui.shade_on(self,Rect2(-40,-40,size.x+80,ui.roof+size.y*.17+380.),Color(.01,.06,.09,.94*ease_out(t/.4)),false)
         ui.shade_on(self,Rect2(-40,size.y*.66,size.x+80,size.y*.34),Color(.01,.06,.09,.92*ease_out(t/.4)),true)
     if t>REVEAL.sail:
         var top=ui.roof+size.y*.17

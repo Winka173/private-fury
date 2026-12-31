@@ -289,7 +289,8 @@ func _draw():
     elif g.mode=="play":sea_ui(g.dock)
     elif g.mode in ["pause","result"]:report_panel(g.mode=="result")
     if g.remaining>0 and g.notice and not signs.crate_news(g.notice) and g.mode=="play" and r.start:
-        var pos=Vector2(c.x,roof+236)
+        # Below the part chips while a king is in the water.
+        var pos=Vector2(c.x,roof+(300 if g.r.get("boss",false) and g.enemies.any(func(e):return e.boss and e.hp>0) else 236))
         var span=minf(648.,font.get_string_size(loc(g.notice),HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+52.)
         bevel(Rect2(pos-Vector2(span*.5,27),Vector2(span,54)),10,Color("031724c8"),Color.TRANSPARENT)
         fit(g.notice,pos,span-36,22,PAPER)

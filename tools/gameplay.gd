@@ -38,7 +38,7 @@ func run():
         g.test=false
         await roll(10)
         await cast_off()
-        skip_to(float(OS.get_environment("AT")) if OS.get_environment("AT")!="" else 40.,3)
+        skip_to(float(OS.get_environment("AT")) if OS.get_environment("AT")!="" else 40.,int(OS.get_environment("CROWD")) if OS.get_environment("CROWD")!="" else 3)
         await sail(4.5 if OS.get_environment("PROBE")!="" else 8.)
         if OS.get_environment("PROBE")!="":
             var m=g.models.ocean
