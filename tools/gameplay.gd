@@ -38,6 +38,9 @@ func run():
         g.test=false
         await roll(10)
         await cast_off()
+        for wait in 900:
+            if not g.primer.active:break
+            await process_frame
         skip_to(float(OS.get_environment("AT")) if OS.get_environment("AT")!="" else 40.,int(OS.get_environment("CROWD")) if OS.get_environment("CROWD")!="" else 3)
         await sail(7. if OS.get_environment("PROBE")!="" else 8.)
         if OS.get_environment("PROBE")!="":
@@ -80,6 +83,9 @@ func run():
             if port.coral.selected==4 and g.ui.preview_stop==4:await press("stop"+str(i),45)
         await press("route",40)
         await cast_off()
+        for wait in 900:
+            if not g.primer.active:break
+            await process_frame
         skip_to(30.,3)
         await sail(20.)
         g.finish(false)
@@ -89,6 +95,9 @@ func run():
         port.tiers[8]=2
         await roll(30)
         await cast_off()
+        for wait in 900:
+            if not g.primer.active:break
+            await process_frame
         skip_to(30.,3)
         await sail(12.)
         g.player.hp=g.player.max*.2

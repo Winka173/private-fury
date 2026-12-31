@@ -481,6 +481,9 @@ func orders(port):
     var open=cycle.allowed(3)
     var box=Rect2(L,y+298,R-L,120)
     vista(box,zone,open)
+    # The words sit on the painting: a soft dark band keeps them readable on bright skies.
+    shade(Rect2(box.position+Vector2(30,3),Vector2(160,114)),Color(.01,.06,.10,.72),false,true)
+    shade(Rect2(box.position+Vector2(190,3),Vector2(480,114)),Color(.01,.06,.10,.72))
     fleet_icon(20+zone,box.position+Vector2(94,58),190,Color.WHITE if open else Color(.4,.5,.55))
     bold("Đại trùm tuần",box.position+Vector2(188,30),430,27,PAPER,Color(.02,.07,.10,.9),-1)
     text_at(Coral.BOOK.BOSSES[zone]+"  ·  Phá "+Coral.PARTS[zone][cycle.part()],box.position+Vector2(188,62),20,PAPER,-1,4)

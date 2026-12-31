@@ -204,8 +204,8 @@ func compass_frame(rect):
     var ink=Color(.008,.075,.105,.965)
     if rect.end.y>bounds.y-70.:
         # A shelf that rises out of the sea. No box around it.
-        shade_on(self,Rect2(0,rect.position.y-86,bounds.x,130),ink,true)
-        draw_rect(Rect2(0,rect.position.y+44,bounds.x,bounds.y-rect.position.y+80),ink)
+        shade_on(self,Rect2(0,rect.position.y-104,bounds.x,108),ink,true)
+        draw_rect(Rect2(0,rect.position.y+4,bounds.x,bounds.y-rect.position.y+120),ink)
         return
     draw_style_box(flat(Color(0,0,0,.30),42),rect.grow(5))
     draw_style_box(flat(Color(.02,.12,.16,.95),38),rect)
@@ -656,10 +656,12 @@ func segments(rect,labels,notes,active,key):
         fit(notes[i],mid+Vector2(0,14),w-22,18,Color("ffd88e") if on else ICE)
         buttons.append([box,key+str(i)])
 
-func header(title,sub,port):
-    shade(Rect2(0,0,bounds.x,roof+190),Color("021420d8"),true)
+func header(title,sub,port,bright=false):
+    # Wide screens bring the bright quay up behind the title, so the shade runs deeper there.
+    var deep=bright or bounds.x>bounds.y*.62
+    shade(Rect2(0,0,bounds.x,roof+(270 if deep else 190)),Color("021420ee" if deep else "021420d8"),true)
     typeface(title,Vector2(c.x+30,roof+66),37,PAPER)
-    if sub:text_at(sub,Vector2(c.x+30,roof+106),18,OCHRE)
+    if sub:text_at(sub,Vector2(c.x+30,roof+106),18,Color("ffd88e") if deep else OCHRE,0,5 if deep else 3)
     purse(port)
 
 # --- port -------------------------------------------------------------------
@@ -876,7 +878,7 @@ func soft_card(rect):
 func outfit(port):
     var h=port.hull
     var tier=port.tiers[h]
-    header("KHO TRANG BỊ","CHẠM VÀO SÚNG ĐỂ ĐỔI",port)
+    header("KHO TRANG BỊ","CHẠM VÀO SÚNG ĐỂ ĐỔI",port,true)
     var top=roof+176.
     var low=base()-500.
     shade(Rect2(0,0,240,bounds.y),Color("01121dc0"))

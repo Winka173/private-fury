@@ -241,6 +241,11 @@ func sea():
         if e.hp<e.max:ui.life_bar(Rect2(pt-Vector2(36,6),Vector2(72,12)),e.hp/float(e.max),GOLDEN if art else ui.RED,str(e.id))
         elif not art:ui.poly([pt.x-10,pt.y-8,pt.x+10,pt.y-8,pt.x,pt.y+7],ui.RED)
         if art:token(pt-Vector2(0,40),art,GOLDEN,(e.bullion-r.time)/30. if prize else -1.)
+    # Flags first: the loot tag then steps aside for them.
+    for i in r.fork.size():
+        var pt=g.project(r.fork[i])
+        if screen.has_point(pt):gate(pt,i)
+        else:pin(pt,ALERT if i else GOOD,"scroll" if i else "sail0",r.fork[i].distance_to(me))
     if boardable:board(boardable)
     for box in r.loot:
         var pt=g.project(box.p,1.3)
@@ -251,10 +256,6 @@ func sea():
         if special:token(pt-Vector2(0,62. if box.has("rescue") else 40.),"buoy" if box.has("rescue") else "chest1",GOOD)
         elif box.elite:token(pt-Vector2(0,30),"gun"+str(box.gun),GOLDEN,box.hold)
         else:ui.gem_at(pt,6.,ui.OCHRE)
-    for i in r.fork.size():
-        var pt=g.project(r.fork[i])
-        if screen.has_point(pt):gate(pt,i)
-        else:pin(pt,ALERT if i else GOOD,"scroll" if i else "sail0",r.fork[i].distance_to(me))
     strays.sort_custom(func(a,b):return a[0]<b[0])
     for row in strays.slice(0,3):pin(row[1],ui.RED,"",row[0]+8.)
     first_fire()
