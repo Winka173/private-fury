@@ -1,0 +1,161 @@
+extends SceneTree
+# Real game loop with a simple helmsman, for a recorded preview. Saves stay off.
+var g
+var dt=1./30.
+func _initialize():call_deferred("run")
+func run():
+    seed(902)
+    g=load("res://fury/main.tscn").instantiate()
+    g.test=true
+    g.map_seed=902
+    g.ui.desktop=false
+    root.add_child(g)
+    g.set_process(false)
+    await process_frame
+    g.switch_port()
+    var port=g.dock
+    port.path=""
+    port.gold=5200
+    port.prints=[70,60,70,60]
+    port.grade=[2,1,2,1]
+    port.coral.diamonds=16
+    if OS.get_environment("SEG")=="A":
+        port.coral.cleared=9
+        port.coral.selected=9
+        port.hull=5
+        port.tiers[5]=3
+        port.kits[5]=[0,2,0]
+        g.home()
+        g.test=false
+        await roll(75)
+        await tap(Vector2(330,470),42)
+        await tap(Vector2(470,700),50)
+        await press("short",20)
+        await sail(24.)
+        skip_to(100.,3)
+        await sail(15.)
+        skip_to(239.)
+        await sail(40.,true)
+        await roll(165)
+    else:
+        port.coral.cleared=58
+        port.hull=16
+        port.tiers[16]=4
+        port.kits[16]=[2,1,10]
+        port.coral.selected=4
+        g.home()
+        g.test=false
+        await roll(30)
+        await press("chart",45)
+        for k in 8:await swipe(k)
+        for i in range(43,48):
+            if port.coral.selected==4 and g.ui.preview_stop==4:await press("stop"+str(i),45)
+        await press("route",40)
+        await press("short",20)
+        skip_to(30.,3)
+        await sail(20.)
+        g.finish(false)
+        g.home()
+        port.coral.selected=53
+        port.hull=8
+        port.tiers[8]=2
+        await roll(30)
+        await press("short",20)
+        skip_to(30.,3)
+        await sail(12.)
+        g.player.hp=g.player.max*.2
+        await sail(5.)
+        g.player.hp=0
+        g.finish(false)
+        await roll(150)
+    print("PLAY done mode=",g.mode)
+    for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]+g.ui.voices.values():a.stop()
+    g.test=true
+    await create_timer(.3).timeout
+    g.queue_free()
+    await process_frame
+    quit()
+
+func frame():
+    if g.mode=="pause":g.phase("play")
+    g._process(dt)
+    await process_frame
+func roll(n):
+    for i in n:await frame()
+func tap(p,n):
+    g.ui.contact(3,p,true)
+    await roll(3)
+    g.ui.contact(3,p,false)
+    await roll(n)
+func press(key,n):
+    for b in g.ui.buttons:
+        if b[1]==key:
+            g.ui.contact(3,b[0].get_center(),true)
+            await roll(5)
+            g.ui.contact(3,b[0].get_center(),false)
+            break
+    await roll(n)
+
+func swipe(k):
+    var p=Vector2(330,330)
+    g.ui.contact(5,p,true)
+    for i in 16:
+        p.y+=30.*sin(PI*(i+.5)/16.)*1.3
+        g.ui.motion(5,p)
+        await frame()
+    g.ui.contact(5,p,false)
+    await roll(26)
+
+func helm():
+    var p=g.player.p
+    var foe=null
+    var best=1e9
+    for e in g.enemies:
+        var score=e.p.distance_to(p)*(.35 if e.boss else 1.)
+        if e.hp>0 and score<best:
+            best=score
+            foe=e
+    var way=Vector2.from_angle(g.player.dir)
+    if foe:
+        var gap=foe.p-p
+        var side=gap.normalized().rotated(PI*.5)
+        if side.dot(Vector2.from_angle(g.player.dir))<0:side=-side
+        var hold=6.8 if foe.boss else 5.
+        way=side+gap.normalized()*clampf((gap.length()-hold)*.30,-.8,1.4)
+    for x in g.r.loot:
+        var d=x.p-p
+        if d.length()<6.5:way+=d.normalized()*.8
+    for a in g.islands:
+        var d=p-Vector2(a[0],a[1])
+        var reach=float(a[2])+3.2
+        if d.length()<reach+2.:way+=d.normalized()*3.2*clampf((reach+2.-d.length())/3.,0.,1.)
+    way+=Vector2(.12,-.16)
+    return way.normalized()
+
+func sail(seconds,till_end=false):
+    var stick=g.steer
+    for i in int(seconds/dt):
+        if g.mode=="result":break
+        stick=stick.lerp(helm(),.14)
+        g.steer=stick.limit_length(1.)
+        g.ui.drag_id=77
+        g.ui.moved=true
+        g.ui.anchor=Vector2(360,1010)
+        if g.can_salvo() and g.enemies.any(func(e):return e.p.distance_to(g.player.p)<9.):g.unleash()
+        if till_end:
+            for e in g.enemies:
+                if e.boss and i>int(27./dt):e.hp=minf(e.hp,e.max*.02)
+        await frame()
+    g.ui.drag_id=-1
+    g.ui.moved=false
+
+# Time passes off camera between cuts.
+func skip_to(t,crowd=0):
+    var guard=0
+    while (g.r.time<t or g.enemies.filter(func(e):return e.p.distance_to(g.player.p)<10.).size()<crowd and g.r.time<t+60.) and g.mode=="play" and guard<9000:
+        guard+=1
+        g.steer=helm()
+        g.fight(.05)
+        g.clock+=.05
+        g.player.hp=maxf(g.player.hp,g.player.max*.82)
+        g.r.fork=[]

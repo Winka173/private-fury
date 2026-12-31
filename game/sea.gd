@@ -373,7 +373,7 @@ func crew_motion(view,dt):
             bend=.44+.32*sin(phase*6.)
         elif age>=0. and age<2.52:
             task="load"
-            goal=battery.port(slot,side).x
+            goal=battery.deck(slot,side).x if view==views.get(player.id) else battery.port(slot,side).x
             turn=-side*PI*.5
             bend=.35+.29*cos(age*8.)
         elif view.water_speed>4.55:

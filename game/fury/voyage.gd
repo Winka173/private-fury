@@ -25,11 +25,20 @@ func _process(delta):
     if chain_slow>0 and mode=="play":
         chain_slow=maxf(0.,chain_slow-delta)
         delta*=.38
+    # The boss card replaces the older full-stop arrival.
+    if mode=="play" and r.get("boss",false):r.arrival_seen=true
     super._process(delta)
+    # The sea keeps moving behind the result screen.
+    if mode=="result" and finale<=0. and not ui.cover:
+        var dt=minf(delta,.1)
+        clock+=dt
+        age_effects(dt)
+        visuals(dt)
+        ui.queue_redraw()
 
 func _init():
     ui.free()
-    ui=preload("res://fury/portrait.gd").new()
+    ui=preload("res://fury/yard.gd").new()
 
 func _ready():
     super._ready()
@@ -125,10 +134,102 @@ func home():
         sea_test.clear()
     visuals(0.)
 
+# Every sea has its own fleet: two small hulls and one large.
+const FACTION=[["corsair_1","wood_2","corsair_3"],["decoy_2","saw_2","rhino_3"],["thunder_2","storm_2","thunder_4"],["eagle_2","tide_2","iron_3"],
+    ["fire_2","demon_1","fire_4"],["ghost_1","ghost_2","ghost_4"],["fish_3","twins_2","tide_4"],["demon_3","hive_2","emperor_4"]]
+func enlist(e):
+    var view=views[e.id]
+    view.enlisted=true
+    var name_of=""
+    if e.boss:name_of="corsair_5" if e.get("zone",r.zone)==0 else "ghost_5"
+    elif e.has("merchant"):name_of="wood_3"
+    elif e.role==8 or e.has("bullion"):name_of="emperor_2"
+    else:name_of=FACTION[r.zone][2 if e.role==4 else (0 if e.role in [0,3,6] else 1)]
+    e.faction="tier_"+name_of
+    var node=view.node
+    node.mesh=models.make_mesh(e.faction)
+    node.material_override.set_shader_parameter("rig_mask",7)
+    node.material_override.set_shader_parameter("foe",1.)
+    node.material_override.set_shader_parameter("livery",Vector4(1.,1.,1.,99.))
+    view.mirror.material_override.set_shader_parameter("atlas",load("res://art/mirror_%s.png"%e.faction))
+    var spare=[models.make_mesh("rank3"),models.make_mesh("blue_deck0"),models.make_mesh("craft_trim")]
+    for child in node.get_children():
+        if child is MeshInstance3D and child.mesh in spare:child.hide()
+
+# Two staged moments. They move the camera and the picture, never the fight.
+var ending=0.
+var met_boss=-1
+var boss_age=99.
+func direct(dt):
+    if mode in ["home","result"]:
+        met_boss=-1
+        boss_age=99.
+    if mode!="result":
+        if ending>0.:
+            for land in lands:
+                if is_instance_valid(land) and land is Node3D:land.visible=true
+        ending=0.
+    if mode=="play" and r.get("start",false):
+        boss_age+=dt
+        for e in enemies:
+            if e.boss and e.hp>0 and e.id!=met_boss:
+                met_boss=e.id
+                boss_age=0.
+                if not test:chain_slow=1.5
+            if e.boss and e.id==met_boss and boss_age<2.6:
+                var pull=smoothstep(0.,.5,boss_age)*(1.-smoothstep(1.7,2.6,boss_age))
+                var gap=(e.p-player.p).limit_length(13.)
+                cam.position+=to3(gap*.55*pull)
+                cam.size*=1.-.10*pull
+    if mode!="result" or finale>0. or not views.has(player.id):return
+    if ending<=0.:r.loot.clear()
+    ending+=dt
+    # Nothing may stand between the camera and the ship.
+    for land in lands:
+        if is_instance_valid(land) and land is Node3D:
+            var away=Vector2(land.global_position.x,land.global_position.z)-player.p
+            land.visible=away.y<-7. or away.y>26. or absf(away.x)>17.
+    if r.won:
+        # The last smoke clears and the sun comes up over the winner.
+        if not r.get("cleared_sea",false):
+            r.cleared_sea=true
+            enemies.clear()
+            tides.clear()
+        player.hp=player.max
+        player.smolder=0.
+        player.burn=0.
+        var dawn=smoothstep(.2,2.2,ending)
+        for mat in [models.paint,models.ocean]+models.daylight.values()+[views[player.id].node.material_override]:
+            mat.set_shader_parameter("night",tides.night*(1.-dawn))
+            mat.set_shader_parameter("amber",lerpf(tides.amber,.45,dawn))
+    var node=views[player.id].node
+    var k=smoothstep(0.,1.5,ending)
+    cam.rotation_degrees.x=lerpf(-PITCH,-27.,k)
+    cam.size=lerpf(cam.size,15.5*player.size/maxf(.55,ui.bounds.x/ui.bounds.y)*.5625,k)
+    var aim=to3(player.p,1.9*player.size)
+    var height=lerpf(0.,cam.size*(.5-.36),k)
+    cam.position=lerp(cam.position,aim+cam.basis.z*48.-cam.basis.y*height,k)
+    node.visible=true
+    var turn=lerpf(0.,wrapf(-.5-node.rotation.y,-PI,PI),k)
+    node.rotation.y+=turn+.10*sin(ending*.35)*k
+    if r.won:node.rotation.x+=.03*sin(ending*1.7)
+    else:
+        # Down by the head, a list to port, then under. The masts stay above water.
+        var sink=smoothstep(.4,7.,ending)
+        node.rotation.z+=-.34*sink
+        node.rotation.x+=.42*sink
+        node.position.y-=1.15*player.size*sink
+        views[player.id].wake.hide()
+
 func visuals(dt):
     if mode=="home":studio.pose(self,dt)
     super.visuals(dt)
     if views.has(player.id):studio.paint(self,views[player.id].node)
+    if mode=="play" and r.has("fury"):
+        for e in enemies:
+            if views.has(e.id) and not views[e.id].has("enlisted") and not e.model.begins_with("beast"):enlist(e)
+    soundings()
+    direct(dt)
     if mode=="play" and r.has("fury") and buff("aloft") and views.has(player.id):
         var lift=clampf((r.timer.aloft-r.time)/2.6,0.,1.)
         views[player.id].node.position.y+=1.26*sin(PI*lift)
@@ -279,14 +380,103 @@ func chart():
         r.layout=str(route_data[1])
         r.turn=route_data[2]
         r.scale=1.
+    LIMIT=SPAN
     super.chart()
     r.sites.clear()
+    open_waters()
+
+# Endless water with few islands. You leave a harbour and soon there is only sea.
+# Islands left far astern are set down again beyond the horizon ahead.
+const SPAN=99999.
+const RING=64.
+const GAP=[15.,11.5,20.,17.,16.,15.,17.,22.]
+const COUNT=[8,11,5,7,8,9,7,5]
+const REACH={"port":6.35,"village":5.9,"lagoon":5.1,"arch":3.25,"palm":2.45}
+const KINDS=["palm","arch","village","palm","lagoon","palm","arch","palm","village","palm","lagoon"]
+var landfall=RandomNumberGenerator.new()
+func open_waters():
+    landfall.seed=5171+maxi(0,stop_index)*977+int(r.zone)*31+int(r.n)
+    islands.clear()
+    # The harbour you sail from, just over the quarter.
+    islands.append([-9.6,9.4,REACH.port,"port"])
+    for i in 200:
+        if islands.size()>=COUNT[r.zone]:break
+        var kind=KINDS[(islands.size()-1+int(r.zone)*2)%KINDS.size()]
+        var at=Vector2.from_angle(landfall.randf()*TAU)*landfall.randf_range(REACH[kind]+17.,RING-4.)
+        if clear_water(at,REACH[kind],-1):islands.append([at.x,at.y,REACH[kind],kind])
+    outer_start=0
+
+func clear_water(at,reach,skip):
+    for i in islands.size():
+        if i==skip:continue
+        if at.distance_to(Vector2(islands[i][0],islands[i][1]))<reach+islands[i][2]+GAP[r.zone]:return false
+    return true
+
+func roll_horizon():
+    for i in islands.size():
+        var land=islands[i]
+        if Vector2(land[0],land[1]).distance_to(player.p)<RING+land[2]:continue
+        var course=player.v.angle() if player.v.length()>.4 else player.dir
+        for k in 6:
+            var at=player.p+Vector2.from_angle(course+landfall.randf_range(-1.5,1.5))*landfall.randf_range(46.,RING-2.)
+            if not clear_water(at,land[2],i):continue
+            land[0]=at.x
+            land[1]=at.y
+            break
+
+# Pictures follow the chart. Reefs and lamps travel with their island.
+var moored=[]
+func moor():
+    if moored.size()!=lands.size() or lands.is_empty() or moored[0].node!=lands[0]:
+        moored.clear()
+        var reefs=coast_props.duplicate()
+        for i in lands.size():
+            var own=[]
+            var at=Vector2(islands[i][0],islands[i][1])
+            for reef in reefs:
+                if absf(Vector2(reef.position.x,reef.position.z).distance_to(at)-islands[i][2])<.6:own.append(reef)
+            var lamps=[]
+            for lamp in tides.lamps:
+                if lamp[0].distance_to(at)<2.:lamps.append(lamp)
+            moored.append({"node":lands[i],"at":at,"reefs":own,"lamps":lamps})
+    for i in moored.size():
+        var now=Vector2(islands[i][0],islands[i][1])
+        var step=now-moored[i].at
+        if step==Vector2.ZERO:continue
+        for node in [moored[i].node]+moored[i].reefs:node.position+=to3(step)
+        for lamp in moored[i].lamps:lamp[0]+=step
+        moored[i].at=now
+
+var water_plane=null
+func soundings():
+    # The shader needs only the islands that can touch the screen.
+    models.ocean.set_shader_parameter("open_sea",mode!="home")
+    if not is_instance_valid(water_plane):
+        for child in get_children():
+            if child is MeshInstance3D and child.material_override==models.ocean:water_plane=child
+    # The sheet of water keeps up with the ship. Its pattern is fixed to the world.
+    if water_plane:
+        var under=Vector2.ZERO if mode=="home" else player.p.snappedf(8.)
+        water_plane.position.x=under.x
+        water_plane.position.z=under.y
+    if mode!="home":
+        for trader in sea_detail.cargo:
+            if trader.origin.distance_to(player.p)>58.:trader.origin=player.p+Vector2.from_angle(player.dir+landfall.randf_range(-1.2,1.2))*44.
+    if mode=="home":return
+    moor()
+    models.ocean.set_shader_parameter("chart_limit",0.)
+    var close=islands.duplicate()
+    close.sort_custom(func(a,b):return player.p.distance_squared_to(Vector2(a[0],a[1]))<player.p.distance_squared_to(Vector2(b[0],b[1])))
+    var list=PackedVector3Array()
+    for i in 16:list.append(Vector3(close[i][0],close[i][1],close[i][2]) if i<close.size() else Vector3(900,900,0))
+    models.ocean.set_shader_parameter("outer",list)
+    models.ocean.set_shader_parameter("near_count",6)
 
 func action(id):
     if primer.active:return
     if id!="back":return
     if ui.sheet!="":
-        ui.sheet=""
+        ui.sheet=ui.parent_sheet()
         ui.queue_redraw()
     elif mode=="result":home()
     elif mode=="play":phase("pause")
@@ -449,7 +639,7 @@ func guns(dt):
         r.period[i]=r.cool[i]
         var power=Dock.POWER[gun]*Dock.MULT[r.grades[gun]]*(1.+r.boost[i]*.32)*(1.25 if orange and not r.forks[gun] else 1.)
         var slot=battery.ORDER[int(i/2)]
-        var port_xy=battery.port(slot,side)
+        var port_xy=battery.deck(slot,side)
         var muzzle=player.p+port_xy.rotated(player.dir)*player.size
         player.kick_x=port_xy.x
         player["port_"+str(slot)+"_"+str(int(side))]=r.time
@@ -592,6 +782,7 @@ func fight(dt):
     if not r.start:return
     r.time+=dt
     sample_track()
+    if r.has("fury"):roll_horizon()
     for ship in enemies:battery.drift(self,ship,dt)
     for wave in r.signals.duplicate():
         if wave[3]<=r.time:r.signals.erase(wave)

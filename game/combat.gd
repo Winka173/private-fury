@@ -1,7 +1,7 @@
 extends Node3D
 
 const Book=preload("res://logbook.gd")
-const LIMIT=54.
+var LIMIT=54.
 const OUTER_COUNT=16
 var outer_start=0
 const PITCH=48.

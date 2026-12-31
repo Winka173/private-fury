@@ -162,11 +162,11 @@ func mount(g,b):
                 gun.name=key
                 b.node.add_child(gun)
                 gun.rotation.y=-side*PI*.5
-            var p=g.battery.port(slot,side)
+            var p=g.battery.deck(slot,side)
             gun.visible=b.get("lost_port",Vector2(-1,0))!=Vector2(slot,side)
             var age=(g.clock if g.mode=="home" else g.r.get("time",0.))-b.get(key,-10.)
             var pull=smoothstep(.0,.045,age)*(1.-smoothstep(.13,.77,age))
-            gun.position=Vector3(p.x,.9+.032*p.x*p.x+.013*pull,p.y-side*(.294+.217*pull))
+            gun.position=Vector3(p.x,.9+(.032*p.x*p.x if g.battery.rig.is_empty() else 0.)+.013*pull,p.y-side*(.294+.217*pull))
             gun.rotation.z=.048*pull
 
 func add(point,kind,scale_factor,age,axis=0.,element=-1):

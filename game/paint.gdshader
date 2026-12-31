@@ -46,6 +46,7 @@ uniform float embers=0.;
 uniform float wind=0.;
 uniform float breeze=.42;
 uniform bool vessel=false;
+uniform float foe=0.;
 uniform bool is_land=false;
 uniform sampler2D visibility_map:filter_linear,repeat_disable;
 varying vec3 local_pos;
@@ -361,6 +362,12 @@ void fragment(){
     float glass=1.-smoothstep(.012,.037,min(distance(COLOR.rgb,vec3(.396,.584,.608)),distance(COLOR.rgb,vec3(.173,.333,.380))));
     dusk=mix(dusk,vec3(1.,.74,.25),max(glass,candle)*(.93+.07*sin(clock*3.)));
     if(beast!=0)dusk+=.32*col+vec3(.06,.047,.08);
+    if(vessel && beast==0){
+        // Ships carry their own light after dark: lanterns fore and aft, moon on the edges.
+        float lamp=exp(-1.15*length(local_pos-vec3(-2.5,1.7,0.)))+.75*exp(-1.25*length(local_pos-vec3(.9,1.5,0.)));
+        float rim=pow(1.-clamp(dot(n,normalize(mat3(INV_VIEW_MATRIX)*VIEW)),0.,1.),2.2);
+        dusk+=col*.30+col*lamp*vec3(1.9,1.15,.48)+rim*mix(vec3(.10,.20,.30),vec3(.62,.12,.07),foe);
+    }
     col=mix(col,dusk,night)+vec3(.34,.49,.71)*bolt*moonlit;
     col=mix(col,vec3(.48,.94,1.),frost);
     if(embers>.01 && vessel){
@@ -378,12 +385,10 @@ void fragment(){
     if(livery.w>0.){
         float stripe=abs(fract((local_pos.y+.14*abs(local_pos.z))*mix(1.,2.,step(3.,livery.w)))-.5);
         float panel=step(.058,COLOR.a)*(1.-step(.9,COLOR.a));
-        if(panel>.5){
-            float edge=1.-smoothstep(.085,.11,stripe);
-            vec3 base=mix(vec3(1.),livery.rgb,.25+.68*edge);
-            col=mix(col,col*base,.87);
-        }else if(local_pos.y<.68 && local_pos.y>.24){
-            col=mix(col,livery.rgb*(.38+.68*lambert),.53);
+        if(panel>.5 && livery.w<90.){
+            // A bought sail dyes the whole canvas, seams stay a little darker.
+            float seam=1.-.14*(1.-smoothstep(.03,.07,stripe));
+            col=mix(col,livery.rgb*(.46+.62*lambert)*seam,.86);
         }
         if(refit>=0.){
             float glow=1.-smoothstep(.0,.62,abs(local_pos.x+4.-refit*8.));

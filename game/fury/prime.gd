@@ -8,8 +8,11 @@ var progress=0.
 var caption=""
 
 func prepare(g):
-    if active or completed or g.ui.desktop or DisplayServer.get_name()=="headless":return
+    if active or g.ui.desktop or DisplayServer.get_name()=="headless":return
+    # Shaders warm up once per launch. Boss voyages always get their title card.
+    if completed and not g.boss_trip:return
     active=true
+    var opened=Time.get_ticks_msec()
     g.ui.reset_touch()
     g.ui.buttons.clear()
     # Present the chart before the first effect. On a cold driver any one
@@ -19,6 +22,11 @@ func prepare(g):
     g.ui.queue_redraw()
     await RenderingServer.frame_post_draw
     await g.get_tree().process_frame
+    if completed:
+        await linger(g,opened,1500.)
+        active=false
+        g.ui.queue_redraw()
+        return
     var a=g.artillery
     var sets=[
         ["Chuẩn bị đạn", [a.balls,a.trails,g.archery.batch,g.archery.slipstream,a.flight.vapor]],
@@ -50,6 +58,15 @@ func prepare(g):
             if submitted==1:g.wash.trail.hide()
             await g.get_tree().process_frame
     completed=true
+    await linger(g,opened,1700.)
     active=false
     g.ui.queue_redraw()
+
+# Hold the card long enough to be seen, never longer.
+func linger(g,opened,least):
+    while Time.get_ticks_msec()-opened<least:
+        progress=maxf(progress,(Time.get_ticks_msec()-opened)/least)
+        g.ui.queue_redraw()
+        await g.get_tree().process_frame
+    progress=1.
 

@@ -1,6 +1,6 @@
 """Orthographic views below the waterline for ship reflection atlases."""
 from light import *
-size=96 if sys.argv[1:] and all(name.startswith("fury_ship") for name in sys.argv[1:]) else 128
+size=96 if sys.argv[1:] and all(name.startswith(("fury_ship","tier_")) for name in sys.argv[1:]) else 128
 axis=np.arange(size,dtype='f')+.5
 z,x=np.meshgrid(axis*10/size-3.5,axis*10/size-5,indexing='ij')
 for name in sys.argv[1:] or ['azure','scarlet','galley','admiral','wood']+['ship'+str(i) for i in range(8)]:

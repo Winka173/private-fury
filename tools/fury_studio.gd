@@ -116,7 +116,8 @@ func run():
         await snap("hull"+str(i),8)
         var node=g.views[g.player.id].node
         var body=node.mesh
-        check(body==g.models.make_mesh("fury_ship"+str(i)),"dedicated shape "+str(i))
+        check(body==g.models.make_mesh(g.studio.hull_name(i,port.tiers[i])),"dedicated shape "+str(i))
+        var shapes=[]
         for step in range(1,6):
             ui.select_item("shop_tier"+str(step))
             g.visuals(.01)
@@ -127,8 +128,10 @@ func run():
             for child in node.get_children():
                 if str(child.name).begins_with("port_") and child.visible:guns+=1
             check(guns==2*port.pairs(i,step),"visible guns "+str(i)+" tier "+str(step))
-            check(node.mesh==body,"tier changed hull")
-            for k in range(2,6):check(node.get_node("Fitting%d"%k).visible==(k<=step),"tier fittings")
+            # Every tier is its own hull now, never a scaled copy of another.
+            check(node.mesh==g.models.make_mesh(g.studio.hull_name(i,step)),"tier hull %d-%d"%[i,step])
+            check(not shapes.has(node.mesh),"tier shares a hull %d-%d"%[i,step])
+            shapes.append(node.mesh)
             if i in [1,5,16] and step in [1,5]:await snap("tier-%d-%d"%[i,step],4)
         check(port.tiers[i]==(5 if i==5 else 1),"trial changed tier")
     ui.select_item("back")

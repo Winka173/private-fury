@@ -11,7 +11,7 @@ const PAIRS=[1, 1, 1, 1, 1, 3, 1, 2, 2, 1, 2, 1, 2, 2, 3, 2, 3, 1, 2, 2]
 const SLOTS=["T", "S", "B", "T", "TS", "TU", "B", "B", "BT", "BS", "T", "TS", "BS", "TS", "BT", "BTSU", "BSU", "S", "T", "S"]
 # Length between deck stems in fictional metres. Spars, blades, turrets
 # and figureheads overhang the hull. One simulation unit is five metres.
-const DECK=[5.3776, 6.468, 5.759, 5.9906, 6.3, 6.4816, 6.0658, 6.3, 6.4498, 6.2418, 6.1986, 6.483, 5.5524, 6.9838, 5.4802, 6.8742, 6.3762, 5.709, 5.6828, 6.0628]
+const DECK=[6.22, 7.1965, 5.4095, 5.6175, 6.594, 6.22, 6.676, 6.054, 6.3655, 6.3235, 6.4075, 6.262, 5.804, 6.5735, 5.264, 6.9895, 6.3245, 7.3, 5.098, 6.012]
 const LENGTH=[22,28,29,27,31,36,23,32,31,29,32,29,28,34,32,37,38,25,26,30]
 const GROWTH=[.74,.80,.87,.935,1.]
 const ROMAN=["I","II","III","IV","V"]

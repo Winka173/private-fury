@@ -1,8 +1,8 @@
 extends Node2D
 
 const WORLD="res://fury/main.tscn"
-const TITLE=preload("res://art/Lora.ttf")
-const BODY=preload("res://art/BeVietnamPro.ttf")
+const TITLE=preload("res://art/Bevan.ttf")
+const BODY=preload("res://art/BeVietnamPro-SemiBold.ttf")
 const GOLD=Color("efc278")
 var failed=false
 

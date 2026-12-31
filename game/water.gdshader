@@ -6,6 +6,9 @@ uniform float chart_limit=0.;
 uniform vec3 outer[16];
 uniform float turn=0.;
 uniform float spread=1.;
+// Open sea: every island comes from outer[], nearest first. No baked shelf.
+uniform bool open_sea=false;
+uniform int near_count=16;
 uniform vec3 tint=vec3(1.);
 uniform float storm=0.;
 uniform vec2 sea_state;
@@ -60,6 +63,11 @@ vec3 firelight(vec4 source,vec2 p,vec2 chop){
     return vec3(1.,.37,.063)*source.w*shine*shine*max(.03,.97+chop.y*1.72);
 }
 varying vec2 pos;
+// Slow blotches from a few turned sines. No repeats within a screen, no texture seams.
+float drift(vec2 p){
+    p+=vec2(sin(p.y*.83+1.3),cos(p.x*.71-.4))*.9;
+    return (sin(p.x*1.13+.6*p.y)+sin(p.y*1.37-.8*p.x+2.1)+.6*sin(dot(p,vec2(2.3,1.9))+.7*sin(p.x)))/2.6;
+}
 void vertex(){
     pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
 }
@@ -76,7 +84,19 @@ void fragment(){
     vec2 bed=texture(shelf,(mat2(vec2(cos(turn),-sin(turn)),vec2(sin(turn),cos(turn)))*pos/spread+wave*.33)/96.+.5).rg;
     float d=bed.r*15.9375-2.;
     float border=max(abs(pos.x),abs(pos.y));
-    if(chart_limit>0. && border>21.){
+    float lee=bed.g;
+    if(open_sea){
+        // Banks and channels keep the open water from looking flat.
+        float bank=drift(pos*.055+vec2(3.1,.7));
+        d=mix(6.2,15.,smoothstep(-.75,.15,bank));
+        lee=0.;
+        vec2 shore=pos+wave*.4+.09*sin(pos.yx*3.1)+.42*sin(pos.yx*.83+1.7);
+        for(int i=0;i<near_count;i++){
+            float h=length(shore-outer[i].xy)-outer[i].z;
+            d=min(d,h);
+            lee=max(lee,(1.-smoothstep(-.6,.9,length(pos-outer[i].xy-vec2(.62,.37)*(.8+outer[i].z*.17))-outer[i].z))*.85);
+        }
+    }else if(chart_limit>0. && border>21.){
         vec2 shore=pos+wave*.37+.069*sin(pos.yx*4.);
         for(int i=0;i<16;i++){
             vec2 offset=shore-outer[i].xy;
@@ -91,6 +111,13 @@ void fragment(){
     vec3 col=mix(vec3(.22,.80,.74),vec3(.032,.50,.55),smoothstep(.2,4.7,d));
     col=mix(col,vec3(.025,.18,.33),smoothstep(3.,10.3,d));
     col+=.058*wave.x+.047*wave.y+.017*swell_dir.x;
+    if(open_sea){
+        // Long ocean rollers and the shadows of passing clouds, only off soundings.
+        float far=smoothstep(4.,11.,d);
+        float long_wave=sin(dot(pos,air)*.36-t*.72+.9*sin(dot(pos,air.yx*vec2(-1.,1.))*.11));
+        col*=1.+far*(.13*long_wave*long_wave*long_wave+.05*long_wave);
+        col*=1.-.20*far*smoothstep(.15,.75,drift(pos*.105-air*t*.05+7.));
+    }
     if(fine){
         float reef=texture(swell,pos*.037+vec2(-t*.004,t*.005)+wave*.011).b;
         vec2 caustic=pos*vec2(4.7,5.3)+wave*1.27+vec2(sin(t*.83+pos.y),cos(t*.65+pos.x));
@@ -170,7 +197,7 @@ void fragment(){
         col=mix(col,vec3(.026,.09,.16),.78*smoothstep(-.15,4.,limit));
         col+=vec3(.52,.76,.79)*rim_surf*(.3+.43*lace);
     }
-    ALBEDO=col*tint*mix(vec3(1.),vec3(.41,.668,.726),bed.g);
+    ALBEDO=col*tint*mix(vec3(1.),vec3(.41,.668,.726),lee);
 }
 void light(){
     DIFFUSE_LIGHT+=(.7+.30*ATTENUATION);

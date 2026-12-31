@@ -17,6 +17,16 @@ func port(index,side):
     var x=-1.83+.486*index
     return Vector2(x,side*(width(x)+.146))
 
+# The player's ship spaces its guns by how many it carries. Slot to local X.
+var rig={}
+func deck(index,side):
+    var x=rig.get(int(index),-1.83+.486*index)
+    return Vector2(x,side*(width(x)+.146))
+
+func set_rig(xs):
+    rig={}
+    for i in xs.size():rig[ORDER[i]]=xs[i]
+
 # Swept chord against the hull, in its instantaneous heading. Reverse chord for exit damage.
 func contact(ship,origin,step):
     var v=step.rotated(-ship.dir)/ship.size

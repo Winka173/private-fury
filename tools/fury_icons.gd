@@ -42,7 +42,7 @@ func run():
             g.visuals(.04)
             craft=g.views[g.player.id].node.duplicate()
         else:
-            craft=g.models.make(["admiral","titan0","titan1","titan2","titan3","admiral","titan4","titan5"][i-20],1.,true)
+            craft=g.models.make(["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5"][i-20],1.,true)
             craft.material_override.set_shader_parameter("vessel",true)
             if i==25:craft.material_override.set_shader_parameter("spectral",true)
         stage.add_child(craft)
@@ -93,8 +93,8 @@ func run():
 
 class Sheet extends Node2D:
     const Dock=preload("res://fury/loadout.gd")
-    const FontBody=preload("res://art/BeVietnamPro.ttf")
-    const FontTitle=preload("res://art/Lora.ttf")
+    const FontBody=preload("res://art/BeVietnamPro-SemiBold.ttf")
+    const FontTitle=preload("res://art/Bevan.ttf")
     const GOLD=Color("edc184")
     const INK=Color("071521")
     var textures=[]

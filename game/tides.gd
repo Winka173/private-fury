@@ -137,7 +137,7 @@ func remember_ship(g,foe):
         "flood_at":dice.randf_range(.12,.29),"dive_at":dice.randf_range(.61,.75),
         "bow_first":dice.randf()<.5,"fold_time":dice.randf_range(1.52,2.64),
         "phase":dice.randf_range(0.,TAU),"floaters":0,
-        "keg_lost":foe.get("keg_lost",false),"model":foe.model,"style":style,"fore":null,"middle":null,"rigs":[],"chunks":[],"dice":dice,"cut":cut,"flame":foe.get("ignition",cut),"id":foe.id,"hull":hull,"age":0.,"p":foe.p,"pos":foe.p,"size":foe.size,
+        "keg_lost":foe.get("keg_lost",false),"model":foe.get("faction",foe.model),"style":style,"fore":null,"middle":null,"rigs":[],"chunks":[],"dice":dice,"cut":cut,"flame":foe.get("ignition",cut),"id":foe.id,"hull":hull,"age":0.,"p":foe.p,"pos":foe.p,"size":foe.size,
         "dir":foe.dir,"side":side,"v":current,"drive":drive,"span":span,"boss":foe.boss,
         "wear":float(hull.material_override.get_shader_parameter("wear")),"roll":hull.rotation.x})
     if debris.size()>[7,10,14,18][g.d.quality]:
