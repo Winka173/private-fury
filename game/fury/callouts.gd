@@ -200,10 +200,29 @@ func token(p,art,col,share=-1.):
     if art=="crate":ui.crate_mark(p)
     else:ui.paint_art(art,p,44.)
 
+# The ruler of a sea wears a crown over its own face, wherever it sails on screen.
+func crown(p,e):
+    var at=p-Vector2(0,54.+(0. if ui.calm() else 3.*sin(g.clock*2.6)))
+    taken.append(Rect2(at-Vector2(34,54),Vector2(68,98)))
+    ui.draw_colored_polygon(PackedVector2Array([at+Vector2(-10,27),at+Vector2(10,27),at+Vector2(0,42)]),GOLDEN)
+    ui.draw_circle(at,32.,Color(.01,.05,.08,.88),true,-1,true)
+    ui.draw_circle(at,28.,ALERT.darkened(.58),true,-1,true)
+    ui.fleet_icon(20+int(e.get("zone",r.zone)),at,72.,Color.WHITE,3)
+    ui.draw_arc(at,28.,0.,TAU,40,GOLDEN,3.5,true)
+    var c=at-Vector2(0,31)
+    ui.draw_colored_polygon(PackedVector2Array([c+Vector2(-18,3),c+Vector2(-21,-15),c+Vector2(-10,-6),c+Vector2(0,-20),c+Vector2(10,-6),c+Vector2(21,-15),c+Vector2(18,3)]),Color(.01,.05,.08,.9))
+    ui.draw_colored_polygon(PackedVector2Array([c+Vector2(-15,1),c+Vector2(-17,-11),c+Vector2(-9,-3),c+Vector2(0,-15),c+Vector2(9,-3),c+Vector2(17,-11),c+Vector2(15,1)]),GOLDEN)
+
 # --- the water ------------------------------------------------------------------
 func sea():
     pins.clear()
     var me=g.player.p
+    # A hull close to breaking reddens the top and bottom of the screen, in a slow beat.
+    var hull=g.player.hp/float(maxi(1,g.player.max))
+    if r.start and g.player.hp>0 and hull<.3:
+        var tone=Color(.80,.05,.03,.42*(1.-smoothstep(.12,.3,hull))*(.7 if ui.calm() else .55+.45*sin(g.clock*5.5)))
+        ui.shade_on(ui,Rect2(0,0,ui.bounds.x,340),tone,false)
+        ui.shade_on(ui,Rect2(0,ui.bounds.y-340,ui.bounds.x,340),tone,true)
     var screen=Rect2(20,taken[0].end.y-10.,ui.bounds.x-40,ui.bounds.y-116.-taken[0].end.y-ui.sill)
     var boardable=null
     var near=14.
@@ -231,7 +250,9 @@ func sea():
             elif art and (prize or trader or powder or away<26.):pin(pt,GOLDEN,art,away)
             elif away<21.:strays.append([away,pt])
             continue
-        if e.boss:continue
+        if e.boss:
+            if screen.has_point(pt):crown(pt,e)
+            continue
         if g.can_board(e):
             if away<near:
                 near=away

@@ -43,6 +43,9 @@ func run():
             await process_frame
         skip_to(float(OS.get_environment("AT")) if OS.get_environment("AT")!="" else 40.,int(OS.get_environment("CROWD")) if OS.get_environment("CROWD")!="" else 3)
         await sail(7. if OS.get_environment("PROBE")!="" else 8.)
+        if OS.get_environment("LOW")!="":
+            g.player.hp=g.player.max*.13
+            await sail(.4)
         if OS.get_environment("STREAM")!="":
             # A current, caught once it has faded in.
             for wait in 200:

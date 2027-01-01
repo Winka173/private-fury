@@ -61,8 +61,8 @@ void fragment(){
     float froth=grain.r*.64+.45*grain.g+.22*grain.b;
     float z=flow.x;
     float light=clamp(.51+dot(n,vec3(-.39,.58,.19))*.35+.28*z,0.,1.);
-    float bubbles=smoothstep(.57,1.28,froth+.19*z+.08*rim+.1*flow.w);
-    vec3 col=mix(vec3(.026,.20,.28),vec3(.28,.64,.73),light);
+    float bubbles=smoothstep(.40,1.05,froth+.19*z+.08*rim+.1*flow.w);
+    vec3 col=mix(vec3(.16,.47,.58),vec3(.62,.90,.96),light);
     col=mix(col,vec3(.94,1.,1.05),bubbles*(.7+.28*light));
     ALBEDO=at_sea(col*(1.-dark*.79));
     float grit=froth*.64+.39*fine.g+.32*fine.b;

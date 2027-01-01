@@ -503,7 +503,7 @@ func update(g,home,force):
                     intensity=.38 if material_id in [5,8] else 1.23
                     size*=.74
                 "wreck","blast","burst":
-                    size=2.82 if fx.kind=="wreck" else (1.77 if fx.kind=="blast" else 1.23)
+                    size=3.4 if fx.kind=="wreck" else (2.25 if fx.kind=="blast" else 1.6)
                     if t<span:detonate(fx,p,size,t/span,axis+fx.seed,element)
                     # Dry powder bursts never trigger a second water column.
                     intensity=1.57
@@ -514,8 +514,8 @@ func update(g,home,force):
         for w in g.tides.debris:foundering(g,w)
         for ship in g.views.values():
             if not ship.node.visible or ship.model.begins_with("beast"):continue
-            if ship.water_speed>3.5 and (ship.id==g.player.id or (g.d.quality>=2 and ship.water_speed>6.)):
-                var rush=smoothstep(3.5,8.5,ship.water_speed)
+            if ship.water_speed>2.6 and (ship.id==g.player.id or (g.d.quality>=2 and ship.water_speed>4.5)):
+                var rush=smoothstep(2.6,7.5,ship.water_speed)
                 var forward=Vector2.from_angle(ship.dir)
                 for side in [-1,1]:
                     var bow=ship.p+(forward*2.25+forward.orthogonal()*side*.74)*ship.size

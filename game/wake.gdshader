@@ -18,7 +18,7 @@ void fragment(){
     float foam=1.-smoothstep(.09,.31,abs(abs(p.y)-1.04-.11*speed+.21*(n.g-.5)));
     float aft=smoothstep(-3.,-.84,p.x);
     float fill=mix(foam,ridge,smoothstep(-.86,.92,p.x));
-    float power=.04+speed*(.53+.41*smoothstep(1.,2.87,p.x))*(1.+.32*heel*sign(p.y));
+    float power=.05+speed*(.74+.52*smoothstep(1.,2.87,p.x))*(1.+.32*heel*sign(p.y));
     ALBEDO=at_sea(mix(vec3(.85,1.,1.),vec3(.19,.83,.96),night));
     ALPHA=pressure*fill*aft*power*(.41+.6*n.b+.65*n.g)*(1.-smoothstep(3.62,4.,x));
 }

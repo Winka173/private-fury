@@ -45,7 +45,8 @@ void fragment(){
     float edge=length(p);
     float noise=n.r*.70+m.r*.52+m4.b*.20+.05;
     float cover=1.-smoothstep(.42,1.,edge);
-    float foam=smoothstep(.70,.86,noise+.16-.24*age);
+    float fine=texture(noise_map,world*1.31-clock*vec2(.05,.02)).g;
+    float foam=smoothstep(.56,.94,noise+.16-.24*age+.20*(fine-.5));
     float opacity=0.;
     if(kind==8.){
         vec2 seed=UV*4.2;
@@ -64,8 +65,8 @@ void fragment(){
         if(kind<6.5)opacity+=.6*(1.-smoothstep(.08,.32,d))*(1.-age);
     }else if(kind==0.||kind==2.){
         float band=abs(p.x+.38*(n.b-.5)+.19*(m.g-.52));
-        float ridge=1.-smoothstep(.0,.29+age*.28,band);
-        opacity=cover*(.10+.90*foam)*(.26+ridge)*.62;
+        float ridge=1.-smoothstep(.0,.22+age*.30,band);
+        opacity=cover*(.24+.76*foam)*(.20+1.15*ridge)*.62;
     }else if(kind==5.){
         float wave=abs(p.x+.5*p.y*p.y-.18+noise*.18);
         opacity=cover*(.31+foam)*(1.-smoothstep(.04,.42,wave));

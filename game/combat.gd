@@ -859,7 +859,7 @@ func bombard(dt):
             var point=e.p+Vector2(cut.x,cut.z).rotated(e.dir)*e.size
             hit(e,(42.+r.zone*6)*strength(),-1,point,axis,cut.y*e.size)
             if not e.boss and e.hp>0:e.swell=impact.direction_to(e.p)*1.28
-        effect(impact,"skim" if connected else "spout")
+        effect(impact,"burst" if connected else "spout")
         if not connected:
             effects[-1].axis=shell[0].direction_to(impact)
             effects[-1].caliber=1.18
@@ -874,6 +874,10 @@ func record_sink(foe,element):
     var cell=Vector2i((foe.p+Vector2.ONE*32.)/4.)
     r.track.sinks[cell]=r.track.sinks.get(cell,0)+1
     battery.wave(self,foe.p,3.4 if foe.boss or foe.has("magazine") else 1.35)
+    # A sinking ship goes in a chain: its powder cooks off as the hull breaks.
+    for k in (3 if foe.boss or foe.size>.6 else 2):
+        effect(foe.p+Vector2.from_angle(foe.dir+k*2.4)*foe.size*(.7+.55*k),"blast" if k==0 else "burst")
+        effects[-1].t=-.12-.26*k
     r.streak=r.streak+1 if r.time-r.last_sink<=2.8 else 1
     r.last_sink=r.time
     r.pressure+=.06

@@ -77,7 +77,7 @@ func develop(ship,dt):
     var wear=ship.get("weathering",0.)
     ship.weathering=move_toward(wear,loss,dt*(.41 if loss>wear else .23))
     var heat=ship.get("smolder",0.)
-    var target=smoothstep(.32,.9,ship.weathering)
+    var target=smoothstep(.14,.72,ship.weathering)
     if ship.get("burn",0.)>0.:target=maxf(target,.78)
     ship.smolder=move_toward(heat,target,dt*(.34 if target>heat else .23))
 

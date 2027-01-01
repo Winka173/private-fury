@@ -166,6 +166,15 @@ func draw(g):
                 var reach=1.4+8.*(1.-pow(1.-t,2.2))
                 put(r.surge[0],Vector2.RIGHT,Vector2.ONE*reach*2.1,Color(5.,1.,-1.,(1.-t*t)*(.85 if k==0 else .6)),Color(Color("e9fffb"),clampf((.62 if k==0 else .34)/reach,.03,.2)))
             if r.time>r.surge[1]+1.1:r.erase("surge")
+        # Every blast pushes a ring across the water; every plume leaves a small one.
+        for fx in g.effects:
+            if fx.t<0. or fx.t>.7 or fx.kind not in ["blast","burst","wreck","spout","splash"]:continue
+            if fx.p.distance_squared_to(g.player.p)>900.:continue
+            var wet=fx.kind in ["spout","splash"]
+            var t=fx.t/(.45 if wet else .62)
+            if t>=1.:continue
+            var reach=(1.15 if wet else (4.8 if fx.kind=="wreck" else (3.5 if fx.kind=="blast" else 2.6)))*(.25+.75*(1.-pow(1.-t,2.4)))
+            put(fx.p,Vector2.RIGHT,Vector2.ONE*reach*2.1,Color(5.,1.,-1.,(1.-t)*(.5 if wet else .8)),Color(Color("f2ffff") if wet else Color("ffe9c4"),clampf(.3/reach,.04,.22)))
         for z in r.zones:
             if z.radius<=0. or z.p.distance_squared_to(g.player.p)>700.:continue
             if not z.has("born"):z.born=r.time
