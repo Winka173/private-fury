@@ -481,6 +481,14 @@ func workshop(action_id,n):
         if port.arrow_grade>rank:
             pop("t3")
             stage.play("item",{"art":"arrow"+str(port.arrow),"name":"Tên "+Kit.QUALITY[rank+1],"title":"CUNG THỦ MẠNH HƠN","note":"Áp dụng cho mọi tàu trong đội","col":TIERCOL[rank+1]})
+    elif action_id=="train":
+        var id=g.studio.display
+        if not port.train(id):
+            if port.owned(id) and port.levels[id]<port.level_cap(id):poor("Thiếu %d vàng"%(port.train_price(id)-port.gold))
+            return
+        pop("t2")
+        g.persist()
+        feedback("Cấp %d"%port.levels[id])
     elif action_id=="upgrade":
         var id=g.studio.display
         var tier=port.tiers[id]
@@ -492,7 +500,7 @@ func workshop(action_id,n):
         g.studio.preview_tier=0
         g.studio.hold=0.
         stage.play("ship",{"to":tier+1,"clock":g.clock,"name":Kit.HULLS[id],"old_guns":2*Kit.pairs(id,tier),"new_guns":2*Kit.pairs(id,tier+1),
-            "rows":[["Thân tàu",port.health(id,tier),port.health(id,tier+1),""],["Tốc độ",100+port.speed_bonus(id,tier),100+port.speed_bonus(id,tier+1),"%"],["Ô lắp",Kit.slot_count(id,tier),Kit.slot_count(id,tier+1),""]]})
+            "rows":[["Trần cấp",port.CAPS[tier-1],port.CAPS[tier],""],["Tốc độ",100+port.speed_bonus(id,tier),100+port.speed_bonus(id,tier+1),"%"],["Ô lắp",Kit.slot_count(id,tier),Kit.slot_count(id,tier+1),""]]})
     elif action_id=="gold":
         if story.diamonds<3:
             poor("Thiếu %d kim cương  ·  Hạ trùm lần đầu để nhận"%(3-story.diamonds))
@@ -1510,13 +1518,22 @@ func fleet(port):
             gain="+%d pháo"%guns if guns else ("+%d ô"%more if more else "+Máu")
         text_at(gain,at+Vector2(0,56),19,LEAF.lightened(.2) if i==tier else Color("b9d0d0"),0,0)
         buttons.append([box,"shop_tier"+str(i+1)])
-    var old=[port.health(h,tier),100+port.speed_bonus(h,tier),Kit.slot_count(h,tier)]
-    var now=[port.health(h,next_tier),100+port.speed_bonus(h,next_tier),Kit.slot_count(h,next_tier)]
-    stat_bar(Vector2(L,y+240),648,"Thân tàu",old[0],now[0],port.health(h,5))
-    stat_bar(Vector2(L,y+280),648,"Tốc độ",old[1],now[1],140.,"%")
-    stat_bar(Vector2(L,y+320),648,"Ô lắp",old[2],now[2],10.)
-    var fitting=["Dáng nguyên bản","Đai giáp đồng","Thêu buồm và cờ đuôi","Đèn lái và giáp mũi","Vương miện và cờ chiến"][next_tier-1]
-    fit("Bậc "+Kit.ROMAN[next_tier-1]+"  ·  "+fitting+"  ·  %.0f m"%Kit.meters(h,next_tier),Vector2(L,y+360),648,20,PAPER,-1)
+    var lv=port.levels[h]
+    var top=port.level_cap(h)
+    stat_bar(Vector2(L,y+236),648,"Thân tàu",Kit.life_at(h,lv),Kit.life_at(h,mini(lv+1,top)),Kit.life_at(h,80))
+    stat_bar(Vector2(L,y+270),648,"Tốc độ",100+port.speed_bonus(h,tier),100+port.speed_bonus(h,next_tier),140.,"%")
+    # The level, what it has learnt towards the next one, and the coin that buys the rest.
+    var can_train=own and lv<top
+    bold("Cấp %d"%lv,Vector2(L,y+330),150,32,PAPER,Color("04141b"),-1)
+    text_at("/ %d"%top,Vector2(L+4,y+362),18,ICE,-1,0)
+    var bar=Rect2(L+138,y+318,(R-L-138-250) if can_train else (R-L-138),26)
+    nine("track",bar)
+    var share=1. if lv>=top else float(port.xp[h])/port.level_need(lv)
+    if share>.03:nine("fill",Rect2(bar.position+Vector2(4,4),Vector2(maxf(18.,share*(bar.size.x-8.)),18)),Color("e8b75a") if lv>=top else Color("7fd4ff"))
+    fit("Nâng bậc để mở cấp %d"%port.CAPS[mini(4,tier)] if lv>=top and tier<5 else ("Cấp cao nhất" if lv>=top else "%d / %d kinh nghiệm"%[port.xp[h],port.level_need(lv)]),Vector2(L+140,y+362),bar.size.x,18,Color("b9d0d0"),-1)
+    if can_train:
+        var fee=port.train_price(h)
+        quiet_button(Rect2(R-236,y+300,236,84),"Luyện  ·  %d vàng"%fee,"shop_train",21,PAPER if port.gold>=fee else Color("8fabad"))
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
     var act=Rect2(L+104,foot,544,92)

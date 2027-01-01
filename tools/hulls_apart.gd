@@ -66,10 +66,14 @@ func run():
     for h in 20:
         plan.append([h,(h*7+3)%80/10*10+(h%9),1/60.,45.])
         plan.append([h,(h*3+1)%8*10+9,.05 if h%2 else 1/30.,45.])
+    # HULLS_ONLY=hull:stage runs one fight.
+    var one=OS.get_environment("HULLS_ONLY").split(":")
+    if one.size()==2:plan=plan.filter(func(row):return row[0]==int(one[0]) and row[1]==int(one[1]))
     for item in plan:
         var h=item[0]
         port.hull=h
         port.tiers[h]=1+h%5
+        port.levels[h]=mini(port.level_cap(h),item[1]+1)
         g.home()
         g.sail(false,item[1])
         var boss=item[1]%10==9

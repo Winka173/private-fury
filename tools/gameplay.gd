@@ -33,6 +33,7 @@ func run():
         port.coral.cleared=maxi(30,port.coral.selected+1)
         port.hull=int(OS.get_environment("HULL")) if OS.get_environment("HULL")!="" else 5
         port.tiers[port.hull]=3
+        port.levels[port.hull]=mini(60,port.coral.selected+1)
         port.kits[port.hull]=[0,2,0]
         g.home()
         g.test=false
@@ -73,6 +74,7 @@ func run():
         port.coral.selected=9
         port.hull=5
         port.tiers[5]=3
+        port.levels[5]=10
         port.kits[5]=[0,2,0]
         g.home()
         g.test=false
@@ -94,6 +96,7 @@ func run():
         for pick in [[6,12],[9,22],[3,4],[13,32],[19,42],[11,52],[14,27],[10,45],[15,62],[18,72]]:
             port.hull=pick[0]
             port.tiers[pick[0]]=3
+            port.levels[pick[0]]=mini(60,pick[1]+1)
             port.coral.selected=pick[1]
             g.home()
             g.test=false
@@ -119,6 +122,7 @@ func run():
         port.coral.cleared=58
         port.hull=16
         port.tiers[16]=4
+        port.levels[16]=58
         port.kits[16]=[2,1,10]
         port.coral.selected=4
         g.home()
@@ -140,6 +144,7 @@ func run():
         port.coral.selected=53
         port.hull=8
         port.tiers[8]=2
+        port.levels[8]=40
         await roll(30)
         await cast_off()
         for wait in 900:

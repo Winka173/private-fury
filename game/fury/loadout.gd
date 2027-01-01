@@ -116,6 +116,8 @@ func campaign():
     for i in HULLS.size():
         kits.append([0,0,-1])
         tiers.append(1)
+        levels.append(1)
+        xp.append(0)
         extra.append([0,0,0,0,0,0,0,-1])
         tuning.append([0,0,0,0,0,0,0,0,0,0,0,0])
 
@@ -171,7 +173,7 @@ func save():
     if coral:
         coral.store_state(f)
         cycle.save_to(f)
-        for k in ["kits","extra","tiers","tuning","fork","arrow","arrow_grade","records","preset","skins","skin"]:
+        for k in ["kits","extra","tiers","levels","xp","tuning","fork","arrow","arrow_grade","records","preset","skins","skin"]:
             f.set_value("fleet",k,get(k))
     f.set_value("journal","entries",journal.entries)
     return f.save(path)
@@ -189,7 +191,8 @@ func grade_cap():
     return 3 if coral and coral.cleared>=61 else (2 if coral and coral.cleared>=21 else 1)
 
 func tier_cap():
-    return 1+int(coral.cleared/20) if coral else 1
+    # The fifth tier opens ten stages early, so the last sea can be met at its own level.
+    return (5 if coral.cleared>=70 else 1+int(coral.cleared/20)) if coral else 1
 
 func price(i):
     return [0,420,1100,2400,4500,0][tiers[i]]*(.5 if tiers.max()>tiers[i] else 1.)
@@ -200,8 +203,50 @@ func tier_up(i):
     tiers[i]+=1
     return true
 
-func health(i,t):
-    return roundi((300+60*LIFE[i])*(1.+.65*(t-1)))
+# Ship levels, one to eighty. A tier opens the next stretch, as a breakthrough does.
+# Hull and gunnery follow the level; the tier keeps guns, fittings and size.
+const CAPS=[20,40,60,70,80]
+var levels=[]
+var xp=[]
+
+static func life_at(i,level):
+    # 3.6 times the first hull at level 80, as the fifth tier used to give.
+    return roundi((300+60*LIFE[i])*(1.+.0329*(level-1)))
+
+func health(i):
+    return life_at(i,levels[i])
+
+func level_cap(i):
+    return CAPS[clampi(tiers[i],1,5)-1]
+
+func level_need(level):
+    return 40+12*level
+
+func gain_xp(i,amount):
+    var before=levels[i]
+    xp[i]+=amount
+    while levels[i]<level_cap(i) and xp[i]>=level_need(levels[i]):
+        xp[i]-=level_need(levels[i])
+        levels[i]+=1
+    if levels[i]>=level_cap(i):xp[i]=0
+    return levels[i]-before
+
+# A ship behind the best one learns at half price.
+func train_price(i):
+    return ceili((level_need(levels[i])-xp[i])*(.5 if levels.max()>levels[i] else 1.))
+
+func train(i):
+    if not owned(i) or levels[i]>=level_cap(i) or gold<train_price(i):return false
+    gold-=train_price(i)
+    xp[i]=0
+    levels[i]+=1
+    return true
+
+# The fleet sails together: no ship you own is more than ten levels behind the best, up to its own cap.
+func muster():
+    var best=levels.max()
+    for i in levels.size():
+        if owned(i):levels[i]=maxi(levels[i],mini(level_cap(i),best-10))
 
 func speed_bonus(i,t):
     return (SPEED[i]-3)*9+3*(t-1)
@@ -245,6 +290,14 @@ func restore_fleet(f):
                     if k=="tuning":dst[i][j]=clampi(v,0,2) if coral.cleared>=31 else 0
                     elif k=="extra" and j in [4,5,6]:dst[i][j]=int(v==1 and coral.cleared>=[14,13,17][j-4])
                     elif available(j if k=="kits" else (10 if j==7 else 0),v):dst[i][j]=v
+    # A save from before levels puts every ship where its voyage stands.
+    var ranks=f.get_value("fleet","levels",[])
+    var learnt=f.get_value("fleet","xp",[])
+    for i in levels.size():
+        if ranks is Array and i<ranks.size() and ranks[i] is int:levels[i]=clampi(ranks[i],1,level_cap(i))
+        else:levels[i]=clampi(coral.cleared,1,level_cap(i))
+        if learnt is Array and i<learnt.size() and learnt[i] is int:xp[i]=clampi(learnt[i],0,level_need(levels[i])-1)
+    muster()
     for k in ["arrow","arrow_grade","skins","skin"]:
         var n=f.get_value("fleet",k,0)
         if n is int:set(k,clampi(n,0,{"arrow":2 if coral.cleared>=43 else (1 if coral.cleared>=16 else 0),"arrow_grade":grade_cap(),"skins":7,"skin":4}[k]))

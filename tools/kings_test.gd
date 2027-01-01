@@ -15,6 +15,8 @@ func set_out(zone):
     g.home()
     g.dock.hull=[0,1,2,3,4,10,7,15][zone]
     g.dock.tiers[g.dock.hull]=mini(5,1+int(zone/1.7))
+    # The ship meets the ruler at the level of his stage, or at the cap its tier allows.
+    g.dock.levels[g.dock.hull]=mini(g.dock.level_cap(g.dock.hull),zone*10+10)
     g.sail(true,zone*10+9)
     g.r.start=true
     g.r.time=239.

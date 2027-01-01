@@ -382,7 +382,12 @@ func sail(challenge,level_index=-1,kind="story"):
     player.size=Dock.hull_scale(pilot,tier)
     player.keel=Dock.DECK[pilot]/6.3
     player.beam=studio.Hulls.BEAM[pilot]
-    player.max=dock.health(pilot,tier)
+    # Levels: the enemy's comes from the stage, yours from the ship. Borrowed ships sail at the stage's level.
+    if dock.coral and stop_index>=0:
+        r.level_foe=80 if kind=="deep" else mini(150,stop_index+1+(15 if kind.begins_with("order") else 0))
+        r.level_me=r.level_foe if kind in ["day","demo"] else dock.levels[pilot]
+        player.max=Dock.life_at(pilot,r.level_me)
+    else:player.max=roundi((300+60*Dock.LIFE[pilot])*(1.+.65*(tier-1)))
     player.hp=player.max
     if kind=="deep":
         r.limit=INF
@@ -522,7 +527,8 @@ func spawn(role,p,boss=false):
     if stop_index>=0:
         e.manifest=Coral.ROUTES[stop_index][4] if rng.randf()<.74 else rng.randi_range(0,mini(3,r.zone+1))
         if stop_index==0:e.manifest=0
-        var multiplier=pow(1.35,r.zone)
+        var multiplier=pow(1.35,rank_foe())
+        e.level=level_foe()
         if boss:
             if run_type=="order3":multiplier*=1.44
             # A king has one hull. The three marks only tell the old code that he fights by acts.
@@ -616,7 +622,7 @@ func salvage(dt):
         grant("slot"+str(slot),1.35)
         if r.get("weather",-1)==2:r.gold+=15
         if buff("blessing"):grant("shield",.7)
-        heal(roundi((.4 if r.contract==0 else 1.)*(65 if box.has("rescue") else (3 if dock.coral else 11))*pow(1.23,r.zone)))
+        heal(roundi((.4 if r.contract==0 else 1.)*(65 if box.has("rescue") else (3 if dock.coral else 11))*pow(1.23,rank_me())))
         powder.at(self,"crate",player.p)
 
 func gain_charge(amount,source=""):
@@ -660,9 +666,19 @@ func sail_skill(full):
     grant("dash",1.2)
     say("Lướt né")
 
+# Ten levels are worth what one sea used to be. A ship at the enemy's level fights as it did before levels.
+func level_foe():
+    return mini(150,r.level_foe+(2*(r.floor-1) if r.kind=="deep" else 0)) if r.has("level_foe") else 0
+
+func rank_me():
+    return (r.level_me-5.)/10. if r.has("level_me") else float(r.get("zone",0))
+
+func rank_foe():
+    return (level_foe()-5.)/10. if r.has("level_foe") else float(r.get("zone",0))
+
 func strength():
     # The old hull collision, closed loop and salvo use the larger 5.2 damage scale.
-    return .13*pow(1.23,r.get("zone",0))
+    return .13*pow(1.23,rank_me())
 
 func guns(dt):
     for i in r.units.size():
@@ -884,6 +900,12 @@ func finish(won):
     r.paid=r.gold if won or r.kind=="deep" else int(r.gold*.5)
     dock.gold+=r.paid
     for i in r.blue.size():dock.prints[i]+=r.blue[i]
+    if r.has("level_me") and r.kind!="day":
+        # The ship that sailed learns from the voyage, more from a win.
+        var earned=roundi((40+12*r.level_foe)*(1. if won else .4))
+        var rose=dock.gain_xp(pilot,earned)
+        r.gifts.append("Lên cấp %d"%dock.levels[pilot] if rose else "+%d kinh nghiệm tàu"%earned)
+        dock.muster()
     dock.voyages+=1
     if dock.coral:dock.cycle.played+=1
     if won:dock.wins+=1
@@ -975,7 +997,7 @@ func hostile(e,dt):
 func damage(amount,point=null,axis=Vector2.ZERO,arrow=false):
     if pilot==7 and point!=null and (point-player.p).rotated(-player.dir).x>.5:amount*=.5
     var before=player.hp
-    super.damage(amount*pow(1.2,r.zone)*(1.+.1*r.curses)/(1.+.03*r.zone),point,axis,arrow)
+    super.damage(amount*pow(1.2,rank_foe())*(1.+.1*r.curses)/(1.+.03*r.zone),point,axis,arrow)
     if player.hp<before:sail_skill(false)
 
 func closed_loop(poly):
@@ -1020,7 +1042,7 @@ func on_contact(a,b,n,point,closing,graze):
             other.hull_at=r.time+.9
             ram.rush=0.
             feel.crash(self,ram,other,point,pair[2],1.)
-            blow(other,34.*pow(1.35,r.zone),point,pair[2])
+            blow(other,34.*pow(1.35,rank_me()),point,pair[2])
             effect(point,"heal","Địch đâm nhau!")
     elif a.rank==1 and b.ship.get("behavior","")=="bee":b.ship.until=0.
 

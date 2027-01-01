@@ -154,7 +154,7 @@ func port_ui(port):
     else:quiet_button(Rect2(L,y-112,R-L,88),"‹  Về chiến dịch","switch",24)
     shelf(y)
     bold(Kit.HULLS[h],Vector2(L,y+20),420,44,PAPER,Color("04141b"),-1)
-    fit("Bậc "+Kit.ROMAN[port.tiers[h]-1]+"  ·  "+Kit.NAMES[h] if story else Kit.TRAITS[h],Vector2(L,y+62),430,20,ICE,-1)
+    fit("Cấp %d"%port.levels[h]+"  ·  "+"Bậc "+Kit.ROMAN[port.tiers[h]-1]+"  ·  "+Kit.NAMES[h] if story else Kit.TRAITS[h],Vector2(L,y+62),430,20,ICE,-1)
     if story:
         var yard_key=Rect2(R-196,y-4,196,88)
         buttons.append([Rect2(L,y-8,436,96),"shop_roster"])

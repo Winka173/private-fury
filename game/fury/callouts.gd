@@ -200,11 +200,38 @@ func token(p,art,col,share=-1.):
     if art=="crate":ui.crate_mark(p)
     else:ui.paint_art(art,p,44.)
 
+# Every ship carries its level: a dark pill on the rank and file, a gold diamond on the picked ships.
+# Red warns that it stands well above yours, green that it stands well below.
+func rank_ink(e):
+    var gap=int(e.get("level",0))-int(r.get("level_me",e.get("level",0)))
+    return ALERT.lightened(.25) if gap>=6 else (GOOD if gap<=-6 else ui.PAPER)
+
+func rank_tag(p,e):
+    var lv=int(e.get("level",0))
+    if lv<=0 or g.boss_age<2.6 and r.get("boss",false) or not free_spot(Rect2(p-Vector2(28,14),Vector2(56,28))):return false
+    if e.role==8:
+        var wide=24. if lv<100 else 30.
+        var d=PackedVector2Array([p+Vector2(0,-20),p+Vector2(wide,0),p+Vector2(0,20),p+Vector2(-wide,0)])
+        ui.draw_colored_polygon(d,Color(.01,.05,.08,.9))
+        d.append(d[0])
+        ui.draw_polyline(d,GOLDEN,2.5,true)
+    else:ui.draw_style_box(ui.flat(Color(.01,.05,.08,.78),10),Rect2(p-Vector2(19 if lv<100 else 25,12),Vector2(38 if lv<100 else 50,24)))
+    ui.text_at(str(lv),p,18,rank_ink(e),0,0)
+    return true
+
 # The ruler of a sea wears a crown over its own face, wherever it sails on screen.
 func crown(p,e):
     var at=p-Vector2(0,54.+(0. if ui.calm() else 3.*sin(g.clock*2.6)))
-    taken.append(Rect2(at-Vector2(34,54),Vector2(68,98)))
-    ui.draw_colored_polygon(PackedVector2Array([at+Vector2(-10,27),at+Vector2(10,27),at+Vector2(0,42)]),GOLDEN)
+    # While the ruler is being announced the badge waits. A card or a lesson on that spot has the word.
+    if g.boss_age<2.6 and r.get("boss",false):return
+    if not free_spot(Rect2(at-Vector2(34,54),Vector2(68,112))):return
+    taken.append(Rect2(at-Vector2(34,54),Vector2(68,112)))
+    if int(e.get("level",0))>0:
+        var half=24. if e.level<100 else 30.
+        ui.draw_style_box(ui.flat(GOLDEN,12),Rect2(at+Vector2(-half,26),Vector2(half*2.,28)))
+        ui.draw_style_box(ui.flat(Color(.01,.05,.08,.95),10),Rect2(at+Vector2(3.-half,29),Vector2(half*2.-6.,22)))
+        ui.text_at(str(int(e.level)),at+Vector2(0,40),18,rank_ink(e),0,0)
+    else:ui.draw_colored_polygon(PackedVector2Array([at+Vector2(-10,27),at+Vector2(10,27),at+Vector2(0,42)]),GOLDEN)
     ui.draw_circle(at,32.,Color(.01,.05,.08,.88),true,-1,true)
     ui.draw_circle(at,28.,ALERT.darkened(.58),true,-1,true)
     ui.fleet_icon(20+int(e.get("zone",r.zone)),at,72.,Color.WHITE,3)
@@ -259,8 +286,10 @@ func sea():
                 boardable=e
             continue
         if not screen.has_point(pt):continue
-        if e.hp<e.max:ui.life_bar(Rect2(pt-Vector2(36,6),Vector2(72,12)),e.hp/float(e.max),GOLDEN if art else ui.RED,str(e.id))
-        elif not art:ui.poly([pt.x-10,pt.y-8,pt.x+10,pt.y-8,pt.x,pt.y+7],ui.RED)
+        if e.hp<e.max:
+            ui.life_bar(Rect2(pt-Vector2(36,6),Vector2(72,12)),e.hp/float(e.max),GOLDEN if art else ui.RED,str(e.id))
+            rank_tag(pt-Vector2(58,0),e)
+        elif not rank_tag(pt,e) and not art:ui.poly([pt.x-10,pt.y-8,pt.x+10,pt.y-8,pt.x,pt.y+7],ui.RED)
         if art:token(pt-Vector2(0,40),art,GOLDEN,(e.bullion-r.time)/30. if prize else -1.)
     # Flags first: the loot tag then steps aside for them.
     for i in r.fork.size():
@@ -389,6 +418,7 @@ func hull(rect):
     if age<.35 and hp_step<0. and not ui.calm():jolt.x=sin(age*75.)*6.*(1.-age/.35)
     if age<.8 and hp_step>0.:ui.draw_style_box(ui.flat(Color(GOOD,.55*(1.-age/.8)),24),rect.grow(4.+8.*age))
     ui.hull_bar(Rect2(rect.position+jolt,rect.size),g.player.hp,g.player.max)
+    if r.has("level_me"):ui.text_at("Cấp %d"%r.level_me,Vector2(rect.end.x-4,rect.end.y+20.),18,ui.ICE,1,4)
     if age<1.3 and absf(hp_step)>=1.:
         var a=1.-smoothstep(.9,1.3,age)
         ui.bold(("+%d" if hp_step>0. else "−%d")%absi(roundi(hp_step)),Vector2(rect.get_center().x,rect.end.y+22.),180,22,Color(GOOD if hp_step>0. else Color("ff9a84"),a),Color(.01,.05,.08,a))
