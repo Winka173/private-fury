@@ -2,11 +2,11 @@ Pirate Fury: Ship Battle là game hải chiến màn hình dọc, chơi bằng m
 
 Bạn chỉ lái. Pháo hai mạn tự bắn khi địch nằm ngang thân tàu, nên mọi thứ nằm ở tay lái: xoay mạn về phía địch, lách qua làn đạn, khép vòng quanh cả cụm tàu rồi tung Bão pháo đúng lúc.
 
-TÁM HẢI VỰC, 80 ẢI
-Từ Vịnh San Hô tới Vực Thẳm: biển bão có sét, biển băng có tảng trôi, biển lửa có dung nham. Mỗi hải vực có nước, thời tiết, nhạc và những hòn đảo riêng.
+CHÍN HẢI VỰC, 90 ẢI
+Từ Vịnh San Hô tới Biển Sao Rơi: biển bão có sét, biển băng có tảng trôi, biển lửa có dung nham, biển đêm có sao rơi. Mỗi hải vực có nước, thời tiết, nhạc và những hòn đảo riêng.
 
-TÁM TRÙM BIỂN
-Vua Hải Tặc, Cá Mập Khổng Lồ, Kraken, Hải Long Băng, Phượng Hoàng Lửa, Chiến Hạm U Linh, Hải Thần và Leviathan. Đòn nào cũng báo trước trên mặt nước và đều có đường né.
+MƯỜI TRÙM BIỂN
+Vua Hải Tặc, Cá Mập Khổng Lồ, Kraken, Hải Long Băng, Phượng Hoàng Lửa, Chiến Hạm U Linh, Hải Thần, Leviathan, Sứa Chúa và Rùa Đảo. Đòn nào cũng báo trước trên mặt nước và đều có đường né.
 
 20 CON TÀU KHÔNG GIỐNG NHAU
 Quy Thuyền, Ong Chúa, Thiết Giáp, Lôi Điểu, Nộm Rơm... Mỗi tàu có dáng riêng, một nội tại và một kiểu Bão pháo riêng. Nâng năm bậc, lên cấp tới 80.
@@ -15,7 +15,7 @@ PHÁO VÀ VŨ KHÍ ĐỘC NHẤT
 Đại bác, Liên thanh, Pháo chùm, Súng cối, cùng những món độc nhất như Pháo sương Hải Long hay Thủy lôi Mẹ. Nhặt kiện đồ giữa trận để mạnh lên ngay trong chuyến.
 
 CHƠI MÃI KHÔNG HẾT
-Thử thách mỗi ngày, lệnh truy nã, Biển Vô Tận với địch mạnh dần tới cấp 150.
+Thử thách mỗi ngày, lệnh truy nã, ải tinh anh, Biển Vô Tận với địch mạnh dần tới cấp 150. Quà điểm danh bảy ngày, nhiệm vụ ngày và tuần, năm thuyền trưởng mỗi người một tài.
 
 CẢNG NHÀ LỚN DẦN
 Xưởng tàu, lò rèn, hải đăng và tượng trùm mọc lên theo từng hải vực bạn chinh phục.
