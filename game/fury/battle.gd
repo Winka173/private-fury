@@ -116,11 +116,15 @@ func signature(g):
             r.cool.fill(0.)
             g.grant("rapid",4. if g.pilot==5 else 6.)
         6:
-            g.signal_wave(p,9.,"8ff8ff")
+            # The sea itself answers: two rings of foam run out from the hull and throw what they meet.
+            r.surge=[p,r.time]
+            g.feel.shake=maxf(g.feel.shake,.34)
+            for i in 12:g.effect(p+Vector2.from_angle(i*TAU/12.)*(3.1 if i%2 else 5.6),"spout")
             for e in g.enemies:
                 if e.hp<=0 or e.boss or e.p.distance_to(p)>9.:continue
                 g.hit(e,54.)
                 e.v=p.direction_to(e.p)*15.
+                e.swell=p.direction_to(e.p)*1.6
                 g.chill(e,2.5)
         7:g.grant("shield",4.)
         8:

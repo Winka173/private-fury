@@ -158,6 +158,14 @@ func draw(g):
             var s=r.stream
             var fade=smoothstep(0.,.8,r.time-s.born)*(1.-smoothstep(s.until-1.2,s.until,r.time))
             put(s.p+Vector2.from_angle(s.dir)*s.span*.5,Vector2.from_angle(s.dir),Vector2(s.span,s.wide*2.),Color(4.,0.,s.span*.42,fade),STREAM)
+        if r.has("surge"):
+            # Flying Fish salvo: a broad ring of foam, then a thinner one behind it.
+            for k in 2:
+                var t=(r.time-r.surge[1]-.16*k)/.85
+                if t<=0. or t>=1.:continue
+                var reach=1.4+8.*(1.-pow(1.-t,2.2))
+                put(r.surge[0],Vector2.RIGHT,Vector2.ONE*reach*2.1,Color(5.,1.,-1.,(1.-t*t)*(.85 if k==0 else .6)),Color(Color("e9fffb"),clampf((.62 if k==0 else .34)/reach,.03,.2)))
+            if r.time>r.surge[1]+1.1:r.erase("surge")
         for z in r.zones:
             if z.radius<=0. or z.p.distance_squared_to(g.player.p)>700.:continue
             if not z.has("born"):z.born=r.time

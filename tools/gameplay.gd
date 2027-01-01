@@ -55,7 +55,7 @@ func run():
                 await sail(.2)
             g.r.charge=100.
             g.unleash()
-            await sail(.35)
+            await sail(float(OS.get_environment("EARLY")) if OS.get_environment("EARLY")!="" else .35)
             await RenderingServer.frame_post_draw
             root.get_texture().get_image().save_png("res://../tmp/probe_%s_a.png"%OS.get_environment("PROBE"))
             await sail(float(OS.get_environment("SALVO")))
@@ -74,6 +74,7 @@ func run():
         g.home()
         g.test=false
         await roll(75)
+        await press("shop_fleet",110)
         await press("shop_roster",70)
         g.home()
         await roll(20)
@@ -84,6 +85,33 @@ func run():
         skip_to(239.)
         await sail(40.,true)
         await roll(165)
+    elif OS.get_environment("SEG")=="C":
+        # The salvo button on ten hulls, one short fight each.
+        port.coral.cleared=75
+        for pick in [[6,12],[9,22],[3,4],[13,32],[19,42],[11,52],[14,27],[10,45],[15,62],[18,72]]:
+            port.hull=pick[0]
+            port.tiers[pick[0]]=3
+            port.coral.selected=pick[1]
+            g.home()
+            g.test=false
+            await roll(14)
+            await cast_off()
+            for wait in 900:
+                if not g.primer.active:break
+                await process_frame
+            skip_to(30.,3)
+            g.r.charge=30.
+            await sail(2.2)
+            for wait in 60:
+                if g.near(g.player.p,12.) and not g.r.barrage:break
+                await sail(.2)
+            g.r.charge=100.
+            g.unleash()
+            g.r.charge=0.
+            await sail(6.)
+            g.finish(false)
+        g.home()
+        await roll(20)
     else:
         port.coral.cleared=58
         port.hull=16
