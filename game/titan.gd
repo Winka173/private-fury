@@ -14,6 +14,7 @@ extends RefCounted
 #   lean    -1..1  leans or sweeps to one side
 # Broken parts are read from boat.parts (0 = broken); death from abyss47.sink.
 const SKIN=preload("res://titan.gdshader")
+const Starborn=preload("res://starborn.gd")
 const N=24
 # Control points from tail to head, x forward, y up, z to the side. Read by tools/titans.py too.
 const POSES={
@@ -37,10 +38,12 @@ const LOOK={
 "shark":{"seam":Color(.95,.20,.14),"aura":Color(.24,.52,.58),"depth":0.,"wave":.34,"beat":2.7,"nod":.0},
 "dragon":{"seam":Color(.35,.85,1.),"aura":Color(.34,.72,.92),"depth":.05,"wave":.30,"beat":1.55,"nod":-.30},
 "leviathan":{"seam":Color(1.,.32,.70),"aura":Color(.52,.34,.86),"depth":.0,"wave":.26,"beat":1.25,"nod":-.16},
-"phoenix":{"seam":Color(1.,.72,.22),"aura":Color(1.,.46,.14),"depth":0.,"wave":0.,"beat":3.,"nod":0.}}
+"phoenix":{"seam":Color(1.,.72,.22),"aura":Color(1.,.46,.14),"depth":0.,"wave":0.,"beat":3.,"nod":0.},
+"jelly":{"seam":Color(1.,.80,.42),"aura":Color(.30,.86,.90)},
+"turtle":{"seam":Color(1.,.74,.26),"aura":Color(.16,.62,.56)}}
 const HINGE={"shark":Vector3(.42,-.36,0),"dragon":Vector3(.30,-.28,0),"leviathan":Vector3(.10,-.34,0)}
 const REST={"shark":.34,"dragon":.22,"leviathan":.20}
-const KIND={"beast0":"shark","beast2":"dragon","beast3":"phoenix","beast5":"leviathan"}
+const KIND={"beast0":"shark","beast2":"dragon","beast3":"phoenix","beast5":"leviathan","beast6":"jelly","beast7":"turtle"}
 
 static func skin(kind):
     var mat=ShaderMaterial.new()
@@ -75,7 +78,8 @@ static func rig(g,head,model,big):
         head.mesh=g.models.make_mesh("titan_shark_lite")
         mat.set_shader_parameter("lite",true)
         return body
-    if kind=="phoenix":
+    if kind in ["jelly","turtle"]:Starborn.rig(g,head,body,mat)
+    elif kind=="phoenix":
         head.mesh=g.models.make_mesh("titan_phoenix")
         mat.set_shader_parameter("bird",true)
     else:
@@ -135,6 +139,9 @@ static func pose(g,body,t:float,act:Dictionary,light:float,dying:float,intro:boo
         mat.set_shader_parameter("rage",now.rage)
         mat.set_shader_parameter("broken",body.gone)
     if not body.big:return
+    if kind in ["jelly","turtle"]:
+        Starborn.pose(g,body,t,now,dying,intro,dt)
+        return
     if kind=="phoenix":
         wings(g,body,t,now,dying,intro)
         return

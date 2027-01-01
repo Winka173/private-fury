@@ -217,7 +217,7 @@ func update(g,dt,home,focus):
     wind=.9*sin(t*.14)+.34*sin(t*.26) if home else g.r.wind
     if not home and land_zone!=g.r.zone:
         land_zone=g.r.zone
-        for gate in gates:gate.mesh=load("res://art/blue_gate"+str(land_zone)+".res")
+        for gate in gates:gate.mesh=load("res://art/blue_gate"+str(mini(7,land_zone))+".res")
     gust=clampf(.43+.21*sin(t*.85)+.13*cos(t*1.76)+.46*rain,.08,1.)
     for mat in materials.values():
         mat.set_shader_parameter("clock",t)

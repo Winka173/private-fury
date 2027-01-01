@@ -1,5 +1,5 @@
 extends Node
-# The living sea chart. One 3D diorama in its own world, eight seas long, that the reader
+# The living sea chart. One 3D diorama in its own world, nine seas long, that the reader
 # drags through. It owns no rules: the UI keeps sea_index, preview_stop and every button key.
 const Map=preload("res://fury/atlas_data.gd")
 const Coral=preload("res://fury/coral.gd")
@@ -11,7 +11,9 @@ const STEP=14
 const GOLD=Color("ffcf6a")
 const LEAF=Color("8fe06a")
 const FADED=Color("7f97a8")
-const STONE=[Color(1,1,1),Color(.95,1,.92),Color(.58,.64,.86),Color(.86,.96,1),Color(.62,.44,.42),Color(.62,.74,.70),Color(1,1,.95),Color(.62,.52,.95)]
+const STONE=[Color(1,1,1),Color(.95,1,.92),Color(.58,.64,.86),Color(.86,.96,1),Color(.62,.44,.42),Color(.62,.74,.70),Color(1,1,.95),Color(.62,.52,.95),Color(.56,.80,.86)]
+const MANY=9
+const LAST=Coral.STAGES-1
 var ui
 var view=SubViewport.new()
 var world=Node3D.new()
@@ -152,7 +154,7 @@ func flock(id,mat,parent=null):
     node.multimesh=mm
     node.material_override=mat
     node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    node.custom_aabb=AABB(Vector3(-60,-20,-440),Vector3(120,60,500))
+    node.custom_aabb=AABB(Vector3(-60,-20,-490),Vector3(120,60,550))
     (parent if parent else world).add_child(node)
     return node
 
@@ -174,6 +176,14 @@ func lay_lane():
     for row in Map.STOPS:p.append_array(row)
     p.append(p[-1]+Vector2(3,-2))
     for i in range(1,p.size()-2):
+        if i==Map.ROUND:
+            # The long way round the hole that ends the eighth sea.
+            var q=[p[i-1],p[i]]+Map.BYPASS+[p[i+1],p[i+2]]
+            for k in STEP:
+                var u=k/float(STEP)*(q.size()-3)
+                var j=int(u)+1
+                lane.append(q[j].cubic_interpolate(q[j+1],q[j-1],q[j+2],u-int(u)))
+            continue
         for k in STEP:lane.append(p[i].cubic_interpolate(p[i+1],p[i-1],p[i+2],k/float(STEP)))
     lane.append(p[-2])
     var st=PackedVector3Array()
@@ -222,7 +232,7 @@ func fill_weather():
         list.append([t,Color(kind,rng.randf(),1.,0.),[Color("a9c4ea"),Color.WHITE,Color("ff9a3c"),Color("b8f6e0")][kind-3]])
     pour(weather,list)
 
-# --- the eight seas -------------------------------------------------------------
+# --- the nine seas -------------------------------------------------------------
 func actor(home,id,mat,at_pos,s=1.,yaw=0.):
     var node=MeshInstance3D.new()
     node.mesh=mesh_of(id)
@@ -245,7 +255,7 @@ func enter_sea(i):
     var o=i*L
     var cast={"node":home,"boats":[],"born":clock}
     if i in [0,1,6]:cast.gulls=flock("atlas_gull",skin("gull","actor",{"gait":6}),home)
-    var routes=[[Vector2(-3,13),Vector2(2,8.4)],[Vector2(4,17),Vector2(-2,25)],[],[Vector2(3,14),Vector2(-3.4,8)],[],[],[Vector2(-2,13.4),Vector2(4,17.6)],[]][i]
+    var routes=[[Vector2(-3,13),Vector2(2,8.4)],[Vector2(4,17),Vector2(-2,25)],[],[Vector2(3,14),Vector2(-3.4,8)],[],[],[Vector2(-2,13.4),Vector2(4,17.6)],[],[Vector2(-3,10),Vector2(3.6,13.4)]][i]
     for j in int(routes.size()/2):
         cast.boats.append([actor(home,"life_ferry",skin("boat","actor",{"gait":4}),Vector3.ZERO,.62),routes[2*j]+Vector2(0,o),routes[2*j+1]+Vector2(0,o)])
     match i:
@@ -280,6 +290,11 @@ func enter_sea(i):
             cast.boss=actor(home,"titan5",skin("leviathan","actor",{"gait":3,"vigor":.3}),Vector3(c.x+1.2,.6,o+c.y-.6),1.12,-1.05)
             cast.coils=[]
             for j in 3:cast.coils.append(actor(home,"atlas_coil",skin("levback","actor",{"dye":Color(.50,.30,.86,0),"crest":Color(1.,.70,.25,.3)}),Vector3(c.x+[-4.,-1.6,4.6][j],-.6,o+c.y+[.6,2.5,1.9][j]),[1.05,.9,.8][j],[.5,-.2,-.7][j]))
+        8:
+            cast.boss=actor(home,"titan7",skin("turtle","actor",{"gait":3,"vigor":.2}),Vector3(3.6,0,o+41.6),.74,-2.5)
+            cast.queen=actor(home,"titan6",skin("queen","actor",{"gait":3,"vigor":.5}),Vector3(-7.6,0,o+19.6),.62,-1.1)
+            # A star falls somewhere in view every few seconds.
+            cast.star=actor(home,"titan_star",load("res://titan.gd").skin("jelly"),Vector3.ZERO,.5)
     seas[i]=cast
     stale=true
 
@@ -300,8 +315,8 @@ func dress():
         var o=i*L
         var r=RandomNumberGenerator.new()
         r.seed=77+i
-        if o+L>front and i<8:
-            var tint=[Color("ffffff"),Color("e2f2e4"),Color("8f9cc6"),Color("bcd9f0"),Color("b98a86"),Color("a9c4b6"),Color("fff3d6"),Color("8c74c8")][i]
+        if o+L>front and i<MANY:
+            var tint=[Color("ffffff"),Color("e2f2e4"),Color("8f9cc6"),Color("bcd9f0"),Color("b98a86"),Color("a9c4b6"),Color("fff3d6"),Color("8c74c8"),Color("6f94b8")][i]
             for row in 11:
                 var d=o+L+1.-row*4.3
                 for k in 6:
@@ -309,9 +324,9 @@ func dress():
                     if r.randf()<.24 or row in [1,2] and k in [2,3] and r.randf()<.6:continue
                     var x=-15.+6.*k+r.randf_range(-1.6,1.6)+(3. if row%2 else 0.)
                     clouds.append([place(x,d+r.randf_range(-1.2,1.2),1.6+r.randf_range(0,1.6),r.randf_range(6.4,11.4)),Color(r.randi()%4,0.,r.randf(),.95),tint.lerp(Color.WHITE,.35*r.randf()).darkened(.12*r.randf())])
-        for k in [5,4,7,3,5,8,3,5][i]:
+        for k in [5,4,7,3,5,8,3,5,3][i]:
             var side=-1. if k%2 else 1.
-            var sky=[Color("ffffff"),Color("f6fff4"),Color("7986b2"),Color("ffffff"),Color("7a5a5c"),Color("93a89c"),Color("fff6e2"),Color("7a63b8")][i]
+            var sky=[Color("ffffff"),Color("f6fff4"),Color("7986b2"),Color("ffffff"),Color("7a5a5c"),Color("93a89c"),Color("fff6e2"),Color("7a63b8"),Color("46688e")][i]
             clouds.append([place(side*r.randf_range(11,21),o+4+k*9.+r.randf_range(-3,3),5.+r.randf()*2.,r.randf_range(5,8.5)),Color(r.randi()%4,1.,r.randf(),.55 if i!=2 else .72),sky])
         match i:
             0:
@@ -336,6 +351,10 @@ func dress():
             7:
                 for q in [Vector4(11.2,6,3.6,6),Vector4(-9.6,9.4,4.4,7),Vector4(.2,8.8,1.6,3.6),Vector4(10.4,18.2,4,6),Vector4(-11,23,3.6,6),Vector4(12.2,29.8,3.2,5)]:lights.append([place(q.x,o+q.y,q.z,q.w),Color(0,r.randf(),.42,0),[Color("a050ff"),Color("4ad0ff"),Color("ff50b8")][int(q.w)%3]])
                 lights.append([place(Map.CHASM.x,o+Map.CHASM.y,-4.,11.),Color(0,.4,.16,0),Color("6a2cff")])
+            8:
+                # Stars in their craters, and plankton under the surface.
+                for q in [Vector4(-9.8,11.6,1.6,5.4),Vector4(-1.3,12.5,.9,3.2),Vector4(10.4,18.9,2.9,4.6),Vector4(-8.8,16.2,.4,2.6),Vector4(-10.2,26.4,1.9,3.6),Vector4(-9.3,41.4,1.9,3.8),Vector4(10.2,41.,1.7,5.6)]:lights.append([place(q.x,o+q.y,q.z,q.w),Color(0,r.randf(),.50,0),Color("ffb83e")])
+                for k in 15:lights.append([place(r.randf_range(-11.5,11.5),o+2.+k*3.,-.1,r.randf_range(4.,8.)),Color(0,r.randf(),.11,0),Color("22e6cf")])
     clouds.sort_custom(func(a,b):return a[0].origin.z<b[0].origin.z)
     pour(veil,clouds)
     pour(glow,lights)
@@ -352,16 +371,17 @@ func set_stones(story):
             var i=s*10+j
             var p=stop(i)
             var col=Color(LEAF,.35) if i<story.cleared else (Color(GOLD,1.) if i==story.cleared else Color(FADED,.15))
-            if j==9 and i>story.cleared:col=Color(.78,.30,.28,.2)
-            lists[stone_kind(j)].append([place(p.x,p.y,0.,1.),col,STONE[s]])
+            if Coral.is_boss(i) and i>story.cleared:col=Color(.78,.30,.28,.2)
+            lists[stone_kind(i)].append([place(p.x,p.y,0.,1.),col,STONE[s]])
     for k in 4:pour(stones[k],lists[k])
 
-func stone_kind(j):
-    return 3 if j==9 else (2 if j in [4,8] else (1 if j in [2,6] else 0))
+func stone_kind(i):
+    var j=i%10
+    return 3 if Coral.is_boss(i) else (2 if j in [4,8] else (1 if j in [2,6] else 0))
 
 func face_at(i):
     var p=stop(i)
-    var k=stone_kind(i%10)
+    var k=stone_kind(i)
     return Vector3(p.x,[1.18,1.2,1.5,1.65][k],-p.y+(.1 if k==2 else 0.))
 
 # --- running ---------------------------------------------------------------------
@@ -389,11 +409,11 @@ func wake():
     leg=1.
     seen_stop=ui.preview_stop
     seen_sea=ui.sea_index
-    var unlocked=mini(8,int(story.cleared/10)+1)*L+2.5
+    var unlocked=mini(MANY,int(story.cleared/10)+1)*L+2.5
     # A newly won sea opens before the reader's eyes.
     # The UI remembers how far, because the chart itself is freed during voyages.
     front=clampf(ui.get_meta("chart_front",unlocked),unlocked-L,unlocked)
-    at=stop(clampi(story.selected,0,79)).y-1.
+    at=stop(clampi(story.selected,0,LAST)).y-1.
     show_stop(story.selected)
     at=goal
     goal=INF
@@ -437,13 +457,13 @@ func step(dt):
         show_stop(ui.preview_stop if int(ui.preview_stop/10)==seen_sea else seen_sea*10+5)
     glide(dt)
     zoom=lerpf(zoom,1.,1.-exp(-dt*3.6))
-    var unlocked=mini(8,int(story.cleared/10)+1)*L+2.5
+    var unlocked=mini(MANY,int(story.cleared/10)+1)*L+2.5
     if front<unlocked:
         front=minf(unlocked,front+dt*17.)
         if front>=unlocked:stale=true
     aim()
-    var lo=clampi(int((at-18.)/L),0,7)
-    var hi=clampi(int((at+reach())/L),0,7)
+    var lo=clampi(int((at-18.)/L),0,MANY-1)
+    var hi=clampi(int((at+reach())/L),0,MANY-1)
     for i in seas.keys():
         if i<lo or i>hi:leave_sea(i)
     for i in range(lo,hi+1):
@@ -457,23 +477,23 @@ func step(dt):
     world.get_child(0).environment.background_color=tone
     ocean.position=Vector3(0,0,-(floorf(at/.9)*.9)-17.)
     var near=1.-smoothstep(.30,.52,absf((at+4.)/L-floorf((at+4.)/L)-.5))
-    var z=clampi(int((at+4.)/L),0,7)
-    var look=[Vector4(0,0,0,.25),Vector4(0,0,0,.5),Vector4(1,0,0,0),Vector4(0,1,0,0),Vector4(0,0,1,0),Vector4(0,0,0,.7),Vector4(0,0,0,.9),Vector4(0,0,0,1)][z]*near
+    var z=clampi(int((at+4.)/L),0,MANY-1)
+    var look=[Vector4(0,0,0,.25),Vector4(0,0,0,.5),Vector4(1,0,0,0),Vector4(0,1,0,0),Vector4(0,0,1,0),Vector4(0,0,0,.7),Vector4(0,0,0,.9),Vector4(0,0,0,1),Vector4(0,0,.35,.9)][z]*near
     mats.weather.set_shader_parameter("cast",look)
     every("clock",clock)
     every("focus",at)
     every("bolt",flash)
     mats.puff.set_shader_parameter("front",front)
     ui.set_meta("chart_front",front)
-    lane_mat.set_shader_parameter("done",measure(mini(story.cleared,79)*STEP))
-    var q=stop(clampi(ui.preview_stop,0,79))
+    lane_mat.set_shader_parameter("done",measure(mini(story.cleared,LAST)*STEP))
+    var q=stop(clampi(ui.preview_stop,0,LAST))
     pillar.position=Vector3(q.x,0,-q.y)
     pillar.visible=seas.has(int(ui.preview_stop/10))
     mats.pillar.set_shader_parameter("tint",GOLD if ui.preview_stop<=story.cleared else Color("b7c7d6"))
 
 func load_tone(d):
-    var c=[Color("c8f0f6"),Color("b4dfc4"),Color("46527e"),Color("e4f6fc"),Color("8a3a28"),Color("7f9d90"),Color("ffe6b0"),Color("3a1c68")]
-    var u=clampf(d/L-.5,0.,6.999)
+    var c=[Color("c8f0f6"),Color("b4dfc4"),Color("46527e"),Color("e4f6fc"),Color("8a3a28"),Color("7f9d90"),Color("ffe6b0"),Color("3a1c68"),Color("12304e")]
+    var u=clampf(d/L-.5,0.,MANY-1.001)
     return c[int(u)].lerp(c[int(u)+1],smoothstep(.3,.7,u-int(u)))
 
 # The bottom shelf covers a quarter of the screen, so the focus rides a little high.
@@ -505,21 +525,21 @@ func glide(dt):
     speed*=exp(-dt*3.1)
     # Drift to a restful view of one sea once the fling has died down.
     if absf(speed)<9.:
-        var home=clampi(int(at/L),0,7)*L+REST
+        var home=clampi(int(at/L),0,MANY-1)*L+REST
         var to=clampf(at,home-SLACK,home+SLACK)
         at=lerpf(at,to,1.-exp(-dt*3.4))
-    at=clampf(at,REST-SLACK-2.,7.*L+REST+SLACK+2.)
+    at=clampf(at,REST-SLACK-2.,(MANY-1)*L+REST+SLACK+2.)
     note_sea()
 
 func note_sea():
-    var here=clampi(int(at/L),0,7)
+    var here=clampi(int(at/L),0,MANY-1)
     if here!=ui.sea_index:
         ui.sea_index=here
         seen_sea=here
 
 func show_stop(i):
     var s=int(i/10)*L+REST
-    var p=stop(clampi(i,0,79))
+    var p=stop(clampi(i,0,LAST))
     # Keep the whole sea in view unless the stop hides under the shelf or the title.
     goal=clampf(at,s-5.,s+5.)
     if p.y-goal< -10.5:goal=p.y+10.5
@@ -536,7 +556,7 @@ func set_course(i):
 func side_of(i):
     # Moor on the side the lane does not use.
     var here=stop(i)
-    var on=along(minf(i+.3,79.)).x-here.x
+    var on=along(minf(i+.3,float(LAST))).x-here.x
     var before=along(maxf(i-.3,0.)).x-here.x
     var s=-1. if on+before>0. else 1.
     if absf(here.x+s*2.6)>9.2:s=-s
@@ -560,9 +580,9 @@ func sail(dt):
     var i=int(roundf(berth_to))
     var out=smoothstep(0.,.16,leg)*(1.-smoothstep(.80,1.,leg)) if leg<1. else 0.
     var p=along(berth)
-    var moor=clampi(int(roundf(berth_from if leg<.5 else berth_to)),0,79)
+    var moor=clampi(int(roundf(berth_from if leg<.5 else berth_to)),0,LAST)
     var side=side_of(moor)
-    var boss=1.35 if moor%10==9 else 1.
+    var boss=1.35 if Coral.is_boss(moor) else 1.
     var off=Vector2(side*2.35*boss,-.85)*(1.-out)
     ship.position=Vector3(p.x+off.x,.02+.05*sin(clock*1.6),-(p.y+off.y))
     var want=.42 if side>0. else PI-.42
@@ -574,7 +594,7 @@ func sail(dt):
     way=lerpf(way,out,1.-exp(-dt*6.))
     mats.sea.set_shader_parameter("vessel",Vector4(ship.position.x,-ship.position.z,cos(heading),sin(heading)))
     mats.sea.set_shader_parameter("way",way)
-    ship.visible=seas.has(clampi(int(-ship.position.z/L),0,7))
+    ship.visible=seas.has(clampi(int(-ship.position.z/L),0,MANY-1))
     # The view follows a long passage.
     if leg<1. and grip==-1 and goal==INF and int(berth/10)!=ui.sea_index and was!=ship.position:
         pass
@@ -652,6 +672,18 @@ func play(i,cast):
             boss.position.y=.4+.5*sin(t*.7)
             boss.rotation=Vector3(0,-.95+.14*sin(t*.45),.62+.08*sin(t*.7+.5))
             for k in 3:cast.coils[k].position.y=-.9+.45*sin(t*.7-1.1*k)
+        8:
+            boss.position.y=-.12+.14*sin(t*.7)
+            boss.rotation=Vector3(.03*sin(t*.9),-2.5+.16*sin(t*.3),.03*sin(t*.7))
+            cast.queen.position.y=.25+.30*sin(t*1.1)
+            cast.queen.rotation.y=-1.1+.25*sin(t*.35)
+            cast.queen.scale=Vector3(1.-.05*sin(t*1.9),1.+.07*sin(t*1.9),1.-.05*sin(t*1.9))*.62
+            var turn=floorf(t/3.2)
+            var u=(t-turn*3.2)/1.15
+            cast.star.visible=u<1.
+            var foot=Vector3(fract(turn*.618)*18.-9.,0,-o-6.-fract(turn*.377)*34.)
+            cast.star.position=foot+Vector3(7.,11.,-4.)*(1.-u)
+            cast.star.basis=Basis(Quaternion(Vector3.UP,Vector3(7.,11.,-4.).normalized())).scaled(Vector3.ONE*.5)
 
 func fract(x):return x-floorf(x)
 
@@ -717,14 +749,14 @@ func drag(idx,p):
         return
     var move=(p.y-grip_last.y)*.0405
     grip_last=p
-    at=clampf(at+move,REST-SLACK-3.,7.*L+REST+SLACK+3.)
+    at=clampf(at+move,REST-SLACK-3.,(MANY-1)*L+REST+SLACK+3.)
     pull+=move
     note_sea()
 
 func slide(p):
     var r=rail()
     var u=1.-clampf((p.y-r.position.y)/r.size.y,0.,1.)
-    at=REST+u*7.*L
+    at=REST+u*(MANY-1)*L
     note_sea()
 
 func rail():
@@ -767,7 +799,7 @@ func stops_in_view():
 
 func numeral(i,story):
     var p=seat(face_at(i))
-    var boss=i%10==9
+    var boss=Coral.is_boss(i)
     var r=seat(face_at(i)+Vector3(1.18 if boss else .86,0,0)).x-p.x
     var chosen=i==ui.preview_stop
     var done=i<story.cleared
@@ -820,14 +852,14 @@ func title(story):
     var s=ui.sea_index
     ui.shade_on(ui,Rect2(-4,-80,b.x+8,300+ui.roof),Color(.01,.07,.11,.86),false)
     ui.shade_on(ui,Rect2(-4,-80,b.x+8,250+ui.roof),Color(.01,.07,.11,.60),false)
-    ui.text_at("Hải vực %d / 8"%(s+1),Vector2(b.x*.5,ui.roof+48),20,GOLD)
+    ui.text_at("Hải vực %d / %d"%[s+1,MANY],Vector2(b.x*.5,ui.roof+48),20,GOLD)
     ui.bold(Coral.BOOK.SEAS[s],Vector2(b.x*.5,ui.roof+92),b.x-220.,50,Color("fff1cf"),Color(.02,.07,.10,.85))
     if s*10<=story.cleared:
         ui.text_at(Coral.WATER[s],Vector2(b.x*.5,ui.roof+136),20,Color("d9ecf2"))
     else:
         ui.text_at("Đánh bại %s để mở vùng này"%Coral.BOOK.BOSSES[s-1],Vector2(b.x*.5,ui.roof+136),20,Color("fff1cf"))
     for i in [-1,1]:
-        if s+i<0 or s+i>7:continue
+        if s+i<0 or s+i>=MANY:continue
         var p=Vector2(b.x*.5+i*(b.x*.5-50.),ui.roof+88)
         var box=Rect2(p-Vector2(44,44),Vector2(88,88))
         var down=2. if ui.press_of(box) else 0.
@@ -840,14 +872,14 @@ func compass(story):
     var x=r.get_center().x
     ui.draw_style_box(ui.flat(Color(.01,.08,.12,.46),17),r.grow_individual(15,24,15,24))
     ui.draw_line(Vector2(x,r.position.y),Vector2(x,r.end.y),Color(1,1,1,.30),3.,true)
-    var reach=clampf(story.cleared/80.,0.,1.)*8.
-    ui.draw_line(Vector2(x,r.end.y),Vector2(x,r.end.y-r.size.y*minf(1.,reach/7.)),GOLD,3.,true)
-    for s in 8:
-        var p=Vector2(x,r.end.y-r.size.y*s/7.)
+    var reach=story.cleared/10.
+    ui.draw_line(Vector2(x,r.end.y),Vector2(x,r.end.y-r.size.y*minf(1.,reach/(MANY-1.))),GOLD,3.,true)
+    for s in MANY:
+        var p=Vector2(x,r.end.y-r.size.y*s/(MANY-1.))
         var open=s*10<=story.cleared
         ui.draw_circle(p,8. if s!=ui.sea_index else 12.,Color("0b2833"),true,-1,true)
         ui.draw_circle(p,5.5 if s!=ui.sea_index else 9.5,GOLD if open else FADED,true,-1,true)
-    var here=clampf((at-REST)/(7.*L),0.,1.)
+    var here=clampf((at-REST)/((MANY-1)*L),0.,1.)
     var m=Vector2(x,r.end.y-r.size.y*here)
     ui.draw_colored_polygon(PackedVector2Array([m+Vector2(-15,0),m+Vector2(-27,-9),m+Vector2(-27,9)]),Color("fff1cf"))
 
@@ -874,7 +906,7 @@ func shelf(story):
     ui.paint_art("gun"+str(info[4]),Vector2(one+22,row),58)
     ui.paint_art("chest0" if i>=story.cleared else "chest1",Vector2(two+22,row),52)
     hourglass(Vector2(left+18,row))
-    fact("Thời gian","5–6 phút" if i%10==9 else "3 phút",left+46,row,112.)
+    fact("Thời gian","5–6 phút" if Coral.is_boss(i) else "3 phút",left+46,row,112.)
     fact("Bản vẽ",ui.Kit.GUN[info[4]],one+58,row,126.)
     var gift=story.gift(i).split("  ·  ")
     var won=i<story.cleared
@@ -901,7 +933,7 @@ func shelf(story):
             if story.elite[i]:ui.text_at("Đã thắng",mid+Vector2(0,19),18,LEAF,0,0)
             else:
                 ui.paint_art("gem",mid+Vector2(-18,19),32)
-                ui.bold("+%d"%story.ELITE_GEMS[int(i%10==9)],mid+Vector2(2,18),80,21,Color("fff6e2"),Color(0,0,0,0),-1)
+                ui.bold("+%d"%story.ELITE_GEMS[int(Coral.is_boss(i))],mid+Vector2(2,18),80,21,Color("fff6e2"),Color(0,0,0,0),-1)
     else:
         ui.draw_style_box(ui.flat(Color(1,1,1,.05),18),main)
         ui.paint_art("lock",Vector2(main.position.x+44,main.get_center().y),46)

@@ -58,10 +58,10 @@ func goal():
     if port.kits[port.hull][2]<0 and port.slot_open(2):
         for i in Kit.UNIQUE.size():
             if port.available(2,i):return {"art":"unique"+str(i),"text":"Lắp "+Kit.UNIQUE[i]+" lên tàu","have":1,"need":1,"key":"slot2","hot":true}
-    if story.cleared>=80:
+    if story.cleared>=Coral.GATE:
         return {"art":"unique14","text":"Phá kỷ lục Biển Vô Tận","have":story.depth,"need":maxi(5,story.depth+1),"key":"shop_voyages","hot":false}
     var last=0
-    for i in range(0,80):
+    for i in range(0,Coral.GATE):
         var find=prize_of(i)
         if find.is_empty():continue
         if i<story.cleared:
@@ -333,24 +333,28 @@ func records_book(port):
 func crowns_book(port):
     var story=port.coral
     var y=book(2,"Mỗi tàu hạ trùm lần đầu: 5 kim cương, 8 bản vẽ")
-    var w=162.
-    for i in 8:
-        var box=Rect2(col_l()+(i%4)*w,y+int(i/4)*194,w,190)
+    var w=129.6
+    # In the order they are met. The Jellyfish Queen waits half way through the last sea and carries no prize of her own.
+    var order=range(8)+[Coral.QUEEN,8]
+    for k in order.size():
+        var i=order[k]
+        var box=Rect2(col_l()+(k%5)*w,y+int(k/5)*194,w,190)
         var mid=box.get_center()
-        var met=story.cleared>=i*10+9
-        var down=story.cleared>i*10+9
-        var mine=bool(story.medals[i] & story.crown(i,port.hull))
+        var met=story.cleared>=Coral.lair(i)
+        var down=story.cleared>Coral.lair(i)
+        var prize=i!=Coral.QUEEN
+        var mine=bool(story.medals[i] & story.crown(i,port.hull)) if prize else down
         if press_of(box):draw_style_box(flat(Color(1,1,1,.08),20),box)
         draw_texture_rect(tex("glow"),Rect2(mid-Vector2(78,100),Vector2(156,156)),false,Color("ffc650" if mine else "3b8fa0",.35 if met else .12))
         var portrait=painting("boss%d"%i)
         if portrait:
-            var frame=Rect2(mid-Vector2(60,94),Vector2(120,126))
+            var frame=Rect2(mid-Vector2(56,94),Vector2(112,118))
             draw_style_box(flat(Color("ffd27a") if mine else Color("3b5a63"),12),frame.grow(3))
             fill_with(self,portrait,frame,Color.WHITE if met else Color(.10,.18,.23),.35)
         else:fleet_icon(20+i,mid-Vector2(0,26),160,Color.WHITE if met else Color(.10,.20,.26))
-        fit(Coral.BOOK.BOSSES[i] if met else "Ải %d"%(i*10+10),mid+Vector2(0,53),w-12,20,PAPER if met else Color("8fabad"))
+        fit(Coral.BOOK.BOSSES[i] if met else "Ải %d"%(Coral.lair(i)+1),mid+Vector2(0,50),w-8,19,PAPER if met else Color("8fabad"))
         if mine:text_at("Đã hạ",mid+Vector2(0,84),18,Color("ffd88e"),0,0)
-        elif down or met:
+        elif met and prize:
             paint_art("gem",mid+Vector2(-18,84),26)
             text_at("+5",mid+Vector2(2,84),20,PAPER,-1,0)
         buttons.append([box,"shop_boss"+str(i)])
@@ -429,7 +433,7 @@ func strip(box,zone,title,note,tail,key,open=true,ship=-1,rank=1):
 func voyages(port):
     buttons.clear()
     var story=port.coral
-    var late=story.cleared>=80
+    var late=story.cleared>=Coral.GATE
     var L=col_l()
     var B=base()
     var tall=124.
@@ -438,10 +442,10 @@ func voyages(port):
     shelf(y)
     heading("Hải trình","",y-6,story.title())
     var w=col_r()-L
-    var zone=mini(7,int(story.cleared/10))
+    var zone=mini(Coral.BOOK.SEAS.size()-1,int(story.cleared/10))
     var day=story.today()
     var row=y+46.
-    strip(Rect2(L,row,w,tall),zone,"Hải đồ","%d/80 ải"%story.cleared,Coral.BOOK.SEAS[zone],"chart",true,port.hull,port.tiers[port.hull])
+    strip(Rect2(L,row,w,tall),zone,"Hải đồ","%d/%d ải"%[story.cleared,Coral.STAGES],Coral.BOOK.SEAS[zone],"chart",true,port.hull,port.tiers[port.hull])
     row+=tall+10
     strip(Rect2(L,row,w,tall),int(day)%8,"Thử thách ngày","%s  ·  %s và %s"%[Kit.HULLS[day%20],Kit.GUN[day%4],Kit.GUN[(day+1)%4]],
         "Kỷ lục %d  ·  Thắng %d ngày"%[story.daily_best if story.daily_day==day else 0,story.daily_wins],"shop_day",true,int(day)%20,3)
@@ -801,7 +805,11 @@ func settings():
     buttons.clear()
     # The page closes with the sheet: a gap of frames means the sheet was shut meanwhile.
     if credits_open and Engine.get_frames_drawn()-credits_frame>4:credits_open=false
+    if account_open and Engine.get_frames_drawn()-credits_frame>4:account_open=false
     credits_frame=Engine.get_frames_drawn()
+    if account_open:
+        account_page()
+        return
     if credits_open:
         credits_page()
         return
@@ -811,7 +819,7 @@ func settings():
     var B=base()
     var y=B-900.
     shelf(y)
-    heading("Cài đặt","",y-6)
+    heading("Cài đặt","",y-6,"v"+str(ProjectSettings.get_setting("application/config/version")))
     y+=44.
     slider(y,"Âm lượng",own.volume if own.sound else 0,"set_volume")
     slider(y+90,"Nhạc",own.music,"set_music")
@@ -830,9 +838,55 @@ func settings():
     fit(tail,Vector2(L+170,y+570),R-L-170,19,Color("8fabad"),-1)
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
-    if g.mode=="home":quiet_button(Rect2(L+104,foot,256,92),"Xem lại chỉ dẫn","set_lessons",21)
-    quiet_button(Rect2(L+(370 if g.mode=="home" else 104),foot,166,92),"Ghi công","set_credits",21)
-    text_at("v"+str(ProjectSettings.get_setting("application/config/version")),Vector2(R,foot+46),19,Color("8fabad"),1,0)
+    var account=g.mode=="home" and g.cloud.enabled() and g.dock==g.story_port
+    if g.mode=="home":quiet_button(Rect2(L+104,foot,206 if account else 256,92),"Xem lại chỉ dẫn","set_lessons",20 if account else 21)
+    quiet_button(Rect2(L+((320 if account else 370) if g.mode=="home" else 104),foot,146 if account else 166,92),"Ghi công","set_credits",21)
+    if account:
+        var box=Rect2(L+476,foot,172,92)
+        quiet_button(box,"Tài khoản","set_account",21,Color("ffd76a"))
+        if not g.cloud.choice.is_empty():new_dot(box.end-Vector2(16,76))
+
+# The account is a leaf of the settings page, like the credits.
+var account_open=false
+var erase_at=-9.
+func account_page():
+    var L=col_l()
+    var R=col_r()
+    var B=base()
+    var cloud=g.cloud
+    var y=B-900.
+    shelf(y)
+    heading("Tài khoản","",y-6)
+    y+=100.
+    if not cloud.choice.is_empty():
+        fit("Bản lưu trên mây khác với máy này. Chọn bản muốn giữ.",Vector2(L,y),R-L,21,Color("ffd88e"),-1)
+        var sides=[cloud.mine(),cloud.score(cloud.choice)]
+        for i in 2:
+            var box=Rect2(L,y+44+i*150,R-L,136)
+            draw_style_box(flat(Color(1,1,1,.06),18),box)
+            bold(["Trên máy này","Trên mây"][i],Vector2(L+24,box.position.y+46),380,28,PAPER,Color("04141b"),-1)
+            fit("Đã qua %d ải  ·  %d chuyến"%[sides[i].cleared,sides[i].voyages],Vector2(L+24,box.position.y+92),400,21,Color("b9d0d0"),-1)
+            quiet_button(Rect2(R-212,box.position.y+24,196,88),"Giữ bản này",["set_keephere","set_keepcloud"][i],21,Color("ffd76a"))
+    elif not cloud.signed():
+        fit("Đăng nhập để lưu tiến trình lên mây và chơi tiếp trên máy khác.",Vector2(L,y),R-L,21,Color("b9d0d0"),-1)
+        fit("Không bắt buộc: không đăng nhập vẫn chơi đủ mọi thứ.",Vector2(L,y+34),R-L,21,Color("b9d0d0"),-1)
+        var act=Rect2(L,y+90,R-L,104)
+        if cloud.waiting:
+            fit("Đang chờ đăng nhập trong trình duyệt",act.get_center()-Vector2(0,20),R-L,22,Color("ffd88e"))
+            quiet_button(Rect2(c.x-110,y+160,220,88),"Hủy","set_nologin",22)
+        elif cloud.busy:fit("Đang kết nối",act.get_center(),R-L,22,Color("ffd88e"))
+        else:bold("Đăng nhập bằng Google",solid_button(act,"gold","set_login"),560,34,Color("4a2505"))
+        if cloud.note:fit(cloud.note,Vector2(L,y+280),R-L,21,Color("ffb3a3"),-1)
+    else:
+        bold(str(cloud.session.get("email","")),Vector2(L,y+14),R-L,30,PAPER,Color("04141b"),-1)
+        var state=cloud.note if cloud.note else ("Đang lưu" if cloud.busy else ("Đã lưu lên mây" if cloud.saved_at>0 and not cloud.dirty else "Sẽ lưu khi về cảng"))
+        fit(state,Vector2(L,y+54),R-L,21,Color("ffb3a3") if cloud.note else Color("b9d0d0"),-1)
+        bold("Lưu ngay",solid_button(Rect2(L,y+100,R-L,104),"gold","set_savecloud"),560,34,Color("4a2505"))
+        quiet_button(Rect2(L,y+224,318,92),"Đăng xuất","set_logout",22)
+        var armed=g.clock-erase_at<4.
+        quiet_button(Rect2(L+330,y+224,318,92),"Chạm lần nữa để xoá" if armed else "Xoá tài khoản","set_erase",21,Color("ff9b86"))
+        fit("Xoá tài khoản sẽ xoá bản lưu trên mây. Bản trên máy này vẫn còn.",Vector2(L,y+344),R-L,20,Color("8fabad"),-1)
+    chevron(Rect2(L,B-122.,92,92),"set_account")
 
 func set_level(key,x):
     var own=prefs()
@@ -866,6 +920,18 @@ func set_option(key):
         "big":signs.big=not signs.big
         "numbers":signs.numbers=not signs.numbers
         "credits":credits_open=not credits_open
+        "account":account_open=not account_open
+        "login":g.cloud.begin()
+        "nologin":g.cloud.cancel()
+        "savecloud":g.cloud.push()
+        "logout":g.cloud.sign_out()
+        "keephere":g.cloud.keep_here()
+        "keepcloud":g.cloud.keep_cloud()
+        "erase":
+            if g.clock-erase_at<4.:
+                erase_at=-9.
+                g.cloud.erase()
+            else:erase_at=g.clock
         "lessons":
             signs.learned=0
             feedback("Chỉ dẫn sẽ hiện lại ở chuyến sau")
@@ -969,7 +1035,7 @@ func finds():
             if id>=0:list.append({"type":"unique","id":id})
             id=Kit.GUN.find(text)
             if id>=0:list.append({"type":"gun","id":id})
-    if r.kind=="story" and r.won and r.stop%10==9 and r.stop<79 and Coral.GIFTS[r.stop] in r.gifts:list.append({"type":"sea","id":int(r.stop/10)+1})
+    if r.kind=="story" and r.won and r.stop%10==9 and r.stop<Coral.STAGES-1 and Coral.GIFTS[r.stop] in r.gifts:list.append({"type":"sea","id":int(r.stop/10)+1})
     return list
 
 func report_panel(done):
@@ -1062,7 +1128,7 @@ func report_panel(done):
         row+=104.
     row=B-134.
     var found=finds()
-    var advance=r.won and r.kind=="story" and r.stop<79 and r.stop>=0 and story
+    var advance=r.won and r.kind=="story" and r.stop<Coral.STAGES-1 and r.stop>=0 and story
     var again=r.contract<0 or g.dock.cycle.allowed(r.contract)
     var side=170.
     var home_box=Rect2(L,row,side,96)
@@ -1236,7 +1302,7 @@ func workshop(action_id,n):
         var stop=preview_stop
         if stop<0 or stop>=g.dock.coral.cleared:return
         sheet=""
-        g.sail(stop%10==9,stop,"elite")
+        g.sail(Coral.is_boss(stop),stop,"elite")
         return
     if action_id=="duty":
         sheet="duty"
@@ -1299,7 +1365,7 @@ func workshop(action_id,n):
         return
     if action_id.begins_with("boss"):
         super.select_item("chart")
-        sea_index=n
-        super.select_item("stop"+str(n*10+9))
+        sea_index=int(Coral.lair(n)/10)
+        super.select_item("stop"+str(Coral.lair(n)))
         return
     super.workshop(action_id,n)

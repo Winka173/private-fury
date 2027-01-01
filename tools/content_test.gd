@@ -8,6 +8,94 @@ func check(ok,label):
         failed+=1
         push_error("FAIL "+str(label))
 
+# The stars of the ninth sea: whoever sails on is never hit, whoever lies on the mark is.
+func falling_stars(port):
+    var was=port.coral.cleared
+    port.coral.cleared=90
+    var hurt=[0,0]
+    for still in 2:
+        for k in 8:
+            g.home()
+            g.sail(false,80+k%4)
+            g.r.start=true
+            g.r.time=20.+k
+            g.r.call_index=99
+            g.r.prize_at=INF
+            g.r.next_wave=INF
+            g.r.stream_at=INF
+            g.enemies.clear()
+            g.islands.clear()
+            g.steer=Vector2.from_angle(k*TAU/8.)
+            for i in 40:g.fight(.05)
+            g.r.zones.clear()
+            g.r.sea_at=0.
+            g.fight(.05)
+            check(g.r.zones.filter(func(z):return z.has("star")).size()==3,"three stars are marked")
+            g.player.hp=g.player.max
+            var at=g.r.zones[0].p
+            for i in 70:
+                g.enemies.clear()
+                if still:g.player.p=at
+                g.r.sea_at=INF
+                g.fight(.05)
+            hurt[still]+=int(g.player.hp<g.player.max)
+    check(hurt==[0,8],"stars hit %d that sail on and %d of 8 that stay"%hurt)
+    g.home()
+    port.coral.cleared=was
+
+# A save from the days of eight seas and eighty stages opens whole, and the end of the eighth sea still opens what it did.
+func older_saves(port):
+    var path="user://content-test-%d.cfg"%OS.get_process_id()
+    var old=ConfigFile.new()
+    var flags=[]
+    for i in 80:flags.append(int(i%3==0))
+    for pair in [["cleared",80],["selected",79],["diamonds",77],["crowns",5],["depth",12],["medals",[5,1,2,3,4,5,6,7]],["elite",flags],["feats",[5,20,3]]]:old.set_value("coral",pair[0],pair[1])
+    var story=g.Coral.new()
+    story.restore(old)
+    check(story.cleared==80 and story.selected==79 and story.diamonds==77 and story.depth==12,"an old save keeps its progress")
+    check(story.medals==[5,1,2,3,4,5,6,7,0],"an old save keeps its medals: %s"%[story.medals])
+    check(story.elite.size()==90 and story.elite.slice(0,80)==flags and story.elite.slice(80).max()==0,"an old save keeps its elite wins")
+    check(story.owns(14) and story.owns(3),"an old save keeps its weapons")
+    # And back again at full length.
+    story.cleared=90
+    story.selected=89
+    story.medals[8]=9
+    story.elite[89]=1
+    var file=ConfigFile.new()
+    story.store_state(file)
+    file.save(path)
+    file=ConfigFile.new()
+    file.load(path)
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+    var again=g.Coral.new()
+    again.restore(file)
+    check(again.cleared==90 and again.selected==89 and again.medals==story.medals and again.elite==story.elite,"a full save comes back the same")
+    # Eighty stages open the Endless Sea and the weekly hunt, as they always did. Nobody sails past the next stage.
+    var was=[port.coral.cleared,port.coral.selected]
+    port.coral.cleared=79
+    g.sail(false,-1,"deep")
+    check(g.mode=="home","the Endless Sea is shut at 79")
+    port.coral.cleared=80
+    for kind in ["deep","order3","order4"]:
+        g.home()
+        g.sail(false,-1,kind)
+        check(g.mode=="play" and g.r.kind==kind and g.r.zone<8,"%s opens at 80"%kind)
+    g.home()
+    g.sail(false,81)
+    check(g.mode=="home","stage 82 waits for stage 81")
+    g.sail(false,80)
+    check(g.mode=="play" and g.r.zone==8 and not g.boss_trip and g.r.level_foe==81,"stage 81 is open to them")
+    port.coral.cleared=90
+    for pair in [[84,"beast6",9],[89,"beast7",8]]:
+        g.home()
+        g.sail(false,pair[0])
+        var e=g.spawn(8,g.player.p+Vector2(8,0),true)
+        check(g.boss_trip and e.model==pair[1] and e.zone==pair[2] and e.level==pair[0]+1 and is_equal_approx(e.size,1.4),"stage %d has its ruler, got %s"%[pair[0]+1,e.model])
+    g.home()
+    port.coral.cleared=was[0]
+    port.coral.selected=was[1]
+    await process_frame
+
 func run():
     g=load("res://fury/main.tscn").instantiate()
     g.test=true
@@ -97,6 +185,8 @@ func run():
     g.ui.stage.close()
     check(port.coral.diamonds==gems+8,"an elite king pays 6")
     g.ui.select_item("home")
+    await older_saves(port)
+    falling_stars(port)
     # Captains: the first is free, the rest cost diamonds, one has the helm.
     check(port.captain==-1 and port.has_captain(0) and not port.has_captain(3),"nobody at the helm at first")
     g.ui.select_item("short")

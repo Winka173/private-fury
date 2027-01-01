@@ -346,6 +346,9 @@ func offshore(radius=15.):
         if p.distance_to(player.p)>radius*.68:break
     return p
 
+# Which ruler waits at the end of this stage. One sea has two, see fury/coral.gd.
+func king_id():return int(r.zone)
+
 func spawn(role,p,boss=false):
     var model=["scarlet","galley","galley","scarlet","admiral","galley","scarlet","beast0","admiral","beast1"][role]
     var hp=[70,48,48,74,148,71,108,88,395,105][role]
@@ -353,7 +356,7 @@ func spawn(role,p,boss=false):
     if role==8:size=.8
     if boss:
         hp=(950+min(5500,r.limit*6))*(1.4 if r.hunt else 1.)
-        model=["admiral","beast0","beast1","beast2","beast3","admiral","beast4","beast5"][r.zone]
+        model=["admiral","beast0","beast1","beast2","beast3","admiral","beast4","beast5","beast7","beast6"][king_id()]
         if r.block>=10:model=player.model
         # A ruler stands far larger than anything else afloat. The ghost ship charges twice in a breath and stays at the size
         # that can still be dodged. The beasts grew from 1.08: kings.girth() moves their attacks out by the extra body.
@@ -372,7 +375,7 @@ func spawn(role,p,boss=false):
     e.boss=boss
     if boss:
         if sfx.size()>5 and not sfx[5].playing:sfx[5].play()
-        e.zone=r.zone
+        e.zone=king_id()
         if r.n%10==9:e.hp=ceili(e.hp*1.32)
         if r.hunt:e.hp=ceili(e.hp*(1.-.14*r.clues))
         e.max=e.hp
@@ -1262,7 +1265,7 @@ func hostile(e,dt):
         player.p=navigate(player,player.p.move_toward(e.maw,dt*2.7))
     for i in islands:
         var away=e.p-Vector2(i[0],i[1])
-        if e.boss and e.model in ["beast1","beast4"]:
+        if e.boss and e.model in WIDE:
             var clearance=away.length()-i[2]
             if clearance<7.:
                 wish+=away.normalized()*(1.-smoothstep(3.6,7.,clearance))*1.64
@@ -1291,6 +1294,7 @@ func hostile(e,dt):
     if e.boss:speed=lerpf(speed,10.,smoothstep(15.,25.,distance))
     # A ruling ship is a heavy thing: it comes on slowly. Its charge keeps its old pace.
     if e.boss and not e.model.begins_with("beast") and e.rush<=0 and not e.has("shock_at"):speed*=.7
+    if e.boss and e.model=="beast7" and e.rush<=0.:speed*=.72
     if r.curse_id==1:speed*=1.4
     if e.boss and r.block>=4:speed*=1.42
     if not e.model.begins_with("beast") and not ram:speed*=1.-.32*smoothstep(.48,.93,1.-float(e.hp)/e.max)
@@ -1307,7 +1311,7 @@ func hostile(e,dt):
             if r.rams>=30:secret(0)
         else:damage(32)
         e.v-=dir*8.
-    e.p=constrain(e.p+e.v*dt,e.size*(3.48 if e.boss and e.model in ["beast1","beast4"] else 1.48))
+    e.p=constrain(e.p+e.v*dt,e.size*(3.48 if e.boss and e.model in WIDE else 1.48))
     if e.has("bullion") or e.has("escape_course") or e.get("approaching",false):return
     if not r.intro and not r.has("fury"):archery.volley(self,e,player,dt)
     if e.get("next_gun",0.)<=r.time and e.get("uncork",0)>0 and distance<18.:
@@ -1705,7 +1709,9 @@ const PATH_DESC=[
     ["Đánh thêm lần hai","Xóa đạn gần tàu","Đẩy xa và tăng lực"],["Thêm một tàu","Hồi máu mỗi loạt","Đạn xuyên mạnh"]]
 const RECIPES=["Dầu lửa","Lôi vũ","Phá băng","Mìn xoáy","Sóng băng","Bão lửa","Vòng sấm","Đội cứu nạn"]
 const CONDITIONS=[[13,2],[14,1],[4,0],[3,5],[6,4],[2,5],[1,5],[7,12]]
-const SIGNS=["Đánh chéo mạn","Đánh hơi máu","Xúc tu trồi lên","Băng vỡ","Vòng lửa","Màn sương","Nghịch lưu","Nuốt chửng"]
+const SIGNS=["Đánh chéo mạn","Đánh hơi máu","Xúc tu trồi lên","Băng vỡ","Vòng lửa","Màn sương","Nghịch lưu","Nuốt chửng","Mai đảo","Lưới gai"]
+# Rulers that lie broad on the water and keep further off the land.
+const WIDE=["beast1","beast4","beast6","beast7"]
 const CHAPTERS=["Pháo đài ven bờ","Đàn cá mập","Giông sét","Băng trôi","Mưa dung nham","Sương ma","Xoáy ngầm","Vết nứt"]
 const CURSES=["Nước xiết","Bầy săn mồi","Sương ăn mòn","Lời nguyền máu","Tàn lửa","Băng đen"]
 const LINKS=["Tín hiệu cầu cứu","Hải đồ thất lạc","Mảnh ấn","Cờ tiền đồn","Đoàn di tản","Lời thề","Phiên chợ"]

@@ -13,11 +13,11 @@ func check(ok,label):
 
 func set_out(zone):
     g.home()
-    g.dock.hull=[0,1,2,3,4,10,7,15][zone]
+    g.dock.hull=[0,1,2,3,4,10,7,15,17,16][zone]
     g.dock.tiers[g.dock.hull]=mini(5,1+int(zone/1.7))
     # The ship meets the ruler at the level of his stage, or at the cap its tier allows.
-    g.dock.levels[g.dock.hull]=mini(g.dock.level_cap(g.dock.hull),zone*10+10)
-    g.sail(true,zone*10+9)
+    g.dock.levels[g.dock.hull]=mini(g.dock.level_cap(g.dock.hull),g.Coral.lair(zone)+1)
+    g.sail(true,g.Coral.lair(zone))
     g.r.start=true
     g.r.time=239.
     g.r.prize_at=INF
@@ -211,10 +211,10 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=80
+    g.dock.coral.cleared=90
     g.dock.grade.fill(2)
     var args=OS.get_cmdline_user_args()
-    var zones=range(8) if OS.get_environment("ZONE")=="" else [int(OS.get_environment("ZONE"))]
+    var zones=range(10) if OS.get_environment("ZONE")=="" else [int(OS.get_environment("ZONE"))]
     if not "fight" in args:fairness(zones)
     if not "fair" in args:
         for z in zones:duel(z)

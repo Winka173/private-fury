@@ -43,7 +43,7 @@ func window(w,h):
 func open_chart(cleared,selected=-1,settled=true):
     var story=g.dock.coral
     story.cleared=cleared
-    story.selected=mini(79,cleared) if selected<0 else selected
+    story.selected=mini(89,cleared) if selected<0 else selected
     ui.sheet=""
     await frames(2)
     if ui.atlas:ui.atlas._process(.01)
@@ -53,7 +53,7 @@ func open_chart(cleared,selected=-1,settled=true):
     await process_frame
     ui.atlas.manual=true
     if settled:
-        ui.atlas.front=mini(8,int(cleared/10)+1)*46.+2.5
+        ui.atlas.front=mini(9,int(cleared/10)+1)*46.+2.5
         ui.atlas.stale=true
     await frames(14)
     # The sheet's entry fade ignores touches; the quick clock skips it.
@@ -92,13 +92,18 @@ func run():
 
 func pictures():
     await window(540,960)
-    var bend=[4,16,25,33,46,54,63,76]
-    for s in 8:
+    var bend=[4,16,25,33,46,54,63,76,84]
+    for s in 9:
         await open_chart(bend[s])
         if s==2:
             ui.atlas.next_bolt=.3
             await frames(5)
         await snap("sea%d"%(s+1),12)
+    # The lane swings round the hole that ends the eighth sea.
+    await open_chart(80)
+    ui.atlas.goal=INF
+    ui.atlas.at=356.
+    await snap("round",1)
     await open_chart(23)
     ui.select_item("shop_nextsea")
     await snap("locked",40)
@@ -125,9 +130,9 @@ func rules():
     await window(540,960)
     for english in [false,true]:
         g.dock.english=english
-        await open_chart(80)
+        await open_chart(90)
         var story=g.dock.coral
-        for i in 80:
+        for i in 90:
             for hop in 8:
                 if int(i/10)==ui.sea_index:break
                 ui.select_item("shop_nextsea" if int(i/10)>ui.sea_index else "shop_prevsea")
@@ -154,7 +159,7 @@ func rules():
             check(rect_of("stop"+str(i))!=null and rect_of("stop"+str(i)).get_center().y<ui.atlas.shelf_top(),"stop %d clear of the shelf"%i)
         # Locked stages may be read, never chosen.
         await open_chart(12)
-        for i in range(13,80):
+        for i in range(13,90):
             ui.preview_stop=i
             ui.sea_index=int(i/10)
             await frames(1,.3)
@@ -199,7 +204,7 @@ func rules():
         ui.contact(1,rail.position,true)
         ui.contact(1,rail.position,false)
         await frames(40)
-        check(ui.sea_index==7 and ui.preview_stop==before,"rail jumps to the last sea")
+        check(ui.sea_index==8 and ui.preview_stop==before,"rail jumps to the last sea")
         ui.contact(1,rail.end,true)
         ui.contact(1,rail.end,false)
         await frames(40)
@@ -216,8 +221,8 @@ func rules():
         tap(rect_of("back").get_center())
         check(ui.sheet=="","back to port")
         ui.atlas._process(.01)
-        await open_chart(80)
-        check(ui.preview_stop==79 and rect_of("route")!=null,"finished story opens on the last stage")
+        await open_chart(90)
+        check(ui.preview_stop==89 and rect_of("route")!=null,"finished story opens on the last stage")
         ui.sheet=""
         ui.atlas._process(.01)
     g.dock.english=false
@@ -251,9 +256,9 @@ func cost():
     var gpu=0.
     await window(540,960)
     var worst=[0,0]
-    for s in 8:
+    for s in 9:
         for shift in [-5.5,0.,5.5]:
-            await open_chart(mini(80,s*10+4))
+            await open_chart(mini(90,s*10+4))
             ui.atlas.goal=INF
             ui.atlas.at=s*46.+22.+shift
             ui.atlas.speed=0.

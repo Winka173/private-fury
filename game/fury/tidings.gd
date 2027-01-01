@@ -7,11 +7,12 @@ const MINT=Color("8dffc9")
 const FROST=Color("bfefff")
 const PALE=Color("d3b8ff")
 # Two for every sea.
-const OFFERS=[["drift","bottle"],["pod","rafts"],["storm","save"],["icelock","narwhal"],["vent","fireship"],["wisp","bells"],["gates","pearl"],["rival","spiral"]]
+const OFFERS=[["drift","bottle"],["pod","rafts"],["storm","save"],["icelock","narwhal"],["vent","fireship"],["wisp","bells"],["gates","pearl"],["rival","spiral"],["fallen","shoal"]]
 const WORDS={"drift":"Rương trôi theo dòng","bottle":"Chai thư giữa biển","pod":"Đàn cá voi bị săn","rafts":"Người trôi dạt","storm":"Ô bão có kho báu","save":"Tàu buôn sắp chìm",
     "icelock":"Thùng hàng kẹt băng","narwhal":"Kỳ lân biển dẫn đường","vent":"Miệng lửa phun vàng","fireship":"Tàu cháy sắp nổ","wisp":"Đèn ma dẫn lối","bells":"Ba chuông sương",
-    "gates":"Ba cổng đền","pearl":"Ngọc biển","rival":"Kẻ cướp thùng hàng","spiral":"Miệng vực đầy vàng"}
-const LIFE={"drift":26.,"bottle":26.,"pod":30.,"rafts":30.,"storm":28.,"save":17.,"icelock":28.,"narwhal":28.,"vent":26.,"fireship":17.,"wisp":28.,"bells":28.,"gates":26.,"pearl":28.,"rival":26.,"spiral":26.}
+    "gates":"Ba cổng đền","pearl":"Ngọc biển","rival":"Kẻ cướp thùng hàng","spiral":"Miệng vực đầy vàng",
+    "fallen":"Ngôi sao còn ấm","shoal":"Đàn sứa dẫn lối"}
+const LIFE={"drift":26.,"bottle":26.,"pod":30.,"rafts":30.,"storm":28.,"save":17.,"icelock":28.,"narwhal":28.,"vent":26.,"fireship":17.,"wisp":28.,"bells":28.,"gates":26.,"pearl":28.,"rival":26.,"spiral":26.,"fallen":26.,"shoal":28.}
 # Where the tusk leaves the narwhal's head.
 const HORN=Vector3(.9,.05,0.)
 var dice=RandomNumberGenerator.new()
@@ -64,7 +65,7 @@ func offer(g,only=""):
     else:g.say(WORDS[list[0]]+"  ·  "+WORDS[list[1]])
 
 func launch(g,id,p):
-    var act={"narwhal":"follow","wisp":"follow","bells":"gates"}.get(id,id)
+    var act={"narwhal":"follow","wisp":"follow","bells":"gates","fallen":"drift","shoal":"follow"}.get(id,id)
     var c={"id":id,"act":act,"p":p,"born":g.r.time,"until":g.r.time+LIFE[id],"got":0.,"tone":GOLD,"dir":g.player.p.direction_to(p).angle(),"items":[]}
     var course=Vector2.from_angle(c.dir)
     match act:
@@ -84,7 +85,7 @@ func launch(g,id,p):
         "icelock":
             c.tone=FROST
             for i in 6:g.kings.field(g,p+Vector2.from_angle(i*TAU/6.)*2.7,.95,"floe",LIFE[id])
-        "follow":c.tone=FROST if id=="narwhal" else PALE
+        "follow":c.tone=FROST if id=="narwhal" else (MINT if id=="shoal" else PALE)
         "vent":c.next=g.r.time+3.
         "gates":
             c.tone=PALE if id=="bells" else MINT
@@ -384,6 +385,18 @@ func draw(g):
             "drift":
                 k.stand(g,n,"cargo",c.p,1.25,.05+bob+fade_drop,g.clock*.3)
                 k.stand(g,n+"w","life_flotsam0",c.p,.7,.02,g.clock*.1)
+            "fallen":
+                var node=k.stand(g,n,"titan_star",c.p,.85,.35+bob+fade_drop)
+                node.basis=Basis(Vector3.UP,g.clock*.5)*Basis.from_scale(Vector3(1.,.22,1.)*1.1)
+                node.material_override=k.living(g,"jelly")
+                k.stand(g,n+"w","life_flotsam0",c.p,.7,.02,g.clock*.1)
+            "shoal":
+                for i in 5:
+                    var a=i*TAU/5.+g.clock*.5
+                    var node=k.stand(g,n+str(i),"titan_jelly_mini",c.p+Vector2.from_angle(a)*(1.5 if i else 0.),[1.15,.7,.85,.65,.8][i]*(1.+.06*sin(g.clock*4.+i)),.55+.2*sin(g.clock*1.8+i*1.3)+fade_drop,a)
+                    node.material_override=k.living(g,"jelly")
+                if int(g.clock*9.)!=int(c.get("foam",0.)*9.):g.surface.stamp(c.p,Vector2.from_angle(c.dir),1.7,1.3,2.,.7)
+                c.foam=g.clock
             "bottle":
                 if c.has("map"):
                     k.stand(g,n+"x","cargo",c.p,1.15,.35,.4)

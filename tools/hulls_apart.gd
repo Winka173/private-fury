@@ -48,7 +48,7 @@ func run():
     g.switch_port()
     var port=g.dock
     port.path=""
-    port.coral.cleared=80
+    port.coral.cleared=90
     var worst=0.
     var where=""
     var frames=0
@@ -65,7 +65,7 @@ func run():
     var plan=[]
     for h in 20:
         plan.append([h,(h*7+3)%80/10*10+(h%9),1/60.,45.])
-        plan.append([h,(h*3+1)%8*10+9,.05 if h%2 else 1/30.,45.])
+        plan.append([h,(h*3+1)%8*10+9 if h%7!=6 else [84,89][int(h/7)%2],.05 if h%2 else 1/30.,45.])
     # Level 1 against the ghost ship: nobody sinks, and in this fight he turns solid on top of four escorts.
     plan.append([4,59,1/30.,45.,1,1117])
     # HULLS_ONLY=hull:stage runs one fight.
@@ -81,7 +81,7 @@ func run():
         port.levels[h]=mini(port.level_cap(h),item[4] if item.size()>4 else item[1]+1)
         g.home()
         g.sail(false,item[1])
-        var boss=item[1]%10==9
+        var boss=g.Coral.is_boss(item[1])
         g.r.start=true
         if boss:
             g.r.time=239.9

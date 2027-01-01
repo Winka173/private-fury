@@ -15,6 +15,7 @@ var feel=preload("res://fury/feel.gd").new()
 var kings=preload("res://fury/kings.gd").new()
 var tidings=preload("res://fury/tidings.gd").new()
 var market=preload("res://fury/market.gd").new()
+var cloud=preload("res://fury/cloud.gd").new()
 var chain_slow=0.
 var boss_trip=false
 var sea_test={}
@@ -51,6 +52,8 @@ func _ready():
     super._ready()
     add_child(market)
     market.setup(self)
+    add_child(cloud)
+    cloud.setup(self)
     if ui.desktop and not test and DisplayServer.get_name()!="headless":
         get_tree().auto_accept_quit=false
         get_window().close_requested.connect(close_port,CONNECT_ONE_SHOT)
@@ -110,6 +113,7 @@ func switch_port():
 
 func persist():
     last_save=0.
+    if dock==story_port:cloud.dirty=true
     if dock.save()!=OK:say("Không thể lưu cấu hình cảng")
 
 func home():
@@ -145,7 +149,7 @@ func home():
 
 # Every sea has its own fleet: two small hulls and one large.
 const FACTION=[["corsair_1","wood_2","corsair_3"],["decoy_2","saw_2","rhino_3"],["thunder_2","storm_2","thunder_4"],["eagle_2","tide_2","iron_3"],
-    ["fire_2","demon_1","fire_4"],["ghost_1","ghost_2","ghost_4"],["fish_3","twins_2","tide_4"],["demon_3","hive_2","emperor_4"]]
+    ["fire_2","demon_1","fire_4"],["ghost_1","ghost_2","ghost_4"],["fish_3","twins_2","tide_4"],["demon_3","hive_2","emperor_4"],["storm_2","eagle_2","tide_4"]]
 func hull_of(e):
     if e.boss:return "corsair_5" if e.get("zone",r.zone)==0 else "ghost_5"
     if e.has("merchant"):return "wood_3"
@@ -303,20 +307,21 @@ func sail(challenge,level_index=-1,kind="story"):
         elif kind=="day":
             map_seed=day*103
             battery.dispersion.seed=map_seed
+            # The daily trial keeps to the first eight seas, or every day to come would change.
             stop_index=(day%8)*10+day%9
             pilot=day%20
         elif kind.begins_with("order"):
             var order=kind.to_int()
-            if dock.coral.cleared<80 or order<0 or order>4 or not dock.cycle.allowed(order):return
+            if dock.coral.cleared<Coral.GATE or order<0 or order>4 or not dock.cycle.allowed(order):return
             stop_index=dock.cycle.level(order)
         elif kind=="deep":
-            if dock.coral.cleared<80:return
+            if dock.coral.cleared<Coral.GATE:return
             stop_index=78
         elif kind=="elite":
             # Only a stage already won can be sailed again at the harder mark.
             if stop_index<0 or stop_index>=dock.coral.cleared:return
-        elif stop_index>mini(79,dock.coral.cleared):return
-        challenge=stop_index%10==9
+        elif stop_index>mini(Coral.STAGES-1,dock.coral.cleared):return
+        challenge=Coral.is_boss(stop_index)
     run_type=kind
     d.hull=Dock.MODEL[pilot]
     var tier=1 if not dock.coral else (1+int(stop_index/20) if kind=="day" else dock.tiers[pilot])
@@ -410,6 +415,8 @@ func sail(challenge,level_index=-1,kind="story"):
     visuals(0.)
     if not test:prime_mobile()
 
+func king_id():return Coral.king_of(stop_index) if stop_index>=0 and int(r.zone)==int(stop_index/10) else int(r.zone)
+
 func chart():
     if stop_index>=0:
         var route_data=Coral.ROUTES[stop_index]
@@ -427,8 +434,8 @@ func chart():
 # Islands left far astern are set down again beyond the horizon ahead.
 const SPAN=99999.
 const RING=64.
-const GAP=[15.,11.5,20.,17.,16.,15.,17.,22.]
-const COUNT=[8,11,5,7,8,9,7,5]
+const GAP=[15.,11.5,20.,17.,16.,15.,17.,22.,17.]
+const COUNT=[8,11,5,7,8,9,7,5,7]
 const REACH={"port":6.35,"village":5.9,"lagoon":5.1,"arch":3.25,"palm":2.45}
 const KINDS=["palm","arch","village","palm","lagoon","palm","arch","palm","village","palm","lagoon"]
 var landfall=RandomNumberGenerator.new()
@@ -544,7 +551,7 @@ func spawn(role,p,boss=false):
             # A king has one hull. The three marks only tell the old code that he fights by acts.
             e.parts=[1.,1.,1.]
             # The two rulers that are ships carry half as much hull again as they did.
-            e.max=roundi([975,780,890,760,650,915,600,650][r.zone]*multiplier)
+            e.max=roundi([975,780,890,760,650,915,600,650,680,600][king_id()]*multiplier)
         else:
             if role==4:e.max=42
             elif role!=8:e.max=roundi(e.max*(.8+.052*(stop_index%10)+(.26 if stop_index in range(3,10) else 0.)))
@@ -832,7 +839,7 @@ func schedule():
             r.boss=true
             r.boss_at=r.time
             deploy(8,offshore(11.),true)
-            say(Book.BOSSES[r.zone]+" đang tới")
+            say(Book.BOSSES[king_id()]+" đang tới")
         return
     if dock.coral and r.time>=r.prize_at:dock.coral.begin_event(self)
     if r.time>=r.prize_at:

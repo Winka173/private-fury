@@ -786,7 +786,8 @@ func gun_tile(p,side,item,rank,share,hot,boost,slots):
 # --- setting sail -------------------------------------------------------------
 # sky top, sky bottom, sun, sea
 const SKIES=[["2b9fc4","ffe3a6","fff3c4","117a86"],["2f8f9c","ffd08a","ffe9b0","0f6a63"],["1a2340","6d6b9a","c9b8ff","14304f"],["5f9fc9","eaf6ff","ffffff","2a6f9a"],
-    ["3a0f16","ff7a2f","ffd25c","4a1414"],["0c1a2c","3f7f86","b9ffe2","0d2b38"],["0f5f86","9ff0e0","f4ffd8","0b5a72"],["0b0820","5a2f86","e6b0ff","140d33"]]
+    ["3a0f16","ff7a2f","ffd25c","4a1414"],["0c1a2c","3f7f86","b9ffe2","0d2b38"],["0f5f86","9ff0e0","f4ffd8","0b5a72"],["0b0820","5a2f86","e6b0ff","140d33"],
+    ["050b1e","1b4f74","ffe3a0","07304a"]]
 var poster
 var poster_key=""
 func stage_poster():
@@ -808,7 +809,7 @@ func stage_poster():
     hull.name="hull"
     poster.add_child(hull)
     if g.boss_trip:
-        var foe=g.models.make(["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5"][g.r.zone],1.,true)
+        var foe=g.models.make(["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5","titan7","titan6"][g.king_id()],1.,true)
         foe.name="foe"
         var lamp=ShaderMaterial.new()
         lamp.shader=load("res://loom.gdshader")
@@ -1258,7 +1259,7 @@ func targets(y):
     draw_texture_rect(tex("glow"),Rect2(c.x-190,y-70,420,140),false,Color(.0,.05,.08,.80))
     for k in 3:
         var p=Vector2(c.x-72.+92.*k,y)
-        fleet_icon([1,0,20+(int(g.dock.coral.selected/10) if g.dock.coral else 0)][k],p,[92.,92.,104.][k],Color.WHITE if k==preview_priority else Color(.62,.70,.74))
+        fleet_icon([1,0,20+(Coral.king_of(g.dock.coral.selected) if g.dock.coral else 0)][k],p,[92.,92.,104.][k],Color.WHITE if k==preview_priority else Color(.62,.70,.74))
         life_bar(Rect2(p+Vector2(-26,30),Vector2(52,9)),[1.,.22,.8][k],RED)
     var at=Vector2(c.x-72.+92.*sight,y)
     var turn=0. if calm() else g.clock*.8
@@ -1268,7 +1269,7 @@ func targets(y):
 func hunt_stop(gun):
     var story=g.dock.coral
     if not story:return -1
-    for i in range(mini(79,story.cleared),-1,-1):
+    for i in range(mini(Coral.STAGES-1,story.cleared),-1,-1):
         if Coral.ROUTES[i][4]==gun:return i
     return -1
 
@@ -1830,7 +1831,7 @@ func boss_card(t):
     draw_line(Vector2(-slide,mid-92),Vector2(bounds.x-slide,mid-136),Color(RED,show),5.,true)
     draw_line(Vector2(slide,mid+136),Vector2(bounds.x+slide,mid+104),Color(RED,show),5.,true)
     draw_texture_rect(tex("glow"),Rect2(bounds.x-390+slide,mid-210,400,400),false,Color(RED,.55*show))
-    var portrait=painting("boss%d"%r.zone)
+    var portrait=painting("boss%d"%g.king_id())
     if portrait:
         var frame=Rect2(bounds.x-330+slide,mid-122,330,246)
         var pts=PackedVector2Array([frame.position+Vector2(70,9),Vector2(frame.end.x,frame.position.y-10),frame.end-Vector2(0,20),Vector2(frame.position.x,frame.end.y-3)])
@@ -1839,8 +1840,8 @@ func boss_card(t):
         for q in pts:uvs.append(Vector2((q.x-frame.position.x)/frame.size.x,.5+((q.y-frame.position.y)/frame.size.y-.55)*(frame.size.y/frame.size.x)*full.x/full.y))
         draw_polygon(pts,PackedColorArray([Color(1,1,1,show),Color(1,1,1,show),Color(1,1,1,show),Color(1,1,1,show)]),uvs,portrait)
         draw_line(pts[0],pts[3],Color(RED,show),4.,true)
-    else:fleet_icon(20+int(r.zone),Vector2(bounds.x-178+slide,mid-18),330,Color(1,1,1,show))
-    var title=loc(Coral.BOOK.BOSSES[r.zone])
+    else:fleet_icon(20+g.king_id(),Vector2(bounds.x-178+slide,mid-18),330,Color(1,1,1,show))
+    var title=loc(Coral.BOOK.BOSSES[g.king_id()])
     var words=title.split(" ")
     var cut=int(ceil(words.size()/2.))
     text_at("TRÙM HẢI VỰC %02d"%(r.zone+1),Vector2(38-slide,mid-68),20,Color(OCHRE,show),-1)

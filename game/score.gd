@@ -5,7 +5,8 @@ extends RefCounted
 const SEAS=[["three_sheets","blackmoor_tides","blackmoor_colossus"],["great_sea","five_armies","black_vortex"],
     ["lost_frontier","volatile_reaction","blackmoor_colossus"],["great_sea","five_armies","black_vortex"],
     ["devastation","volatile_reaction","blackmoor_colossus"],["lost_frontier","blackmoor_tides","black_vortex"],
-    ["three_sheets","five_armies","blackmoor_colossus"],["devastation","volatile_reaction","black_vortex"]]
+    ["three_sheets","five_armies","blackmoor_colossus"],["devastation","volatile_reaction","black_vortex"],
+    ["lost_frontier","blackmoor_tides","black_vortex"]]
 const BEATS=preload("res://art/score/beats.json")
 const FADE_UP=3.2
 const FADE_DOWN=1.5
@@ -69,7 +70,7 @@ func zone_of(g):
     var sea=g.r.get("zone",0)
     for e in g.enemies:
         if e.boss and e.hp>0:sea=e.get("zone",sea)
-    return clampi(int(sea),0,7)
+    return clampi(int(sea),0,SEAS.size()-1)
 
 func update(g,dt):
     var on=g.d.music>0 and g.d.sound
@@ -88,7 +89,7 @@ func update(g,dt):
     current=0 if calm else (2 if boss else 1)
     var key="port"
     var next=[1.,0.,0.]
-    if chart:key="sea%d"%clampi(g.ui.sea_index,0,7)
+    if chart:key="sea%d"%clampi(g.ui.sea_index,0,SEAS.size()-1)
     elif not calm:
         key="sea%d"%zone_of(g)
         if boss:next=[0.,0.,1.]

@@ -4,7 +4,7 @@ func wave_role(g):
     var r=g.r
     var j=r.wave_index
     if r.zone==0:return g.rng.randi_range(0,1)
-    return [[1,2,1,0],[4,1,1,2],[4,0,4,1],[1,4,0,2],[1,2,1,4],[5,0,4,1],[4,5,2,8,1,0]][r.zone-1][(j-1)%(6 if r.zone==7 else 4)]
+    return [[1,2,1,0],[4,1,1,2],[4,0,4,1],[1,4,0,2],[1,2,1,4],[5,0,4,1],[4,5,2,8,1,0],[1,4,0,5]][r.zone-1][(j-1)%(6 if r.zone==7 else 4)]
 
 func assign(g,e):
     var r=g.r
@@ -222,6 +222,14 @@ func environment(g,dt):
         if r.get("weather",-1)==1:g.danger(g.player.p,4.,1.8,27)
         if r.zone==3:g.danger(g.player.p+g.player.v*.72,3.,2.,17,true)
         if r.zone==4:g.danger(g.player.p+g.player.v*.5,3.,1.8,23)
+        if r.zone==8:
+            # Three stars, and one of them comes for the ship. Leave its mark and it only wets the deck.
+            var course=g.player.v.angle() if g.player.v.length()>1. else g.player.dir
+            for i in 3:
+                var aim=g.player.p+g.player.v*.55
+                if i:aim+=Vector2.from_angle(course+(1.15 if i==1 else -1.15)+g.rng.randf_range(-.3,.3))*g.rng.randf_range(6.5,8.5)
+                g.danger(aim,2.5,2.+.4*i,22)
+                g.r.zones[-1].star=true
     if r.has("beacon") and g.player.p.distance_to(r.beacon)<2.45:
         g.grant("light",9.)
         r.erase("beacon")

@@ -71,10 +71,10 @@ float drift(vec2 p){
 void vertex(){
     pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
 }
-// Water of the harbour, then one body, shoal and foam colour for each of the eight seas.
-const vec3 DEEP[9]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.100,.200,.360),vec3(.110,.390,.560),vec3(.060,.125,.200),vec3(.100,.245,.255),vec3(.025,.260,.520),vec3(.140,.070,.330)};
-const vec3 SHOAL[9]={vec3(.25,.84,.78),vec3(.28,.88,.80),vec3(.31,.76,.60),vec3(.23,.48,.63),vec3(.60,.92,.96),vec3(.30,.38,.40),vec3(.29,.52,.44),vec3(.17,.84,.90),vec3(.37,.20,.68)};
-const vec3 FOAM[9]={vec3(1.),vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.84,.66),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.)};
+// Water of the harbour, then one body, shoal and foam colour for each of the nine seas.
+const vec3 DEEP[10]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.100,.200,.360),vec3(.110,.390,.560),vec3(.060,.125,.200),vec3(.100,.245,.255),vec3(.025,.260,.520),vec3(.140,.070,.330),vec3(.016,.075,.165)};
+const vec3 SHOAL[10]={vec3(.25,.84,.78),vec3(.28,.88,.80),vec3(.31,.76,.60),vec3(.23,.48,.63),vec3(.60,.92,.96),vec3(.30,.38,.40),vec3(.29,.52,.44),vec3(.17,.84,.90),vec3(.37,.20,.68),vec3(.05,.66,.68)};
+const vec3 FOAM[10]={vec3(1.),vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.84,.66),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.68,1.,.95)};
 void fragment(){
     float t=clock;
     vec4 n=texture(grain,pos*.083+vec2(t*.013,-t*.017));
@@ -156,7 +156,7 @@ void fragment(){
     col+=vec3(.045,.062,.070)*path*(1.-storm);
     col+=spec*vec3(1.,1.,.93);
     // Heavy weather dims the sea. The dark seas dim less, or the whole fight turns black.
-    float gloom=storm*(region==4?.34:(region==5||region==7?.62:1.));
+    float gloom=storm*(region==4?.34:(region==5||region>=7?.62:1.));
     col=mix(col,col*vec3(.46,.48,.63)+vec3(.030,.024,.050),gloom);
     // Evening
     float glowing=exp(-abs(sin(pos.x*.144+pos.y*.033+wave.x*.27))*4.6);
@@ -194,6 +194,21 @@ void fragment(){
         float beat=.5+.5*sin(t*1.68+seed*260.);
         vec3 lamp=region==7?vec3(.72,.34,1.):(region==5?vec3(.35,1.,.62):vec3(.25,.90,1.));
         col+=lamp*step(.90,seed)*(.12+.75*beat)*(.35+.65*max(night,storm))*(exp(-jelly*jelly*150.)+.28*exp(-jelly*jelly*22.))*open_water*(.45+.55*night);
+    }
+    if(region==8){
+        // Lit from below: clouds of plankton that breathe, brightest along the crests and where the water is stirred.
+        vec4 bloom=texture(grain,pos*.021+vec2(t*.0030,-t*.0022));
+        float cloud=smoothstep(.44,.74,bloom.a*.62+bloom.g*.38+.10*(k.g-.5));
+        float breath=.80+.20*sin(t*.7+pos.x*.13-pos.y*.09);
+        float vein=net*net;
+        col+=vec3(.02,.60,.56)*(cloud*(.16+.95*vein)+.10*vein)*breath;
+        col+=vec3(.30,1.,.88)*(.34*cap+.12*long_wave*long_wave)*(.35+.65*cloud);
+        col+=vec3(.05,.55,.50)*near*.45;
+        // Single grains flare and die.
+        vec2 cell=pos*1.15;
+        float seed=fract(sin(dot(floor(cell),vec2(3.17,57.3)))*413.7);
+        float grain_at=length(fract(cell)-.5-.3*vec2(sin(seed*61.),cos(seed*97.)));
+        col+=vec3(.62,1.,.92)*step(.80,seed)*pow(.5+.5*sin(t*1.2+seed*310.),5.)*exp(-grain_at*grain_at*190.)*open_water;
     }
     col+=vec3(.68,.9,1.)*rim*(.38+n.b*.5+net*.4);
     // Lightning catches crests and foam, never the net of light on the sea bed.

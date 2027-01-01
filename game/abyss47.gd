@@ -254,10 +254,10 @@ func roam(g,boat,body,t,phase,target,dt,light):
     pose(g,body,t,phase,body.stage,light)
     var now=body.now
     var bird=body.beast=="phoenix"
-    node.rotation=Vector3((.05*sin(t*1.3) if bird else .03*sin(t*1.7))+.25*now.lean,body.yaw,body.get("tip",0.))
+    node.rotation=Vector3((.05*sin(t*1.3) if bird else .03*sin(t*1.7))+.25*now.lean,body.yaw-body.get("spin",0.),body.get("tip",0.))
     # sea.gd bobs every beast. Here each one gets its own height.
     if bird:node.position.y=boat.size*(.15+body.lift+9.*now.submerge)*(1. if not boat.get("egg",false) or boat.get("reborn",false) else 0.)+node.position.y*.4
-    else:node.position.y+=boat.size*(.20+.06*sin(t*1.6)-4.6*now.submerge)
+    else:node.position.y+=boat.size*(.20+.06*sin(t*1.6)+body.get("lift",0.)-4.6*now.submerge)
     if dt>0 and g.clock>=body.get("foam",0.) and not bird and now.submerge<.6:
         body.foam=g.clock+.18
         var width=3.6 if body.big else 1.9

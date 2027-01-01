@@ -28,7 +28,7 @@ void vertex(){
     if(kind==1)q.y*=.42*abs(sin(spin*1.7))+.10;
     if(kind==5)q.x*=2.8;else q=mat2(vec2(cos(spin),sin(spin)),vec2(-sin(spin),cos(spin)))*q;
     vec3 w=vec3(p.x,y,p.y)+INV_VIEW_MATRIX[0].xyz*q.x+INV_VIEW_MATRIX[1].xyz*q.y;
-    float blink=(kind==4 || kind==6 || kind==7)?.45+.55*pow(.5+.5*sin(t*3.+r.y*30.),2.):1.;
+    float blink=(kind==4 || kind>=6)?.45+.55*pow(.5+.5*sin(t*3.+r.y*30.),2.):1.;
     shade=vec4(mix(tone_a,tone_b,r.y),a*blink);
     POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(w,1.);
 }
@@ -48,6 +48,6 @@ void fragment(){
         a=(1.-smoothstep(.16,.26,d))+.38*exp(-d*d*5.);
         c=mix(c,vec3(1.),(1.-smoothstep(.0,.22,d))*.55);
     }
-    ALBEDO=c*((kind==4||kind==6||kind==7)?1.:1.-.55*night);
+    ALBEDO=c*((kind==4||kind>=6)?1.:1.-.55*night);
     ALPHA=clamp(a,0.,1.)*shade.a;
 }

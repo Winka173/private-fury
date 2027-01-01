@@ -1,6 +1,6 @@
 extends SceneTree
 # Contact sheet of one king: every attack at its warning and its blow, the opening and the fall.
-# ZONE=0..7  EVENTS=1 shows the two offers of that sea instead.
+# ZONE=0..9 (8 the turtle, 9 the jellyfish)  EVENTS=1 shows the two offers of that sea instead.
 var g
 var cells=[]
 var names=[]
@@ -55,15 +55,15 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=80
+    g.dock.coral.cleared=90
     var z=int(OS.get_environment("ZONE"))
-    g.dock.hull=[0,1,2,3,4,10,7,15][z]
+    g.dock.hull=[0,1,2,3,4,10,7,15,17,16][z]
     g.dock.tiers[g.dock.hull]=3
     if OS.get_environment("EVENTS")!="":
         await events(z)
         quit()
         return
-    g.sail(true,z*10+9)
+    g.sail(true,g.Coral.lair(z))
     g.r.start=true
     g.r.time=238.
     g.r.prize_at=INF

@@ -4,6 +4,9 @@ render_mode unshaded,cull_disabled;
 uniform sampler2D grain:filter_linear_mipmap,repeat_enable;
 uniform bool swims=false;       // body: x runs along the spine
 uniform bool bird=false;
+uniform bool jelly=false;       // bell and snaking arms, see starborn.gd
+uniform float squeeze;
+uniform float pulse;
 uniform bool lite=false;        // guard shark: one mesh, sways by itself
 uniform vec3 spine[25];
 uniform vec3 beam[25];
@@ -45,6 +48,25 @@ void vertex(){
             p.y+=tail*(.42*sin(clock*2.4+own.x*1.1)+.30*sweep);
             p.z+=tail*.34*sin(clock*1.9+own.x*.9);
             p.y+=.045*sin(clock*7.+own.x*5.+own.z*3.);
+        }
+    }else if(jelly){
+        float r=length(p.xz);
+        vec2 way=p.xz/max(r,.001);
+        if(part==2.){
+            // The arms ride the swell. They draw in and lift before a blow and lash out flat with it.
+            float u=smoothstep(2.2,5.6,r);
+            float a=atan(p.z,p.x);
+            p.xz+=vec2(-way.y,way.x)*u*(.46*sin(clock*1.5-r*1.35+a*3.)+.20*sin(clock*2.3+a*7.));
+            p.xz-=way*max(r-2.2,0.)*(.34*max(squeeze,0.)+.20*min(squeeze,0.));
+            p.y+=u*(.15*sin(clock*2.1-r*1.9+a*5.)+1.15*max(squeeze,0.)*(1.-.5*u));
+            p.y+=.9*fadeout*u;
+        }else{
+            float w=1.-smoothstep(1.1,3.3,p.y);
+            float k=.055*sin(pulse)+.15*squeeze;
+            p.xz*=1.-k*w;
+            p.y+=k*1.3*(1.-w);
+            p.y*=1.-.45*fadeout;
+            p.xz*=1.+.25*fadeout*w;
         }
     }else if(lite){
         p.z+=smoothstep(1.4,-4.,p.x)*.62*sin(clock*5.2+p.x*.9);

@@ -366,7 +366,7 @@ func sea_ui(port):
     buttons.append([Rect2(pause_pt-Vector2.ONE*44,Vector2.ONE*88),"back"])
     if king:
         # One bar and a name: a ruler has nothing else to read.
-        text_at(Coral.BOOK.BOSSES[clampi(int(king.get("zone",r.zone)),0,7)] if port.coral else "Vua Hải Tặc",Vector2(c.x,roof+206),21,Color("ffd88e"),0,5)
+        text_at(Coral.BOOK.BOSSES[clampi(int(king.get("zone",r.zone)),0,Coral.BOOK.BOSSES.size()-1)] if port.coral else "Vua Hải Tặc",Vector2(c.x,roof+206),21,Color("ffd88e"),0,5)
         life_bar(Rect2(c.x-270,roof+164,540,24),king.hp/float(king.max),RED,"king")
     if r.contract>=0 and (not r.start or r.time<10.):
         var info=""
@@ -384,7 +384,7 @@ func sea_ui(port):
         elif port.coral:
             soft_card(Rect2(c.x-261,roof+168,522,129))
             typeface(("Biển Vô Tận" if r.kind=="deep" else ("Thử thách ngày" if r.kind=="day" else "%02d   %s"%[r.stop+1,Coral.ROUTES[r.stop][0]])),Vector2(c.x,roof+210),35)
-            fit(("Mỗi 5 tầng thêm một lời nguyền" if r.kind=="deep" else ("Sống sót 3 phút" if not g.boss_trip else "Hạ "+Coral.BOOK.BOSSES[r.zone]))+(("  ·  "+"Địch cấp %d"%g.level_foe()) if r.has("level_foe") else ""),Vector2(c.x,roof+261),490,22,OCHRE)
+            fit(("Mỗi 5 tầng thêm một lời nguyền" if r.kind=="deep" else ("Sống sót 3 phút" if not g.boss_trip else "Hạ "+Coral.BOOK.BOSSES[g.king_id()]))+(("  ·  "+"Địch cấp %d"%g.level_foe()) if r.has("level_foe") else ""),Vector2(c.x,roof+261),490,22,OCHRE)
         var here=Vector2(c.x,bounds.y*.62)
         if port.coral and port.coral.cleared>0:
             # An old hand only needs to be told that the ship waits.
@@ -517,7 +517,7 @@ func workshop(action_id,n):
                 feedback("Đã nâng "+Kit.QUALITY[port.grade[candidate]])
         "branch":port.fork[candidate]=1-port.fork[candidate]
         "prevsea","nextsea":
-            sea_index=posmod(sea_index+(-1 if action_id=="prevsea" else 1),8)
+            sea_index=posmod(sea_index+(-1 if action_id=="prevsea" else 1),Coral.BOOK.SEAS.size())
             preview_stop=clampi(story.cleared,sea_index*10,sea_index*10+9)
         "prevunique","nextunique":unique_page=posmod(unique_page+(-1 if action_id=="prevunique" else 1),3)
         "outfit","voyages","depot","records","orders":
@@ -600,7 +600,7 @@ func stamp_icon(node,i,mid,w,tint,rank=1):
         node.draw_texture_rect_region(preload("res://art/fury_bosses.png"),Rect2(mid-area*.5,area),Rect2(768*((i-20)%4),624*int((i-20)/4),768,624),tint)
         return
     var index=i+80 if i>=20 else i+20*(rank-1)
-    # Works for any atlas resolution with nine columns and twelve rows.
-    var cell=Vector2(FLEET_ATLAS.get_width()/9.,FLEET_ATLAS.get_height()/12.)
+    # Works for any atlas resolution with nine columns and thirteen rows.
+    var cell=Vector2(FLEET_ATLAS.get_width()/9.,FLEET_ATLAS.get_height()/13.)
     var source=Rect2(cell*Vector2(index%9,int(index/9)),cell)
     node.draw_texture_rect_region(FLEET_ATLAS,Rect2(mid-area*.5,area),source,tint)

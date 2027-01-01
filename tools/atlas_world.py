@@ -1,5 +1,5 @@
-"""The living chart: eight dioramas, each merged and lit into one mesh, plus the sea map and
-the palette that every chart shader shares.  python tools/atlas_world.py [sea ...|props|maps]
+"""The living chart: nine dioramas, each merged and lit into one mesh, plus the sea map and
+the palette that every chart shader shares.  python tools/atlas_world.py [sea ...|props|maps|extend]
 Alpha byte: 0 solid, 1-80 sways, 128 falling water, 160 running lava, 200 light of its own."""
 import sys,pathlib
 from math import sin,cos,pi,tau,hypot,atan2
@@ -26,7 +26,10 @@ STOPS=[
  [(1,D[0]),(-4.6,D[1]),(-6.6,D[2]),(-2,D[3]),(4.2,D[4]),(6.6,D[5]),(3,D[6]),(-3.4,D[7]),(-6.4,D[8]),(-1.8,D[9])],
  [(-2,D[0]),(4.2,D[1]),(6.8,D[2]),(2.6,D[3]),(-3.4,D[4]),(-7,D[5]),(-3,D[6]),(3.4,D[7]),(6.4,D[8]),(.6,D[9])],
  [(1.4,D[0]),(-4.4,D[1]),(-6.6,D[2]),(-.8,D[3]),(5,D[4]),(6.4,D[5]),(.6,D[6]),(-5.4,D[7]),(-4.6,D[8]),(1.4,D[9])],
- [(-1,3.4),(4.6,6.6),(6.4,10),(.8,13),(-5.2,15.6),(-6.6,19.2),(-1,21.8),(5,24.2),(7.6,27.8),(1,28.6)]]
+ [(-1,3.4),(4.6,6.6),(6.4,10),(.8,13),(-5.2,15.6),(-6.6,19.2),(-1,21.8),(5,24.2),(7.6,27.8),(1,28.6)],
+ [(-4.8,4.6),(1.2,7.8),(6.4,11.2),(3.2,15),(-3.2,18.4),(-6.6,22.2),(-1.6,25.8),(4.8,29.2),(5.4,33),(-1.2,37)]]
+# Past the Leviathan the lane swings round the hole in the sea. Distances count from the harbour.
+ROUND=80;BYPASS=[(-5.4,352.2),(-10.2,356.8),(-10.9,362.4),(-7.6,367.6)]
 WHIRL=(2.4,28.6,6.4);CHASM=(0.,38.6,8.6,5.4)
 def chain():
     p=[(x,d+i*L) for i,s in enumerate(STOPS) for x,d in s]
@@ -34,6 +37,11 @@ def chain():
 def route(n=14):
     p=chain();out=[]
     for i in range(1,len(p)-2):
+        if i==ROUND:
+            q=np.array([p[i-1],p[i],*BYPASS,p[i+1],p[i+2]])
+            for u in np.arange(n)/n*(len(q)-3):
+                j=int(u)+1;t=u%1.;a,b,c,e=q[j-1:j+3];out.append(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-e)*t*t+(3*b-3*c+e-a)*t**3))
+            continue
         a,b,c,e=p[i-1:i+3]
         for t in np.arange(n)/n:out.append(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-e)*t*t+(3*b-3*c+e-a)*t**3))
     return np.array(out+[p[-2]])
@@ -70,7 +78,8 @@ SKIN={ # beach, bank, ground, ground 2, cliff
  0:('ffe6ab','f3cf86','9ccb49','7fb53c','c98f5e'),1:('ecd198','c2a566','5f9e3a','437f33','8a6246'),
  2:('6d7480','565f70','5a7463','46604f','434a60'),3:('dff4ff','c6e8fa','f7fcff','e6f3fb','83bfe0'),
  4:('4a3a3c','3a2c31','3e3136','2f262c','2b2229'),5:('8a8671','6c6d5f','66765a','55644f','4d5257'),
- 6:('fff0c8','ecd9ab','74c5a0','58ad8d','d9cdb4'),7:('5a4a86','44366e','3d3068','31265a','2a1f4d')}
+ 6:('fff0c8','ecd9ab','74c5a0','58ad8d','d9cdb4'),7:('5a4a86','44366e','3d3068','31265a','2a1f4d'),
+ 8:('b9d3cf','7ea3ab','3f8f80','30766f','45607a')}
 def isle(x,d,r,h=.5,cliff=False,kind=None,seed=None,sx=1.,n=None):
     """Land with a soft beach, or a rock table when cliff. Returns its ground height."""
     sk=SKIN[sea if kind is None else kind];seed=rng.uniform(0,9) if seed is None else seed
@@ -405,14 +414,59 @@ def sea7():
         t=2.9+i*.62;x,d=cx+rx*1.16*cos(t),cd+rd*1.2*sin(t)
         if room(x,d)>1.6:spire(x,d,rng.uniform(.6,1.),rng.uniform(1.8,3.4),k=4);crystal(x+.8,d+.2,0,.6,C[i%3],3)
     for i in range(5):
-        t=.5+i*.55;x,d=cx+rx*1.24*cos(t),cd+rd*1.3*sin(t);spire(x,d,1.1,3.6+1.6*sin(i*2),k=6);crystal(x-.9,d-.4,.2,1.,C[(i+1)%3],4)
+        t=.5+i*.55;x,d=cx+rx*1.24*cos(t),cd+rd*1.3*sin(t)
+        if room(x,d)<1.7:continue
+        spire(x,d,1.1,3.6+1.6*sin(i*2),k=6);crystal(x-.9,d-.4,.2,1.,C[(i+1)%3],4)
     for x,d in((-6.4,3.2),(9,11.6),(2.6,20.4),(-4.6,26)):rocks(x,d,1.,5,.45,None,1.6)
     scatter(8,lambda x,d:(spire(x,d,rng.uniform(.6,1.1),rng.uniform(1.6,3.2)),crystal(x+.7,d-.3,0,.6,C[int(rng.integers(3))],3)),dmax=30)
+def own_light(k):
+    for m in range(k,len(geo.colors)):geo.colors[m]=geo.colors[m][:3]+bytes([GLOW])
+def star(x,d,y,s,c='ffcf5a'):
+    """A fallen star: a burning heart that broke out of its crust."""
+    lump(v(x,y+.10*s,-d),(s*.95,s*.62,s*.85),shade('3a4258',.08),13)
+    for j in range(5):a=j*tau/5+x;lump(v(x+s*.74*cos(a),y+.20*s,-d+s*.70*sin(a)),(s*.34,s*.42,s*.34),shade('4b5570',.1),8)
+    k=len(geo.colors);lump(v(x,y+.52*s,-d),(s*.60,s*.56,s*.56),c,12)
+    for j in range(5):
+        a=j*tau/5+x+.5;b=v(x+.34*s*cos(a),y+.62*s,-d+.34*s*sin(a));rod(b,b+v(cos(a)*.55,.62,sin(a)*.55)*s,.16*s,'ffe9a8' if j%2 else c,4,.01,caps=False)
+    own_light(k)
+def glowreef(x,d,y,s,c='58f2dc'):
+    """Coral that stores the light of the plankton."""
+    k=len(geo.colors)
+    for j in range(5):
+        a=j*2.4+x;t=v(x+cos(a)*.42*s,y+(1.25-.15*j)*s,-d+sin(a)*.42*s);b=v(x+cos(a)*.10*s,y-.08,-d+sin(a)*.10*s);m=(b+t)*.5
+        rod(b,t,.10*s,rgb(c)*(.72 if j%2 else .95),5,.055*s,caps=False);rod(m,m+v(cos(a+1.3)*.34,.42,sin(a+1.3)*.34)*s,.06*s,rgb(c)*.9,4,.03*s,caps=False);lump(t,(.12*s,.12*s,.12*s),'d8fff4',6)
+    own_light(k)
+NIGHTPALM=('2f8a78','49b596')
+def dome(x,d,y,s=1.):
+    """The star watchers' house: a round wall, a split dome and a long glass."""
+    o=v(x,y,-d)
+    rod(o-Y*.1,o+Y*.95*s,.95*s,'c9d6dc',12,.90*s);rod(o+Y*.95*s,o+Y*1.07*s,1.02*s,'e2b04e',12,1.02*s)
+    for k,(a,b) in enumerate(((1.,.86),(.86,.55),(.55,.0))):
+        h0,h1=[(1-q*q)**.5 for q in(a,b)]
+        for i in range(12):
+            t,u=i*tau/12,(i+1)*tau/12;q=lambda r_,h,w:o+v(r_*.92*cos(w),1.07+h*.92,r_*.92*sin(w))*s
+            face(shade('2f6d86' if i!=3 else '12202e',.05),q(a,h0,t),q(a,h0,u),q(b,h1,u),q(b,h1,t))
+    rod(o+v(0,1.45,.35)*s,o+v(.10,2.35,1.55)*s,.15*s,'e2b04e',8,.20*s);rod(o+v(.10,2.35,1.55)*s,o+v(.104,2.38,1.59)*s,.17*s,'aef7ff',8,wind=GLOW)
+    for q in(-.45,.45):k=len(geo.colors);box(o+v(q,.5,.90)*s,(.2*s,.3*s,.10*s),'ffd66e');own_light(k)
+def sea8():
+    A,T='ffcf5a','58f2dc'
+    isle(9.4,5.2,3.5,1.1,True,seed=3);dome(9.3,5.4,1.1,1.25);palm(7.5,4.4,1.,.95,c=NIGHTPALM);palm(11.2,4.2,1.,1.05,c=NIGHTPALM);glowreef(7.,3.,0,.7,T)
+    isle(-10.4,11.4,3.8,.7,seed=6);star(-9.8,11.6,.65,1.35,A);grove(-11,12.6,.6,2.4,5,palm,c=NIGHTPALM);glowreef(-7.4,9.6,.15,.8,T)
+    isle(-1.2,12.4,1.7,.4,seed=2);star(-1.3,12.5,.38,.75,A);glowreef(0.,11.6,.2,.55,T)
+    isle(11.2,18.8,3.7,2.1,True,seed=8);star(10.4,18.9,2.15,1.15,A);spire(13,20,1.1,4.2);palm(9.,17.2,1.9,1.,c=NIGHTPALM);glowreef(7.6,16.4,0,.8,T)
+    arch(-11.,18.2,1.8,2.9,'3f5876',.3);glowreef(-10.8,18,0,1.,T);star(-8.8,16.2,0,.6,A)
+    isle(-12.2,27.6,3.5,1.5,True,seed=5);grove(-12,28,1.6,2.2,5,palm,c=NIGHTPALM);star(-10.2,26.4,1.3,.85,A)
+    isle(2.4,21.8,1.5,.35,seed=9);palm(2.2,22,.3,1.,c=NIGHTPALM);palm(3.,21.6,.3,.8,c=NIGHTPALM);glowreef(1.4,21,.2,.5,T)
+    isle(11.6,30.8,3.2,.6,seed=4);hut(10.6,29.4,.5,1.05,.3,'7d98a6','e2b04e');palm(12.4,31.6,.5,1.1,c=NIGHTPALM);palm(11,32.2,.5,.95,c=NIGHTPALM);glowreef(8.9,29.2,.1,.7,T)
+    isle(-9.4,39.6,3.4,1.2,True,seed=7);column(-10.2,39.,1.2,2.2,.26,'c9d6dc');column(-8.6,39.8,1.2,1.5,.26,'c9d6dc',broken=True);star(-9.3,41.4,1.3,.9,A)
+    isle(9.8,40.6,3.4,.7,seed=1);star(10.2,41.,.7,1.5,A);grove(9.2,41.8,.6,2.2,4,palm,c=NIGHTPALM);glowreef(7.,39.2,.1,.8,T)
+    for x,d in((-7.6,2.2),(2.,3.),(7.4,24.6),(-5.6,31.4),(1.,32.4),(-4.6,41.8)):rocks(x,d,.9,4,.4,None,1.3);glowreef(x+.4,d-.6,0,.55,T)
+    scatter(9,lambda x,d:(isle(x,d,rng.uniform(1.,1.6),.4),star(x,d,.35,.6,A) if rng.uniform()<.5 else palm(x,d,.3,.95,c=NIGHTPALM),glowreef(x+.9,d-.7,0,.5,T)))
 def chasm_edge(a):return 1+.07*np.sin(3*a+1)+.045*np.sin(5*a+.4)
-SEAS=[sea0,sea1,sea2,sea3,sea4,sea5,sea6,sea7]
+SEAS=[sea0,sea1,sea2,sea3,sea4,sea5,sea6,sea7,sea8]
 #            sun colour          sky fill            bounce from the water
 LIGHT=[((1.02,.90,.66),(.50,.60,.74),(.10,.20,.20)),((.98,.90,.62),(.42,.56,.58),(.06,.18,.12)),((.46,.52,.70),(.40,.46,.66),(.05,.08,.14)),((.84,.80,.74),(.60,.72,.90),(.10,.18,.24)),
-       ((.86,.50,.36),(.44,.34,.42),(.40,.12,.04)),((.50,.62,.54),(.42,.52,.50),(.06,.14,.10)),((1.04,.94,.70),(.46,.60,.78),(.06,.24,.30)),((.60,.50,.92),(.44,.38,.76),(.16,.08,.34))]
+       ((.86,.50,.36),(.44,.34,.42),(.40,.12,.04)),((.50,.62,.54),(.42,.52,.50),(.06,.14,.10)),((1.04,.94,.70),(.46,.60,.78),(.06,.24,.30)),((.60,.50,.92),(.44,.38,.76),(.16,.08,.34)),((.58,.72,.86),(.36,.48,.66),(.08,.44,.42))]
 def unit(x):return x/np.maximum(np.linalg.norm(x,axis=-1,keepdims=True),1e-8)
 def hemi(n,off=0.):
     t=(np.arange(n)+.5)/n;a=np.arange(n)*2.4+off
@@ -621,32 +675,46 @@ def noise_tile(n=512):
 TONE=[('0f86c4','4fe6d2','ffffff','c8f0f6','fff0c8','7f9cc0','ffe9a0'),('0c7484','58d4a4','f4fff0','b4dfc4','fff2c0','6f9a98','ffe9a0'),
       ('1a2c55','3c7ea6','cfe4ff','46527e','8fa0cc','4d5a8c','9fd0ff'),('2a86bd','9ff0f8','ffffff','e4f6fc','fff6e6','93b8e0','a8f4ff'),
       ('35141f','8f2f22','ffab66','8a3a28','ffb27c','744a58','ff6a1c'),('1b3b3f','4d8a74','cfeedd','7f9d90','b9d8bc','5d7a78','7dffb0'),
-      ('0a56a6','2fdcea','f2ffff','ffe6b0','fff0c4','6f98cc','6ff4ff'),('170b3a','6233b4','d9b8ff','3a1c68','b9a2f4','5b46a2','c070ff')]
-def maps():
+      ('0a56a6','2fdcea','f2ffff','ffe6b0','fff0c4','6f98cc','6ff4ff'),('170b3a','6233b4','d9b8ff','3a1c68','b9a2f4','5b46a2','c070ff'),('06182e','16b8b4','b8fff0','12304e','8fc4d8','3c5a86','237f78')]
+def tones():
     n=len(TONE);W=512;u=(np.arange(W)+.5)/W*n-.5
     base=np.floor(u);t=u-base;t=np.clip((t-.30)/.40,0,1);t=t*t*(3-2*t);lo=np.clip(base,0,n-1).astype(int);hi=np.clip(base+1,0,n-1).astype(int)
     rows=[]
     for k in range(7):
         c=np.array([rgb(s[k]) for s in TONE]);rows+=[c[lo]*(1-t[:,None])+c[hi]*t[:,None]]*4
     rows+=[rows[-1]]*4;Image.fromarray(np.array(rows).round().astype('u1')).save(ART/'atlas_tone.png')
+def maps(keep=0):
+    tones()
+    if not keep:clouds()
+    weld(keep)
+def clouds():
     noise_tile();sheet=np.zeros((448,448,4),'u1')
     for k in range(4):
         l,a=cloud(11+k);y,x=k//2*224,k%2*224;sheet[y:y+224,x:x+224]=(np.stack([l,l,l,a],-1)*255).astype('u1')
     sheet[...,3]=np.maximum(sheet[...,3],1);Image.fromarray(sheet).save(ART/'atlas_puff.png')
-    # Weld the strips of the water map, letting shores reach across the borders.
-    W,H=int(2*HALF*PX),int(L*PX);pad=36;tot=H*8+2*pad;sd=np.full((tot,W),9.);sun=np.ones((tot,W));glow=np.zeros((tot,W))
-    for i in range(8):
+def weld(keep=0):
+    """Weld the strips of the water map, letting shores reach across the borders."""
+    W,H=int(2*HALF*PX),int(L*PX);pad=36;tot=H*len(STOPS)+2*pad;sd=np.full((tot,W),9.);sun=np.ones((tot,W));glow=np.zeros((tot,W))
+    for i in range(len(STOPS)):
+        if i<keep and not (ART.parents[1]/('tmp/map/strip%d.npy'%i)).exists():continue
         s=np.load(ART.parents[1]/('tmp/map/strip%d.npy'%i));q=slice(i*H,i*H+H+2*pad);sd[q]=np.minimum(sd[q],s[0]);sun[q]*=s[1];glow[q]=np.maximum(glow[q],s[2])
     yy,xx=np.mgrid[:tot,:W];wx=(xx+.5)/PX-HALF;wd=(yy+.5-pad)/PX
-    for i in range(8):
+    for i in range(len(STOPS)):
         for j,(x,d) in enumerate(STOPS[i]):
-            r=1.15 if j==9 else .72;sd=np.minimum(sd,np.hypot(wx-x,wd-d-i*L)-r)
+            r=1.15 if j==9 or i*10+j==84 else .72;sd=np.minimum(sd,np.hypot(wx-x,wd-d-i*L)-r)
             sun=sun*(1-.8*np.clip(1.5-np.hypot((wx-x-.75)/(r*1.25),(wd-d-i*L-.35)/(r*.8)),0,1))
     g=np.random.default_rng(9);bed=sum(zoom(g.normal(size=(int(tot/s)+2,int(W/s)+2)),s,order=3)[:tot,:W]*w for s,w in((26,1.),(11,.7),(5,.4)));bed=np.clip(.5+bed*.28,0,1)
-    out=np.stack([np.clip((sd+1.5)/9.5,0,1),sun,glow,np.maximum(bed,.02)],-1)[pad:-pad];Image.fromarray((out*255).round().astype('u1')).save(ART/'atlas_map.png')
-    t=['extends RefCounted','# Written by tools/atlas_world.py','const L=46.','const HALF=24.','const WHIRL=Vector3(%s,%s,%s)'%WHIRL,'const CHASM=Vector4(%s,%s,%s,%s)'%CHASM,'const STOPS=[']
+    out=np.stack([np.clip((sd+1.5)/9.5,0,1),sun,glow,np.maximum(bed,.02)],-1)[pad:-pad]
+    # Past the last border the chart repeats its last row, so that row is open water.
+    end=np.clip((np.arange(len(out))-len(out)+30)/24.,0,1)[:,None,None];out=out*(1-end)+np.array([1.,1.,0.,.3])*end;out=(out*255).round().astype('u1')
+    if keep:
+        # The first seas keep their water to the pixel. The join fades over four units.
+        old=np.asarray(Image.open(ART/'atlas_map.png').convert('RGBA')).astype(float);n=keep*H;f=np.clip((np.arange(len(out))-n+24)/24.,0,1)[:,None,None];big=out.astype(float);big[:n]=old[:n]*(1-f[:n])+big[:n]*f[:n];out=big.round().astype('u1')
+    Image.fromarray(out).save(ART/'atlas_map.png');data()
+def data():
+    t=['extends RefCounted','# Written by tools/atlas_world.py','const L=46.','const HALF=24.','const WHIRL=Vector3(%s,%s,%s)'%WHIRL,'const CHASM=Vector4(%s,%s,%s,%s)'%CHASM,'# The lane after this many stops swings round the hole in the sea.','const ROUND=%d'%ROUND,'const BYPASS=[%s]'%','.join('Vector2(%.2f,%.2f)'%q for q in BYPASS),'const STOPS=[']
     t+=['    ['+','.join('Vector2(%.2f,%.2f)'%(x,d+i*L) for x,d in s)+'],' for i,s in enumerate(STOPS)]+[']','']
     (ART.parent/'fury/atlas_data.gd').write_text('\n'.join(t))
 if __name__=='__main__':
-    todo=sys.argv[1:] or [str(i) for i in range(8)]+['props','maps']
-    for k in todo:props() if k=='props' else maps() if k=='maps' else build(int(k))
+    todo=sys.argv[1:] or [str(i) for i in range(len(STOPS))]+['props','maps']
+    for k in todo:props() if k=='props' else maps() if k=='maps' else maps(7) if k=='extend' else build(int(k))

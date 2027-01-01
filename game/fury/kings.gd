@@ -1,5 +1,5 @@
 extends RefCounted
-# The eight kings of the sea. One question at a time: every attack draws its shape on
+# The ten kings of the sea. One question at a time: every attack draws its shape on
 # the water first, strikes once, and the big ones leave the king open for a moment.
 # Station 0 is the stern or tail, 1 the middle, 2 the bow or head. A wrecked station
 # takes its attacks out of the script. Losing a station, or a third of the hull, also
@@ -13,11 +13,14 @@ const SCRIPT_OF=[
     [[["wings",0],["fire_ring",1],["swoop",2]],[["wings",0],["fire_rings",1],["swoop",2]],[["embers",-1],["swoop",2],["fire_rings",1],["wings",0]]],
     [[["souls",0],["vanish",1],["charge",2]],[["vanish",1],["phantoms",2],["souls",0]],[["phantoms",-1],["vanish",1],["souls",0],["charge",2]]],
     [[["tidal",0],["trident",2],["pillars",1]],[["tidal",0],["pillars",1],["trident",2]],[["twin_tides",-1],["trident",2],["pillars",1],["tidal",0]]],
-    [[["coils",0],["devour",2],["pulse",1]],[["devour",2],["pulse",1],["coils",0]],[["abyss",-1],["coils",0],["devour",2],["pulse",1]]]]
+    [[["coils",0],["devour",2],["pulse",1]],[["devour",2],["pulse",1],["coils",0]],[["abyss",-1],["coils",0],["devour",2],["pulse",1]]],
+    [[["shell_spin",1],["lunge",2],["boulders",0]],[["shell_spin",1],["boulders",0],["lunge",2]],[["landslide",-1],["lunge",2],["boulders",0],["shell_spin",1]]],
+    [[["stings",0],["brood",1]],[["stings",0],["brood",1]],[["bloom",-1],["stings",0],["brood",1]]]]
 # Said once per voyage, the first time the shape appears. Everything else is drawn.
 const HINT={"broadside":"Ra khỏi rẻ quạt","charge":"Né sang bên","breach":"Đừng đứng yên","grasp":"Thoát qua khe hở","whirl":"Lái ra xa miệng xoáy",
     "ice_charge":"Dụ nó đâm vào băng","fire_ring":"Lọt qua khe lửa","vanish":"Chạm đèn để lộ mặt nó","tidal":"Lái vào khe sóng","twin_tides":"Lái vào khe sóng","devour":"Thoát khỏi miệng vực",
-    "coils":"Luồn giữa các vòng","pulse":"Lọt qua khe hở","trident":"Đứng giữa hai tia","wings":"Giữ giữa hai vệt lửa","keg_ring":"Thoát qua khe hở"}
+    "coils":"Luồn giữa các vòng","pulse":"Lọt qua khe hở","trident":"Đứng giữa hai tia","wings":"Giữ giữa hai vệt lửa","keg_ring":"Thoát qua khe hở",
+    "shell_spin":"Lọt qua khe hở","lunge":"Né sang bên","boulders":"Rời khỏi bóng đá rơi","stings":"Đứng giữa các tua","brood":"Tránh xa sứa con","bloom":"Lọt qua khe hở"}
 const OPENING="Trùm sơ hở  ·  Bắn mạnh"
 const REST=[1.35,1.05,.8]
 const FALL=3.3
@@ -72,6 +75,14 @@ func wall_at(s,t):return s.p+Vector2.from_angle(s.dir)*maxf(0.,t-s.go)*s.speed
 
 func sea_tick(g,dt):
     var r=g.r
+    for z in r.zones:
+        # Young jellies drift until they swell. A star or a boulder throws up the sea where it lands.
+        if z.has("drift") and r.time<z.lock:z.p+=z.drift*dt
+        if z.end-r.time<.06 and not z.has("lit") and (z.has("star") or z.has("rock") or z.has("young")):
+            z.lit=true
+            g.signal_wave(z.p,z.radius*1.5,"ffe08a" if z.has("star") else ("ff9fc0" if z.has("young") else "d8f4ff"))
+            if z.has("star"):g.effect(z.p,"burst")
+            g.feel.shake=maxf(g.feel.shake,.16)
     if not r.has("sea"):return
     var sea=r.sea
     var p=g.player.p
@@ -183,6 +194,10 @@ func tick(g,e,dt):
     var r=g.r
     if not e.has("king"):enter(g,e)
     var k=e.king
+    if e.get("act_until",INF)<=r.time:
+        # Emptied, not erased: the picture of a ship keeps whatever it was last told.
+        e.act={}
+        e.erase("act_until")
     # The guns of the old kings stay cold: only the script fires.
     e.uncork=0
     e.reload=maxf(.2,k.next-r.time)
@@ -273,7 +288,7 @@ func perform(g,e,name_of,dir):
 # A ship that is closing bow on gets longer: she has to turn before she can leave.
 func pace(g,e):
     var closing=clampf(g.player.v.dot(g.player.p.direction_to(e.p))/6.,0.,1.)
-    return lerpf(1.10,.96,g.r.zone/7.)*(.95 if e.king.act==3 else 1.)+.26*closing
+    return lerpf(1.10,.96,minf(1.,g.r.zone/7.))*(.95 if e.king.act==3 else 1.)+.26*closing
 
 func open(g,e,seconds):
     e.open_until=g.r.time+seconds
@@ -706,12 +721,95 @@ func abyss(g,e,dir):
     later(e,g.r.time+3.2,func():coils(g,e,e.p.direction_to(g.player.p)))
     return 6.6
 
+# ---- Rùa Đảo: the shell, the beak, the island it carries
+
+# It tucks in and spins. The wave it throws off has two gaps.
+func shell_spin(g,e,_dir):
+    var t=1.3*pace(g,e)
+    var base=e.p.direction_to(ahead(g,1.)).angle()+g.rng.randf_range(.35,.65)*(1. if g.rng.randf()<.5 else -1.)
+    ring(g,e.p,base,.58,4.3,t,26,Color("8fe9d0"))
+    if e.king.act>1:ring(g,e.p,base+.5,.58,4.3,t+1.6,26,Color("8fe9d0"))
+    var span=t+(.5 if e.king.act<2 else 2.)
+    hold_still(g,e,span)
+    tuck(g,e,span)
+    later(e,g.r.time+span+.3,func():open(g,e,2.2))
+    return span+.9
+
+func tuck(g,e,seconds):
+    e.act={"coil":1.}
+    e.act_until=g.r.time+seconds
+
+func lunge(g,e,_dir):
+    begin_charge(g,e,1.35*pace(g,e),.95)
+    e.king.left=0
+    cast_at(g,e,g.r.time+1.35*pace(g,e))
+    return 3.2
+
+func toss(g,e,at,size,delay):
+    g.danger(at,size,delay,24)
+    g.r.zones[-1].merge({"rock":true,"from":e.p,"fly":minf(1.25,delay*.8)})
+
+func boulders(g,e,_dir):
+    var t=1.5*pace(g,e)
+    var course=Vector2.from_angle(g.player.v.angle() if g.player.v.length()>1. else g.player.dir)
+    toss(g,e,ahead(g,.5),1.9,t)
+    for i in (3 if e.king.act==1 else 5):
+        toss(g,e,ahead(g,.6)+course*[3.6,-.6,-.6,4.2,7.2][i]+course.orthogonal()*[.9,4.,-4.,-3.4,2.2][i],1.7,t+.26*(i+1))
+    cast_at(g,e,g.r.time+.35)
+    return t+1.9
+
+# The island shakes: rocks on every side but one, then the wave.
+func landslide(g,e,_dir):
+    var at=ahead(g,.5)
+    circle(g,at,4.5,8,1.75,1.85*pace(g,e),.05,24,{"rock":true,"from":e.p,"fly":1.3})
+    ring(g,e.p,g.r.way_out.dir,.66,4.3,3.1*pace(g,e),26,Color("8fe9d0"))
+    hold_still(g,e,3.4)
+    later(e,g.r.time+2.1,func():tuck(g,e,1.9))
+    return 4.6
+
+# ---- Sứa Chúa: arms that sweep, young that burst
+
+func stings(g,e,_dir):
+    var t=1.45*pace(g,e)
+    # The first set leaves the ship between two arms. Each next set has turned a little further.
+    var base=e.p.direction_to(ahead(g,.6)).angle()+PI/6.
+    var turn=(1. if g.rng.randf()<.5 else -1.)*.42
+    for k in (2 if e.king.act==1 else 3):
+        for i in 6:lane(g,e.p,base+i*TAU/6.+turn*k,12.+girth(e),.8,t+1.05*k,22,{"sting":true})
+        cast_at(g,e,g.r.time+t+1.05*k-.05)
+    var span=t+1.05*(1. if e.king.act==1 else 2.)
+    hold_still(g,e,span)
+    later(e,g.r.time+span+.1,func():open(g,e,2.1))
+    return span+.5
+
+func brood(g,e,_dir):
+    var t=2.5*pace(g,e)
+    var many=4 if e.king.act==1 else 6
+    var spin=g.rng.randf()*TAU
+    for i in many:
+        var goal=ahead(g,.7)+Vector2.from_angle(spin+i*TAU/many)*(0. if i==0 else 4.4)
+        var from=e.p+e.p.direction_to(goal).rotated((i-many*.5)*.35)*(2.2+girth(e))
+        var end=t+.22*i
+        g.danger(from,1.75,end,22)
+        g.r.zones[-1].merge({"young":true,"drift":(goal-from)/maxf(.1,end-1.15),"lock":g.r.time+end-1.15})
+    cast_at(g,e,g.r.time+.3)
+    return t+1.
+
+# She opens like a flower: a ring with two gaps, and the young come through behind it.
+func bloom(g,e,dir):
+    ring(g,e.p,e.p.direction_to(ahead(g,1.)).angle()+g.rng.randf_range(.3,.55)*(1. if g.rng.randf()<.5 else -1.),.60,4.4,1.4*pace(g,e),24,Color("ff9fc0"))
+    hold_still(g,e,2.4)
+    cast_at(g,e,g.r.time+1.4*pace(g,e))
+    later(e,g.r.time+2.9,func():brood(g,e,dir))
+    return 6.4
+
 # ---- a death worth watching
 
 func begin_fall(g,foe):
     var r=g.r
     r.fall={"p":foe.p,"zone":int(foe.get("zone",r.zone)),"born":r.time,"until":r.time+FALL,"size":foe.size,"dir":foe.dir,"beat":0}
     if foe.has("king"):foe.king.todo.clear()
+    foe.act={}
     r.zones.clear()
     r.hazards.clear()
     if r.has("sea"):
@@ -753,7 +851,7 @@ func fall_tick(g,_dt):
         var at=f.p+Vector2.from_angle(f.beat*2.4+f.dir)*(0. if last_one else 1.5)*f.size
         if last_one:
             g.battery.wave(g,f.p,5.)
-            g.signal_wave(f.p,11.,["ffce7a","9be8ff","d79bff","c8f2ff","ff9a4a","a9ffd8","7ff0ff","c78bff"][f.zone])
+            g.signal_wave(f.p,11.,["ffce7a","9be8ff","d79bff","c8f2ff","ff9a4a","a9ffd8","7ff0ff","c78bff","ffd98a","ff9fc0"][f.zone])
             g.feel.shake=maxf(g.feel.shake,.9)
             g.strike=maxf(g.strike,.35)
             for j in 6:
@@ -770,6 +868,11 @@ func stand(g,key,model,p,s,h,angle=0.):
     var node=g.extras[key]
     node.scale=s if s is Vector3 else Vector3.ONE*s
     return node
+
+# Skin of the jellyfish for the loose things of this sea: it keeps its own light at night.
+func living(g,kind):
+    if not g.models.daylight.has(kind):g.models.daylight[kind]=g.abyss.Titan.skin(kind)
+    return g.models.daylight[kind]
 
 # The tide is a blue model. In the abyss it takes the colour of that sea.
 func dyed(g,node,key,tone):
@@ -846,12 +949,17 @@ func draw(g):
                 node.material_override=g.models.daylight.coil
         elif s.has("arm") and t>-.95:
             for i in 2:g.abyss.slam(g,"slam%d_%d"%[n,i],s.p+axis*(.4+i*8.6),s.dir,t)
+        elif s.has("sting") and t>-.55:
+            var up=smoothstep(-.55,-.05,t)*(1.-smoothstep(.12,.45,t))
+            var node=stand(g,"sting%d"%n,"titan_jelly_arm",s.p+axis*2.4,Vector3((s.span-2.4)/12.,1.,1.),-.75+.8*up,s.dir)
+            node.rotation.z=.10*(1.-smoothstep(-.3,0.,t))
+            node.material_override=living(g,"jelly")
         elif s.has("ghost") and t>-.7:
             var node=stand(g,"spook%d"%n,"tier_ghost_4",s.p+axis*s.span*clampf((t+.7)/1.05,0.,1.),.78,-.05,s.dir)
             node.visible=fposmod(g.clock*11.+n*.4,1.)<.8
     n=0
     for z in r.zones:
-        if not (z.has("keg") or z.has("burn") or z.has("spike")) or z.p.distance_squared_to(g.player.p)>560.:continue
+        if not (z.has("keg") or z.has("burn") or z.has("spike") or z.has("star") or z.has("rock") or z.has("young")) or z.p.distance_squared_to(g.player.p)>560.:continue
         n+=1
         var born=z.get("born",r.time)
         var u=clampf(inverse_lerp(born,z.end,r.time),0.,1.)
@@ -865,6 +973,25 @@ func draw(g):
                 z.trail=g.clock+.19
                 g.effect(at,"hit")
                 g.effects[-1].merge({"contact":true,"surface":g.battery.OAK,"axis":Vector2(-.9,-.44),"h":9.*(1.-u)+.3})
+        elif z.has("star"):
+            # Down a long slant, tail first to last.
+            var s=clampf((z.end-r.time)/.8,0.,1.)
+            if s<1.:
+                var slant=Vector3(-.42,1.,-.30).normalized()
+                var node=stand(g,"star%d"%n,"titan_star",z.p,1.,0.)
+                node.position+=slant*24.*s
+                node.basis=Basis(Quaternion(Vector3.UP,slant))*Basis(Vector3.UP,g.clock*5.)
+                node.material_override=living(g,"jelly")
+        elif z.has("rock"):
+            var s=clampf(1.-(z.end-r.time)/z.fly,0.,1.)
+            if s>0.:
+                var node=stand(g,"rock%d"%n,"titan_rock",z.from.lerp(z.p,s),1.25,4.2*(1.-s)+6.*sin(PI*s),n*1.3)
+                node.rotation=Vector3(g.clock*5.+n,n*1.3,g.clock*4.)
+                node.material_override=living(g,"turtle")
+        elif z.has("young"):
+            var swell_=smoothstep(z.lock,z.end,r.time)
+            var node=stand(g,"young%d"%n,"titan_jelly_mini",z.p,(1.05+.85*swell_)*(1.+.07*sin(g.clock*(6.+14.*swell_)+n)),.62+.14*sin(g.clock*2.6+n*1.9),g.clock*.6+n)
+            node.material_override=living(g,"jelly")
         else:stand(g,"spike%d"%n,"craft_reef3",z.p,.8,-1.3+.75*u+.6*smoothstep(.9,1.,u),n*1.7)
     if r.has("beacon"):
         # The lamp hangs over a buoy, so it reads from across the screen.

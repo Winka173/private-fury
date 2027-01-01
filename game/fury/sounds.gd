@@ -30,7 +30,9 @@ const BANK={
     "sea4":[2,-6.,.03,AIR,1,3.,1],"sea5":[2,-6.,.03,AIR,1,3.,1],"sea6":[2,-6.,.03,AIR,1,3.,1],"sea7":[2,-6.,.03,AIR,1,3.,1]}
 # Names from before the new set, so older calls keep working.
 const OLD={"stick36":"tap","iron36":"seat","rope36":"rope","timber33":"thud","loot":"coin","level":"reveal1","warning":"denied","wreck":"creak",
-    "gust33":"sail","broadside34":"broadside","cannon36":"gun0","cannon":"gun0","bow36":"bow","ram36":"ram","thunder":"thunder","crash":"wood_big","salvo":"broadside","rupture34":"boom"}
+    "gust33":"sail","broadside34":"broadside","cannon36":"gun0","cannon":"gun0","bow36":"bow","ram36":"ram","thunder":"thunder","crash":"wood_big","salvo":"broadside","rupture34":"boom",
+    # The Starfall Sea and its rulers speak with voices already recorded.
+    "sea8":"sea6","boss8":"boss7","boss9":"boss6"}
 const BEDS={"sea_open":-3.,"sea_port":-3.,"hull":-7.,"rain":-6.}
 const VOICES=18
 

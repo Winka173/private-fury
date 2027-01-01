@@ -281,7 +281,7 @@ func sea():
         var art="coin" if prize else ("chest0" if trader else ("mine" if powder else ("gun"+str(e.manifest) if e.role==8 and not e.boss else "")))
         if not screen.has_point(g.project(e.p,1.)):
             if threat(e)>0. and away<=25.:continue
-            if e.boss:pin(pt,ALERT,"foe"+str(20+int(r.zone)),6.)
+            if e.boss:pin(pt,ALERT,"foe"+str(20+g.king_id()),6.)
             elif art and (prize or trader or powder or away<26.):pin(pt,GOLDEN,art,away)
             elif away<21.:strays.append([away,pt])
             continue
@@ -455,7 +455,7 @@ func course(mid):
         var at=a.lerp(b,float(k)/stops)
         ui.draw_circle(at,8.,Color(.01,.05,.08,.9),true,-1,true)
         ui.draw_circle(at,5.,GOLDEN if r.stage>k else Color("9fb8bb"),true,-1,true)
-    if g.boss_trip:ui.fleet_icon(20+int(r.zone),b+Vector2(16,-2),58,Color.WHITE)
+    if g.boss_trip:ui.fleet_icon(20+g.king_id(),b+Vector2(16,-2),58,Color.WHITE)
     else:
         ui.draw_line(b+Vector2(4,10),b+Vector2(4,-16),ui.PAPER,3.,true)
         ui.draw_colored_polygon(PackedVector2Array([b+Vector2(5,-16),b+Vector2(24,-10),b+Vector2(5,-3)]),ui.RED)

@@ -1,4 +1,4 @@
-"""Islands met in battle, six for each of the eight seas.  python tools/isles.py [sea ...]
+"""Islands met in battle, six for each of the nine seas.  python tools/isles.py [sea ...]
 Then  godot --headless --path game --script res://bake.gd -- isle
 Every island is a few circles (x, d, radius; d is away from the reader). tools/shore.py turns them into land, and
 game/art/shores.json hands the same circles to the fight, so hulls and surf meet the drawn shore. The first circle
@@ -183,6 +183,7 @@ def beacon(x,d):
     elif z==4: # an iron basket of coals on basalt
         for i,(a,q) in enumerate(((0.,0.),(.6,.34),(1.9,.34),(3.1,.34),(4.3,.34),(5.4,.34))):rod(v(x+q*cos(a),y-.1,-d+q*sin(a)),v(x+q*cos(a),y+(2.2 if i==0 else r(1.2,2.0)),-d+q*sin(a)),.24,shade('4a3a44',.1),6)
         rod(v(x,y+2.2,-d),v(x,y+2.5,-d),.22,DARK,7,.46);burn(y+2.42,.30,'ff8a2a',7);top=y+2.8
+    elif z==8:part(lambda:dome(0,0,0,.92),x,d);top=y+2.2;glowing(x+.1,d-1.3,y+2.1,1.8)
     else: # abyss: a floating shard held by a ring of claws
         for a in np.arange(3)*tau/3+.5:rod(v(x+.55*cos(a),y-.1,-d+.55*sin(a)),v(x+.62*cos(a),y+1.3,-d+.62*sin(a)),.19,'4a3a86',5,.14,caps=False);rod(v(x+.62*cos(a),y+1.3,-d+.62*sin(a)),v(x+.18*cos(a),y+2.2,-d+.18*sin(a)),.14,'5a48a0',5,.02,caps=False)
         for q in(-1,1):rod(v(x,y+2.5,-d),v(x,y+2.5+q*.62,-d),.34,'8fe6ff',6,.01,wind=GLOW)
@@ -477,10 +478,39 @@ def abyss(k):
         base([(0,0,1.5),(2.,.3,.95)],.4,seed=6)
         for i in range(5):a=i*tau/5+.5;p=v(1.15*cos(a),.2,-1.15*sin(a));m=p*1.15+Y*1.5;t=p*.25+Y*(2.5+.3*sin(i*2));rod(p,m,.30,shade(S,.1),5,.24,caps=False);rod(m,t,.24,shade('5a48a0',.1),5,.02,caps=False)
         X(0,0,.75,P_,5);X(2.1,.3,.5,K);glowing(0,0,1.2,2.);foot(5,.36,S,1.5)
-SETS=[coral,jungle,storm,ice,fire,ghost,temple_sea,abyss]
-DRESS=[4,18,9,6,10,11,17,19]
+def starfall(k):
+    S='45607a';A,T='ffcf5a','58f2dc';L='ffd98a';H=lambda x,d,q,s=.95,rf='2f6d86',**kw:part(house,x,d,q,s,'c9d6dc',rf,foot=S,beam='33485e',smk=False,**kw)
+    R=lambda x,d,s=.6:glowreef(x,d,G(x,d)-.05,s,T);P=lambda ps,s=1.05:trees(lambda x,d,y,s:palm(x,d,y,s,c=NIGHTPALM),ps,s)
+    def fallen(x,d,s,y=None):y=G(x,d) if y is None else y;star(x,d,y-.05,s,A);glowing(x,d,y+.6*s,1.5+.8*s)
+    def crater(x,d,q,y,s):
+        # The rim it threw up, a pool of plankton, and the star in the middle.
+        pool(x,d,q*.92,y+.05,'2fd8c8','c8fff4',GLOW,.04)
+        for i in range(13):a=i*tau/13;rod(v(x+q*1.16*cos(a),y-.15,-d-q*1.16*sin(a)),v(x+q*.96*cos(a),y+.34+.22*sin(i*2.4),-d-q*.96*sin(a)),.30*q/1.6,shade(S,.12),5,.13*q/1.6)
+        fallen(x,d,s,y+.05)
+    if k=='port': # the star watchers' harbour
+        base([(0,0,3.5),(4.,1.3,1.7),(-4.,.9,1.8)],.5,seed=4,paths=[[(0,-3.2),(0,-.4),(-1.6,.5)],[(0,-.4),(3.6,1.)]],track='86a6a8');cliff([(4.1,1.5,1.25)],1.4,seed=2);cliff([(-.3,2.1,1.5)],1.3,seed=5)
+        beacon(4.1,1.6);H(-1.7,.1,.2);H(1.5,.3,-.2,.9,two=True);H(-4.1,.9,.3,.75,'d8a24a');fallen(-.3,2.2,.8);P([(-2.9,1.7),(-5.,1.2),(2.5,1.8),(-3.2,-.6)]);R(-2.5,-1.7,.6);R(2.7,-1.4,.6);R(-5.2,-.2,.5)
+        pier('boats',L);lampost(-.8,-2.5,1.1,L);lampost(1.,-2.5,1.1,L);boxes(-1.7,-1.6,2);stairs(2.7,.5,3.3,.9);who('captain',[(-1.4,-.5),(0,-.8),(0,-2.9)],dress=9);who('woman',[(1.4,-.4),(.2,-.9)],dress=3);who('lookout',[(3.4,.9)],'spy',6,face=.6);foot(8,.42,S,1.3)
+    elif k=='village': # a village round its own crater
+        base([(0,0,3.5),(3.3,-1.,1.5),(-3.3,-.8,1.6)],.48,seed=2,paths=[[(0,-3.2),(0,-1.4)],[(-3.,-.8),(3.,-.9)]],track='86a6a8');crater(0,1.1,1.45,.55,.95)
+        H(-2.3,-.1,.35,.85);H(2.3,-.2,-.35,.85,'d8a24a');H(-3.7,-1.1,.5,.7,'d8a24a');P([(-2.2,2.),(2.4,1.8),(3.9,-.8),(-1.,3.),(1.1,3.)]);R(-1.3,-2.5,.55);R(3.1,-2.,.55);pier('deck',L);lampost(-.8,-2.3,1.1,L);lampost(.9,-2.3,1.1,L);fire_(1.5,-1.9)
+        who('woman',[(-1.9,-1.),(0,-1.5),(0,-2.8)],dress=3);who('hand',[(1.9,-1.1),(0,-1.5)],dress=9);who('captain',[(-.4,-1.)],'cheer',9,face=1.5);foot(8,.40,S,1.3)
+    elif k=='lagoon': # plankton shut in by a ring of sand
+        D['cut']=[(0,.35,2.45)];base([(0,0,4.)],.42,seed=5,cut=D['cut'],wob=.10);pool(0,.35,2.7,.055,'1fc8bc','c8fff4',GLOW);skerry(-5.1,1.2,.7);skerry(4.6,2.5,.65);fallen(.3,.7,.9,.02)
+        P([(-3.1,1.4),(-2.3,2.5),(-.8,3.3),(1.3,3.2),(3.2,1.3),(3.2,-.6),(-3.3,-.5)]);R(-5.1,1.2,.6);R(4.6,2.5,.6);R(-1.6,-2.9,.5);R(2.1,-2.5,.5);boat(-1.1,-.4,.5,.42,.07);pier('bar');torch(-1.2,-3.1);torch(1.3,-3.)
+        who('woman',[(-1.2,-2.9),(0,-3.2),(1.2,-2.9)],dress=3);who('hand',[(2.6,-1.9)],'idle',9,face=2.2);foot(8,.36,S,1.2)
+    elif k=='arch': # an arch with a star caught in it
+        base([(0,0,1.9),(2.7,.6,1.2)],.4,seed=3)
+        for i in range(12):a=pi*i/11;w=.62+.20*abs(cos(a));lump(v(1.25-1.75*cos(a),.25+2.9*sin(a),-.5),(w,w*.9,w),shade(S,.12),12)
+        fallen(1.25,.4,.72,.30);R(-.9,-1.,.55);R(3.3,-.1,.5);foot(6,.38,S,1.3);perch((1.25,.5,3.7))
+    elif k=='palma': # one great star in a bed of reef
+        base([(0,0,1.75),(-1.7,.7,.85)],.35,seed=1);fallen(.1,.2,1.15);P([(-1.7,.8),(-1.1,1.1),(1.1,.9)]);R(1.,-.8,.5);R(-.9,-.9,.5);foot(5,.32,S,1.2)
+    else: # palms over a reef that glows
+        base([(0,0,1.65),(1.8,.4,.9)],.38,seed=6);P([(-.5,.5),(.3,.8),(.1,-.1),(1.8,.5)],1.15);R(-.9,-.8,.7);R(1.,-.7,.55);R(2.3,-.1,.45);fallen(-.9,.2,.42);glowing(-.9,-.8,.5,1.2);foot(5,.32,S,1.2)
+SETS=[coral,jungle,storm,ice,fire,ghost,temple_sea,abyss,starfall]
+DRESS=[4,18,9,6,10,11,17,19,9]
 # Dim seas are lifted: in battle an island must still read against dark water.
-LIFT=[1.,1.06,1.22,1.,1.45,1.3,1.,1.2]
+LIFT=[1.,1.06,1.22,1.,1.45,1.3,1.,1.2,1.15]
 def refine(tri,col,most=1.15):
     """Corner light needs corners: cut every long edge of the ground."""
     for _ in range(6):
@@ -512,8 +542,15 @@ def afloat():
     rod(v(-.62,.02,.10),v(.58,.06,-.12),.10,'8d6a48',6,.07);rod(v(.10,.06,-.05),v(.34,.22,.22),.035,'8d6a48',4,.02);B(.05,.04,.36,.86,.05,.16,'a5713f')
     rod(v(-.38,-.05,-.34),v(.02,-.02,-.46),.16,'9a5c31',9);rod(v(-.31,-.045,-.36),v(-.25,-.04,-.38),.17,DARK,9);out('isle_flotsam')
     W.sea=3;floe(0,0,.62);floe(.85,.35,.26);out('isle_floe')
+    reef()
+def reef():
+    """The stones that stand off the islands of the Starfall Sea. The older seas have theirs from atelier46.py."""
+    W.sea=8;W.rng=np.random.default_rng(19);chunks.clear();rock(-.25,.1,.46);rock(.42,-.15,.34,tall=1.5);rock(.1,.5,.28);take()
+    k=len(geo.colors);glowreef(.05,-.35,0,.42,'58f2dc');geo.colors[k:]=[q[:3]+b'\x00' for q in geo.colors[k:]];take()
+    tri=np.concatenate([c[0] for c in chunks]).astype('f');col=np.concatenate([c[1] for c in chunks]);chunks.clear();col=col.copy();col[...,3]=0;write('craft_reef8',tri,col)
 if __name__=='__main__':
     if not sys.argv[1:]:afloat()
+    if sys.argv[1:]==['reef']:reef();sys.exit()
     path=ART/'shores.json';book=json.loads(path.read_text()) if path.exists() else {}
-    for q in sys.argv[1:] or range(8):book.update(make(int(q)))
+    for q in sys.argv[1:] or range(len(SETS)):book.update(make(int(q)))
     path.write_text(json.dumps(dict(sorted(book.items())),separators=(',',':')))

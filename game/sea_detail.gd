@@ -3,9 +3,9 @@ var cargo=[]
 var motes=preload("res://motes.gd").new()
 var haven=preload("res://haven.gd").new()
 var harbour_lit=false
-# Foam of the eight seas and how far it takes over from plain white. Lava throws up embers, not milk.
-const FOAM=[Vector3(1.,1.,1.),Vector3(.95,1.,.92),Vector3(.80,.89,1.),Vector3(1.,1.,1.),Vector3(1.08,.52,.20),Vector3(.70,.96,.84),Vector3(.94,1.,1.),Vector3(.88,.70,1.08)]
-const STAIN=[0.,.25,.35,0.,1.,.65,.15,.80]
+# Foam of the nine seas and how far it takes over from plain white. Lava throws up embers, not milk.
+const FOAM=[Vector3(1.,1.,1.),Vector3(.95,1.,.92),Vector3(.80,.89,1.),Vector3(1.,1.,1.),Vector3(1.08,.52,.20),Vector3(.70,.96,.84),Vector3(.94,1.,1.),Vector3(.88,.70,1.08),Vector3(.72,1.05,1.02)]
+const STAIN=[0.,.25,.35,0.,1.,.65,.15,.80,.55]
 var toned=-1
 func tone(zone):
     if zone==toned:return
@@ -120,7 +120,7 @@ func populate(g):
 
 func animate(g,home,dt):
     motes.update(g,home)
-    tone(0 if home else int(g.r.zone)%8)
+    tone(0 if home else int(g.r.zone))
     if home:haven.animate(g,dt)
     if home!=harbour_lit:
         harbour_lit=home
@@ -185,6 +185,11 @@ func transition(g,b):
         7:
             node.position.y+=spin*1.1
             node.rotation.z+=lift*.53
+        8:
+            node.position.y+=lift*.5
+            node.rotation.x+=spin*.16
+        9:
+            node.position.y+=lift*1.5
     if b.get("roared",-1)!=b.stage:
         b.roared=b.stage
         g.powder.at(g,"boss%d"%zone,b.p,-2.)

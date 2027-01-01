@@ -15,14 +15,14 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=80
+    g.dock.coral.cleared=90
     var zones=(OS.get_environment("ZONES") if OS.get_environment("ZONES") else "1,2,3,4,7").split(",")
     var cell=560
     var sheet=Image.create(cell*STATES.size(),cell*zones.size(),false,Image.FORMAT_RGB8)
     for row in zones.size():
         var z=int(zones[row])
         g.ui.select_item("chart")
-        g.ui.select_item("stop"+str(z*10+9))
+        g.ui.select_item("stop"+str(g.Coral.lair(z)))
         g.ui.select_item("route")
         g.ui.select_item("short")
         for i in 6:g.fight(.05)

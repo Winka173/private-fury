@@ -32,6 +32,18 @@ func rank(h,tier):
     port.levels[h]=clampi(story.cleared+(1 if h==port.hull else -8),1,port.level_cap(h))
     port.xp[h]=int(port.level_need(port.levels[h])*.6) if port.levels[h]<port.level_cap(h) else 0
 
+# Shows the account pages without a network: the module is given an address and, if asked, a session.
+func cloud_on(session):
+    g.cloud.url="https://example.invalid"
+    g.cloud.key="k"
+    g.cloud.session=session
+    g.cloud.waiting=false
+    g.cloud.busy=false
+    g.cloud.note=""
+    g.cloud.choice={}
+    g.cloud.dirty=false
+    g.cloud.saved_at=0
+
 func fresh(cleared=46,selected=-1):
     if g.mode!="home":g.home()
     if ui.stage.busy():ui.stage.close()
@@ -39,16 +51,16 @@ func fresh(cleared=46,selected=-1):
     ui.sheet=""
     ui.msg_until=0.
     story.cleared=cleared
-    story.selected=mini(79,cleared) if selected<0 else selected
+    story.selected=mini(89,cleared) if selected<0 else selected
     story.diamonds=16
     story.losses=0
     story.feats=[1,20,1]
-    story.medals=[33,1,32,0,0,0,0,0]
+    story.medals=[33,1,32,0,0,0,0,0,0]
     story.daily_day=story.today()
     story.daily_best=2140
     story.daily_wins=8
     ui.signs.learned=0
-    story.depth=7 if cleared==80 else 0
+    story.depth=7 if cleared>=80 else 0
     port.gold=5200
     port.prints=[70,9,31,4]
     port.grade=[1,2,0,1] if cleared>20 else [0,0,0,0]
@@ -98,7 +110,7 @@ func log_rows(n):
             "reward":"Đại bác ×9  ·  Súng cối ×4","path":"Êm  ›  Dữ","fps":60,"p95":18,"peak":34,"slow":0,"next":1})
 
 func fight_setup(guns,boss=false,zone=2):
-    fresh(80,zone*10+(9 if boss else 4))
+    fresh(90 if zone>7 else 80,zone*10+(9 if boss else 4))
     var h={2:0,4:7,6:5}[guns]
     port.hull=h
     rank(h,{2:1,4:3,6:5}[guns])
@@ -240,6 +252,12 @@ func scenes():
         ["crowns",func():
             fresh()
             press(["shop_crowns"]),16],
+        ["crowns-all",func():
+            fresh(90)
+            press(["shop_crowns"]),16],
+        ["voyages-last",func():
+            fresh(90)
+            press(["shop_voyages"]),16],
         ["voyages",func():
             fresh()
             press(["shop_voyages"]),16],
@@ -314,6 +332,38 @@ func scenes():
         ["settings",func():
             fresh()
             press(["settings"]),16],
+        ["settings-cloud",func():
+            fresh()
+            cloud_on({})
+            press(["settings"]),16],
+        ["account",func():
+            fresh()
+            cloud_on({})
+            press(["settings","set_account"]),16],
+        ["account-wait",func():
+            fresh()
+            cloud_on({})
+            g.cloud.waiting=true
+            press(["settings","set_account"]),16],
+        ["account-in",func():
+            fresh()
+            cloud_on({"refresh":"r","email":"captain@example.com","id":"1"})
+            g.cloud.saved_at=1
+            press(["settings","set_account"]),16],
+        ["account-erase",func():
+            fresh()
+            cloud_on({"refresh":"r","email":"captain@example.com","id":"1"})
+            press(["settings","set_account","set_erase"]),16],
+        ["account-choice",func():
+            fresh()
+            cloud_on({"refresh":"r","email":"captain@example.com","id":"1"})
+            g.cloud.choice={"cleared":12,"voyages":40,"text":""}
+            press(["settings","set_account"]),16],
+        ["settings-plain",func():
+            fresh()
+            cloud_on({})
+            g.cloud.url=""
+            press(["settings"]),16],
         ["credits",func():
             fresh()
             press(["settings","set_credits"]),16],
@@ -322,6 +372,12 @@ func scenes():
             press(["switch"]),16],
         ["chart",func():
             fresh()
+            press(["chart"]),24],
+        ["chart-last",func():
+            fresh(84)
+            press(["chart"]),24],
+        ["chart-end",func():
+            fresh(90)
             press(["chart"]),24],
         ["chart-elite",func():
             fresh()
@@ -458,6 +514,19 @@ func scenes():
         ["win-deep",func():end_run(false,"deep"),70],
         ["win-demo",func():end_run(true,"demo"),20],
         ["win-last",func():end_run(true,"story",79),70],
+        ["win-end",func():end_run(true,"story",89),70],
+        ["sailing-star",func():
+            fresh(90,89)
+            press(["short"])
+            g.primer.active=true
+            g.primer.progress=.7
+            g.primer.caption="Chuẩn bị pháo",6],
+        ["boss-card-star",func():
+            fight_setup(6,true,8)
+            g.r.boss=true
+            g.spawn(8,g.player.p+Vector2(5,-6),true),22],
+        ["port-all",func():
+            fresh(90),16],
         ["win-trial",func():
             fresh()
             press(["switch","short"])
