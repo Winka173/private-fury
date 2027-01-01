@@ -147,8 +147,10 @@ func port_ui(port):
         for i in 4:
             if story.cleared<1:continue
             var b=Vector2(L+34,y-164-i*96)
-            round_key(b,38,["feats","journal","shop_duty","shop_crew"][i])
-            if i==0:badge(5,b,46,OCHRE)
+            round_key(b,38,["shop_goals","journal","shop_duty","shop_crew"][i])
+            if i==0:
+                badge(5,b,46,OCHRE)
+                if deeds_ready:new_dot(b+Vector2(26,-26))
             elif i==1:paint_art("scroll",b,56)
             elif i==3:
                 var face=painting("cap%d"%maxi(0,port.captain))
@@ -289,22 +291,25 @@ func roster(port):
         buttons.append([box,"shop_compare"+str(j)])
 
 # --- book of deeds: feats, prize ships, bosses ---------------------------------
-const BOOK_KEYS=["feats","shop_records","shop_crowns"]
+var deeds_ready=0
+const BOOK_KEYS=["shop_goals","feats","shop_records","shop_crowns"]
 func book(page_id,note):
     buttons.clear()
     purse(g.dock)
-    var y=base()-706.
+    # As tall as the page of achievements, so the leaves stay under the finger.
+    var y=base()-900.
     shelf(y)
     heading("Sổ chiến tích",note,y)
-    tabs(["Chiến công","Tàu thưởng","Trùm biển"],BOOK_KEYS,page_id,y+82)
+    tabs(["Thành tựu","Chiến công","Tàu thưởng","Trùm biển"],BOOK_KEYS,page_id,y+82)
+    if deeds_ready and page_id:new_dot(Vector2(col_l()+146,y+96))
     chevron(Rect2(col_l(),base()-122,92,92))
     return y+184.
 
 func feats_book(story):
-    var y=book(0,"Mở vũ khí độc nhất, ở bất kỳ ải nào")
+    var y=book(1,"Mở vũ khí độc nhất, ở bất kỳ ải nào")
     var L=col_l()
     for i in 3:
-        var row=y+i*130.
+        var row=y+i*170.
         var done=story.owns(i+3)
         var art=Vector2(L+58,row+60)
         draw_texture_rect(tex("glow"),Rect2(art-Vector2.ONE*78,Vector2.ONE*156),false,Color("ffc650" if done else "5fe0cf",.42 if done else .20))
@@ -316,14 +321,14 @@ func feats_book(story):
         var part=float(story.feats[i])/Coral.GOALS[i]*smoothstep(0.,1.,enter)
         if part>0.:draw_style_box(flat(Color("ffd27a") if done else LEAF,7),Rect2(bar.position,Vector2(maxf(14.,512.*part),14)))
         text_at(("Đã mở" if done else "Phần thưởng")+"  ·  "+Coral.REWARDS[i],Vector2(L+136,row+92),20,Color("ffd88e") if done else Color("b9d0d0"),-1,0)
-        if i<2:thread(row+124)
+        if i<2:thread(row+144)
 
 func records_book(port):
-    var y=book(1,"Bốn con tàu chỉ có khi lập kỳ tích")
+    var y=book(2,"Bốn con tàu chỉ có khi lập kỳ tích")
     var L=col_l()
     for i in 4:
         var h=[6,12,14,18][i]
-        var box=Rect2(L,y+i*98,col_r()-L,96)
+        var box=Rect2(L,y+i*138,col_r()-L,96)
         var own=port.owned(h)
         if press_of(box):draw_style_box(flat(Color(1,1,1,.08),18),box)
         fleet_icon(h,box.position+Vector2(72,42),164,Color.WHITE if own else Color(.62,.72,.78),3)
@@ -331,18 +336,18 @@ func records_book(port):
         fit("Đã có trong đội tàu" if own else port.requirement(h),box.position+Vector2(158,64),390,20,Color("b9d0d0"),-1)
         if own:tick_mark(Vector2(box.end.x-30,box.get_center().y))
         else:text_at("Xem  ›",Vector2(box.end.x-4,box.get_center().y),20,Color("ffd88e"),1,0)
-        if i<3:thread(box.end.y+1)
+        if i<3:thread(box.end.y+21)
         buttons.append([box,"shop_view"+str(h)])
 
 func crowns_book(port):
     var story=port.coral
-    var y=book(2,"Mỗi tàu hạ trùm lần đầu: 5 kim cương, 8 bản vẽ")
+    var y=book(3,"Mỗi tàu hạ trùm lần đầu: 5 kim cương, 8 bản vẽ")
     var w=129.6
     # In the order they are met. The Jellyfish Queen waits half way through the last sea and carries no prize of her own.
     var order=range(8)+[Coral.QUEEN,8]
     for k in order.size():
         var i=order[k]
-        var box=Rect2(col_l()+(k%5)*w,y+int(k/5)*194,w,190)
+        var box=Rect2(col_l()+(k%5)*w,y+int(k/5)*230,w,190)
         var mid=box.get_center()
         var met=story.cleared>=Coral.lair(i)
         var down=story.cleared>Coral.lair(i)
@@ -1320,6 +1325,7 @@ func workshop(action_id,n):
         if gift.is_empty():return
         if gift[0]:g.dock.coral.diamonds+=gift[1]
         else:g.dock.gold+=gift[1]
+        g.dock.goals.add("gifts")
         g.persist()
         sound("gem" if gift[0] else "coin")
         feedback("+%s %s"%[coins_text(gift[1]),"kim cương" if gift[0] else "vàng"])
@@ -1328,6 +1334,7 @@ func workshop(action_id,n):
         var gems=g.dock.duties.claim(n,duty_tab==2)
         if gems<=0:return
         g.dock.coral.diamonds+=gems
+        g.dock.goals.add("jobs")
         g.persist()
         sound("gem")
         feedback("+%d kim cương"%gems)

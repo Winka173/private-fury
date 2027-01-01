@@ -196,6 +196,7 @@ func special(g,won):
         var first=daily_best<10000
         var score=mini(9999,r.kills*40+r.boxes*20+r.loops*60+r.grazes*5+int(r.time))+(10000 if won else 0)
         daily_best=maxi(score,daily_best)
+        r.score=score
         if won and first:
             daily_wins+=1
             if daily_wins in [1,7,30]:r.gifts.append(title())

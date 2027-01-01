@@ -83,10 +83,12 @@ func complete(g,won):
             r.gifts.append("Chưa đạt mục tiêu")
             return
         claims|=1<<i
+        r.order_done=true
         r.blue[gun(i)]+=24
         r.gifts.append("24 bản vẽ "+g.Dock.GUN[gun(i)])
     elif i==3:
         awarded=week
+        r.order_done=true
         shards+=3
         r.gifts.append("3 mảnh thức tỉnh")
     else:

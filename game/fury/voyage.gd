@@ -16,6 +16,7 @@ var kings=preload("res://fury/kings.gd").new()
 var tidings=preload("res://fury/tidings.gd").new()
 var market=preload("res://fury/market.gd").new()
 var cloud=preload("res://fury/cloud.gd").new()
+var league=preload("res://fury/league.gd").new()
 var chain_slow=0.
 var boss_trip=false
 var sea_test={}
@@ -46,7 +47,7 @@ func _process(delta):
 
 func _init():
     ui.free()
-    ui=preload("res://fury/quay.gd").new()
+    ui=preload("res://fury/annals.gd").new()
 
 func _ready():
     super._ready()
@@ -54,6 +55,8 @@ func _ready():
     market.setup(self)
     add_child(cloud)
     cloud.setup(self)
+    add_child(league)
+    league.setup(self)
     if ui.desktop and not test and DisplayServer.get_name()!="headless":
         get_tree().auto_accept_quit=false
         get_window().close_requested.connect(close_port,CONNECT_ONE_SHOT)
@@ -571,6 +574,7 @@ func secret(_id):
 func record_sink(foe,element):
     var before=r.convoys
     if foe.boss and r.kind!="deep" and not r.has("fall"):kings.begin_fall(self,foe)
+    if r.kind!="demo":dock.goals.sunk(self,foe)
     super.record_sink(foe,element)
     if pilot==16:
         r.roar=r.get("roar",0)+1
@@ -635,6 +639,8 @@ func salvage(dt):
         r.boost[slot]=mini(cap,old+(2 if pilot==0 and r.boxes==0 else 1))
         if not r.boxes:r.first_pickup=r.time
         r.boxes+=1
+        if box.has("rescue"):dock.goals.see("sea_ev0")
+        if box.has("cache"):dock.goals.see("sea_ev3")
         r.gold+=10 if r.rough else 6
         r.blue[box.gun]+=box.plans
         var side="Trái" if slot%2==0 else "Phải"
@@ -968,6 +974,9 @@ func finish(won):
     if dock.coral:
         dock.cycle.played+=1
         dock.duties.tally(dock.coral.today(),{"kills":r.kills,"grazes":r.grazes,"boxes":r.boxes,"gold":r.paid,"trips":1,"wins":int(won),"kings":int(won and boss_trip)})
+        dock.goals.count_voyage(self,won)
+        ui.herald(dock.goals.news(dock))
+        league.voyage_over()
     if won:dock.wins+=1
     dock.journal.record(self,int(won))
     persist()

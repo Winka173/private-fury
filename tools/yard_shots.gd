@@ -182,7 +182,7 @@ func quay_checks(port,ui):
     port.prints=[0,0,0,0]
     port.gold=0
     check(ui.goal().key=="chart" and "Cá Đao" in ui.goal().text,"goal names the next ship")
-    for row in [["feats","feats"],["shop_records","records"],["shop_crowns","crowns"]]:
+    for row in [["shop_goals","goals"],["shop_album","album"],["shop_tale0","tale"],["back","album"],["back","goals"],["feats","feats"],["shop_records","records"],["shop_crowns","crowns"]]:
         await tap(ui,row[0])
         check(ui.sheet==row[1],"book page "+row[1])
     await tap(ui,"shop_boss1")

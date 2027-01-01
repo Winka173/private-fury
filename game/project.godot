@@ -26,6 +26,10 @@ boot_splash/show_image=false
 boot_splash/stretch_mode=0
 config/icon="res://art/paint/app_icon.png"
 
+[autoload]
+
+GodotPlayGameServices="*res://addons/GodotPlayGameServices/scripts/autoloads/godot_play_game_services.gd"
+
 [cloud]
 
 general/url="https://ahohefbaooazkflbzvxq.supabase.co"
@@ -43,7 +47,7 @@ window/handheld/orientation=1
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg", "res://addons/admob/plugin.cfg", "res://addons/deeplink/plugin.cfg")
+enabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg", "res://addons/admob/plugin.cfg", "res://addons/deeplink/plugin.cfg", "res://addons/GodotPlayGameServices/plugin.cfg")
 
 [input_devices]
 

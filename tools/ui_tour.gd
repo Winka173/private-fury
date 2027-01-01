@@ -97,9 +97,59 @@ func fresh(cleared=46,selected=-1):
         port.extra[5][1]=1
     for h in port.tiers.size():rank(h,port.tiers[h] if port.tiers[h]>1 else clampi(1+int(cleared/20),1,3) if h==port.hull else 1)
     port.left_handed=false
+    g.league.fake=false
+    deeds_fresh()
     g.home()
     ui.page=0
     ui.tuning_open=false
+
+# A captain from before the achievements: what the save proves is done, nothing is collected, nothing is announced.
+func deeds_fresh():
+    port.goals=load("res://fury/goals.gd").new()
+    port.goals.load_from(ConfigFile.new(),port)
+    port.goals.paid.clear()
+    ui.toasts.clear()
+    ui.deeds_ready=0
+    ui.look_at=-9.
+
+# Half a year at sea: some collected, some waiting, most on their way.
+func deeds_mid():
+    fresh(46)
+    var book=port.goals
+    for d in book.DEEDS:book.paid[d[0]]=book.reached(port,d)
+    for pair in [["kills",1204],["grazes",512],["loops",88],["salvos",151],["boxes",377],["boarded",64],["rams",203],["calls",41],["treasures",9],["chains",3],["gold",48210],["trips",97],["wins",52],["rough",21],["gifts",12],["jobs",17],["swift",1],["hale",4],["intact",15]]:book.tally[pair[0]]=pair[1]
+    for id in ["kills","trips","intact","gifts","gold"]:book.paid[id]=book.reached(port,book.row(id))
+    for key in ["sea_icelock","sea_narwhal"]:book.see(key)
+    book.news(port)
+
+func deeds_all():
+    fresh(90)
+    var book=port.goals
+    story.elite.fill(1)
+    story.medals.fill(4095)
+    story.feats=[5,20,3]
+    story.depth=23
+    story.daily_wins=31
+    port.cycle.awoken=32767
+    port.cycle.lifetime=80
+    port.cycle.sail=true
+    port.skins=127
+    port.captains=31
+    port.records=[1,1,1,1]
+    port.shop.ships=(1<<23)-1
+    port.grade=[3,3,3,3]
+    port.arrow_grade=3
+    for h in 23:rank(h,5)
+    for p in book.lore().PAGES:book.see(p[1])
+    for d in book.DEEDS:
+        book.paid[d[0]]=d[5].size()
+        if book.value(port,d[4])<d[5].back():book.tally[d[4]]=d[5].back()
+    book.news(port)
+
+func tale(key):
+    var pages=port.goals.lore().PAGES
+    for i in pages.size():
+        if pages[i][1]==key:press(["shop_tale%d"%i])
 
 func press(keys):
     for key in keys:ui.select_item(key)
@@ -261,6 +311,103 @@ func scenes():
         ["roster-v",func():
             fresh(80)
             press(["shop_roster","shop_compare5"]),16],
+        ["goals-new",func():
+            fresh(1)
+            press(["shop_goals"]),16],
+        ["goals-claim",func():
+            deeds_mid()
+            press(["shop_goals"]),16],
+        ["goals-way",func():
+            deeds_mid()
+            press(["shop_goals","shop_allclaim","shop_goals"]),60],
+        ["goals-scroll",func():
+            deeds_mid()
+            press(["shop_goals"])
+            ui.roll=1571.,16],
+        ["goals-play",func():
+            deeds_mid()
+            g.league.fake=true
+            press(["shop_goals"]),16],
+        ["goals-all",func():
+            deeds_all()
+            press(["shop_goals"]),16],
+        ["goals-sail",func():
+            deeds_all()
+            port.skins=111
+            port.goals.paid.album=2
+            press(["shop_goals","shop_claim51"]),40],
+        ["album-ships",func():
+            deeds_mid()
+            press(["shop_album","shop_leaf0"]),16],
+        ["album-foes",func():
+            deeds_mid()
+            press(["shop_album","shop_leaf1"]),16],
+        ["album-kings",func():
+            deeds_mid()
+            press(["shop_album","shop_leaf2"]),16],
+        ["album-guns",func():
+            deeds_mid()
+            press(["shop_album","shop_leaf3"]),16],
+        ["album-events",func():
+            deeds_mid()
+            press(["shop_album","shop_leaf4"]),16],
+        ["album-seas",func():
+            deeds_mid()
+            press(["shop_album","shop_leaf5"]),16],
+        ["album-all",func():
+            deeds_all()
+            press(["shop_album","shop_leaf4"])
+            ui.roll=210.,16],
+        ["tale-ship",func():
+            deeds_mid()
+            tale("ship5"),16],
+        ["tale-ship-shut",func():
+            deeds_mid()
+            tale("ship16"),16],
+        ["tale-foe",func():
+            deeds_mid()
+            tale("foe_powder"),16],
+        ["tale-king",func():
+            deeds_mid()
+            tale("king1"),16],
+        ["tale-king-shut",func():
+            deeds_mid()
+            tale("king7"),16],
+        ["tale-gun",func():
+            deeds_mid()
+            tale("unique10"),16],
+        ["tale-event",func():
+            deeds_mid()
+            tale("sea_pod"),16],
+        ["tale-sea",func():
+            deeds_mid()
+            tale("water0"),16],
+        ["tale-last",func():
+            deeds_all()
+            tale("king8"),16],
+        ["toast-port",func():
+            deeds_mid()
+            ui.herald(["wins"]),14],
+        ["toast-win",func():
+            end_run(true)
+            ui.toasts.clear()
+            ui.herald(["treasures"]),34],
+        ["toast-many",func():
+            end_run(true)
+            ui.toasts.clear()
+            ui.herald(["treasures","kills","wins","boxes"]),34],
+        ["ladders",func():
+            fresh(80)
+            g.league.fake=true
+            press(["shop_voyages"]),16],
+        ["ladder-day",func():
+            end_run(true,"day")
+            ui.toasts.clear()
+            g.league.fake=true,70],
+        ["ladder-deep",func():
+            end_run(false,"deep")
+            ui.toasts.clear()
+            g.league.fake=true,70],
         ["feats",func():
             fresh()
             press(["feats"]),16],

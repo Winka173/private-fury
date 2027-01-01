@@ -118,6 +118,7 @@ var wins=0
 var path=FILE
 var journal=preload("res://fury/journal.gd").new()
 var duties=preload("res://fury/duties.gd").new()
+var goals=preload("res://fury/goals.gd").new()
 
 func campaign():
     coral=Coral.new()
@@ -177,6 +178,7 @@ func restore():
                     continue
                 var cap=10000000 if key=="prints" else (1 if key=="grade" or i==2 and key in ["wood","eagle"] else 3)
                 list[i]=clampi(array[i],0,cap)
+    if coral:goals.load_from(f,self)
 
 func save():
     if not path:return OK
@@ -191,6 +193,7 @@ func save():
         coral.store_state(f)
         cycle.save_to(f)
         duties.save_to(f)
+        goals.save_to(f)
         for k in ["kits","extra","tiers","levels","xp","tuning","fork","arrow","arrow_grade","records","preset","skins","skin","captains","captain"]:
             f.set_value("fleet",k,get(k))
     f.set_value("journal","entries",journal.entries)
