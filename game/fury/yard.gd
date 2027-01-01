@@ -488,6 +488,23 @@ func workshop(action_id,n):
         if port.arrow_grade>rank:
             pop("t3")
             stage.play("item",{"art":"arrow"+str(port.arrow),"name":"Tên "+Kit.QUALITY[rank+1],"title":"CUNG THỦ MẠNH HƠN","note":"Áp dụng cho mọi tàu trong đội","col":TIERCOL[rank+1]})
+    elif action_id=="hire":
+        var id=g.studio.display
+        if not story or port.owned(id):return
+        var fee=port.gem_price(id)
+        if story.diamonds<fee:
+            poor("Thiếu %d kim cương"%(fee-story.diamonds))
+            return
+        if hire_for!=id or g.clock-hire_at>3.:
+            hire_for=id
+            hire_at=g.clock
+            return
+        hire_for=-1
+        port.buy_ship(id)
+        pop("t2")
+        sound("gem")
+        g.persist()
+        feedback("Đã mua tàu  ·  "+Kit.HULLS[id])
     elif action_id=="train":
         var id=g.studio.display
         if not port.train(id):
@@ -1485,7 +1502,9 @@ func fleet(port):
     var L=col_l()
     var R=col_r()
     var B=base()
-    var y=B-(620. if spare else 520.)
+    # Two rows of keys at the foot: a ship to choose, or one to buy.
+    var two=spare or (not own and port.coral!=null)
+    var y=B-(620. if two else 520.)
     shade(Rect2(0,0,bounds.x,roof+170),Color("021420c8"),true)
     purse(port)
     draw_style_box(flat(Color(.01,.09,.13,.60),20),Rect2(c.x-54,roof+37,108,40))
@@ -1552,7 +1571,7 @@ func fleet(port):
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
     var act=Rect2(L+104,foot,544,92)
-    var refit=Rect2(L,foot-102,648,92) if spare else act
+    var refit=Rect2(L,foot-102,648,92) if two else act
     if tier<5 or compare:
         var look=Rect2(refit.position,Vector2(168,92))
         quiet_button(look,"Hiện tại" if compare else "Xem "+Kit.ROMAN[next_tier-1],"shop_inspect",22)
@@ -1576,11 +1595,23 @@ func fleet(port):
     if not own:
         if Kit.OPEN[h]>0:fit("Nhận khi "+port.requirement(h).to_lower(),refit.get_center(),refit.size.x-20,23,Color("ffd88e"))
         else:quiet_button(refit,port.requirement(h)+"  ›","shop_records",22)
+        if port.coral:
+            # Or now, for diamonds. A second tap confirms.
+            var fee=port.gem_price(h)
+            var rich=port.coral.diamonds>=fee
+            var mid=solid_button(act,"gold","shop_hire")
+            if hire_for==h and g.clock-hire_at<3.:bold("Chạm lần nữa để mua",mid,500,30,Color("4a2505"))
+            else:
+                bold("Mua tàu",mid-Vector2(84,0),220,32,Color("4a2505"))
+                paint_art("gem",mid+Vector2(38,0),46)
+                bold(str(fee),mid+Vector2(66,0),140,32,Color("4a2505") if rich else Color("a3200f"),Color(0,0,0,0),-1)
     elif spare:bold("Chọn tàu này",solid_button(act,"gold","shop_choose"),500,32,Color("4a2505"))
 
 # --- market -----------------------------------------------------------------
 # Everything lies on one shelf. Tap to look, one raised button to buy.
 var ware=0
+var hire_for=-1
+var hire_at=-9.
 func price_tag(p,art,amount,ok=true):
     paint_art(art,p-Vector2(20,0),34)
     bold(str(amount),p+Vector2(2,-1),70,22,PAPER if ok else Color("ff9b86"),Color("04141b"),-1)

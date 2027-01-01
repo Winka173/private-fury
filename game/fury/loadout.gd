@@ -101,7 +101,7 @@ var calm=-1
 var seen=0
 var haptics=true
 # Real-money goods and the adverts of the day. See fury/market.gd.
-var shop={"no_ads":false,"starter":false,"day":0,"free":0,"rounds":0}
+var shop={"no_ads":false,"starter":false,"day":0,"free":0,"rounds":0,"ships":0,"coins":0,"dragon":false,"captain":false}
 var kits=[[0,1,0],[2,3,1]]
 var gold=0
 var prints=[0,0,0,0]
@@ -136,6 +136,11 @@ func restore():
     for key in ["gold","voyages","wins","hull"]:
         var n=f.get_value("dock",key,0)
         if n is int:set(key,maxi(0,n))
+    # Bought ships count as owned, so the shop is read before the fleet.
+    var kept=f.get_value("dock","shop",{})
+    if kept is Dictionary:
+        for key in shop:
+            if typeof(kept.get(key))==typeof(shop[key]):shop[key]=kept[key]
     if coral:
         cycle.load_from(f)
         restore_fleet(f)
@@ -149,10 +154,6 @@ func restore():
         if n is int:set(row[0],clampi(n,-1 if row[0]=="calm" else 0,row[1]))
     var shaking=f.get_value("settings","haptics",haptics)
     if shaking is bool:haptics=shaking
-    var kept=f.get_value("dock","shop",{})
-    if kept is Dictionary:
-        for key in shop:
-            if typeof(kept.get(key))==typeof(shop[key]):shop[key]=kept[key]
     for key in ["prints","grade","wood","eagle"]:
         var array=f.get_value("dock",key,[])
         var list=prints if key=="prints" else (grade if key=="grade" else kits[int(key=="eagle")])
@@ -188,7 +189,19 @@ func save():
 func owned(i):
     if i<0 or i>=OPEN.size():return false
     if not coral:return i<2
+    if ((int(shop.ships)>>i)&1)==1:return true
     return records[-OPEN[i]-1]>=1 if OPEN[i]<0 else coral.cleared>=OPEN[i]
+
+# Any ship not yet earned can be bought with diamonds: dearer the later it would have come.
+func gem_price(i):
+    return 150 if OPEN[i]<0 else int(ceil((40+2*OPEN[i])/10.))*10
+
+func buy_ship(i):
+    if not coral or owned(i) or coral.diamonds<gem_price(i):return false
+    coral.diamonds-=gem_price(i)
+    shop.ships=int(shop.ships)|(1<<i)
+    muster()
+    return true
 
 func requirement(i):
     if OPEN[i]<0:return ["Thắng với 5 vòng","Thắng với 30 lướt sát","Thắng trùm bằng tàu 2 ô pháo","Hạ 5 tàu trong một vòng"][-OPEN[i]-1]

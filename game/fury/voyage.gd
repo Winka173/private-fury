@@ -889,11 +889,27 @@ func fight(dt):
     for e in enemies.duplicate():
         if e.hp<=0:enemies.erase(e)
         elif e.boss:alive=true
-    if player.hp<=0:finish(false)
+    if player.hp<=0:
+        if r.kind!="demo" and not r.get("revived",false) and market.may_rescue():
+            r.revived=true
+            phase("rescue")
+        else:finish(false)
     elif r.has("fall"):
         kings.fall_tick(self,dt)
         if r.time>=r.fall.until:finish(true)
     elif (not boss_trip and r.time>=r.limit) or (r.boss and not alive):finish(true)
+
+# One rescue a voyage, earned by watching an advert: half the hull back and a short shield.
+func rescue(yes):
+    if mode!="rescue":return
+    if not yes:
+        finish(false)
+        return
+    market.watch(func():
+        if mode!="rescue":return
+        player.hp=roundi(player.max*.5)
+        grant("shield",4.)
+        phase("play"))
 
 func finish(won):
     if r.has("paid"):return

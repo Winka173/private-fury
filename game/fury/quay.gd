@@ -644,7 +644,8 @@ func credits_page():
     chevron(Rect2(L,B-122.,92,92),"set_credits")
 
 # Real money, and the free gems of the day. Every row is one thing with its price on the right.
-func market_page(_port):
+var market_tab=0
+func market_page(port):
     var L=col_l()
     var R=col_r()
     var B=base()
@@ -652,26 +653,56 @@ func market_page(_port):
     var y=B-900.
     shelf(y)
     heading("Cửa hàng","",y-6)
-    y+=92.
-    var left=shop.free_left()
-    var free_now=shop.shop().no_ads
-    market_row(y,"gem","Kim cương miễn phí",("Lượt hôm nay: %d" if free_now else "Xem quảng cáo  ·  Lượt hôm nay: %d")%left if left>0 else "Hết lượt hôm nay  ·  Mai có lại")
-    var act=Rect2(R-196,y+8,196,88)
-    if left>0 and shop.can_watch():bold("+%d"%shop.FREE_GEMS,solid_button(act,"green","shop_free"),160,30,Color.WHITE,Color("173c12"))
-    elif left>0:fit("Đang tải",act.get_center(),180,20,Color("b9d0d0"))
-    y+=112.
-    for i in shop.ORDER.size():
-        var id=shop.ORDER[i]
-        var goods=shop.GOODS[id]
-        market_row(y,goods.art,goods.name,goods.note)
-        act=Rect2(R-196,y+8,196,88)
-        if shop.has(id):text_at("Đã có",act.get_center(),22,LEAF.lightened(.2),0,0)
-        elif shop.price(id):bold(shop.price(id),solid_button(act,"gold","shop_buy%d"%i),176,26,Color("4a2505"))
-        else:fit("Chưa có giá",act.get_center(),180,20,Color("b9d0d0"))
-        y+=112.
-    if not shop.open():fit("Cửa hàng mở khi có mạng và Google Play",Vector2(L,y+8),R-L,20,Color("ffd88e"),-1)
+    tabs(["Miễn phí","Gói ưu đãi","Kim cương"],["shop_mtab0","shop_mtab1","shop_mtab2"],market_tab,y+82)
+    y+=184.
+    var act
+    if market_tab==0:
+        var free_now=shop.shop().no_ads
+        for row in [["gem","Kim cương miễn phí",shop.free_left(),"+%d"%shop.FREE_GEMS,"shop_free"],["coin","Vàng miễn phí",shop.gold_left(),"+"+coins_text(shop.free_gold()),"shop_coins"]]:
+            var left=row[2]
+            market_row(y,row[0],row[1],("Lượt hôm nay: %d" if free_now else "Xem quảng cáo  ·  Lượt hôm nay: %d")%left if left>0 else "Hết lượt hôm nay  ·  Mai có lại")
+            act=Rect2(R-196,y+8,196,88)
+            if left>0 and shop.can_watch():bold(row[3],solid_button(act,"green",row[4]),160,30,Color.WHITE,Color("173c12"))
+            elif left>0:fit("Đang tải",act.get_center(),180,20,Color("b9d0d0"))
+            y+=112.
+        for line in ["Thua trận: hồi sinh một lần mỗi chuyến","Thắng trận: nhận gấp đôi vàng","Kim cương mua được tàu mới trong Xưởng tàu"]:
+            fit(line,Vector2(L,y+20),R-L,20,Color("b9d0d0"),-1)
+            y+=36.
+    else:
+        for i in shop.PAGES[market_tab-1]:
+            var id=shop.ORDER[i]
+            var goods=shop.GOODS[id]
+            market_row(y,goods.art,goods.name,goods.note)
+            act=Rect2(R-196,y+8,196,88)
+            if shop.has(id):text_at("Đã có",act.get_center(),22,LEAF.lightened(.2),0,0)
+            elif goods.has("ship") and port.owned(goods.ship):fit("Đã có tàu",act.get_center(),180,20,Color("b9d0d0"))
+            elif shop.price(id):bold(shop.price(id),solid_button(act,"gold","shop_buy%d"%i),176,26,Color("4a2505"))
+            else:fit("Chưa có giá",act.get_center(),180,20,Color("b9d0d0"))
+            y+=112.
+        if not shop.open():fit("Cửa hàng mở khi có mạng và Google Play",Vector2(L,y+8),R-L,20,Color("ffd88e"),-1)
     chevron(Rect2(L,B-122.,92,92))
     if shop.privacy_choice():quiet_button(Rect2(L+104,B-122.,330,92),"Quyền riêng tư quảng cáo","shop_privacy",21)
+
+# The hull is gone but the voyage need not be: one rescue, then the sea decides.
+func rescue_ui():
+    buttons.clear()
+    var L=col_l()
+    var R=col_r()
+    var B=base()
+    draw_rect(Rect2(Vector2.ZERO,bounds),Color(.0,.06,.10,.55))
+    var y=B-404.
+    shelf(y)
+    bold("Tàu sắp chìm",Vector2(L,y+14),600,48,PAPER,Color("04141b"),-1)
+    fit("Vá tàu và đánh tiếp với nửa thân tàu  ·  Một lần mỗi chuyến",Vector2(L,y+60),R-L,21,Color("b9d0d0"),-1)
+    var foot=B-200.
+    if g.market.can_watch():
+        var at=solid_button(Rect2(L,foot,R-L,104),"gold","shop_rescue")
+        bold("Hồi sinh" if g.market.shop().no_ads else "Xem quảng cáo  ·  Hồi sinh",at,560,34,Color("4a2505"))
+    else:fit("Đang tải quảng cáo",Vector2(c.x,foot+52),500,22,Color("b9d0d0"))
+    var box=Rect2(L,foot+110,R-L,88)
+    if press_of(box):draw_style_box(flat(Color(1,1,1,.08),18),box)
+    fit("Bỏ cuộc",box.get_center(),600,22,Color("b9d0d0"))
+    buttons.append([box,"shop_sink"])
 
 func market_row(y,art,title,note):
     var L=col_l()
@@ -1092,6 +1123,16 @@ func workshop(action_id,n):
         return
     if action_id=="market":
         sheet="market"
+        market_tab=0
+        return
+    if action_id.begins_with("mtab"):
+        market_tab=clampi(n,0,2)
+        return
+    if action_id=="coins":
+        g.market.claim_gold()
+        return
+    if action_id in ["rescue","sink"]:
+        g.rescue(action_id=="rescue")
         return
     if action_id.begins_with("buy"):
         g.market.buy(g.market.ORDER[clampi(n,0,g.market.ORDER.size()-1)])

@@ -275,6 +275,7 @@ func _draw():
             fit(msg,at,span-40,23,PAPER)
     elif g.mode=="play":sea_ui(g.dock)
     elif g.mode in ["pause","result"]:report_panel(g.mode=="result")
+    elif g.mode=="rescue":rescue_ui()
     if g.remaining>0 and g.notice and not signs.crate_news(g.notice) and g.mode=="play" and r.start:
         # Below the part chips while a king is in the water.
         var pos=Vector2(c.x,roof+(300 if g.r.get("boss",false) and g.enemies.any(func(e):return e.boss and e.hp>0) else 236))
@@ -315,6 +316,7 @@ func outfit(_port):pass
 func voyages(_port):pass
 func depot(_port):pass
 func market_page(_port):pass
+func rescue_ui():pass
 func orders(_port):pass
 func route_map(_story):pass
 func feats_book(_story):pass

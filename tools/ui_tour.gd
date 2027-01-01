@@ -214,6 +214,13 @@ func scenes():
         ["yard-locked",func():
             fresh()
             press(["shop_view16"]),24],
+        ["yard-feat",func():
+            fresh()
+            press(["shop_view6"]),24],
+        ["yard-hire",func():
+            fresh()
+            port.coral.diamonds=900
+            press(["shop_view16","shop_hire"]),24],
         ["yard-max",func():
             fresh(80)
             rank(5,5)
@@ -252,6 +259,18 @@ func scenes():
         ["market",func():
             fresh(46)
             press(["shop_market"]),16],
+        ["market-packs",func():
+            fresh(46)
+            press(["shop_market","shop_mtab1"]),16],
+        ["market-gems",func():
+            fresh(46)
+            press(["shop_market","shop_mtab2"]),16],
+        ["rescue",func():
+            fight_setup(4)
+            g.market.drill=true
+            g.player.hp=0
+            g.fight(.05)
+            g.market.drill=false,4],
         ["settings",func():
             fresh()
             press(["settings"]),16],

@@ -15,7 +15,7 @@ general/ios/enabled=false
 [application]
 
 config/name="Pirate Fury: Ship Battle"
-config/version="1.0.0"
+config/version="1.0.1"
 run/main_scene="res://fury/launch.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="PirateFuryPrototype"
