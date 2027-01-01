@@ -66,6 +66,8 @@ func inside(s,p):
     return q.x>0. and q.x<s.span and absf(q.y)<s.half
 
 func reach_of(s,t):return .8+maxf(0.,t-s.go)*s.speed
+# How much further a beast's body reaches than the size its attacks were first cut for.
+func girth(e):return 2.1*(e.size-1.08) if e.model.begins_with("beast") else 0.
 func wall_at(s,t):return s.p+Vector2.from_angle(s.dir)*maxf(0.,t-s.go)*s.speed
 
 func sea_tick(g,dt):
@@ -390,8 +392,8 @@ func fins(g,e,dir):
 
 func lash(g,e,_dir):
     var t=1.25*pace(g,e)
-    if e.p.distance_to(g.player.p)<7.5:
-        g.danger(e.p,5.4,t,26,g.r.zone==3)
+    if e.p.distance_to(g.player.p)<7.5+girth(e):
+        g.danger(e.p,5.4+girth(e),t,26,g.r.zone==3)
         later(e,g.r.time+t,func():
             if e.king.act>1:ring(g,e.p,g.player.dir,.62,5.,.05,18,Color("7fe6ff")))
         return t+1.6
@@ -400,7 +402,7 @@ func lash(g,e,_dir):
 
 # Down, a shadow under the keel, then straight up.
 func breach(g,e,_dir):
-    submerge(g,e,1.,3.2)
+    submerge(g,e,1.,3.2+girth(e))
     return 5.4
 
 func submerge(g,e,side,radius):
@@ -432,10 +434,10 @@ func move(g,e,dt):
             g.feel.shake=maxf(g.feel.shake,.6)
             g.effect(e.p,"splash")
             if m.side<0.:
-                for j in 5:field(g,e.p+Vector2.from_angle(j*TAU/5.)*2.6,1.35,"fire",4.,9.)
+                for j in 5:field(g,e.p+Vector2.from_angle(j*TAU/5.)*(2.6+girth(e)),1.35,"fire",4.,9.)
             # The upthrust throws a ship that stands on the spot clear of the body.
             var off=g.player.p-e.p
-            if off.length()<3.4:g.player.v+=off.normalized()*7.
+            if off.length()<3.4+girth(e):g.player.v+=off.normalized()*7.
             open(g,e,2.8)
     elif m.kind=="mist":
         var u=r.time-m.born
@@ -474,9 +476,9 @@ func grasp(g,e,_dir):
 func ink(g,e,_dir):
     var t=1.15*pace(g,e)
     var angle=e.p.direction_to(ahead(g,.5)).angle()
-    fan(g,e.p,angle,11.,.34,t,16)
+    fan(g,e.p,angle,11.+girth(e),.34,t,16)
     later(e,g.r.time+t,func():
-        for i in 3:field(g,e.p+Vector2.from_angle(angle+(i-1)*.3)*(6.+i%2*2.5),2.5,"ink",6.5)
+        for i in 3:field(g,e.p+Vector2.from_angle(angle+(i-1)*.3)*(6.+girth(e)+i%2*2.5),2.5,"ink",6.5)
         # The eye has to come up to aim.
         open(g,e,1.7))
     return t+.6
@@ -485,7 +487,7 @@ func whirl(g,e,_dir):
     var span=3.3
     var f=field(g,e.p,12.5,"whirl",span,2.1 if e.king.act<3 else 2.5)
     f.owner=e.id
-    g.danger(e.p,4.7,span,36)
+    g.danger(e.p,4.7+girth(e),span,36)
     g.r.zones[-1].big=true
     e.drag_until=g.r.time+span
     hold_still(g,e,span)
@@ -509,9 +511,9 @@ func arms(g,e,dir):
 func breath(g,e,_dir):
     var t=1.35*pace(g,e)
     var angle=e.p.direction_to(ahead(g,.45)).angle()
-    fan(g,e.p,angle,13.,.36,t,24,{"ice":true,"after":"ice"})
+    fan(g,e.p,angle,13.+girth(e),.36,t,24,{"ice":true,"after":"ice"})
     if e.king.act==3:
-        later(e,g.r.time+t+.1,func():fan(g,e.p,e.p.direction_to(ahead(g,.8)).angle(),13.,.3,t,24,{"ice":true,"after":"ice"}))
+        later(e,g.r.time+t+.1,func():fan(g,e.p,e.p.direction_to(ahead(g,.8)).angle(),13.+girth(e),.3,t,24,{"ice":true,"after":"ice"}))
         later(e,g.r.time+t*2.+.4,func():open(g,e,1.9))
         return t*2.+.6
     later(e,g.r.time+t+.4,func():open(g,e,1.9))
@@ -519,7 +521,7 @@ func breath(g,e,_dir):
 
 func spikes(g,e,dir):
     for i in 6:
-        g.danger(e.p+dir*(3.4+2.5*i),1.55,(1.05+.2*i)*pace(g,e),22,true)
+        g.danger(e.p+dir*(3.4+girth(e)+2.5*i),1.55,(1.05+.2*i)*pace(g,e),22,true)
         g.r.zones[-1].spike=true
     return 2.6
 
@@ -584,7 +586,7 @@ func fire_rings(g,e,_dir):
     return 4.4
 
 func swoop(g,e,_dir):
-    submerge(g,e,-1.,3.)
+    submerge(g,e,-1.,3.+girth(e))
     return 5.2
 
 func embers(g,e,_dir):
@@ -662,7 +664,7 @@ func pillars(g,e,_dir):
 func trident(g,e,_dir):
     var t=1.5*pace(g,e)
     var angle=e.p.direction_to(ahead(g,.4)).angle()
-    for i in [-1,0,1]:lane(g,e.p,angle+i*.40,19.,1.05,t,28,{"after":"bolt"})
+    for i in [-1,0,1]:lane(g,e.p,angle+i*.40,19.+girth(e),1.05,t,28,{"after":"bolt"})
     hold_still(g,e,t)
     cast_at(g,e,g.r.time+t-.05)
     # The points are stuck in the sea bed.

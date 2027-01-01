@@ -355,9 +355,9 @@ func spawn(role,p,boss=false):
         hp=(950+min(5500,r.limit*6))*(1.4 if r.hunt else 1.)
         model=["admiral","beast0","beast1","beast2","beast3","admiral","beast4","beast5"][r.zone]
         if r.block>=10:model=player.model
-        # A ruling ship stands far larger than anything else afloat. The ghost ship charges twice in a breath and stays at the size
-        # that can still be dodged; the beasts keep the reach their attacks were cut for.
-        size=1.08 if model.begins_with("beast") else (1.6 if r.zone==0 else 1.3)
+        # A ruler stands far larger than anything else afloat. The ghost ship charges twice in a breath and stays at the size
+        # that can still be dodged. The beasts grew from 1.08: kings.girth() moves their attacks out by the extra body.
+        size=1.4 if model.begins_with("beast") else (1.6 if r.zone==0 else 1.3)
     var scale_hp=(1.+.046*r.n+.55*r.diff)*(1.+.28*r.block)*(1. if boss else .84+1.15*min(1.,r.time/max(180.,r.limit)))
     var buildup=clamp((r.time-75.)/350.,0.,1.)
     scale_hp*=1.+buildup*(.32+.54*r.diff+.09*r.zone)
@@ -1230,10 +1230,12 @@ func hostile(e,dt):
             say(Book.BOSSES[r.zone]+"  •  Pha "+str(e.stage+1))
             if e.get("zone",r.zone)==0:deploy(4,offshore(8.))
     var ram=e.role in [2,7] or e.rush>0
-    var wish=dir if ram else dir.rotated(side*clamp((12.-distance)*.245,0.,2.52))
+    # A great beast circles from the edge of its body, not from its middle.
+    var girth=2.1*(e.size-1.08) if e.boss and e.model.begins_with("beast") else 0.
+    var wish=dir if ram else dir.rotated(side*clamp((12.+girth-distance)*.245,0.,2.52))
     if not ram:wish=formation(e,dir,distance,side,wish)
-    if e.role in [0,4,8] and not ram and distance>4. and distance<8.8:
-        wish=dir.orthogonal()*side+dir*clampf((distance-6.)*.28,-.42,.42)
+    if e.role in [0,4,8] and not ram and distance>4.+girth and distance<8.8+girth:
+        wish=dir.orthogonal()*side+dir*clampf((distance-6.-girth)*.28,-.42,.42)
     if not ram and not e.boss and not e.has("bullion") and not r.intro:
         if e.hp<e.max*.24 and not e.has("withdraw_until") and distance<7.:
             e.withdraw_until=r.time+2.65

@@ -1061,19 +1061,21 @@ func meet(e,n,point,closing,graze):
         blow(e,e.hp*4.+20.,point,n)
         return
     if r.time<e.get("hull_at",0.):return
+    # A great beast is as wide as the water you fight in. Brushing its body costs nothing: only its charge hurts.
+    var beast=e.boss and e.model.begins_with("beast")
     if closing<1.7:
         if absf(graze)<2.4:return
         e.hull_at=r.time+.8
         feel.crash(self,player,e,point,n,.3,true)
         blow(e,24.*strength(),point,n)
-        damage(5.,point,-n)
+        if not beast:damage(5.,point,-n)
         return
     e.hull_at=r.time+.9
     var force=clampf(closing/5.4,.35,1.7)
     var axis=Vector2.from_angle(player.dir)
     var mine=axis.dot(n)>.55 and (point-player.p).dot(axis)>player.size*1.1
     var head=Vector2.from_angle(e.dir)
-    var charge=(e.rush>0. or e.role==2 or e.boss) and head.dot(-n)>.5
+    var charge=(e.rush>0. or e.role==2 or e.boss and not beast) and head.dot(-n)>.5
     feel.crash(self,player,e,point,n,force)
     if mine:
         r.rams+=1
@@ -1088,7 +1090,7 @@ func meet(e,n,point,closing,graze):
     if charge:
         damage(32.*clampf(force,.5,1.4),point,-n)
         e.rush=0.
-    elif not mine:damage(9.*force,point,-n)
+    elif not mine and not beast:damage(9.*force,point,-n)
 
 func wreck_rub(w,point):
     if w.get("rubbed",-9.)>clock-.7:return
