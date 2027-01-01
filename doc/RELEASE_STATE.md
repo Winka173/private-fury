@@ -32,8 +32,8 @@ Theo `C:\Users\Winka\Projects\Handy-Suite\docs\RELEASE_PLAYBOOK_FOR_AGENTS.md`, 
 - Giữ dự án không bị tạm dừng: `.github/workflows/supabase-keepalive.yml` gọi `rpc/ping` hai ngày một lần.
 - Web: winka.top `/games/pirate-fury/privacy` (có mục tài khoản) và `/data-deletion` (trang riêng), merge 225d488.
 - Play: An toàn dữ liệu đã nhập qua API (`F:\ship-work\release\data_safety_account.csv`): thêm email và mã người dùng (thu thập, không chia sẻ, tùy chọn, mục đích chức năng + quản lý tài khoản), tạo tài khoản bằng OAuth, URL xoá tài khoản.
-- Đã thử: `tools/cloud_test.gd` với backend thật (CLOUD failed=0: RLS, lưu, tải, hỏi khi lệch, xoá tài khoản); trên emulator liên kết quay về nhận đúng và nút đăng nhập mở trang Google. CHƯA thử: đăng nhập Google trọn vòng trên máy thật.
-- Còn một dự án mặc định thừa ở eu-west-1 ("apps.winka.studio@gmail.com's Project", ref `sfrszthmumfkxusggges`) do chủ app bấm tạo; chưa xoá, chờ chủ app quyết.
+- Đã thử: `tools/cloud_test.gd` với backend thật (CLOUD failed=0: RLS, lưu, tải, hỏi khi lệch, xoá tài khoản); trên emulator liên kết quay về nhận đúng và nút đăng nhập mở trang Google. Đăng nhập Google trọn vòng đã thử 01/01/2027 trên emulator HandyTest_Phone2 (chạy ẩn, chỉ đọc) bằng tài khoản Google có sẵn: trình duyệt quay về game, hiện email, "Đã lưu lên mây"; backend có 1 tài khoản + 1 bản lưu, xoá tài khoản trong game thì về 0. CHƯA thử trên điện thoại thật.
+- Dự án mặc định thừa ở eu-west-1 đã xoá theo lời chủ app (01/01/2027).
 
 ## Tiến độ
 
