@@ -1,7 +1,7 @@
 """Twenty ships, five hulls each. Every ship owns one hull shape, one sail shape and one
 colour block, present from tier 1. Detail comes second. fleet_view.py measures the result."""
 import sys
-from math import sin,cos,pi,tau
+from math import sin,cos,pi,tau,sqrt
 import numpy as np
 import tier_hulls as T
 import fitout as F
@@ -12,25 +12,25 @@ _rod=rod
 def rod(a,b,*k,**w):
     if np.linalg.norm(np.asarray(a,float)-np.asarray(b,float))>1e-4:_rod(a,b,*k,**w)
 #        name      plank    dark     deck     accent   band     canvas   trim      beam aft fore tr  bow  sheer
-SHIPS=[('wood',  '9c6233','5d3519','c08a52','2f7f86','d9c79a','efe2c2','c99746', 1.00,1.0,1.0,.52,.38,.22),
- ('eagle',       '3f7fb0','1f4a73','d2ad78','f4f6f2','ffffff','f7f8f4','f2c14e',  .80,1.25,1.4,.42,.24,.42),
+SHIPS=[('wood',  '9c6233','5d3519','c08a52','2f7f86','d9c79a','f7e3b2','c99746', 1.00,1.0,1.0,.52,.38,.22),
+ ('eagle',       '2f78b4','1b4570','d8b27c','ffffff','ffffff','fff3d2','f2b632',  .80,1.25,1.4,.42,.24,.42),
  ('rhino',       '6b4a3a','3b2822','a57a50','8f8a86','b9b2a8','a8542c','c9b08a', 1.18,.75,.7,.86,.80,.05),
  ('hive',        '5a3716','2a1a0c','e8b44a','ffcf3a','ffcf3a','ffc928','ffcf3a', 1.22,.85,.75,.80,.72,.20),
- ('twins',       '1f8a86','0f4d4d','d8b47c','bdfff0','dffff8','4fe0cf','ffe2a0', 1.30,1.1,1.15,.30,.12,.25),
- ('fort',        '5f3d26','33211a','a97a4c','23426f','f0e2ba','2f5590','d6a24a', 1.12,1.0,1.0,.66,.44,.24),
+ ('twins',       '1b7f86','0c4650','d8b47c','f4fffb','dffff8','fff0c8','ffe2a0', 1.30,1.1,1.15,.30,.12,.25),
+ ('fort',        '5f3d26','33211a','a97a4c','23426f','f0e2ba','3a6cb4','d6a24a', 1.12,1.0,1.0,.66,.44,.24),
  ('fish',        '35b6d6','14637f','e2c48c','ff8f5a','eafcff','29c7ea','ff8f5a',  .72,.9,1.35,.25,.16,.35),
- ('iron',        '59626e','2c3139','7d868f','8d2f24','9aa3ad','4a525c','b87a3a', 1.10,1.0,.9,.80,.62,.02),
+ ('iron',        '66717e','2c3139','8b949d','8d2f24','9aa3ad','e6dcc4','c98a3e', 1.10,1.0,.9,.80,.62,.02),
  ('corsair',     '7a1f1c','2c0f10','8a5a38','151318','c23a2a','1b191f','c23a2a', 1.00,1.05,1.05,.60,.34,.36),
  ('thunder',     '2f33a8','1c1d55','b99a78','ffd94a','ffd94a','6d5cf0','ffd94a',  .86,.95,1.1,.45,.28,.40),
  ('fire',        'a8321a','4d120b','b9743f','ffb02e','ffb02e','ff6a1c','ffb02e',  .96,1.15,1.0,.55,.40,.45),
  ('ghost',       '3b4f4c','1b2827','62726a','7dffc4','7dffc4','a9f5d2','7dffc4',  .94,1.1,.95,.50,.34,.50),
  ('demon',       '3a1a4e','1c0a2a','7d5470','ff4fae','ff4fae','c04be8','ffd0f0',  .92,.8,.9,.62,.60,.25),
  ('tide',        '2c5fb8','183468','d9c08c','ffffff','ffffff','5aa0ff','ffe08a', 1.04,1.15,1.1,.50,.36,.30),
- ('turtle',      '5c7a34','2f4419','9a8a52','c8d86a','c8d86a','dcd29a','c8a24a', 1.32,.7,.65,.86,.86,.06),
- ('admiral',     '1d3f7a','12264a','c69a62','ffffff','ffffff','ffffff','f0bd4a', 1.06,1.35,1.2,.74,.36,.34),
+ ('turtle',      '8a6a3a','4a3519','b79a62','c8d86a','c8d86a','ecdfae','d9a83e', 1.32,.7,.65,.66,.56,.16),
+ ('admiral',     '1d3f7a','12264a','c69a62','ffffff','ffffff','fff6df','f0bd4a', 1.06,1.35,1.2,.74,.36,.34),
  ('emperor',     'b3231b','5c0f0c','c98a4a','ffcf4a','ffcf4a','d9281e','ffcf4a', 1.10,1.15,.95,.78,.52,.55),
- ('saw',         'c9d6dc','5f7a86','cdb48c','2b3f4a','ffffff','dfe9ec','8fb0bf',  .58,1.2,1.5,.30,.12,.10),
- ('decoy',       'b98a4e','6f4a22','d2a866','a3402c','e8c878','d8b06a','e8c878', 1.20,.7,.55,.96,.96,.00),
+ ('saw',         '2f8fa8','144a5c','d9bd8c','f0553c','ffffff','fff0cf','bfe3ea',  .58,1.2,1.5,.30,.12,.16),
+ ('decoy',       'd0a04e','7a5222','dcb674','a3402c','e8c878','e2b04a','f0d27c', 1.20,.7,.55,.60,.30,.42),
  ('storm',       '39424f','1c222b','a9a39a','4fe3f2','35c8e6','f2fbff','4fe3f2',  .98,.9,.95,.40,.40,.55)]
 def outline(s,t):
     """Hull plan with per-ship ends. Mid stations are fixed for the gun deck."""
@@ -64,18 +64,19 @@ def cloth(f,col,nu=10,nv=8,edge=None):
 def lateen(x,h,L,P,sw=.5):
     a,b,c=v(x+L*.62,1.45,-.10),v(x-L*.52,h+.75,.42*L*sw),v(x-L*.72,1.42,L*.75*sw)
     rod(a,b,.05,P[1],7,.03)
-    cloth(lambda u,w:(a*(1-u)+b*u)*(1-w)+(a*(1-u)+c*u)*w+v(0,0,.34)*sin(pi*u)*sin(pi*w*.9),lambda u,w:P[3] if u<.0 else (P[4] if w>.86 else P[5]),9,7)
+    cloth(lambda u,w:(a*(1-u)+b*u)*(1-w)+(a*(1-u)+c*u)*w+v(0,0,.34)*sin(pi*u)*sin(pi*w*.9),lambda u,w:GOLD if w>.86 else (P[0] if .42<w<.72 else P[5]),9,7)
     tip=a*.25+b*.75
 def fan(x,h,w,P,n=7,lo=1.35,a0=-.15,alt=None):
     """Scallop shell across the beam, ribs radiating from the foot."""
     R=h-lo
     def f(u,q):
-        a=pi*(a0+(1-2*a0)*u);r=R*(.12+.88*q)*(1-.07*abs(sin(n*pi*u))*q);return v(x+.25+.45*sin(pi*q*.8)*sin(pi*u),lo+r*sin(a)*1.0+.12,-r*cos(a)*w/R)
+        a=pi*(a0+(1-2*a0)*u);r=R*(.12+.88*q)*(1-.07*abs(sin(n*pi*u))*q);z=-r*cos(a)*w/R;return v(x+.2+.45*sin(pi*q*.8)*sin(pi*u)+.42*z,lo+r*sin(a)+.12,z)
     cloth(f,lambda u,q:(P[4] if int(u*n*2)%2 else P[5]) if q<.88 else GOLD,n*2,6)
 def crescent(x,h,w,P):
+    """A horned moon, braced round so that it shows from the beam as well."""
     def f(u,q):
-        a=pi*(1.12+.76*u);r=1-(.62*q)*sin(pi*u)**.8;return v(x+.2+.3*sin(pi*u),h-.1+w*1.15*sin(a)*r+w*.1,w*cos(a)*(1-.10*q))
-    cloth(f,lambda u,q:P[3] if q<.16 else P[5],14,5)
+        a=pi*(1.06+.88*u);r=1-(.56*q)*sin(pi*u)**.8;z=w*cos(a)*(1-.10*q);return v(x+.16+.34*sin(pi*u)*(1-.3*q)+.55*z,h-.05+w*1.12*sin(a)*r,z)
+    cloth(f,lambda u,q:P[3] if q<.16 else ('7a2fb8' if q>.84 else P[5]),14,6,P[3])
 def bolt(x,h,w,P,n):
     H=(h-1.35)/n
     for k in range(n):
@@ -96,13 +97,24 @@ def junk(x,h,w,P,n=5):
     cloth(f,lambda u,q:P[4] if q>.93 or q<.05 else P[5],8,n*2)
     for k in range(n+1):curve([f(u,k/n) for u in np.linspace(-.03,1.03,6)],.035,P[1],5)
 def spiral(x,h,w,P,turns):
-    """A striped rotor, round from every heading."""
-    N=int(12*turns);H=h-1.2
+    """A waterspout of canvas: one band wound up the mast, wider with every turn."""
+    N=int(12*turns);lo=1.45;pitch=(h-lo)/(turns+.72);T=lambda k:(k/N)**.85
+    def p(k,q):a=tau*k/12;r=w*(.26+.74*T(k))*(.70+.30*q**.7);return v(x+cos(a)*r,lo+pitch*(k/12+.74*q),sin(a)*r)
     for k in range(N):
-        for q in range(3):
-            def p(i,j):a=tau*i/12;r=w*(.34+.66*(1-i/N))*(j/3);return v(x+cos(a)*r,1.25+H*i/N+.22*(1-j/3),sin(a)*r)
-            c=P[4] if q==2 else P[5]
-            face(c,p(k,q),p(k+1,q),p(k+1,q+1),p(k,q+1),wind=19)
+        for j,c in enumerate(['2390b0',P[5],P[3],P[5]]):face(rgb(c)*(1-.05*(k%2)),p(k,j/4),p(k+1,j/4),p(k+1,(j+1)/4),p(k,(j+1)/4),wind=19)
+    for k in range(0,N+1,4):e=p(k,.94);rod((x,e[1]-.10,0),e,.035,P[1],5,.022)
+    curve([p(k,1.) for k in range(N+1)],.03,P[4],4)
+def wingsail(x,h,w,P,teeth=4):
+    """Two spread wings on one mast, trailing edge cut like lightning."""
+    lo=1.5
+    for s in(-1,1):
+        top=lambda u:v(x+.30-.45*w*u**1.3,h-.35+.60*sin(pi*.5*u),s*w*u)
+        def f(u,q):
+            k=min(u*teeth,teeth-1e-6);b=top(u)*1.;b[1]=lo+.35+(h-.5-lo)*u**1.4*.72+.34*(k-int(k));b[0]-=1.0+.25*u-.30*(k-int(k))
+            return top(u)*(1-q)+b*q+X*.30*sin(pi*q)*(1-u*.6)+Y*.0
+        zig=lambda u:.30+.40*((u*2)%1)
+        cloth(f,lambda u,q:P[4] if q<.13 or abs(q-zig(u))<.09 else (P[0] if q>.80 else P[5]),teeth*3,8)
+        curve([top(u) for u in np.linspace(0,1,7)],.055,P[1]);rod(top(1.),top(1.)+v(-.28,.20,s*.20),.05,P[4],5,.01)
 def kite(x,h,w,P):
     def f(u,q):
         s=u*2-1;W=w*(1-abs(q-.40)/.62 if q>.40 else q/.40*.98+.02);return v(x+.15+.55*sin(pi*q)*(1-.5*s*s)+.5*s*W,h-(h-1.2)*q,s*W)
@@ -112,10 +124,10 @@ def claw(x,h,L,P,z=0):
     up=lambda u:a+v(-L*.55*u,(h-1.1)*u**.8,.05);dn=lambda u:a+v(-L*1.35*u,(h-1.2)*.55*u**1.7,L*.32*u)
     def f(u,q):
         e=.80+.20*(2*q-1)**2;return up(u*e)*(1-q)+dn(u*e)*q+v(0,0,.25)*sin(pi*q)*u
-    cloth(f,lambda u,q:P[4] if u>.86 else P[5],9,6);curve([up(u) for u in np.linspace(0,1,7)],.055,P[1]);curve([dn(u) for u in np.linspace(0,1,7)],.055,P[1])
+    cloth(f,lambda u,q:P[0] if u>.84 else ('35b5b2' if int(u*6)%2 else P[5]),12,6);curve([up(u) for u in np.linspace(0,1,7)],.055,P[1]);curve([dn(u) for u in np.linspace(0,1,7)],.055,P[1])
 def blade(x,h,L,P):
     a,b,c=v(x+.55,1.2,0),v(x-.35,h+.9,.1),v(x-L,1.5,L*.35)
-    cloth(lambda u,q:(b*(1-q)+a*q)*(1-u)+(b*(1-q)+c*q)*u+v(-.32,0,.2)*sin(pi*u)*sin(pi*q),lambda u,q:P[3] if u>.80 else P[5],6,9);rod(a,b,.055,P[1],7,.02)
+    cloth(lambda u,q:(b*(1-q)+a*q)*(1-u)+(b*(1-q)+c*q)*u*(1)+X*(.20*L*q*(1-q)*((q*6)%1) if u>.99 else 0)+v(-.32,0,.2)*sin(pi*u)*sin(pi*q),lambda u,q:P[3] if u>.82 or .32<u<.5 else P[5],6,12);rod(a,b,.055,P[1],7,.02)
 def barrelsail(x,h,w,P,n=5):
     H=h-1.35
     def f(u,q):
@@ -143,6 +155,29 @@ def dragon(p,s,c,h,up=1.):
     for i,(a,b) in enumerate(zip(neck,neck[1:])):rod(a,b,.30*s*(1-.1*i),c,7,.27*s*(1-.1*i));rod((a+b)/2-X*.2*s,(a+b)/2-v(.45,-.14,0)*s,.10*s,h,5,.01)
     a=neck[-1];rod(a-X*.15*s,a+v(.75,-.08,0)*s,.27*s,c,7,.13*s);rod(a+v(.1,-.2,0)*s,a+v(.62,-.36,0)*s,.13*s,h,6,.07*s)
     for k in(-1,1):rod(a+v(-.05,.15,.14*k)*s,a+v(-.75,.62,.34*k)*s,.09*s,h,5,.012);rod(a+v(.18,.13,.17*k)*s,a+v(.24,.17,.25*k)*s,.075*s,'fff3a0',6)
+def blob(p,size,c,low=None,n=8,m=5,tilt=0.):
+    """A rounded lump lying along the keel: heads, brows, bellies."""
+    p=np.array(p,float);co,si=cos(tilt),sin(tilt)
+    def q(i,j):
+        a,b=pi*i/m,tau*j/n;x,y,z=size[0]*cos(a),size[1]*sin(a)*cos(b),size[2]*sin(a)*sin(b);return p+v(x*co-y*si,x*si+y*co,z)
+    for i in range(m):
+        for j in range(n):
+            k=[q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1)];y=sum(w[1] for w in k)/4-p[1]
+            face(rgb(low if low and y<-.22*size[1] else c)*(1+.05*(y/size[1])),*k)
+def eyes(p,z,r,white='fff6d8',out=.03):
+    for q in(-1,1):
+        a=np.array(p,float)+Z*q*z;rod(a-Z*q*.05,a+Z*q*out,r,white,8);rod(a+Z*q*out+X*r*.15,a+Z*q*(out+.02)+X*r*.15,r*.55,'151318',7)
+def feather(a,b,w,c,tip,lean=Y):
+    """One flat plume from root to tip, its last third in the second colour."""
+    a,b=np.array(a,float),np.array(b,float);d=b-a;e=np.cross(d,lean);e=e/np.linalg.norm(e)*w*.5;m=a+d*.66
+    face(c,a-e*.7,m-e*1.15,m+e*1.15,a+e*.7);face(tip,m-e*1.15,b-e*.25,b+e*.25,m+e*1.15)
+def raptor(p,s,c,beak,crest=None):
+    """Hooked beak and a stern brow: eagle and thunderbird."""
+    p=np.array(p,float);h=p+v(.16,.52,0)*s;rod(p-X*.35*s-Y*.25*s,h-X*.02*s,.30*s,c,8,.25*s);blob(h+X*.08*s,(.36*s,.27*s,.27*s),c)
+    rod(h+v(.30,.02,0)*s,h+v(.62,-.05,0)*s,.17*s,beak,7,.10*s);rod(h+v(.60,-.04,0)*s,h+v(.72,-.30,0)*s,.105*s,beak,6,.012)
+    eyes(h+v(.20,.08,0)*s,.235*s,.065*s,'ffe14a')
+    for q in(-1,1):rod(h+v(.34,.15,.16*q)*s,h+v(-.05,.25,.27*q)*s,.05*s,beak,5,.02)
+    for k in range(-1,2):feather(h+v(-.08,.16,.07*k)*s,h+v(-.72,.46-.10*abs(k),.26*k)*s,.17*s,crest or c,beak,Z if k==0 else Y)
 def figure(p,c):rod(p,np.array(p)+v(.5,.35,0),.11,c,7,.05)
 def ship(i,t):
     s=SHIPS[i];n=s[0];P=s[1:8];b=s[8];g=[.80,.86,.92,.97,1.][t-1]
@@ -172,62 +207,95 @@ def ship(i,t):
     def sprit(L=1.,up=.4):
         tip=v(nose+.95*L,ny+up,0);rod((nose-.7,.92,0),tip,.07,P[1],7,.03);cable((nose-.05,.3,0),tip,0,.013,INK,2);return tip
     if n in('wood','fort'):
-        geo.points.clear();geo.colors.clear();T.PAL[n]=P;keep=T.save;T.save=lambda *_:None;T.build(n,t);T.save=keep
+        geo.points.clear();geo.colors.clear();T.PAL[n]=P;keep=T.save;T.save=lambda *_:None;T.STRIPE='f0d28a' if n=='fort' else None;T.build(n,t);T.save=keep;T.STRIPE=None
         if n=='fort':
             for q in range(len(geo.points)):
                 p=geo.points[q]
                 if p[1]<1.05:geo.points[q]=p*v(1,1,1.10)
     elif n=='eagle':
-        tip=sprit(1.2,.3);hs=[[3.9],[4.4],[3.6,4.9],[4.0,5.3],[4.3,5.7]][t-1];xs=[.2] if len(hs)<2 else [-1.45,.75]
+        tip=sprit(1.2,.12);hs=[[3.9],[4.4],[3.6,4.9],[4.0,5.3],[4.3,5.7]][t-1];xs=[.2] if len(hs)<2 else [-1.45,.75]
         for x,h in zip(xs,hs):mast(x,h,P,.08);lateen(x,h,2.5*g+.6 if len(hs)>1 else 3.0*g+.8,P);fl(x,h+.1)
-        for q in(-1,1):  # folded wings along the quarters
-            for j in range(2+t):a=v(-.9-.30*j,.72,q*b*1.0);e=a+v(-1.0-.12*j,.55+.16*j,q*(.75-.07*j)*g);face(P[4] if j%2 else GOLD,a,a-X*.34,e-X*.25,e);face(P[4] if j%2 else GOLD,e,e-X*.25,a-X*.34,a)
-        rod((nose-.2,ny-.1,0),(nose+.35,ny+.02,0),.17,GOLD,6,.02)
+        raptor((nose-.15,ny+.02,0),.62+.07*t,'ffffff',GOLD)
+        for q in(-1,1):  # wings spread from the quarters, long plumes outside, gold coverts at the root
+            n2=5+t//2;R=lambda u:v(-.80-1.05*u,1.0+.10*t*.5,q*(k(pts,-.8-1.05*u)*.97))
+            for j in range(n2):
+                u=j/(n2-1);a=.30+1.0*u;L=(.85+1.2*g*g)*(1-.30*u);feather(R(u),R(u)+v(-sin(a)*L,.26*(1-.6*u)*g,q*cos(a)*L),.34,['ffffff','e3edf5'][j%2],P[0])
+            for j in range(n2-1):
+                u=(j+.5)/(n2-1);a=.30+1.0*u;L=.85*g;feather(R(u)+Y*.05,R(u)+Y*.05+v(-sin(a)*L,.22*(1-.6*u)*g,q*cos(a)*L),.30,GOLD,'ffe08a')
+            rod(R(0)+X*.06,R(0)+v(-.24,.26*g,q*(.80+1.1*g*g)),.05,P[1],6,.02)
+        for j in(-1,0,1):feather((tail+.15,ty,.22*j),(tail-.70*g,ty+.28,.55*j*g),.34,'ffffff',GOLD)
     elif n=='rhino':
-        L=[.9,1.2,1.5,1.8,2.1][t-1]
-        a=v(nose-.3,.75,0);m=a+v(L*.55,.22,0);e=a+v(L,.95*L*.62,0);rod(a,m,.42*g+.06,'cfc8bb',8,.27*g);rod(m,e,.27*g,'e8e2d4',8,.015)
-        for j in range(t):rod(a+(m-a)*(.15+.18*j),a+(m-a)*(.15+.18*j)+X*.09,.44*g+.05-.03*j,IRON,8)
-        rod(v(nose-.35,ny+.05,0),v(nose-.05,ny+.55*g,0),.18,'e8e2d4',7,.01)
+        L=[.9,1.15,1.4,1.65,1.9][t-1];c0='8f8a86';H=v(nose-.42,ny+.10,0)
+        blob(H,(.66,.40,.56),c0,'6f6a66',9,6,.10);e=H+v(.52,.16,0);f=[e,e+v(L*.34,.14,0),e+v(L*.66,.20+.26*L,0),e+v(L*.86,.30+.62*L,0)]
+        for j,(a,c) in enumerate(zip(f,f[1:])):rod(a,c,(.25-.075*j)*(.6+.4*g),['d8ceb9','ebe2cf','fff8e6'][j],8,(.175-.075*j if j<2 else .01)*(.6+.4*g))
+        rod(e-X*.05,e+v(.10,.02,0),.29*(.6+.4*g),IRON if t<4 else GOLD,9)
+        rod(H+v(.18,.33,0),H+v(.42,.40+.42*g,0),.13,'ebe2cf',7,.01);eyes(H+v(.16,.14,0),.47,.075)
+        for q in(-1,1):rod(H+v(-.30,.28,.33*q),H+v(-.42,.62,.46*q),.12,c0,6,.03);rod(H+v(.40,-.10,.24*q),H+v(.48,-.10,.27*q),.05,'3b2822',6)
         for x in([.0] if t<3 else [-.95,.75]):h=3.0*g+.5;mast(x,h+.2,P,.12);square(x,h,1.55,1.45*g+.25,P);fl(x,h+.2)
         for q in(-1,1):
             for j in range(2+t):x=-1.6+.58*j;box((x,.52,q*(k(pts,x)+.05)),(.46,.44,.09),'77726e');rod((x,.45,q*(k(pts,x)+.09)),(x,.45,q*(k(pts,x)+.17)),.09,'c9c2b6',6,.02)
     elif n=='hive':
-        for j in range(3+t):  # the skep
-            r=[.62,.74,.74,.66,.52,.36,.2,.1][j]*(.80+.05*t);y=y1+.02+.20*j;post(tail+.62,0,y,y+.21,r,P[4] if j%2==0 else P[1],10,r*.96)
-        rod((tail-.05,y1+.35,0),(tail+.12,y1+.35,0),.17,'2a1c12',8)
+        rr=[.62,.74,.72,.60,.42,.20];kk=.74+.07*t;dy=.165+.012*t
+        for j in range(6):y=y1+.02+dy*j;post(tail+.62,0,y,y+dy*1.02,rr[j]*kk,P[4] if j%2==0 else P[1],10,(rr[j+1] if j<5 else .06)*kk*.5+rr[j]*kk*.5)
+        rod((tail+.62-.73*kk,y1+.30,0),(tail+.62-.60*kk,y1+.30,0),.16,'2a1c12',8)
+        if t>=4:
+            y=y1+.02+dy*6
+            for j in range(6):a=tau*j/6;rod((tail+.62+.14*cos(a),y-.06,.14*sin(a)),(tail+.62+.22*cos(a),y+.20,.22*sin(a)),.05,GOLD,5,.01)
+        for q in(-1,1):  # the queen's wings, folded back over the quarters
+            for a,L in((.55,1.25*g),(1.05,1.0*g)):
+                r=v(tail+1.45,y1+.30,q*.55*b);e=r+v(-sin(a)*L,.55*g,q*cos(a)*L);n2=np.cross(e-r,Y);n2=n2/np.linalg.norm(n2)*.24*g
+                face('fff7dc',r,r*.55+e*.45+n2,r*.15+e*.85+n2*.9,e,r*.15+e*.85-n2*.9,r*.55+e*.45-n2);rod(r,e,.025,'c98f1e',4,.01)
         for x,h in([(.4,3.5)],[(.4,3.9)],[(-.55,3.7),(1.15,3.9)],[(-.55,4.3),(1.2,4.2)],[(-.55,4.8),(1.25,4.6)])[t-1]:mast(x,h+.25,P,.1);barrelsail(x,h,1.45*g,P,3+t//3);fl(x,h+.25)
         for q in(-1,1):
             if t>=2:
                 p=v(-1.0,.55,q*(k(pts,-1)+.22));rod(p-X*.34,p+X*.34,.17,P[4],7,.05);rod(p-X*.1,p+X*.02,.18,'2a1c12',7)
-        for q in(-1,1):rod((nose-.15,ny+.05,.25*q),(nose+.55,ny+.65,.5*q),.035,'2a1c12',5);rod((nose+.5,ny+.62,.48*q),(nose+.6,ny+.7,.52*q),.08,P[4],6)
+        blob((nose-.25,ny+.05,0),(.42,.32,.40),'2a1c12',None,8,5);eyes((nose-.08,ny+.16,0),.33,.10,'ffcf3a')
+        for q in(-1,1):curve([v(nose-.10,ny+.25,.16*q),v(nose+.15,ny+.62,.30*q),v(nose+.55,ny+.72,.46*q)],.035,'2a1c12',5);rod((nose+.5,ny+.70,.45*q),(nose+.64,ny+.74,.50*q),.09,P[4],6)
     elif n=='twins':
         h=[3.4,4.0,4.4,4.8,5.3][t-1]
         for x in([.2] if t<3 else [-.9,1.0]):mast(x,h-(.5 if x>0 and t>2 else 0),P,.09);claw(x,h-(.5 if x>0 and t>2 else 0),2.2*g+.2,P)
-        for q in(-1,1):
-            z=.98*q;curve([v(nose-.2,ny,z),v(nose+.3,ny+.35,z),v(nose+.35,ny+.85*g,z),v(nose+.05,ny+1.0*g,z)],.09,P[4],6);curve([v(tail+.1,ty,z),v(tail-.3,ty+.4,z),v(tail-.15,ty+.9*g,z)],.08,P[4],6)
-        if t>=3:box((-1.5,1.10,0),(.7,.48,1.0),P[0]);box((-1.5,1.38,0),(.85,.07,1.15),P[4])
+        for q in(-1,1):  # one whale to each hull: brow, white throat, flukes held clear of the water
+            z=.98*q;s2=.86+.05*t;c=[P[0],'2f5f8c'][q>0]
+            blob((nose-.50,ny-.02,z),(.72*s2,.44*s2,.38*s2),c,'f4fffb',9,6,.08);eyes((nose-.35,ny+.02,z),.33*s2,.085)
+            rod((nose-.72,ny+.36*s2,z),(nose-.72,ny+.46*s2,z),.09,'0c4650',7)
+            a,m,e=v(tail+.25,ty-.02,z),v(tail-.18,ty+.18,z),v(tail-.42,ty+.52*g,z);rod(a,m,.20,c,7,.14);rod(m,e,.14,c,7,.09)
+            for d in(-1,1):
+                w=[e+v(.12,-.05,0),e+v(-.10,.16,d*.42*g+d*.06),e+v(-.42,.26,d*.60*g),e+v(-.34,.14,d*.24),e+v(-.20,.08,0)];face(['37b3b3','5d93cc'][q>0],*w);face('f4fffb',w[1],w[2],w[3])
+        if t>=3:box((-1.5,1.06,0),(.7,.40,.9),P[0]);rod((-1.92,1.18,0),(-1.08,1.18,0),.44,'2aa3a6',8);box((-1.5,.95,0),(.86,.30,1.04),P[1])
     elif n=='fish':
         h=[3.6,4.1,4.5,4.9,5.3][t-1];mast(.1,h+.1,P,.07);kite(.1,h,1.75*g+.2,P);fl(.1,h+.1)
-        for q in(-1,1):  # flying-fish wings and a forked tail
-            a=v(.95,.80,q*b*.95);e=a+v(-1.0,.42,q*(1.0+.95*g));m=a+v(-1.75,.02,0)
-            for w in((a,e,m),(m,e,a)):face(P[4],*w)
-            for j in range(4):c=a+(m-a)*(j/4);rod(c,e*(.95)+c*.05,.03,P[3],4,.012)
-            w=[v(tail+.35,ty,0),v(tail-.75*g,ty+.95*g,q*.62*g),v(tail-.15,ty+.35,0)];face(P[3],*w);face(P[3],*w[::-1])
-        rod((nose-.3,ny-.05,0),(nose+.55,ny+.12,0),.14,P[3],7,.01)
+        for q in(-1,1):  # fins of a flying fish: rays from one root, the web scalloped between them
+            n2=5+t//2;a=v(.95,.90,q*b*.92);L=.95+.95*g;R=[]
+            for j in range(n2):u=j/(n2-1);d=.12+1.18*u;R.append(a+v(-sin(d)*L*(1-.28*u)-.10*u,.50*(1-.75*u)*g,q*cos(d)*L*(1-.28*u)))
+            for j,(c,e) in enumerate(zip(R,R[1:])):
+                m=(c+e)/2;m=m+(a-m)*.16;mid=lambda p,w:a+(p-a)*w
+                face('eafcff' if j%2 else 'bff1f7',a,mid(c,.66),mid(m,.66),mid(e,.66));face(P[3],mid(c,.66),c,m,mid(m,.66));face(P[3],mid(m,.66),m,e,mid(e,.66))
+            for c in R:rod(a,c,.032,'ffb07f',4,.012)
+            w=[v(tail+.40,ty,0),v(tail-.80*g,ty+.95*g,q*.72*g),v(tail-.28,ty+.42,q*.10),v(tail-.05,ty+.15,0)];face(P[3],*w);face('ffd0a8',w[1],w[2],(w[1]+w[2]+w[3])/3)
+        blob((nose-.42,ny-.02,0),(.62,.32,.26),P[0],'eafcff',8,6,.16);eyes((nose-.38,ny+.10,0),.22,.10);rod((nose+.02,ny+.10,0),(nose+.50,ny+.24,0),.08,P[3],6,.01)
     elif n=='iron':
-        r=[.62,.74,.84,.92,1.0][t-1]
+        r=[.66,.74,.80,.86,.92][t-1];pr=P[3];pale='e6dcc4'
+        for q in(-1,1):  # paddle boxes: the wheel turns under a round iron hood
+            c=v(-1.75,.70,q*(k(pts,-1.75)+.06));w=.36;arc=[v(cos(a),sin(a),0) for a in np.linspace(-.08,pi+.08,11)]
+            for j,(d,e) in enumerate(zip(arc,arc[1:])):
+                o=Z*q*w;face(['78848f','8a96a2'][j%2],c+d*r,c+e*r,c+e*r+o,c+d*r+o);face([pr,pale][j%2],c+o+d*r*.34,c+o+d*r*.92,c+o+e*r*.92,c+o+e*r*.34);face('5b6570',c+d*r,c+e*r,c)
+            curve([c+Z*q*w+d*r*.96 for d in arc],.055,P[6],5);rod(c+Z*q*w*.9,c+Z*q*(w+.07),r*.34,P[6],9,r*.20)
+            for j in range(6):
+                a=pi+pi*(j+.5)/6;d=v(cos(a),sin(a),0)*r*.94;rod(c+Z*q*w*.5,c+Z*q*w*.5+d,.035,'b87a3a',4);box(c+d*.9+Z*q*w*.5,(.13,.20,w*.9),pr)
+            for d in(-1,1):box(c+v(d*(r+.16),.06,q*w*.45),(.34,.09,w*.9),'7d868f')
+        hs=[2.2,2.45,2.5,2.7,2.95][t-1];fx=-.95;rad=.21+.012*t
+        for z in([0] if t<3 else [-.42,.42]):  # raked funnels, abreast once there are two
+            a=v(fx,.85,z);e=v(fx-.30,hs,z);mm=lambda u:a*(1-u)+e*u
+            rod(a,mm(.16),rad*1.25,'59626e',9,rad*1.1);rod(a,e,rad,'2c3139',9,rad*.92);rod(mm(.66),mm(.82),rad*1.04,pr,9);rod(mm(.95),e+(e-a)*.05,rad*1.02,P[6],9,rad*1.35);rod(e+(e-a)*.052,e+(e-a)*.06,rad*1.05,'0d0f12',9)
+        # Armoured wheelhouse, no higher than a man's chest.
+        box((.42,.98,0),(.74,.28,.86),'6d7884');box((.42,1.14,0),(.84,.06,.96),'8a96a2')
+        for z in(-.26,0,.26):box((.80,1.02,z),(.03,.07,.15),'ffcf73')
+        if t>=4:post(.42,0,1.16,1.40,.27,'6d7884',9);post(.42,0,1.40,1.46,.32,P[6],9)
+        if t>=2:mast(1.45,2.5+.28*t,P,.09);square(1.45,2.4+.28*t,1.45,.85*g+.25,P,stripe=(1,2,5,6));fl(1.45,2.5+.28*t)
         for q in(-1,1):
-            c=v(-.35 if False else -1.75,.72,q*(k(pts,-1.75)+.12));w=.30
-            for j in range(10):
-                a=tau*j/10;d=v(cos(a),sin(a),0)*r;rod(c,c+d,.04,'b87a3a',5);box(c+d*.92+Z*q*w*.5,(.16,.16,w),'8d2f24')
-            for z in(0,w):curve([c+Z*q*z+v(cos(a),sin(a),0)*r for a in np.linspace(0,tau,15)],.05,'c0843f',5)
-            rod(c,c+Z*q*(w+.08),.17,'d79a50',8)
-        for x,h in([(-.75,2.5)],[(-.75,2.9)],[(-.9,3.1),(-.3,3.1)],[(-.95,3.4),(-.3,3.4)],[(-1.1,3.7),(-.5,3.9),(.1,3.7)])[t-1]:
-            post(x,0,.85,h,.20,'2c3139',9,.17);post(x,0,h-.35,h-.12,.215,'8d2f24',9);post(x,0,h,h+.12,.25,'b87a3a',9)
-        if t>=2:mast(1.35,2.5+.25*t,P,.09);square(1.35,2.4+.25*t,1.45,.85*g+.1,P)
-        for q in(-1,1):
-            for x in np.linspace(-1.1,1.9,4+t):box((x,.56,q*(k(pts,x)+.03)),(.46,.46,.05),'69727d');rod((x-.17,.70,q*(k(pts,x)+.05)),(x-.17,.70,q*(k(pts,x)+.08)),.03,'c4ccd4',5)
-        w=[v(nose-.3,-.05,-.7),v(nose+.55,.18,0),v(nose-.3,-.05,.7)];tp=v(nose-.1,ny,0);face('59626e',w[0],w[1],tp);face('59626e',w[1],w[2],tp)
+            for x in np.linspace(-.55,1.9,4+t):box((x,.56,q*(k(pts,x)+.03)),(.40,.46,.05),'77838f');rod((x-.14,.70,q*(k(pts,x)+.05)),(x-.14,.70,q*(k(pts,x)+.08)),.03,'dfe6ec',5)
+        w=[v(nose-.45,-.05,-.74),v(nose+.55,.22,0),v(nose-.45,-.05,.74)];tp=v(nose-.10,ny+.10,0)
+        for q in(0,2):u=w[q]*1.+Y*(ny+.05);face(P[6],w[q],w[1],tp,u);face('e0a95a',w[q]*.6+w[1]*.4+Y*.28,w[1]+Y*.02,tp,u*.6+tp*.4)
     elif n=='corsair':
         tip=sprit(1.,.5);sets=[[(.3,3.8)],[(.3,4.5)],[(-.95,4.0),(1.05,4.6)],[(-1.0,4.7),(1.1,5.1)],[(-1.55,4.4),(.05,5.6),(1.6,4.6)]][t-1];top=max(q[1] for q in sets)
         for x,h in sets:
@@ -239,9 +307,13 @@ def ship(i,t):
         for q in(-1,1):
             for j in range(3):rod((nose-.45-.28*j,ny-.2,q*k(pts,nose-.45-.28*j)),(nose+.05-.2*j,ny+.12,q*(k(pts,nose-.45-.28*j)+.35)),.06,'e8dcc2',5,.01)
     elif n=='thunder':
-        h=[4.4,5.0,5.6,6.1,6.7][t-1];tip=sprit(.9,.6);mast(.15,h+.2,P,.10);bolt(.15,h,1.30*g+.15,P,[2,2,3,3,4][t-1])
-        rod((.15,h+.2,0),(.15,h+.75,0),.03,GOLD,6);curve([v(.15+.17*cos(a),h+.85+.17*sin(a),0) for a in np.linspace(0,tau,9)],.05,GOLD);rod((.15,h+.70,0),(.15,h+1.0,0),.13,P[4],7,.02)
-        if t>=3:mast(-1.7,h*.62,P,.08);bolt(-1.7,h*.60,.85*g,P,2)
+        h=[3.9,4.4,4.9,5.3,5.8][t-1];tip=sprit(.9,.25);mast(.25,h+.2,P,.10);wingsail(.25,h,1.45*g+.25,P,[3,3,4,4,5][t-1])
+        rod((.25,h+.2,0),(.25,h+.75,0),.03,GOLD,6);curve([v(.25+.17*cos(a),h+.85+.17*sin(a),0) for a in np.linspace(0,tau,9)],.05,GOLD);rod((.25,h+.70,0),(.25,h+1.0,0),.13,P[4],7,.02)
+        if t>=3:mast(-1.75,h*.66,P,.08);bolt(-1.75,h*.64,.95*g,P,2)
+        raptor((nose-.15,ny+.02,0),.62+.07*t,'4a3fd0',P[4],'6d5cf0')
+        for q in(-1,0,1):
+            a=v(tail+.1,ty+.02,.2*q);m=a+v(-.38*g,.30,.18*q);n2=m+v(.06,.06,.06*q);e=n2+v(-.55*g,.34,.20*q)
+            for c,d in((a,m),(n2,e)):o=Z*.10;face(P[4],c-o,c+o,d+o*.5,d-o*.5)
     elif n=='fire':
         dragon((nose+.0,ny+.05,0),.62+.12*t,'d8451c',P[4]);sets=[[(.1,3.9)],[(.1,4.4)],[(-1.0,4.2),(.9,4.4)],[(-1.0,4.9),(.95,4.7)],[(-1.45,5.0),(.05,5.0),(1.45,4.4)]][t-1]
         for x,h in sets:mast(x,h*.94,P,.09);finsail(x,h,2.4*g+.5,P,3 if t<3 else 4)
@@ -255,37 +327,53 @@ def ship(i,t):
             for j in range(3+t):x=-1.9+.5*j;rod((x,.1,q*k(pts,x)*.95),(x-.1,1.25+.12*sin(j*2),q*(k(pts,x)+.12)),.05,'9fb5a6',5,.015)
             p=v(tail+.05,y1+.1,q*.5);post(p[0],p[2],p[1],p[1]+.34,.13*g+.03,P[4],7,.05)
     elif n=='demon':
-        for q in(-1,1):  # horns wider than the hull
-            h=[v(nose-.45,ny+.0,q*.30),v(nose-.1,ny+.25,q*.95*g),v(nose+.45*g,ny+.75*g,q*1.25*g),v(nose+1.15*g,ny+1.0*g,q*.85*g)]
-            for j,(a,c) in enumerate(zip(h,h[1:])):rod(a,c,.21-.05*j,'f0dcc8' if j else P[3],7,.15-.06*j)
-        rod((nose-.25,ny+.05,0),(nose+.25,ny+.1,0),.30,P[0],8,.18)
-        for q in(-1,1):rod((nose+.15,ny+.18,.13*q),(nose+.24,ny+.2,.15*q),.07,'ffe14a',6)
-        for x,h in([(.1,3.5)],[(.1,4.1)],[(-.9,3.7),(.95,4.3)],[(-.95,4.2),(1.0,4.8)],[(-1.5,4.0),(.0,5.2),(1.5,4.1)])[t-1]:mast(x,h+.3,P,.09);crescent(x,h,1.55*g+.1,P)
-        curve([v(tail+.15,ty,0),v(tail-.5,ty+.1,0),v(tail-.7,ty+.7*g,0)],.09,P[0],6);rod((tail-.68,ty+.65*g,0),(tail-.75,ty+1.15*g,0),.19,P[3],4,.01)
+        H=v(nose-.28,ny+.16,0);s2=.80+.06*t;blob(H,(.48*s2,.46*s2,.54*s2),'6a2d92','4a1b69',9,6)  # the oni mask
+        for q in(-1,1):
+            h=[H+v(-.05,.28,q*.34)*s2,H+v(.10,.55,q*.85)*s2,H+v(.40,1.00,q*1.08)*s2,H+v(.95,1.35,q*.80)*s2]
+            for j,(a,c) in enumerate(zip(h,h[1:])):rod(a,c,(.19-.05*j)*s2,[P[3],'f0dcc8','fff3e2'][j],7,(.14-.05*j if j<2 else .01)*s2)
+            a=H+v(.38,.10,.20*q)*s2;face('ffe14a',a+v(.05,-.05,-.13*q),a+v(.0,.02,.16*q),a+v(-.04,.17,.19*q),a+v(.04,.05,-.10*q));rod(a+v(.07,.01,.0),a+v(.10,.01,0),.045,'c2182a',6)
+            rod(H+v(.30,.24,.02*q)*s2,H+v(.26,.38,.38*q)*s2,.07*s2,P[3],5,.03)
+            for z,L in((.10,.20),(.27,.30)):rod(H+v(.42-.25*z,-.16,z*q)*s2,H+v(.52-.25*z,-.16+(L if z>.2 else -L),z*q*1.08)*s2,.055*s2,'fff3e2',5,.008)
+        box(H+v(.40,-.16,0)*s2,(.10,.12*s2,.52*s2),'1c0a2a')
+        for x,h in([(.1,3.5)],[(.1,4.1)],[(-.95,3.7),(.95,4.2)],[(-1.0,4.1),(1.0,4.7)],[(-1.55,3.9),(.0,5.0),(1.5,4.0)])[t-1]:w=min((h-1.35)/1.12,1.75*g+.25);mast(x,h+.1,P,.09);crescent(x,h,w,P);rod((x,h+.05,0),(x,h+.45,0),.10,P[3],5,.01)
+        curve([v(tail+.15,ty,0),v(tail-.5,ty+.1,0),v(tail-.7,ty+.7*g,0)],.09,'6a2d92',6);a=v(tail-.72,ty+.65*g,0)
+        for q in(-1,1):face(P[3],a-X*.0,a+v(.02,.02,.30*q),a+v(-.18,.60*g,0))
     elif n=='tide':
-        h=[3.5,4.0,4.5,5.0,5.5][t-1];mast(-.15,h*.95,P,.10);fan(-.15,h,1.95*g+.25,P,[5,5,7,7,9][t-1])
+        h=[3.5,4.0,4.5,5.0,5.5][t-1];mast(-.15,h*.95,P,.10);fan(-.15,h,1.62*g+.25,P,[5,5,7,7,9][t-1],1.62,.03)
         a=v(nose-.4,ny+.05,0);e=a+v(1.0+.5*g,.55,0);rod(a,e,.07,GOLD,7)
         for q in(-1,0,1):c=e-X*.35+Z*.26*q;rod(e-X*.35,c,.05,GOLD,5);rod(c,c+v(.62 if q==0 else .45,.22,0)*(.7+.4*g),.075,GOLD,5,.01)
-        if t>=3:fan(-2.05,y1+1.55*g,.95,P,5,y1+.1)
+        if t>=3:fan(-2.05,y1+1.55*g,.85,P,5,y1+.25,.04)
         for q in(-1,1):curve([v(-1.6+.4*j,.50+.10*(j%2),q*(k(pts,-1.6+.4*j)+.05)) for j in range(9)],.07,'ffffff',5)
     elif n=='turtle':
-        R=[.92,1.0,1.08,1.14,1.2][t-1];cx=-.25
-        D=lambda a,q:v(cx+1.95*cos(a)*sin(q)*(.86+.05*t),.98+1.05*R*cos(q),1.02*sin(a)*sin(q))
-        for i2 in range(10):
-            a,c=tau*i2/10,tau*(i2+1)/10
-            for j in range(3):
-                q,w=pi*.5*j/3,pi*.5*(j+1)/3;mid=(D(a,q)+D(c,q)+D(c,w)+D(a,w))/4;cen=(mid-v(cx,.9,0))*1.09+v(cx,.9,0);col=['4f8a3a','6da646','3f6f33'][(i2+j)%3]
-                for A,B in((D(a,q),D(a,w)),(D(a,w),D(c,w)),(D(c,w),D(c,q)),(D(c,q),D(a,q))):
-                    if np.linalg.norm(A-B)>1e-3:face(col,A,B,cen)
-                curve([D(a,q),D(a,w)],.04,P[3],4)
-        rod((nose-.3,.9,0),(nose+.35,1.25,0),.24,'7c9a44',7,.22);rod((nose+.25,1.25,0),(nose+.85,1.30,0),.30*g+.05,'8fb050',8,.16)
+        R=[.92,.98,1.04,1.10,1.16][t-1];A,B,H=1.86,1.08,1.02*R;cx=-.05;base=.90
+        def S(u,w,o=0.):  # square to disc, then a low dome
+            x,z=u*sqrt(1-w*w/2),w*sqrt(1-u*u/2);r2=min(1.,x*x+z*z);return v(cx+A*x*(1+o*.10),base+H*(1-r2)**.62+o*.10,B*z*(1+o*.12))
+        greens=['4f9a3c','6fb548','3d7f35']
+        def scute(u0,u1,w0,w1,col,lift=1.):
+            ring=[(u0,w0),((u0+u1)/2,w0),(u1,w0),(u1,(w0+w1)/2),(u1,w1),((u0+u1)/2,w1),(u0,w1),(u0,(w0+w1)/2)];um,wm=(u0+u1)/2,(w0+w1)/2
+            out=[S(*q) for q in ring];inn=[S(um+(q[0]-um)*.62,wm+(q[1]-wm)*.62,lift) for q in ring];mid=S(um,wm,lift*1.35)
+            for j in range(8):c=(j+1)%8;face(rgb(col)*.72,out[j],out[c],inn[c],inn[j]);face(rgb(col)*(1.06 if j%2 else 1.),inn[j],inn[c],mid)
+            return mid
+        E=np.linspace(-.90,.90,6);M=np.linspace(-.90,.90,5);top=[]
+        for j in range(5):top.append(scute(E[j],E[j+1],-.30,.30,greens[j%2]))
         for q in(-1,1):
-            rod((nose+.62,1.42,.14*q),(nose+.7,1.45,.17*q),.06,'151318',6)
-            for x,d in((1.25,.55),(-1.75,-.55)):a=v(x,.45,q*b*.9);e=a+v(d,-.18,q*.95*g);w=a-X*.55;face('7c9a44',a,e,w);face('7c9a44',w,e,a)
-        rod((tail+.1,.8,0),(tail-.55,.95,0),.14,'7c9a44',6,.01)
-        if t>=2:mast(1.55,2.4+.3*t,P,.08);junk(1.55,2.3+.3*t,.75*g,P,3)
+            for j in range(4):top.append(scute(M[j],M[j+1],q*.30,q*.90,greens[2-(j%2)*2]))
+        for q in(-1,1):  # pale rim plates
+            W=np.linspace(-1,1,10)
+            for j in range(9):face(['56752f','486427'][j%2],S(W[j],q*.90),S(W[j+1],q*.90),S(W[j+1],q)*v(1,1,1.05)-Y*.10,S(W[j],q)*v(1,1,1.05)-Y*.10)
+            for j in range(5):w0,w1=-.90+.36*j,-.90+.36*(j+1);face(['56752f','486427'][j%2],S(q*.90,w0),S(q*.90,w1),S(q,w1)-Y*.08,S(q,w0)-Y*.08)
+        if t>=3:
+            for j,p in enumerate(top[:5] if t<4 else top):rod(p-Y*.05,p+Y*(.34 if j<5 else .24)+Z*np.sign(p[2])*(.14 if j>=5 else 0),.11,P[6],6,.01)
+        sk='8fb84e';s2=.84+.06*t;N=v(nose-.35,.86,0);e=v(nose+.18,1.22,0);rod(N,e,.34*s2,'6f973c',8,.25*s2);h=e+v(.26,.12,0)*s2
+        blob(h,(.48*s2,.31*s2,.35*s2),sk,'dfe3a0',9,6,.06);rod(h+v(.36,-.02,0)*s2,h+v(.58,-.12,0)*s2,.17*s2,'d9c27a',7,.05);eyes(h+v(.14,.12,0)*s2,.29*s2,.10*s2)
         if t>=4:
-            for j in range(5):p=D(0,0)+X*(-1.1+.55*j);rod(D(0 if j>2 else pi,abs(j-2)*.38),D(0 if j>2 else pi,abs(j-2)*.38)+Y*.38,.12,GOLD,5,.01)
+            for q in(-1,1):rod(h+v(-.10,.24,.14*q)*s2,h+v(-.46,.60,.26*q)*s2,.08*s2,P[6],6,.01)
+        for q in(-1,1):  # flippers laid flat on the water
+            for x,dx,L in((1.15,.50,.86*g),(-1.55,-.50,.58*g)):
+                r=v(x,.47,q*k(pts,x)*.96);p=[r+v(.26,0,0),r+v(.30+dx*.5,.02,q*L*.55),r+v(dx*.55,-.10,q*L),r+v(dx*.10-.10,-.04,q*L*.62),r+v(-.30,0,0)];c=r+v(dx*.25,.13,q*L*.45)
+                for j in range(5):face(['7fa845','93bd55'][j%2],p[j],p[(j+1)%5],c)
+        rod((tail+.1,.8,0),(tail-.50,1.0,0),.15,'7fa845',6,.01)
+        if t>=2:mast(tail+.35,2.0+.32*t,P,.08);junk(tail+.35,2.0+.32*t,.62*g+.05,P,3);fl(tail+.35,2.0+.32*t)
     elif n=='admiral':
         tip=sprit(1.3,.55);sets=[[(.3,4.5)],[(-.9,4.4),(1.1,4.9)],[(-1.5,4.3),(.1,5.6),(1.6,4.9)],[(-1.9,4.5),(-.4,5.9),(1.3,5.3)],[(-2.35,4.3),(-1.05,5.7),(.45,6.3),(1.95,5.4)]][t-1]
         for x,h in sets:
@@ -296,43 +384,91 @@ def ship(i,t):
         if t>=4:raised(pts,tail+.03,tail+.75,.42,P,t,base=y1,inset=.05,win=True)
         for q in(-1,1):curve([v(x,.52,q*(k(pts,x)+.03)) for x in np.linspace(tail+.1,nose-.3,12)],.05,'ffffff' if t<4 else GOLD,5)
         figure((nose-.1,ny+.0,0),GOLD)
+        post(nose-.02,0,ny+.25,ny+.32,.10,GOLD,7)
     elif n=='emperor':
         dragon((nose-.05,ny+.0,0),.62+.12*t,GOLD,'d9281e',.85);sets=[[(.2,3.8)],[(-.8,3.3),(.9,4.1)],[(-.9,4.0),(.95,4.8)],[(-1.5,3.9),(.1,5.3),(1.55,4.1)],[(-1.55,4.6),(.1,6.0),(1.65,4.7)]][t-1]
         for x,h in sets:mast(x,h+.35,P,.10);junk(x,h,1.20*g*(1.12 if h>5 else .95)+.2,P,4 if t<4 else 6);fl(x,h+.35)
         for q in(-1,1):curve([v(tail+.7,y1,q*.7*b),v(tail-.1,y1+.25,q*.75*b),v(tail-.45,y1+.85*g,q*.7*b)],.11,GOLD,6)
-        if t>=3:
-            for j in range(1+(t>4)):
-                y=y1+.05+.62*j;w=.78-.16*j;box((tail+.62,y+.2,0),(.9*w+.2,.40,1.5*w),P[0]);
-                for q in(-1,1):f=[v(tail+.0,y+.42,q*1.05*w),v(tail+1.25,y+.42,q*1.05*w),v(tail+1.0,y+.70,0),v(tail+.25,y+.70,0)];face(P[4],*f);face(P[4],*f[::-1])
+        if t>=3:  # an open pavilion, hipped roof with lifted corners
+            cx2=tail+.66;Lx,Lz=.58,.66*b
+            for q in(-1,1):
+                for d in(-.38,.38):post(cx2+d,q*.50*b,y1,y1+.46,.045,GOLD,6)
+            for lo2,hi2,k2 in([(.44,.74,1.)] if t<5 else [(.44,.66,1.),(.74,1.02,.66)]):
+                C=[v(cx2+a*Lx*k2,y1+lo2+.12,c*Lz*k2) for a,c in((-1,-1),(1,-1),(1,1),(-1,1))];R2=[v(cx2-.26*k2,y1+hi2,0),v(cx2+.26*k2,y1+hi2,0)]
+                for j,(r0,r1) in enumerate(((0,1),(1,1),(1,0),(0,0))):
+                    A0,B0=C[j],C[(j+1)%4];m2=(A0+B0)/2-Y*.10
+                    for a0,a1,x0,x1 in((0,.5,A0,m2),(.5,1,m2,B0)):
+                        p0=R2[r0]*(1-a0)+R2[r1]*a0;p1=R2[r0]*(1-a1)+R2[r1]*a1;face(['d9902a','eaa93a'][int(a0*2)],x0,x1,p1,p0)
+                    curve([A0,m2,B0],.04,P[0],4);rod(R2[r0],A0,.035,GOLD,5,.045)
+                curve(R2,.06,P[0],6)
     elif n=='saw':
-        L=[1.0,1.4,1.8,2.2,2.6][t-1];a=v(nose-.35,.62,0);e=a+v(L+.35,.18,0);rod(a,e,.13,'e8f0f3',5,.03)
-        for q in(-1,1):
-            for j in range(3+t):c=a+(e-a)*((j+1.2)/(4.6+t));w=[c-X*.13,c+X*.13,c+v(.10,0,q*(.42-.03*j))];face('b9cbd3',*w);face('b9cbd3',*w[::-1])
-        h=[3.8,4.4,4.9,5.4,5.9][t-1];mast(.0,h*.9,P,.07);blade(.0,h,1.9*g+.4,P)
+        L=[1.0,1.4,1.8,2.2,2.6][t-1];a=v(nose-.55,.66,0);e=a+v(L+.55,.16,0);W=lambda u:.19-.08*u;st='dff3f7'
+        for d in(-1,1):  # a broad flat snout with real teeth
+            face(st,a+Y*.07,e+Y*.05,e+Z*d*W(1),a+Z*d*W(0));face('9fc4cf',a-Y*.05,e-Y*.03,e+Z*d*W(1),a+Z*d*W(0))
+            n2=4+t
+            for j in range(n2):
+                u=(j+1.1)/(n2+.35);c=a+(e-a)*u+Z*d*W(u);w=[c-X*.11,c+X*.11,c+v(.13,.0,d*(.40-.10*u))];face('ffffff',*w);face('bcd9e0',w[0]-Y*.05,w[1]-Y*.05,w[2])
+        face(st,e+Z*W(1),e-Z*W(1),e+X*.18)
+        blob((nose-.62,ny-.10,0),(.66,.28,.22),P[0],'f2fbfd',8,6,.04);eyes((nose-.42,ny+.02,0),.19,.085)
+        for q in(-1,1):  # blades bolted along the rail, swept back, between the guns
+            for j in range(2+t):
+                x=F.free(-1.75+3.3*j/(1+t),.36);z=q*k(pts,x);r=v(x,.86,z);p=[r+X*.17,r-X*.17,r+v(-.34,.03,q*(.34+.03*t))];face(st,*p);face('f0553c',r+v(.17,.012,0),r+v(-.17,.012,0),r+v(-.20,.02,q*.10),r+v(.07,.02,q*.10))
+        h=[3.8,4.3,4.7,5.1,5.5][t-1];mast(.0,h*.9,P,.07);blade(.0,h,2.0*g+.6,P)
         if t>=4:mast(-1.75,h*.6,P,.06);blade(-1.75,h*.58,1.1,P)
-        w=[v(tail+.6,ty+.05,0),v(tail-.35,ty+.95*g,0),v(tail+.0,ty+.05,0)];face(P[3],*w);face(P[3],*w[::-1])
+        for q in(0,1):w=[v(tail+.6,ty+.05,0),v(tail-.45,ty+1.05*g,0),v(tail-.20,ty+.45*g,0),v(tail+.02,ty+.05,0)];face(P[0],*w)
+        face('ffffff',v(tail-.45,ty+1.05*g,.01),v(tail-.20,ty+.45*g,.01),v(tail-.02,ty+.70*g,.01))
     elif n=='decoy':
-        h=1.0+.12*t;cx=-1.55;box((cx,.86+h*.3,0),(1.25,h*.62,1.55),'9a6a34');
-        for q in(-1,1):  # thatch
-            for j in range(9+t):x=cx-.85+1.7*j/(8+t);rod((x,.95+h*1.15,0),(x,.80+h*.55,q*1.15),.12,['e8c878','d2a94e','c2933a'][j%3],5,.09)
-        rod((cx-.9,.98+h*1.15,0),(cx+.9,.98+h*1.15,0),.10,'c2933a',6)
-        H=[2.9,3.3,3.7,4.1,4.5][t-1];mast(.45,H+.1,P,.10)
-        def f(u,q):return v(.55+.35*sin(pi*q),H-(H-1.35)*q,(u*2-1)*(1.35*g+.15))
-        cs=['d8b06a','a3402c','8a9a5a','e8d8a8','6f8fa0'];cloth(f,lambda u,q:cs[(int(u*4)*3+int(q*3)*2)%5],8,6)
-        y=.85;x=1.75 if t<3 else 1.95;rod((x,y,0),(x,y+1.5,0),.05,P[1]);rod((x,y+1.05,-.62),(x,y+1.05,.62),.10,'a3402c',6);rod((x,y+.55,0),(x,y+1.2,0),.20,'a3402c',7,.15);rod((x,y+1.2,0),(x,y+1.5,0),.17,'e8c878',7);rod((x,y+1.48,0),(x,y+1.54,0),.36,'c2933a',9);rod((x,y+1.54,0),(x,y+1.85,0),.19,'c2933a',7,.03)
-        if t>=4:
-            for q in(-1,1):cask(.9,.75*q*b,1.3)
+        straw=['f0d27c','dcb255','c79a3f'];mx=.45
+        def sheaf(p,q,r,c=None):p=np.array(p,float);q=np.array(q,float);rod(p,q,r,c or straw[0],6,r*.75)
+        def arrow(p,d):p=np.array(p,float);d=np.array(d,float);e=p+d;rod(p,e,.016,'7a5222',3);face('d8452e',e,e-d*.28+Y*.07,e-d*.05+Y*.07);face('fff3d8',e,e-d*.28-Y*.07,e-d*.05-Y*.07)
+        def dummy(x,z,s,s2=1.):  # a straw soldier tied at the waist
+            p=v(x,.84,z);rod(p,p+Y*.34*s2,.15*s2,straw[1],7,.085*s2);rod(p+Y*.32*s2,p+Y*.38*s2,.10*s2,'a3402c',7);rod(p+Y*.38*s2,p+Y*.64*s2,.09*s2,straw[0],7,.14*s2)
+            rod(p+v(-.0,.56*s2,-.24*s2),p+v(0,.56*s2,.24*s2),.05*s2,straw[1],5);rod(p+Y*.62*s2,p+Y*.82*s2,.10*s2,'f3deA0',7);rod(p+Y*.80*s2,p+Y*.98*s2,.24*s2,straw[2],8,.015)
+            arrow(p+v(.0,.50*s2,s*.10),v(.10,.16,s*.34));arrow(p+v(.05,.22*s2,s*.10),v(-.08,.20,s*.30))
+        spots=[]
+        for x in np.linspace(-1.75,1.75,15):
+            if all(abs(x-q)>=.47 for q in F.NOW) and all(abs(x-q)>=.42 for q in spots):spots.append(x)
+        for x in sorted(spots,key=lambda q:abs(q-.9))[:1+t]:
+            for q in(-1,1):dummy(x,q*(k(pts,x)-.16),q)
+        # Stem and stern are bound reeds, turned up like a marsh boat's.
+        for x0,y0,d,u in((nose-.55,ny-.10,1,.62),(tail+.45,ty-.10,-1,.44)):
+            c=[v(x0,y0-.10,0),v(x0+d*.42,y0+.10,0),v(x0+d*.72,y0+.42*u+.12,0),v(x0+d*.80,y0+u+.30,0)]
+            for j,(a,e) in enumerate(zip(c,c[1:])):rod(a,e,.25-.05*j,straw[j%2],8,.20-.05*j);rod(e-(e-a)*.12,e,.235-.05*j,'a3402c',8)
+            for a in np.linspace(0,tau,6)[:-1]:rod(c[3],c[3]+v(.10*cos(a)+d*.06,.20,.10*sin(a)),.03,straw[2],4,.01)
+        if t>=2:  # low reed awning
+            x0,x1=-1.98,-1.05;n2=8
+            for j in range(3):
+                X0=x0+(x1-x0)*j/3;X1=x0+(x1-x0)*(j+1)/3+.06;r0,r1=.70+.05*t*.5,.66+.05*t*.5
+                for i2 in range(n2):
+                    a,c=pi*i2/n2,pi*(i2+1)/n2;P0=lambda x,a,r:v(x,.90+.72*r*sin(a),r*cos(a));face(straw[(i2+j)%3],P0(X0,a,r1),P0(X0,c,r1),P0(X1,c,r0),P0(X1,a,r0))
+            for x in(x0,x1+.06):curve([v(x,.90+.72*r0*sin(a),r0*cos(a)) for a in np.linspace(0,pi,9)],.045,'8f6a2c',5)
+        # The mast is the scarecrow: hat, burlap head, arms for a yard and a patched coat for a sail.
+        H=[2.9,3.3,3.7,4.1,4.5][t-1];w=1.25*g+.25;mast(mx,H+.1,P,.10);sh=H-.62;br=.38
+        arm=lambda q:v(mx+.05+br*w*q,sh+.05,w*q);rod(arm(-1.05),arm(1.05),.075,P[1],7)
+        def f(u,q):z=(u*2-1)*w*(.80+.24*q);return v(mx+.14+.38*sin(pi*q)*(1-.4*(u*2-1)**2)+br*z,sh-(sh-1.42)*q+(.10 if int(u*8+.5)%2 and q>.95 else 0),z)
+        cs=['e2b04a','b5432e','5f8a5a','efe0b8','4f7f96'];cloth(f,lambda u,q:'7a5222' if .62<q<.72 else cs[(int(u*4)*3+int(q*3)*2)%5],8,8)
+        for q in(-1,1):
+            for j in range(5):a=tau*j/5;rod(arm(q),arm(q)+v(br*.30*q+.11*cos(a),.11*sin(a)-.05,.34*q),.045,straw[j%3],4,.015)
+        c=v(mx+.03,H-.04,0);blob(c,(.35,.38,.35),'ecd79a',None,8,5)
+        for q in(-1,1):rod(c+v(.29,.04,.12*q),c+v(.36,.04,.14*q),.055,'2a1c12',6)
+        curve([c+v(.32,-.12-.05*sin(pi*u),.15*(u*2-1)) for u in np.linspace(0,1,5)],.022,'2a1c12',4)
+        rod(c+Y*.20,c+Y*.26,.52+.03*t,straw[2],12,.50+.03*t);rod(c+Y*.25,c+Y*.66,.48+.03*t,straw[1],12,.03);rod(c+Y*.30,c+Y*.38,.42+.03*t,'a3402c',12,.33+.03*t);rod(mx and c-Y*.36,c-Y*.24,.20,'b5432e',8)
+        arrow(c+v(-.20,.38,.25),v(-.20,.28,.30));arrow(f(.25,.35),v(.42,.16,-.10));arrow(f(.75,.6),v(.45,.14,.08))
+        if t>=4:arrow(f(.6,.3),v(.45,.18,.0));arrow(c+v(.10,.42,-.20),v(.10,.35,-.25));fl(mx,H+.60)
     elif n=='storm':
         h=[3.6,4.1,4.7,5.2,5.8][t-1]
-        mast(.1,h+.1,P,.09);spiral(.1,h,1.55*g+.2,P,[2,2.3,2.6,3,3.5][t-1])
+        mast(.1,h+.1,P,.09);spiral(.1,h,1.30*g+.2,P,[1.6,1.9,2.2,2.5,2.8][t-1])
         if t>=4:
-            for x in(-1.75,1.85):mast(x,h*.52,P,.07);spiral(x,h*.5,.68,P,2)
+            for x in(-1.80,1.85):mast(x,h*.52,P,.07);spiral(x,h*.52,.62,P,1.5)
         for q in(-1,1):curve([v(nose-.4+.30*u*cos(2.6*u)*1.6,ny+.15+.5*u,q*(.16+.42*sin(2.6*u)*.8)) for u in np.linspace(0,1.3,9)],.06,P[4],5)
-    if n=='iron':F.MASTS.extend([[-.75],[-.75],[-.9,-.3],[-.95,-.3],[-1.1,-.5,.1]][t-1]+[-.0])
+    if n=='iron':F.MASTS.append(-.95)
     if n not in('wood','fort'):F.stow(n,t,P)
     assert np.isfinite(geo.points).all(),n
-    save('tier_%s_%d'%(n,t));return nose-tail,(.86 if n in('twins','turtle') or t==1 else y1+.02),max(-2.72,tail+.42)
+    save('tier_%s_%d'%(n,t));return nose-tail,(.86 if n in('twins','turtle') or t==1 else T.sheer(pts,tail+.42)+.04 if n=='decoy' else y1+.02),max(-2.72,tail+.42)
 if __name__=='__main__':
+    for q in sys.argv[1:]: # a quick look at chosen ships, the tables stay as they are
+        for t in range(1,6):ship([r[0] for r in SHIPS].index(q),t)
+    if sys.argv[1:]:sys.exit()
     L=[];H=[];X2=[]
     for i in range(20):
         a=[ship(i,t) for t in range(1,6)];L.append(round(float(a[4][0]),4));H.append([round(float(q[1]),3) for q in a]);X2.append(round(float(a[4][2]),3))

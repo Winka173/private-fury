@@ -67,7 +67,7 @@ def hull(t,kind,P):
         if t>=4:curve([q-Y*.05 for q in line],.022,trim)
     # stem post, keel shoe
     F.side(kind,t,pts,P)
-    b=pts[-1];curve([v(2.72,-.1,0),v(3.0,.35,0),v(3.17,.8,0),v(3.24,b[2]+.16,0)],.062,dark,6)
+    b=pts[-1];o=b[0]-3.2;curve([v(2.72+.87*o,-.1,0),v(3.0+.92*o,.35,0),v(3.17+.98*o,.8,0),v(3.24+o,b[2]+.16,0)],.062,dark,6)
     return pts
 def half(pts,x):return np.interp(x,[p[0] for p in pts],[p[1] for p in pts])
 def sheer(pts,x):return np.interp(x,[p[0] for p in pts],[p[2] for p in pts])
@@ -111,12 +111,13 @@ def raised(pts,x0,x1,h,P,t,rail=True,inset=.0,base=None,win=False):
 def steps(x,y0,y1,z,P):
     n=max(2,int((y1-y0)/.11))
     for i in range(n):box((x+.09*(n-i),y0+(y1-y0)*(i+.5)/n,z),(.10,.05,.36),P[2])
+STRIPE=None # cloth stripe colour when it is not the hull accent
 def canvas(fn,P,patch=False,nu=8,nv=8,stripe=None):
     c=P[5];g=[[fn(i/nu,j/nv) for i in range(nu+1)] for j in range(nv+1)]
     for j in range(nv):
         for i in range(nu):
             k=rgb(c)*(1.0-.10*(i%2)+.04*sin(j))
-            if stripe and i in stripe:k=rgb(P[3])
+            if stripe and i in stripe:k=rgb(STRIPE or P[3])
             if patch and (i,j) in((2,4),(3,4),(2,5),(3,5)):k=rgb('b98b55')
             if patch and (i,j) in((5,2),):k=rgb('9d8f74')
             face(k,g[j][i],g[j+1][i],g[j+1][i+1],g[j][i+1],wind=19)

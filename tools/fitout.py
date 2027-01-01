@@ -17,7 +17,7 @@ def pairs(name,t):
     n=PAIRS[NAMES.index(name)];first=[5,3,2][n-1];return 1+int(t>=first)+int(n==3 and t>=4)
 def stations(name,t):return table(name)[pairs(name,t)]
 NOW=[-.35];MASTS=[]
-BLOCK={'decoy':[(-2.5,-.65)],'hive':[(-3,-1.45)],'twins':[(-1.95,-1.1)],'turtle':[(-3,3)],'iron':[]}
+BLOCK={'decoy':[(-2.1,-.9)],'hive':[(-3,-1.45)],'twins':[(-1.95,-1.1)],'turtle':[(-3,3)],'iron':[(-.05,.90)]}
 def begin(name,t):
     global NOW
     NOW=stations(name,t);MASTS.clear()
