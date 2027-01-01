@@ -47,4 +47,4 @@ Theo `C:\Users\Winka\Projects\Handy-Suite\docs\RELEASE_PLAYBOOK_FOR_AGENTS.md`, 
 
 - ID AdMob thật trước bản công khai (bản khép kín dùng ID thử, chủ app đã duyệt).
 - 12 người thử trong 14 ngày trước khi xin phát hành công khai.
-- Thử trên điện thoại thật: trình giả lập phần mềm báo shader vượt giới hạn uniform (261); máy thật yếu có thể gặp tương tự.
+- Thử trên điện thoại thật. Màn hình đen trên emulator `-gpu swiftshader_indirect` đã được xét (01/01/2027): là lỗi của SwiftShader 4.0 cũ (đếm khối 256 biến toàn cục của Godot vào giới hạn uniform); game chỉ dùng khoảng 88/224 vector, `-gpu host` 0 lỗi. Không sửa gì trong game; đừng dùng swiftshader làm cổng kiểm tra. Vẫn cần một máy thật Mali/Adreno rẻ.
