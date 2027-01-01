@@ -35,10 +35,23 @@ func tabs(list,keys,active,y):
         bold(list[i],box.get_center(),w-24,22,Color("ffd88e") if on else Color("b9d0d0"))
         buttons.append([box,keys[i]])
 
+# A star of the sea chart: gold when it is earned, an empty socket when not. Pictures: tools/star.py.
+func star(p,r,on):paint_art("star" if on else "star_off",p,r*2.2)
+
 func new_dot(p):
     var beat=1.+.12*sin(g.clock*5.)
     draw_circle(p,9*beat,Color("3a0a06"),true,-1,true)
     draw_circle(p,7*beat,RED,true,-1,true)
+
+# A star chest waiting anywhere on the chart.
+var gift_at=-9.
+var gift_seen=false
+func star_gift(story):
+    # Looked up once a second: it reads every stage.
+    if absf(g.clock-gift_at)>1.:
+        gift_at=g.clock
+        gift_seen=range(27).any(func(i):return story.chests_waiting(int(i/9),i%9)>0)
+    return gift_seen
 
 # --- the next thing worth doing --------------------------------------------------
 # One answer, always reachable by one tap.
@@ -190,6 +203,7 @@ func port_ui(port):
             bold(["Trang bị","Hải đồ","Hải trình","Kho báu"][i],Vector2(box.get_center().x,box.end.y-19),q-12,20,PAPER)
             if i==0 and can_raise_arrow():up_mark(Vector2(box.end.x-16,box.position.y+16),.85)
             elif story.cleared<12 and not prefs().seen & (1<<i):new_dot(Vector2(box.end.x-14,box.position.y+14))
+            elif i==1 and star_gift(story):new_dot(Vector2(box.end.x-14,box.position.y+14))
             buttons.append([box,NAV[i]])
         var stop=story.selected
         var main=Rect2(L,y+346,R-L,108)
@@ -940,7 +954,7 @@ func account_page():
             var box=Rect2(L,y+44+i*150,R-L,136)
             draw_style_box(flat(Color(1,1,1,.06),18),box)
             bold(["Trên máy này","Trên mây"][i],Vector2(L+24,box.position.y+46),380,28,PAPER,Color("04141b"),-1)
-            fit("Đã qua %d ải  ·  %d chuyến"%[sides[i].cleared,sides[i].voyages],Vector2(L+24,box.position.y+92),400,21,Color("b9d0d0"),-1)
+            fit("Đã qua %d ải  ·  %d chuyến  ·  Sao: %d"%[sides[i].cleared,sides[i].voyages,sides[i].stars],Vector2(L+24,box.position.y+92),410,21,Color("b9d0d0"),-1)
             quiet_button(Rect2(R-212,box.position.y+24,196,88),"Giữ bản này",["set_keephere","set_keepcloud"][i],21,Color("ffd76a"))
     elif not cloud.signed():
         fit("Đăng nhập để lưu tiến trình lên mây và chơi tiếp trên máy khác.",Vector2(L,y),R-L,21,Color("b9d0d0"),-1)
@@ -1058,8 +1072,12 @@ func _process(dt):
     if r and r.has("blue") and r.get("kind","")!="demo":
         beats.append([.75,"purse",1.,20])
         for k in r.blue.filter(func(n):return n>0).size():beats.append([.98+.16*k,"paper",1.+.06*k,14])
+        if r.has("star_now"):
+            for k in 3:
+                if r.star_now>>k&1==1:beats.append([star_time(k),"gem",.9+.12*k,26])
         for k in mini(5,r.gifts.size()):beats.append([1.45+.18*k,"gem",1.+.06*k,34])
         beats.append([2.4,"seat",1.,24])
+        beats.sort_custom(func(a,b):return a[0]<b[0])
     while rung<beats.size() and g.ending>=beats[rung][0]:
         sound(beats[rung][1],beats[rung][2],-6.)
         buzz(beats[rung][3])
@@ -1069,7 +1087,9 @@ func voyage_name():
     if r.kind=="day":return "Thử thách ngày"
     if r.kind=="deep":return "Biển Vô Tận  ·  Tầng %d"%r.get("floor",1)
     if r.contract>=0:return ["Truy nã","Truy nã","Truy nã","Đại trùm tuần","Mùa biển"][r.contract]+"  ·  "+Coral.BOOK.SEAS[r.zone]
-    return "Ải %02d  ·  %s"%[r.stop+1,Coral.ROUTES[r.stop][0]] if r.stop>=0 else "Chơi tự do"
+    if r.stop<0:return "Chơi tự do"
+    var at="Ải %02d  ·  %s"%[r.stop+1,Coral.ROUTES[r.stop][0]]
+    return Coral.GRADES[Coral.grade_of(r.kind)]+"  ·  "+at if r.kind in ["elite","night"] else at
 
 func stat_line(y,t=9.):
     var numbers=[time_label(r.time),str(r.kills),str(r.boxes),str(r.loops),str(r.get("boarded",0)) if r.get("boarded",0) else str(r.salvos)]
@@ -1113,6 +1133,22 @@ func finds():
     if r.kind=="story" and r.won and r.stop%10==9 and r.stop<Coral.STAGES-1 and Coral.GIFTS[r.stop] in r.gifts:list.append({"type":"sea","id":int(r.stop/10)+1})
     return list
 
+func star_time(k):return .55+.28*k
+
+# The three stars of the stage under its name. Those of earlier voyages are already lit; new ones land.
+func star_line(t,y):
+    var kept=r.star_was
+    for k in 3:
+        var p=Vector2(c.x+(k-1)*204.,y+(-10. if k==1 else 0.))
+        var mine=r.star_now>>k&1==1
+        var u=clampf((t-star_time(k))/.3,0.,1.)
+        var on=kept>>k&1==1 or mine and u>0.
+        if mine and u>0.:draw_texture_rect(tex("glow"),Rect2(p-Vector2.ONE*74,Vector2.ONE*148),false,Color(1.,.78,.35,.6*u))
+        star(p,31.,false)
+        if on:star(p,31.*(1. if not mine else stage.bounce(u)),true)
+        draw_style_box(flat(Color(.01,.07,.10,.55),16),Rect2(p.x-98,y+40,196,34))
+        fit(Coral.STAR[k],Vector2(p.x,y+57),184,19,Color("fff1cf") if on else Color("b9d0d0"))
+
 func report_panel(done):
     if not done:
         pause_ui()
@@ -1142,8 +1178,12 @@ func report_panel(done):
     var tag=font.get_string_size(loc(place),HORIZONTAL_ALIGNMENT_LEFT,-1,24).x+48.
     draw_style_box(flat(Color(.01,.07,.10,.55),22),Rect2(c.x-tag*.5,head.y+54,tag,44))
     fit(place,Vector2(c.x,head.y+76),600,24,PAPER)
+    if r.has("star_now"):star_line(t,head.y+154)
     var gifts=[]
     var news=[]
+    var tier=Coral.grade_of(r.kind)
+    # The win that finished this sea on its tier.
+    if r.has("star_now") and r.won and tier<2 and r.star_was&1==0 and story.grade_open(tier+1,int(r.stop/10)):news.append(["Đã mở Tinh anh ở vùng biển này","Đã mở Ác mộng ở vùng biển này"][tier])
     for gift in r.gifts:
         for part in str(gift).split("  ·  "):
             for piece in (part.split(" và ") if "kim cương" in part else [part.replace(" và Biển Vô Tận","")]):
@@ -1204,6 +1244,8 @@ func report_panel(done):
     row=B-134.
     var found=finds()
     var advance=r.won and r.kind=="story" and r.stop<Coral.STAGES-1 and r.stop>=0 and story
+    # On the higher tiers the next stage of the same sea is open as well.
+    if r.won and tier and r.stop%10<9 and story.can_sail(tier,r.stop+1):advance=true
     var again=r.contract<0 or g.dock.cycle.allowed(r.contract)
     var side=170.
     var home_box=Rect2(L,row,side,96)
@@ -1287,6 +1329,10 @@ func select_item(key):
     if key.begins_with("set_"):
         set_option(key)
         return
+    if key.begins_with("stop"):
+        # A stage at the edge of the picture may belong to the next sea: its name and tiers come along.
+        star_page=false
+        sea_index=int(key.to_int()/10)
     match key:
         "settings":
             if stage.busy():stage.close()
@@ -1297,7 +1343,20 @@ func select_item(key):
             sound("denied",.9)
         "goal":
             var aim=goal()
-            if aim:select_item(aim.key)
+            if aim:
+                select_item(aim.key)
+                # What is next is always on the first tier.
+                if aim.key=="chart":show_plain(g.dock.coral.selected)
+        "chart":
+            star_page=false
+            super.select_item(key)
+            # Back from a voyage on a higher tier, the chart opens where it was sailed.
+            if grade and grade_stop>=0:
+                preview_stop=grade_stop
+                sea_index=int(grade_stop/10)
+        "onward" when g.r.kind in ["elite","night"]:
+            g.market.between()
+            g.sail(Coral.is_boss(g.r.stop+1),g.r.stop+1,g.r.kind)
         "onward":
             select_item("continue")
             select_item("short")
@@ -1337,13 +1396,57 @@ func next_reveal():
             stage.play("item",{"art":"gun"+str(what.id),"name":Kit.GUN[what.id],"title":"PHÁO MỚI","note":ROLE[what.id],"col":Color("ffc650")})
         "sea":
             super.select_item("chart")
+            grade=0
+            star_page=false
             stage.play("sea",{"zone":what.id,"name":Coral.BOOK.SEAS[what.id],"title":"VÙNG BIỂN MỚI","note":Coral.WATER[what.id],"col":Color(SKIES[what.id][2])})
     reveals=rest
 
 func moment_over():
     if g.mode=="home" and not reveals.is_empty():next_reveal()
 
+# The tier the chart shows, the stage last sailed on it, and whether the star chests lie open.
+var grade=0
+var grade_stop=-1
+var star_page=false
+func show_plain(stop):
+    grade=0
+    grade_stop=-1
+    star_page=false
+    preview_stop=stop
+    sea_index=int(stop/10)
+
+func parent_sheet():
+    if sheet=="chart" and star_page:
+        star_page=false
+        return "chart"
+    return super.parent_sheet()
+
 func workshop(action_id,n):
+    if action_id.begins_with("bar") and not action_id.begins_with("barrel"):
+        grade=clampi(n,0,2)
+        grade_stop=-1
+        return
+    if action_id=="stars":
+        star_page=not star_page
+        return
+    if action_id=="unlock":
+        var got=g.dock.coral.open_chests(g.dock,grade,sea_index)
+        if got==[0,0]:return
+        g.persist()
+        sound("gem" if got[1] else "coin")
+        if got[0] and got[1]:feedback("+%d vàng  ·  +%d kim cương"%got)
+        else:feedback("+%d kim cương"%got[1] if got[1] else "+%d vàng"%got[0])
+        return
+    if action_id in ["prevsea","nextsea"]:
+        super.workshop(action_id,n)
+        # On a higher tier the first stage not yet won stands for the sea.
+        if grade:
+            preview_stop=sea_index*10
+            for i in range(sea_index*10,sea_index*10+10):
+                if not g.dock.coral.won_at(grade,i):
+                    preview_stop=i
+                    break
+        return
     if action_id=="crowns":
         sheet="crowns"
         return
@@ -1373,11 +1476,11 @@ func workshop(action_id,n):
         g.persist()
         feedback(Kit.CAPTAINS[n][0]+"  ·  "+Kit.CAPTAINS[n][1])
         return
-    if action_id=="elite":
+    if action_id=="depart":
         var stop=preview_stop
-        if stop<0 or stop>=g.dock.coral.cleared:return
+        if not grade or not g.dock.coral.can_sail(grade,stop):return
         sheet=""
-        g.sail(Coral.is_boss(stop),stop,"elite")
+        g.sail(Coral.is_boss(stop),stop,Coral.GRADE_RUN[grade])
         return
     if action_id=="duty":
         sheet="duty"
@@ -1442,7 +1545,10 @@ func workshop(action_id,n):
         return
     if action_id.begins_with("boss"):
         super.select_item("chart")
+        grade=0
+        star_page=false
         sea_index=int(Coral.lair(n)/10)
         super.select_item("stop"+str(Coral.lair(n)))
         return
     super.workshop(action_id,n)
+    if action_id.begins_with("hunt"):show_plain(n)

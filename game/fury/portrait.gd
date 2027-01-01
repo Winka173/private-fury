@@ -396,10 +396,13 @@ func sea_ui(port):
             fit(Kit.TRAITS[g.pilot],Vector2(c.x,roof+259),572,21,OCHRE)
             text_at("Thử 60 giây  ·  Không nhận thưởng",Vector2(c.x,roof+302),20,ICE)
         elif port.coral:
-            soft_card(Rect2(c.x-261,roof+168,522,129))
+            var tier=Coral.grade_of(r.kind)
+            soft_card(Rect2(c.x-261,roof+168,522,129+(64 if tier==2 else 0)))
+            if tier==2:
+                for k in 2:fit(Coral.NIGHT_RULE[k],Vector2(c.x,roof+296+k*28),490,20,Color("d3a6ff"))
             var card=brief()
             typeface(card[0],Vector2(c.x,roof+210),35)
-            fit(card[1]+(("  ·  "+"Địch cấp %d"%g.level_foe()) if r.has("level_foe") else ""),Vector2(c.x,roof+261),490,22,OCHRE)
+            fit((Coral.GRADES[tier] if tier else card[1])+(("  ·  "+"Địch cấp %d"%g.level_foe()) if r.has("level_foe") else ""),Vector2(c.x,roof+261),490,22,OCHRE)
         var here=Vector2(c.x,bounds.y*.62)
         if port.coral and port.coral.cleared>0:
             # An old hand only needs to be told that the ship waits.

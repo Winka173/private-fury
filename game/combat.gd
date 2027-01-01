@@ -881,7 +881,7 @@ func record_sink(foe,element):
     battery.wave(self,foe.p,3.4 if foe.boss or foe.has("magazine") else 1.35)
     # A sinking ship goes in a chain: its powder cooks off as the hull breaks.
     for k in (3 if foe.boss or foe.size>.6 else 2):
-        effect(foe.p+Vector2.from_angle(foe.dir+k*2.4)*foe.size*(.7+.55*k),("blast" if k==0 else "burst") if foe.get("foe","")!="ray" else "spout")
+        effect(foe.p+Vector2.from_angle(foe.dir+k*2.4)*foe.size*(.7+.55*k),("blast" if k==0 else "burst") if not foe.model.begins_with("beast_") else "spout")
         effects[-1].t=-.12-.26*k
     r.streak=r.streak+1 if r.time-r.last_sink<=2.8 else 1
     r.last_sink=r.time

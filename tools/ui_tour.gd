@@ -51,6 +51,13 @@ func fresh(cleared=46,selected=-1):
     ui.sheet=""
     ui.msg_until=0.
     story.cleared=cleared
+    story.elite.fill(0)
+    for tier in 3:
+        story.stars[tier].fill(0)
+        story.chests[tier].fill(0)
+    ui.grade=0
+    ui.grade_stop=-1
+    ui.star_page=false
     story.selected=mini(89,cleared) if selected<0 else selected
     story.diamonds=16
     port.shop.ships=0
@@ -199,6 +206,29 @@ func end_run(won,kind="story",stop=24,guns=6):
     g.r.salvos=4
     g.r.gold=214
     g.r.blue=[9,4,3,0]
+    g.finish(won)
+    ui.stage.close()
+
+# Half way: four seas won, two of them on Elite, a few stages on Nightmare.
+func stars_mid(cleared):
+    fresh(cleared)
+    for tier in 3:
+        story.stars[tier].fill(0)
+        story.chests[tier].fill(0)
+        for i in [cleared,29,6][tier]:story.stars[tier][i]=[7,3,7,5,7,1][i%6] if i>9 else 7
+    story.elite.fill(0)
+    for i in 29:story.elite[i]=1
+
+func end_tier(stop,kind,won,hull,rescued):
+    stars_mid(46)
+    if kind=="night":story.stars[2][stop]=0
+    story.selected=stop
+    g.sail(false,stop,kind)
+    for i in 6:g.fight(.05)
+    g.r.merge({"time":172.,"kills":23,"boxes":11,"loops":3,"grazes":7,"salvos":4,"gold":214,"blue":[9,4,3,0],"revived":rescued},true)
+    g.player.hp=roundi(g.player.max*hull)
+    if kind=="story":
+        story.stars[0][stop]=1
     g.finish(won)
     ui.stage.close()
 
@@ -680,14 +710,50 @@ func scenes():
         ["chart-end",func():
             fresh(90)
             press(["chart"]),150],
+        ["chart-stars",func():
+            stars_mid(46)
+            press(["chart","stop37"]),320],
         ["chart-elite",func():
-            fresh()
-            port.coral.elite[43]=1
-            press(["chart","stop44"]),24],
-        ["chart-elite-won",func():
-            fresh()
-            port.coral.elite[43]=1
-            press(["chart","stop43"]),24],
+            stars_mid(46)
+            press(["chart","stop23","shop_bar1"]),320],
+        ["chart-night",func():
+            stars_mid(46)
+            press(["chart","stop9","shop_bar2"]),320],
+        ["chart-night-won",func():
+            stars_mid(46)
+            press(["chart","stop3","shop_bar2"]),320],
+        ["chart-elite-locked",func():
+            stars_mid(46)
+            press(["chart","stop44","shop_bar1"]),320],
+        ["chart-night-locked",func():
+            stars_mid(46)
+            press(["chart","stop23","shop_bar2"]),320],
+        ["chart-chest",func():
+            stars_mid(46)
+            press(["chart","stop14","shop_stars"]),320],
+        ["chart-chest-elite",func():
+            stars_mid(46)
+            press(["chart","stop14","shop_bar1","shop_stars","shop_unlock"]),320],
+        ["chart-chest-done",func():
+            stars_mid(46)
+            press(["chart","stop4","shop_stars","shop_unlock"]),320],
+        ["tier-sail-elite",func():
+            stars_mid(46)
+            press(["chart","stop23","shop_bar1","shop_depart"]),16],
+        ["tier-sail-night",func():
+            stars_mid(46)
+            press(["chart","stop4","shop_bar2","shop_depart"]),16],
+        ["tier-win",func():end_tier(23,"story",true,.8,false),60],
+        ["tier-win-night",func():end_tier(4,"night",true,.3,false),60],
+        ["tier-win-opens",func():end_tier(29,"elite",true,.8,true),60],
+        ["tier-lost-night",func():end_tier(5,"night",false,0.,true),60],
+        ["tier-goals",func():
+            stars_mid(46)
+            for d in port.goals.DEEDS:port.goals.paid[d[0]]=port.goals.reached(port,d) if d[0] not in ["stars","perfect","night"] else 0
+            press(["shop_goals"]),16],
+        ["tier-port",func():
+            stars_mid(46)
+            g.home(),24],
         ["chart-new",func():
             fresh(0)
             press(["chart"]),90],

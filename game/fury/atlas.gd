@@ -13,6 +13,11 @@ const LEAF=Color("8fe06a")
 const FADED=Color("7f97a8")
 const STONE=[Color(1,1,1),Color(.95,1,.92),Color(.58,.64,.86),Color(.86,.96,1),Color(.62,.44,.42),Color(.62,.74,.70),Color(1,1,.95),Color(.62,.52,.95),Color(.56,.80,.86)]
 const MANY=9
+# The chart takes the colour of the tier it shows: for the sea and for its letters.
+const TIER_LIGHT=[Color(1,1,1),Color(1,.66,.50),Color(.66,.52,.84)]
+const TIER_MIST=[Color(0,0,0,0),Color(.86,.24,.06,.20),Color(.34,.08,.50,.24)]
+const TIER_INK=[Color("8fdcf0"),Color("ffab7c"),Color("d3a6ff")]
+const TIER_DARK=[Color(.01,.07,.11),Color(.15,.035,.02),Color(.075,.02,.15)]
 const LAST=Coral.STAGES-1
 var ui
 var view=SubViewport.new()
@@ -362,7 +367,7 @@ func dress():
 
 # Buoys, islets, forts and lairs carry the state of their stage in colour.
 func set_stones(story):
-    var key=str([story.cleared,story.selected,ui.preview_stop,seas.keys()])
+    var key=str([story.cleared,story.selected,ui.preview_stop,seas.keys(),ui.grade])
     if key==stones_key:return
     stones_key=key
     var lists=[[],[],[],[]]
@@ -370,10 +375,16 @@ func set_stones(story):
         for j in 10:
             var i=s*10+j
             var p=stop(i)
-            var col=Color(LEAF,.35) if i<story.cleared else (Color(GOLD,1.) if i==story.cleared else Color(FADED,.15))
-            if Coral.is_boss(i) and i>story.cleared:col=Color(.78,.30,.28,.2)
+            var at_hand=standing(story,i)
+            var col=Color(LEAF,.35) if at_hand==2 else (Color(GOLD,1. if ui.grade==0 else .5) if at_hand==1 else Color(FADED,.15))
+            if Coral.is_boss(i) and at_hand==0:col=Color(.78,.30,.28,.2)
             lists[stone_kind(i)].append([place(p.x,p.y,0.,1.),col,STONE[s]])
     for k in 4:pour(stones[k],lists[k])
+
+# A stage on the tier the chart shows: 2 won, 1 open, 0 shut.
+func standing(story,i):
+    if story.won_at(ui.grade,i):return 2
+    return int(story.can_sail(ui.grade,i))
 
 func stone_kind(i):
     var j=i%10
@@ -489,7 +500,7 @@ func step(dt):
     var q=stop(clampi(ui.preview_stop,0,LAST))
     pillar.position=Vector3(q.x,0,-q.y)
     pillar.visible=seas.has(int(ui.preview_stop/10))
-    mats.pillar.set_shader_parameter("tint",GOLD if ui.preview_stop<=story.cleared else Color("b7c7d6"))
+    mats.pillar.set_shader_parameter("tint",GOLD if standing(story,clampi(ui.preview_stop,0,LAST)) else Color("b7c7d6"))
 
 func load_tone(d):
     var c=[Color("c8f0f6"),Color("b4dfc4"),Color("46527e"),Color("e4f6fc"),Color("8a3a28"),Color("7f9d90"),Color("ffe6b0"),Color("3a1c68"),Color("12304e")]
@@ -542,9 +553,9 @@ func show_stop(i):
     var p=stop(clampi(i,0,LAST))
     # Keep the whole sea in view unless the stop hides under the shelf or the title.
     goal=clampf(at,s-5.,s+5.)
-    if p.y-goal< -10.5:goal=p.y+10.5
+    if p.y-goal< -8.:goal=p.y+8.
     if i%10==9:goal=s+5.
-    goal=clampf(goal,s-SLACK,s+SLACK)
+    goal=clampf(goal,s-SLACK+.5,s+SLACK-.5)
 
 func set_course(i):
     if is_equal_approx(berth_to,i):return
@@ -760,10 +771,10 @@ func slide(p):
     note_sea()
 
 func rail():
-    return Rect2(ui.bounds.x-36,ui.roof+maxf(214.,ui.bounds.y*.19),4,ui.bounds.y*.40)
+    return Rect2(ui.bounds.x-36,ui.roof+maxf(292.,ui.bounds.y*.19),4,ui.bounds.y*.36)
 
 func shelf_top():
-    return ui.bounds.y-ui.sill-322.
+    return ui.bounds.y-ui.sill-382.
 
 # --- ink over the picture -----------------------------------------------------------
 func seat(v):
@@ -776,14 +787,17 @@ func paint(story):
     if not awake:
         _process(0.)
     ui.draw_rect(Rect2(-4,-80,b.x+8,b.y+200),load_tone(at+20.).darkened(.25))
-    ui.draw_texture_rect(view.get_texture(),Rect2(Vector2.ZERO,b),false)
+    ui.draw_texture_rect(view.get_texture(),Rect2(Vector2.ZERO,b),false,TIER_LIGHT[ui.grade])
+    if ui.grade:ui.draw_rect(Rect2(Vector2.ZERO,b),TIER_MIST[ui.grade])
     ui.afloat=true
     for i in stops_in_view():numeral(i,story)
     ui.afloat=false
     part_targets()
     title(story)
+    tier_row(story)
     compass(story)
-    shelf(story)
+    if ui.star_page:star_shelf(story)
+    else:shelf(story)
 
 func stops_in_view():
     var list=[]
@@ -791,7 +805,7 @@ func stops_in_view():
         for j in 10:
             var i=s*10+j
             var p=seat(face_at(i))
-            if p.y>ui.roof+184. and p.y<shelf_top()+4. and p.x>8. and p.x<ui.bounds.x-8.:list.append(i)
+            if p.y>ui.roof+300. and p.y<shelf_top()+4. and p.x>8. and p.x<ui.bounds.x-8.:list.append(i)
     # Near stops last, so their taps win over those behind.
     list.sort()
     list.reverse()
@@ -802,25 +816,35 @@ func numeral(i,story):
     var boss=Coral.is_boss(i)
     var r=seat(face_at(i)+Vector3(1.18 if boss else .86,0,0)).x-p.x
     var chosen=i==ui.preview_stop
-    var done=i<story.cleared
-    var now=i==story.cleared
+    var state=standing(story,i)
+    var done=state==2
+    # On the higher tiers all ten stages of a sea open together, so none of them is "the next".
+    var now=ui.grade==0 and state==1
     var fog=smoothstep(0.,1.,(stop(i).y-front)/3.)
     if fog>0.:ui.draw_circle(p,r*1.02,Color(.05,.13,.19,.62*fog),true,-1,true)
     if chosen:
         var beat=.5+.5*sin(ui.g.clock*4.)
-        ui.draw_arc(p,r*1.30+3.*beat,0,TAU,48,Color(GOLD,.95) if i<=story.cleared else Color("dfe9f2"),4.,true)
+        ui.draw_arc(p,r*1.30+3.*beat,0,TAU,48,Color(GOLD,.95) if state else Color("dfe9f2"),4.,true)
         var tip=p-Vector2(0,r*1.55+(16. if boss else 4.)+7.*beat)
-        ui.draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-13,-17),tip+Vector2(0,-11),tip+Vector2(13,-17)]),GOLD if i<=story.cleared else Color("dfe9f2"))
+        ui.draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-13,-17),tip+Vector2(0,-11),tip+Vector2(13,-17)]),GOLD if state else Color("dfe9f2"))
     elif now:
         var u=fract(ui.g.clock*.7)
         ui.draw_arc(p,r*(1.15+.5*u),0,TAU,40,Color(GOLD,.8*(1.-u)),3.,true)
-    var ink=Color("fff6dd") if done or now else Color("a9bcc9")
+    var ink=Color("fff6dd") if state else Color("a9bcc9")
     var sz=maxi(18,roundi(r*(.98 if not boss else .92)))
     ui.bold(str(i+1),p-Vector2(0,1),r*1.75,sz,GOLD if now else ink,Color(.02,.07,.10,.9))
-    if done:tick(p+Vector2(r*.80,r*.72),clampf(r*.34,8.,13.))
-    if i>story.cleared and (chosen or boss):ui.paint_art("lock",p+Vector2(r*.82,r*.72),clampf(r*.95,24.,38.))
+    if done:
+        # The stars of this tier, under the number.
+        var s=clampf(r*.36,8.5,14.)
+        var bits=story.star_bits(ui.grade,i)
+        var low=p+Vector2(0,r*1.02)
+        ui.draw_style_box(ui.flat(Color(.02,.07,.10,.80),12),Rect2(low-Vector2(s*3.5,s*1.2),Vector2(s*7.,s*2.4)))
+        for k in 3:ui.star(low+Vector2((k-1)*s*2.15,0),s,bits>>k&1==1)
+    if state==0 and (chosen or boss):ui.paint_art("lock",p+Vector2(r*.82,r*.72),clampf(r*.95,24.,38.))
     var pad=maxf(46.,r*1.25)
-    if p.y<shelf_top()+4.:ui.buttons.append([Rect2(p-Vector2.ONE*pad,Vector2.ONE*pad*2.),"stop"+str(i)])
+    # A large stage close under the tabs gives way to them.
+    var top=maxf(p.y-pad,ui.roof+256.)
+    if p.y<shelf_top()+4.:ui.buttons.append([Rect2(p.x-pad,top,pad*2.,p.y+pad-top),"stop"+str(i)])
 
 # Neighbours far up the chart crowd together. Each keeps its own half of the water between.
 func part_targets():
@@ -842,16 +866,11 @@ func part_targets():
             list[i][0]=small if low==a else big
             list[j][0]=big if low==a else small
 
-func tick(p,r):
-    ui.draw_circle(p,r+2.,Color("173a22"),true,-1,true)
-    ui.draw_circle(p,r,Color("5cb84a"),true,-1,true)
-    ui.draw_polyline(PackedVector2Array([p+Vector2(-.45,.02)*r,p+Vector2(-.1,.4)*r,p+Vector2(.5,-.36)*r]),Color.WHITE,maxf(2.,r*.26),true)
-
 func title(story):
     var b=ui.bounds
     var s=ui.sea_index
-    ui.shade_on(ui,Rect2(-4,-80,b.x+8,300+ui.roof),Color(.01,.07,.11,.86),false)
-    ui.shade_on(ui,Rect2(-4,-80,b.x+8,250+ui.roof),Color(.01,.07,.11,.60),false)
+    ui.shade_on(ui,Rect2(-4,-80,b.x+8,390+ui.roof),Color(TIER_DARK[ui.grade],.86),false)
+    ui.shade_on(ui,Rect2(-4,-80,b.x+8,340+ui.roof),Color(TIER_DARK[ui.grade],.66),false)
     ui.text_at("Hải vực %d / %d"%[s+1,MANY],Vector2(b.x*.5,ui.roof+48),20,GOLD)
     ui.bold(Coral.BOOK.SEAS[s],Vector2(b.x*.5,ui.roof+92),b.x-220.,50,Color("fff1cf"),Color(.02,.07,.10,.85))
     if s*10<=story.cleared:
@@ -866,78 +885,172 @@ func title(story):
         ui.draw_polyline(PackedVector2Array([p+Vector2(-8*i+down,-17),p+Vector2(9*i+down,0),p+Vector2(-8*i+down,17)]),Color("ffe3a8"),5.,true)
         ui.buttons.append([box,"shop_prevsea" if i<0 else "shop_nextsea"])
 
+# Three tiers of the same sea, and the chest its stars fill.
+func tier_row(story):
+    var left=ui.col_l()
+    var s=ui.sea_index
+    var y=ui.roof+166.
+    var w=(ui.col_r()-left-164.)/3.
+    ui.draw_style_box(ui.flat(Color(.01,.05,.08,.62),20),Rect2(left,y,w*3.,88))
+    for k in 3:
+        var box=Rect2(left+w*k,y,w,88)
+        var on=k==ui.grade
+        var mid=box.get_center()
+        var ink=TIER_INK[k]
+        if on:
+            ui.draw_style_box(ui.flat(ink,18),box.grow(-5))
+            ui.draw_style_box(ui.flat(TIER_DARK[k].lightened(.10),15),box.grow(-8))
+        elif ui.press_of(box):ui.draw_style_box(ui.flat(Color(1,1,1,.10),18),box.grow(-5))
+        var open=story.grade_open(k,s)
+        ui.bold(Coral.GRADES[k],mid-Vector2(0,15),w-26,22,ink if on else Color(ink,.72))
+        if open:
+            ui.star(mid+Vector2(-27,18),9.,true)
+            ui.text_at("%d/30"%story.sea_stars(k,s),mid+Vector2(-12,18),18,Color("fff1cf") if on else Color("b9d0d0"),-1,0)
+        else:ui.paint_art("lock",mid+Vector2(0,18),30,Color(1,1,1,1. if on else .7))
+        ui.buttons.append([box,"shop_bar"+str(k)])
+    var chest=Rect2(ui.col_r()-154,y,154,88)
+    var waiting=story.chests_waiting(ui.grade,s)
+    ui.draw_style_box(ui.flat(Color(.01,.05,.08,.62),20),chest)
+    if ui.press_of(chest) or ui.star_page:ui.draw_style_box(ui.flat(Color(1,1,1,.12),18),chest.grow(-5))
+    var seat_at=Vector2(chest.position.x+46,chest.get_center().y)
+    if waiting:
+        ui.draw_texture_rect(ui.tex("glow"),Rect2(seat_at-Vector2.ONE*58,Vector2.ONE*116),false,Color(1.,.78,.35,.55+.25*sin(ui.g.clock*4.)))
+    ui.paint_art("chest0",seat_at,62.)
+    var taken=range(3).filter(func(k):return story.chest_taken(ui.grade,s,k)).size()
+    ui.bold("%d/3"%taken,Vector2(chest.position.x+110,chest.get_center().y-13),60,24,Color("fff1cf"))
+    ui.text_at("Rương",Vector2(chest.position.x+110,chest.get_center().y+17),18,Color("ffd88e") if waiting else Color("b9d0d0"),0,0)
+    if waiting:ui.new_dot(Vector2(chest.end.x-12,chest.position.y+12))
+    ui.buttons.append([chest,"shop_stars"])
+
 # A slim line of the whole voyage. Slide a thumb along it to travel.
 func compass(story):
     var r=rail()
     var x=r.get_center().x
     ui.draw_style_box(ui.flat(Color(.01,.08,.12,.46),17),r.grow_individual(15,24,15,24))
     ui.draw_line(Vector2(x,r.position.y),Vector2(x,r.end.y),Color(1,1,1,.30),3.,true)
-    var reach=story.cleared/10.
+    var reach=story.cleared/10. if ui.grade==0 else 0.
     ui.draw_line(Vector2(x,r.end.y),Vector2(x,r.end.y-r.size.y*minf(1.,reach/(MANY-1.))),GOLD,3.,true)
     for s in MANY:
         var p=Vector2(x,r.end.y-r.size.y*s/(MANY-1.))
-        var open=s*10<=story.cleared
+        var open=s*10<=story.cleared if ui.grade==0 else story.grade_open(ui.grade,s)
         ui.draw_circle(p,8. if s!=ui.sea_index else 12.,Color("0b2833"),true,-1,true)
         ui.draw_circle(p,5.5 if s!=ui.sea_index else 9.5,GOLD if open else FADED,true,-1,true)
     var here=clampf((at-REST)/((MANY-1)*L),0.,1.)
     var m=Vector2(x,r.end.y-r.size.y*here)
     ui.draw_colored_polygon(PackedVector2Array([m+Vector2(-15,0),m+Vector2(-27,-9),m+Vector2(-27,9)]),Color("fff1cf"))
 
-func shelf(story):
+func shelf_frame():
     var b=ui.bounds
     var y=shelf_top()
+    ui.compass_frame(Rect2(0,y,b.x,b.y-y+90.))
+    if ui.grade:ui.shade_on(ui,Rect2(0,y+4,b.x,190),Color(TIER_DARK[ui.grade].lightened(.06),.85),false)
+
+func shelf(story):
+    var y=shelf_top()
     var i=ui.preview_stop
+    var grade=ui.grade
     var info=Coral.ROUTES[i]
     var left=ui.col_l()
     var right=ui.col_r()
-    ui.compass_frame(Rect2(0,y,b.x,b.y-y+90.))
-    var state="Đã qua" if i<story.cleared else ("Ải hiện tại" if i==story.cleared else "Chưa mở")
-    var hue=LEAF if i<story.cleared else (GOLD if i==story.cleared else Color("b7c7d6"))
-    var num="%02d"%(i+1)
-    ui.bold(num,Vector2(left,y+38),90,50,GOLD,Color(0,0,0,0),-1)
-    ui.bold(info[0],Vector2(left+92,y+24),right-left-240.,35,Color("fff6e2"),Color(0,0,0,0),-1)
-    ui.text_at(state,Vector2(right,y+24),20,hue,1,0)
-    var events=[]
-    for id in info[5]:events.append(ui.loc(Coral.EVENTS[id]))
-    ui.fit("  ·  ".join(events),Vector2(left+92,y+62),right-left-96.,20,Color("bfe0ea"),-1)
-    var row=y+122.
+    var at_hand=standing(story,i)
+    shelf_frame()
+    var state=["Chưa mở","Ải hiện tại" if grade==0 else "Chưa thắng","Đã qua"][at_hand]
+    var hue=[Color("b7c7d6"),GOLD,LEAF][at_hand]
+    ui.bold("%02d"%(i+1),Vector2(left,y+38),90,50,GOLD if grade==0 else TIER_INK[grade],Color(0,0,0,0),-1)
+    ui.bold(info[0],Vector2(left+92,y+24),right-left-260.,35,Color("fff6e2"),Color(0,0,0,0),-1)
+    ui.text_at(state,Vector2(right,y+22),20,hue,1,0)
+    ui.text_at("Địch cấp %d"%(i+1+Coral.GRADE_LEVEL[grade]),Vector2(right,y+62),20,Color("fff6e2") if grade==0 else TIER_INK[grade],1,0)
+    if grade==2:
+        for k in 2:ui.fit(Coral.NIGHT_RULE[k],Vector2(left+92,y+56+k*25),right-left-260.,19,TIER_INK[2],-1)
+    else:
+        var events=[]
+        for id in info[5]:events.append(ui.loc(Coral.EVENTS[id]))
+        ui.fit("  ·  ".join(events),Vector2(left+92,y+62),right-left-260.,20,Color("bfe0ea"),-1)
+    var row=y+126.
     var one=left+172.
     var two=left+366.
+    var won=at_hand==2
     ui.paint_art("gun"+str(info[4]),Vector2(one+22,row),58)
-    ui.paint_art("chest0" if i>=story.cleared else "chest1",Vector2(two+22,row),52)
+    ui.paint_art("gem" if grade else ("chest1" if won else "chest0"),Vector2(two+22,row),48 if grade else 52)
     hourglass(Vector2(left+18,row))
     fact("Thời gian","5–6 phút" if Coral.is_boss(i) else "3 phút",left+46,row,112.)
     fact("Bản vẽ",ui.Kit.GUN[info[4]],one+58,row,126.)
-    var gift=story.gift(i).split("  ·  ")
-    var won=i<story.cleared
+    var gift=story.gift(i).split("  ·  ") if grade==0 else PackedStringArray(["+%d kim cương"%Coral.grade_gems(grade,i)])
     var pay=GOLD if not won else Color("9fb6c2")
     if gift.size()>1:
         ui.fit(gift[0],Vector2(two+58,row-13),right-two-58.,20,pay,-1)
         ui.fit(gift[1],Vector2(two+58,row+13),right-two-58.,20,pay,-1)
-    else:fact("Đã nhận" if won else "Phần thưởng",gift[0],two+58,row,right-two-58.,pay)
+    else:fact("Đã nhận" if won else "Thắng lần đầu",gift[0],two+58,row,right-two-58.,pay)
+    # Three stars, each with what it asks.
+    var bits=story.star_bits(grade,i)
+    var line=Rect2(left,y+168,right-left,52)
+    ui.draw_style_box(ui.flat(Color(1,1,1,.05),16),line)
+    for k in 3:
+        var got=bits>>k&1==1
+        var x=line.position.x+line.size.x*[0.,.25,.65][k]
+        ui.star(Vector2(x+24,line.get_center().y),14.,got)
+        ui.fit(Coral.STAR[k],Vector2(x+45,line.get_center().y),line.size.x*[.25,.40,.35][k]-52.,19,Color("fff1cf") if got else Color("9fb6c2"),-1)
     var h=92.
-    var by=y+182.
+    var by=y+242.
     ui.chevron(Rect2(left,by,92,h))
     var main=Rect2(left+104,by,right-left-104,h)
-    if i<=story.cleared:
-        var again=i<story.cleared
-        var wide=main.size.x-(196. if again else 0.)
-        var c=ui.solid_button(Rect2(main.position,Vector2(wide,h)),"gold","route")
-        ui.bold("Chọn ải %02d"%(i+1),c,wide-40,32,Color("4a2505"))
-        if again:
-            # The same stage, fifteen levels harder, for diamonds once.
-            var box=Rect2(main.end.x-186,by,186,h)
-            var mid=box.get_center()
-            ui.quiet_button(box,"","shop_elite")
-            ui.bold("Tinh anh",mid-Vector2(0,17),170,23,Color("ffb8a6"))
-            if story.elite[i]:ui.text_at("Đã thắng",mid+Vector2(0,19),18,LEAF,0,0)
-            else:
-                ui.paint_art("gem",mid+Vector2(-18,19),32)
-                ui.bold("+%d"%story.ELITE_GEMS[int(Coral.is_boss(i))],mid+Vector2(2,18),80,21,Color("fff6e2"),Color(0,0,0,0),-1)
+    if at_hand and grade==0:
+        ui.bold("Chọn ải %02d"%(i+1),ui.solid_button(main,"gold","route"),main.size.x-40,32,Color("4a2505"))
+    elif at_hand:
+        var c=ui.solid_button(main,"gold","shop_depart")
+        ui.bold("Ra khơi",c-Vector2(0,14),main.size.x-40,32,Color("4a2505"))
+        ui.fit(["","Tinh anh  ·  Ải %02d","Ác mộng  ·  Ải %02d"][grade]%(i+1),c+Vector2(0,23),main.size.x-40,20,Color("532a06"))
     else:
         ui.draw_style_box(ui.flat(Color(1,1,1,.05),18),main)
         ui.paint_art("lock",Vector2(main.position.x+44,main.get_center().y),46)
-        ui.fit("Cần qua ải %02d"%i,main.get_center()+Vector2(20,0),main.size.x-110,24,Color("d9e6ee"))
+        if grade==0:ui.fit("Cần qua ải %02d"%i,main.get_center()+Vector2(20,0),main.size.x-110,24,Color("d9e6ee"))
+        else:
+            ui.fit(Coral.GRADE_LOCK[grade],main.get_center()+Vector2(28,0),main.size.x-180,21,Color("d9e6ee"))
+            ui.text_at("%d/10"%story.sea_wins(grade-1,int(i/10)),Vector2(main.end.x-18,main.get_center().y),20,GOLD,1,0)
+
+# The three chests of this sea on this tier, in the place of the stage card.
+func star_shelf(story):
+    var y=shelf_top()
+    var left=ui.col_l()
+    var right=ui.col_r()
+    var s=ui.sea_index
+    var have=story.sea_stars(ui.grade,s)
+    shelf_frame()
+    ui.bold("Rương sao",Vector2(left,y+24),300,35,Color("fff6e2"),Color(0,0,0,0),-1)
+    ui.fit(Coral.GRADES[ui.grade],Vector2(left,y+62),300,20,TIER_INK[ui.grade],-1)
+    ui.star(Vector2(right-110,y+30),17.,true)
+    ui.bold("%d/30"%have,Vector2(right,y+31),88,30,GOLD,Color(0,0,0,0),1)
+    # One line of thirty stars with a chest at every ten.
+    var a=left+10.
+    var span=right-left-70.
+    var bar=Rect2(a,y+112,span,12)
+    ui.draw_style_box(ui.flat(Color(1,1,1,.12),6),bar)
+    if have:ui.draw_style_box(ui.flat(GOLD,6),Rect2(bar.position,Vector2(maxf(12.,span*have/30.),12)))
+    for k in 3:
+        var p=Vector2(a+span*(k+1)/3.,y+118)
+        var prize=Coral.CHEST[ui.grade][k]
+        var taken=story.chest_taken(ui.grade,s,k)
+        var ready=story.chest_ready(ui.grade,s,k)
+        if ready:ui.draw_texture_rect(ui.tex("glow"),Rect2(p-Vector2.ONE*64,Vector2.ONE*128),false,Color(1.,.78,.35,.6+.25*sin(ui.g.clock*4.)))
+        ui.draw_circle(p,33,Color("0b2833"),true,-1,true)
+        ui.draw_arc(p,33,0,TAU,40,GOLD if ready or taken else Color(1,1,1,.25),3.,true)
+        ui.paint_art("chest1" if taken else "chest0",p,48,Color(1,1,1,1. if ready else .75))
+        var row=y+176
+        ui.paint_art("gem" if prize[0] else "coin",Vector2(p.x-26,row),30)
+        ui.bold("+%d"%prize[1],Vector2(p.x-7,row),70,22,Color("9fb6c2") if taken else Color("fff6e2"),Color(0,0,0,0),-1)
+        if taken:ui.text_at("Đã nhận",Vector2(p.x,row+30),18,LEAF,0,0)
+        else:
+            ui.star(Vector2(p.x-16,row+29),8.5,true)
+            ui.text_at(str(10*(k+1)),Vector2(p.x-2,row+30),18,GOLD,-1,0)
+    var by=y+242.
+    ui.chevron(Rect2(left,by,92,92),"shop_stars")
+    var main=Rect2(left+104,by,right-left-104,92)
+    if story.chests_waiting(ui.grade,s):
+        ui.bold("Mở rương",ui.solid_button(main,"gold","shop_unlock"),main.size.x-40,32,Color("4a2505"))
+    else:
+        ui.draw_style_box(ui.flat(Color(1,1,1,.05),18),main)
+        var left_over=range(3).filter(func(k):return not story.chest_taken(ui.grade,s,k))
+        ui.fit("Đã mở hết rương của vùng này" if left_over.is_empty() else "Sao cho rương kế tiếp: %d/%d"%[have,10*(left_over[0]+1)],main.get_center(),main.size.x-40,22,Color("d9e6ee"))
 
 func fact(label,value,x,y,w,col=Color("fff6e2")):
     # Two lines rather than small print

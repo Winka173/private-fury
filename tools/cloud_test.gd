@@ -33,7 +33,7 @@ func run():
     port.gold=4321
     await cloud.meet(true)
     var row=await cloud.pull()
-    check(row is Dictionary and cloud.score(row)=={"cleared":7,"voyages":11},"the save reached the cloud: %s"%str(cloud.score(row) if row is Dictionary else row))
+    check(row is Dictionary and cloud.score(row)=={"cleared":7,"voyages":11,"stars":7},"the save reached the cloud: %s"%str(cloud.score(row) if row is Dictionary else row))
     # A second phone that is further along asks before anything is lost, and keeping the phone overwrites the cloud.
     port.coral.cleared=9
     port.voyages=10
@@ -41,7 +41,7 @@ func run():
     check(not cloud.choice.is_empty(),"two different saves: the player is asked")
     await cloud.keep_here()
     row=await cloud.pull()
-    check(cloud.score(row)=={"cleared":9,"voyages":10},"keeping the phone's save overwrites the cloud")
+    check(cloud.score(row)=={"cleared":9,"voyages":10,"stars":9},"keeping the phone's save overwrites the cloud")
     # A fresh phone takes the cloud save without asking.
     g.story_port=g.Dock.new()
     g.story_port.campaign()
@@ -54,7 +54,7 @@ func run():
     g.story_port.voyages=14
     await cloud.meet()
     row=await cloud.pull()
-    check(cloud.score(row)=={"cleared":12,"voyages":14},"a phone that is ahead saves itself")
+    check(cloud.score(row)=={"cleared":12,"voyages":14,"stars":12},"a phone that is ahead saves itself")
     g.story_port.coral.cleared=3
     g.story_port.voyages=4
     await cloud.meet()

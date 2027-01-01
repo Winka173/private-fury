@@ -1,45 +1,113 @@
 extends RefCounted
-# The enemies of the later seas. Each asks one thing of the steering thumb:
-#   miner   crosses ahead and leaves a fence of mines  go round the end, or through a gap
-#   whaler  fires a harpoon down a marked lane         cross the lane, or the ship is held for a moment
-#   mortar  lobs three shells along your course        turn off the course, or come in close where it cannot fire
-#   ray     charges the water round itself             break off and run straight out of the ring, then come back
-# They only have hull. Which sea has which: FOES in fury/coral.gd. Models: tools/foes.py.
+# The kinds every sea brings besides its own fleet. Each asks one thing of the steering thumb:
+#   flyer    a shoal leaps across the bow               ease off or bear away, and let it pass ahead
+#   croc     lies like a log, then snaps at what is     swing round to its tail, it turns slowly
+#            before its snout
+#   miner    crosses ahead and leaves a fence of mines  go round the end, or through a gap
+#   volt     lets go a ball of lightning that follows   run straight at first, then turn hard across it
+#   whaler   fires a harpoon down a marked lane         cross the lane, or the ship is held for a moment
+#   breaker  lays a wall of floes along one side        turn to the other side, never into its wake
+#   mortar   lobs three shells along your course        turn off the course, or come in close where it cannot fire
+#   spitter  rains lava in a wide ring round itself     go in close to it, or stay far out
+#   lantern  only its lamp shows from afar; its beam    sail the way the beam turns, or keep out of reach
+#            sweeps round
+#   ray      charges the water round itself             break off and run straight out of the ring, then come back
+#   siren    draws the ship towards her rocks           point the bow away from her and hold it there
+#   eel      dives along a line across the course       thread the gap between two humps
+#   angler   hides under a crate that is its lure       leave that crate alone
+#   comet    draws a circle round the ship              leave the circle before it closes
+# They only have hull. Which sea has which: FOES in fury/coral.gd. Models: tools/foes.py and tools/foes_sea.py.
 # A new kind is an ordinary enemy of role 0 with "foe" set. combat.gd moves it, steer() says where to.
-const KINDS=["miner","whaler","mortar","ray"]
-const NAME={"miner":"Tàu rải mìn","whaler":"Tàu săn cá voi","mortar":"Tàu súng cối","ray":"Cá đuối sét"}
+# New kinds go to the end: the place in the list is the place in both picture sheets and in the lessons.
+const KINDS=["miner","whaler","mortar","ray","flyer","croc","volt","breaker","spitter","lantern","siren","eel","angler","comet"]
+const NAME={"miner":"Tàu rải mìn","whaler":"Tàu săn cá voi","mortar":"Tàu súng cối","ray":"Cá đuối sét","flyer":"Đàn cá chuồn","croc":"Cá sấu hoang đảo",
+    "volt":"Tàu cầu sét","breaker":"Tàu phá băng","spitter":"Cua núi lửa","lantern":"Thuyền đèn ma","siren":"Tiên cá hát","eel":"Lươn vực thẳm","angler":"Cá mồi câu","comet":"Sao chổi con"}
 # hp is a share of the hull of an ordinary gun ship of the same stage: between a raider (.75) and a large ship (1.55).
+# No hull: a creature, drawn by rig() from art/titan_<kind>. from: the first stage it comes in, counted from 0, if that is not
+# the first of its sea. wide: its attack takes a lot of water, so only one of these is about at a time.
 const KIND={
-    "miner":{"hull":"miner_1","size":.60,"hp":1.,"pace":5.,"helm":1.8,"like":"fort_1"},
-    "whaler":{"hull":"whaler_1","size":.60,"hp":.95,"pace":2.7,"helm":1.4,"like":"saw_2"},
-    "mortar":{"hull":"mortar_1","size":.68,"hp":1.35,"pace":2.3,"helm":1.2,"like":"fort_2"},
-    "ray":{"hull":"","size":.82,"hp":1.1,"pace":4.6,"helm":2.3,"like":""}}
+    "miner":{"hull":"miner_1","size":.60,"hp":.85,"pace":5.,"helm":1.8,"like":"fort_1"},
+    "whaler":{"hull":"whaler_1","size":.60,"hp":.95,"pace":3.6,"helm":1.7,"like":"saw_2"},
+    "mortar":{"hull":"mortar_1","size":.68,"hp":1.35,"pace":2.3,"helm":1.2,"like":"fort_2","wide":true},
+    "ray":{"hull":"","size":.82,"hp":1.1,"pace":4.6,"helm":2.3,"like":""},
+    "flyer":{"hull":"","size":1.,"hp":.75,"pace":6.,"helm":3.,"like":"","from":3},
+    "croc":{"hull":"","size":.72,"hp":1.,"pace":4.6,"helm":1.45,"like":""},
+    "volt":{"hull":"volt_1","size":.62,"hp":1.,"pace":3.6,"helm":1.5,"like":"thunder_2","from":23,"wide":true},
+    "breaker":{"hull":"breaker_1","size":.70,"hp":1.45,"pace":3.4,"helm":2.2,"like":"fort_2","from":33},
+    "spitter":{"hull":"","size":.74,"hp":1.3,"pace":4.4,"helm":1.8,"like":"","from":43,"wide":true},
+    "lantern":{"hull":"lantern_1","size":.64,"hp":.9,"pace":3.8,"helm":1.8,"like":"ghost_1","wide":true},
+    "siren":{"hull":"","size":.92,"hp":1.3,"pace":3.4,"helm":1.2,"like":"","from":63,"wide":true},
+    "eel":{"hull":"","size":.74,"hp":1.1,"pace":6.,"helm":2.6,"like":"","wide":true},
+    "angler":{"hull":"","size":.78,"hp":1.2,"pace":3.2,"helm":1.8,"like":"","from":74},
+    "comet":{"hull":"","size":.74,"hp":.9,"pace":6.4,"helm":3.,"like":"","wide":true}}
 # Stern, bow and beam for fury/hulls.gd.
-const FORM={"miner":[2.9,2.7,1.34],"whaler":[3.15,3.35,.92],"mortar":[2.68,2.66,1.48]}
+const FORM={"miner":[2.9,2.7,1.34],"whaler":[3.15,3.35,.92],"mortar":[2.68,2.66,1.48],"volt":[2.9,3.1,1.14],"breaker":[2.8,3.4,1.38],"lantern":[3.1,3.1,.86]}
 const MINE_LIFE=11.
 const MINE_ARM=1.1
 const MINE_REACH=1.5
 const MINE_MOST=12
-const LANE=13.
-const AIM=1.45
+const LANE=16.
+const AIM=1.4
 const LANE_HALF=.95
 const SHAFT=24.
-const RING=5.
+const RING=5.8
 const CHARGE=1.7
+const LEAP_AIM=1.25
+const LEAP_HALF=1.8
+const LEAP_PACE=13.
+const BITE=1.1
+const BITE_REACH=6.3
+const BITE_WIDE=.64
+const LOAD=1.1
+const ORB_LIFE=6.
+const ORB_REACH=1.3
+const ORB_PACE=4.5
+const ORB_TURN=1.1
+const FLOE_LIFE=9.
+const FLOE_ARM=.8
+const FLOE_REACH=1.35
+const FLOE_MOST=10
+const SPIT=2.
+const SPIT_IN=3.9
+const SPIT_OUT=7.4
+const WARM=1.25
+const SWEEP=3.
+const BEAM=7.2
+const BEAM_HALF=.62
+const BEAM_TURN=.95
+const SONG=3.1
+const TEETH=4.2
+const PULL=2.9
+const COIL=1.3
+const COIL_PACE=9.
+const COIL_STEP=4.3
+const COIL_REACH=1.5
+const SNAP=.95
+const MAW=2.9
+const LOOP=3.2
+const HALO=5.
 
 # --- who comes ----------------------------------------------------------------
-# Two waves in five bring a new kind, if the sea has one. Everything else keeps its old order.
+# Two waves in five bring one of these, one in five in the first sea. Everything else keeps its old order.
 func pick(g):
     var r=g.r
-    var list=g.Coral.FOES[clampi(int(r.zone),0,8)] if r.kind!="demo" else []
+    var zone=clampi(int(r.zone),0,8)
+    var list=g.Coral.FOES[zone].filter(func(k):return r.stop<0 or r.stop>=KIND[k].get("from",0)) if r.kind!="demo" else []
     var beat=r.wave_index%5
-    if list.is_empty() or beat not in [2,4]:return ""
-    var turn=int(r.wave_index/5)*2+int(beat==4)
+    if list.is_empty() or beat!=4 and (beat!=2 or zone==0):return ""
+    var turn=int(r.wave_index/5) if zone==0 else int(r.wave_index/5)*2+int(beat==4)
     var kind=list[(turn+maxi(0,r.stop)%10)%list.size()]
+    # The stage that shows a kind for the first time opens with it.
+    for k in list:
+        if r.stop>=0 and KIND[k].get("from",-1)==r.stop and turn<1:kind=k
     var same=0
+    var others=0
     for e in g.enemies:
-        if e.get("foe","")==kind and e.hp>0:same+=1
-    return kind if same<2 else ""
+        if e.hp<=0 or not e.has("foe"):continue
+        others+=1
+        if e.foe==kind:same+=1
+        if KIND[kind].has("wide") and KIND[e.foe].has("wide"):same+=2
+    return kind if same<2 and others<3 else ""
 
 func send(g,kind,from):
     var e=g.deploy(0,from)
@@ -51,8 +119,8 @@ func send(g,kind,from):
     e.max=roundi(e.max*spec.hp)
     e.hp=e.max
     e.next=g.r.time+2.2
-    if kind=="ray":
-        e.model="beast_ray"
+    if spec.hull=="":
+        e.model="beast_"+kind
         e.surfaced_at=g.r.time
     elif g.r.zone==5:e.ambush_until=g.r.time+2.25
     if not g.r.has("foes_met"):g.r.foes_met=[]
@@ -67,14 +135,22 @@ func steer(g,e,dir,distance,side,_wish):
     var course=Vector2.from_angle(g.player.dir)
     match e.foe:
         "miner":
-            # To and fro across the bow, drawing a fence of mines. Once passed it sails on beside the ship.
+            # To and fro across the bow, drawing a fence of mines. Once passed it overhauls the ship out on the beam, in plain
+            # sight, and only then turns across again.
+            var way=overhaul(g,e,10.5,5.6)
+            if way!=Vector2.ZERO:
+                e.erase("tack")
+                e.next=maxf(e.next,g.r.time+.6)
+                return way
+            # Crossing, it keeps its place ahead, so a whole row of mines lies before the bow.
+            e.pace=clampf(g.player.v.length()+1.4,KIND.miner.pace,8.)
             var local=(e.p-p).rotated(-g.player.dir)
-            if local.x<1.5:return course+course.orthogonal()*clampf((5.5 if local.y>0. else -5.5)-local.y,-1.,1.)*.5
+            var on=clampf((g.player.v.length()+(8.-local.x)*.8)/e.pace,-.3,.88)
             if not e.has("tack") or local.y*e.tack>4.6:e.tack=-1. if local.y>0. else 1.
-            return course.orthogonal()*e.tack+course*clampf((8.-local.x)*.25,-.2,.9)
+            return Vector2(on,sqrt(1.-on*on)*e.tack).rotated(g.player.dir)
         "whaler":
             if e.get("aim_until",0.)>g.r.time:return Vector2.from_angle(e.lane_dir)
-            return perch(g,e,7.6)
+            return ahead(g,e,5.5,7.6)
         "mortar":
             if e.get("recoil",0.)>g.r.time:return Vector2.from_angle(e.dir)
             return perch(g,e,10.6)
@@ -85,6 +161,84 @@ func steer(g,e,dir,distance,side,_wish):
                 return dir.orthogonal()*side-dir*.55
             e.pace=6.4 if distance>4. else KIND.ray.pace
             return e.p.direction_to(p+g.player.v*.35)
+        "flyer":
+            if e.get("leap_until",0.)>g.r.time:return Vector2.from_angle(e.lane_dir)
+            var local=(e.p-p).rotated(-g.player.dir)
+            e.pace=clampf(g.player.v.length()+2.8,KIND.flyer.pace,9.8)
+            return p+g.player.v*.6+Vector2(4.5,6.2 if local.y>0. else -6.2).rotated(g.player.dir)-e.p
+        "croc":
+            if e.get("bite_at",0.)>g.r.time:return Vector2.from_angle(e.bite_dir)
+            # After a snap it lies still for a moment with its mouth shut.
+            e.pace=.5 if e.get("spent",0.)>g.r.time else KIND.croc.pace
+            return dir
+        "volt":
+            return ahead(g,e,9.,9.)
+        "breaker":return skirt(g,e)
+        "spitter":
+            keep_up(g,e,9.5)
+            return dir if distance>6.2 else dir.orthogonal()*side-dir*clampf((5.2-distance)*.6,-.3,.8)
+        "lantern":
+            if e.get("sweep_until",0.)>g.r.time:return Vector2.from_angle(e.dir)
+            return ahead(g,e,4.5,5.6)
+        "siren":
+            e.pace=KIND.siren.pace if distance>6.5 else .9
+            return dir
+        "eel":
+            if e.get("lane_until",0.)>g.r.time:return Vector2.from_angle(e.lane_dir)
+            return ahead(g,e,9.,8.5)
+        "angler":return lurk(g,e,dir)
+        "comet":
+            return ahead(g,e,4.,6.)
+    return dir
+
+# The ship is faster than most of them. Whoever has dropped this far back may use everything it has.
+func keep_up(g,e,far):
+    var base=KIND[e.foe].pace
+    e.pace=clampf(g.player.v.length()+1.6,base,8.8) if e.p.distance_to(g.player.p)>far else base
+
+# Left behind, it comes up again out on the beam, in plain sight, and only then goes back to its work. Zero: it is ahead.
+func overhaul(g,e,far,wide):
+    var local=(e.p-g.player.p).rotated(-g.player.dir)
+    if local.x>far:e.behind=false
+    elif local.x<.5:e.behind=true
+    if not e.get("behind",false):return Vector2.ZERO
+    e.pace=clampf(g.player.v.length()+2.6,KIND[e.foe].pace,9.6)
+    return Vector2(1.,clampf(((wide if local.y>0. else -wide)-local.y)*.2,-.6,.6)).rotated(g.player.dir)
+
+func ahead(g,e,far,reach):
+    var way=overhaul(g,e,far,5.2)
+    if way!=Vector2.ZERO:return way
+    keep_up(g,e,reach+2.)
+    # It gives way only slowly, so the ship has it before the bow for a while.
+    e.pace=maxf(e.pace,g.player.v.length()*.86)
+    return perch(g,e,reach)
+
+# The icebreaker sails the ship's own course, slower, close along one side; then wide round the stern and up the other side.
+func skirt(g,e):
+    var local=(e.p-g.player.p).rotated(-g.player.dir)
+    if not e.has("flank"):
+        e.flank=1. if local.y>0. else -1.
+        e.around=local.x<4.
+    if not e.around and local.x<-5.:
+        e.around=true
+        e.flank=-e.flank
+    elif e.around and local.x>6.6:e.around=false
+    e.pace=clampf(g.player.v.length()+2.8,5.,9.8) if e.around else clampf(g.player.v.length()*.5,2.4,3.6)
+    var goal=Vector2(local.x+3.,e.flank*(6.8 if local.x<4. else 5.)) if e.around else Vector2(local.x+4.,e.flank*3.9)
+    return (goal-local).rotated(g.player.dir)
+
+# The angler: under water to a place ahead, then still below its lure, then up and hunting for a moment.
+func lurk(g,e,dir):
+    var local=(e.p-g.player.p).rotated(-g.player.dir)
+    match e.get("state","show"):
+        "swim":
+            e.pace=9.6
+            # Off to one side: who sails on passes it by, who wants the crate does not.
+            return (Vector2(11.,6.2 if local.y>0. else -6.2)-local).rotated(g.player.dir)
+        "bait","snap":
+            e.pace=.3
+            return e.p.direction_to(g.player.p)
+    e.pace=KIND.angler.pace
     return dir
 
 # What a tall phone shows round the ship, with a mast's height to spare.
@@ -105,38 +259,27 @@ func tick(g,e):
     var r=g.r
     var gap=e.p-g.player.p
     var away=gap.length()
+    # What ran under or over the ship becomes solid again only once it is clear of it. Otherwise it would throw the ship.
+    if e.get("fade",0.)>0. and away>3.5 and not (e.has("loop") or maxf(e.get("leap_until",0.),e.get("lane_until",0.))>r.time or e.get("state","show")!="show"):e.fade=0.
     match e.foe:
         "miner":
             var local=gap.rotated(-g.player.dir)
-            # Left behind and out of sight, it comes round and in again from ahead, as every straggler does (fury/battle.gd, pulse).
-            if local.x<1. and not in_view(gap):
-                var course=Vector2.from_angle(g.player.dir)
-                var far=minf(8.8/maxf(.05,absf(course.x)),15.5/maxf(.05,absf(course.y)))
-                var at=g.player.p+course*far+course.orthogonal()*signf(local.y)*3.
-                var berth=g.constrain(at,1.6)
-                if berth.distance_to(at)>1. or g.enemies.any(func(o):return o.id!=e.id and o.p.distance_to(at)<4.):return
-                e.p=berth
-                e.v=-course*2.
-                e.dir=(course.orthogonal()*-signf(local.y)).angle()
-                e.erase("tack")
-                e.next=r.time+.5
-                return
+            if e.get("behind",false):return
             # Only ahead of the bow: a mine astern of the ship asks nothing of anyone.
             if r.time<e.next or away>13. or local.x<3.4 or absf(local.y)>6.:return
-            e.next=r.time+1.25
+            e.next=r.time+1.55
             lay(g,e)
         "whaler":
             if e.get("aim_until",0.)>0.:
                 if r.time<e.aim_until:return
                 e.aim_until=0.
-                e.next=r.time+4.6
+                e.next=r.time+3.4
                 loose(g,e)
-            elif r.time>=e.next and away<11. and away>3.6:
+            elif r.time>=e.next and away<13. and away>3.2:
                 # The lane lies where the ship will be if it holds its course.
-                var lead=(AIM+away/SHAFT)*g.rng.randf_range(.88,1.04)
-                var goal=g.player.p+g.player.v*lead
+                var goal=meet(g,e.p,AIM,SHAFT)
                 # No shot at a ship that will be out of reach of the line.
-                if goal.distance_to(e.p)>LANE-.5:return
+                if goal.distance_to(e.p)>LANE-1.5:return
                 e.lane_dir=e.p.direction_to(goal).angle()
                 e.lane_from=e.p
                 e.aim_until=r.time+AIM
@@ -172,6 +315,252 @@ func tick(g,e):
                 g.danger(e.p,RING,CHARGE,28)
                 r.zones[-1].owner=e.id
                 g.powder.at(g,"charge",e.p,0.,1.25)
+        "flyer":
+            if e.get("leap_until",0.)>r.time:
+                if r.time<e.aim_until:return
+                if not e.leaping:
+                    e.leaping=true
+                    e.fade=1.
+                    e.pace=LEAP_PACE
+                    e.v=Vector2.from_angle(e.lane_dir)*LEAP_PACE
+                    g.powder.at(g,"splash",e.p,3.,1.3)
+                var axis=Vector2.from_angle(e.lane_dir)
+                var run=(r.time-e.aim_until)*LEAP_PACE
+                e.p=g.constrain(e.lane_from+axis*run,.6)
+                e.dir=e.lane_dir
+                var local=(g.player.p-e.lane_from).rotated(-e.lane_dir)
+                if not e.leapt and local.x>0. and local.x<e.lane_span and absf(local.x-run)<2.2 and absf(local.y)<LEAP_HALF:
+                    e.leapt=true
+                    g.damage(12.,g.player.p,Vector2.from_angle(e.lane_dir))
+                    g.powder.at(g,"wood",g.player.p,0.,1.3)
+            elif e.get("leaping",false):
+                e.leaping=false
+                e.next=r.time+4.4
+                g.effect(e.p,"splash")
+            elif r.time>=e.next and away<11. and away>4.:
+                var goal=meet(g,e.p,LEAP_AIM,LEAP_PACE)
+                var reach=goal.distance_to(e.p)
+                # Across the course, not along it, and no longer than the screen is wide.
+                if reach>10. or absf(e.p.direction_to(goal).dot(Vector2.from_angle(g.player.dir)))>.86:return
+                aim(g,e,goal,LEAP_AIM,reach+4.,LEAP_HALF)
+                e.leap_until=e.aim_until+(reach+4.)/LEAP_PACE
+                e.leapt=false
+                e.leaping=false
+                g.powder.at(g,"splash",e.p,0.,1.5)
+        "croc":
+            if e.has("bite_at"):
+                if r.time<e.bite_at:return
+                e.erase("bite_at")
+                e.spent=r.time+1.2
+                e.next=r.time+2.
+                e.snapped=r.time
+                e.v=Vector2.from_angle(e.bite_dir)*11.
+                g.effect(e.p+Vector2.from_angle(e.bite_dir)*2.6,"splash")
+                g.powder.at(g,"snap",e.p,4.,.6)
+                g.powder.at(g,"splash_big",e.p,-2.)
+                var local=(g.player.p-e.bite_from).rotated(-e.bite_dir)
+                if local.length()<BITE_REACH and absf(local.angle())<BITE_WIDE:g.damage(24.,g.player.p,Vector2.from_angle(e.bite_dir))
+            elif r.time>=e.next and away<8.5:
+                # It snaps at where the ship is going, but only at what lies before its snout.
+                var to=later(g,BITE)-e.p
+                var goal=to.angle()
+                if to.length()>BITE_REACH-.4 or absf(angle_difference(e.dir,goal))>1.:return
+                e.bite_at=r.time+BITE
+                e.bite_dir=goal
+                e.bite_from=e.p
+                e.wind_up=e.bite_at
+                e.still_until=e.bite_at
+                g.powder.at(g,"creak",e.p,4.,.7)
+        "volt":
+            if e.has("load_at"):
+                if r.time<e.load_at:return
+                e.erase("load_at")
+                e.next=r.time+6.6
+                if not r.has("orbs"):r.orbs=[]
+                r.orb_count=r.get("orb_count",0)+1
+                r.orbs.append({"p":e.p+e.p.direction_to(g.player.p)*1.6,"dir":e.p.direction_to(meet(g,e.p,.4,ORB_PACE)).angle(),"born":r.time,"id":e.id,"key":"orb%d"%r.orb_count})
+                g.powder.at(g,"thunder",e.p,-5.,1.6)
+            elif r.time>=e.next and away<13. and away>6. and not e.get("behind",false):
+                e.load_at=r.time+LOAD
+                e.wind_up=e.load_at
+                g.powder.at(g,"charge",e.p,0.,1.5)
+        "breaker":
+            if e.get("around",true) or away>12. or r.time<e.next:return
+            if not r.has("floes"):r.floes=[]
+            if r.floes.size()>=FLOE_MOST:return
+            var at=e.p-Vector2.from_angle(e.dir)*e.size*3.2
+            if r.floes.any(func(f):return f.p.distance_squared_to(at)<5.6):return
+            r.floe_count=r.get("floe_count",0)+1
+            r.floes.append({"p":at,"born":r.time,"key":"floe%d"%r.floe_count})
+            g.powder.at(g,"snap",at,-3.,.6)
+        "spitter":
+            if e.has("spit_at"):
+                if r.time<e.spit_at:return
+                e.erase("spit_at")
+                e.next=r.time+4.4
+                var reach=g.player.p.distance_to(e.spot)
+                for i in 9:g.effect(e.spot+Vector2.from_angle(TAU*i/9.+e.id)*lerpf(SPIT_IN+1.,SPIT_OUT-.8,fposmod(i*.618,1.)),"burst" if i%3==0 else "spout")
+                g.powder.at(g,"boom",e.spot,-3.,1.1)
+                if reach>SPIT_IN and reach<SPIT_OUT:g.damage(26.,g.player.p,e.spot.direction_to(g.player.p))
+            elif r.time>=e.next and away<8.:
+                e.spit_at=r.time+SPIT
+                e.wind_up=e.spit_at
+                e.still_until=e.spit_at
+                e.spot=e.p
+                g.powder.at(g,"thump",e.p,3.,.6)
+        "lantern":
+            if e.get("sweep_until",0.)>0.:
+                if r.time>=e.sweep_until:
+                    e.sweep_until=0.
+                    e.next=r.time+3.6
+                elif r.time>=e.sweep_go and not e.swept:
+                    var local=(g.player.p-e.p).rotated(-beam(r,e))
+                    if local.x>.5 and local.x<BEAM and absf(local.y)<BEAM_HALF:
+                        e.swept=true
+                        g.damage(25.,g.player.p,g.player.p.direction_to(e.p).orthogonal())
+            elif r.time>=e.next and away<6.8:
+                # The beam starts ahead of the ship and comes to meet it. Put about and sail before it, or get out of its reach.
+                var to=-gap
+                var way=signf(to.cross(g.player.v))
+                e.spin=-way if way!=0. else 1.
+                e.sweep_from=to.angle()-e.spin*1.9
+                e.sweep_go=r.time+WARM
+                e.sweep_until=e.sweep_go+SWEEP
+                e.still_until=e.sweep_until
+                e.wind_up=e.sweep_go
+                e.swept=false
+                g.powder.at(g,"charge",e.p,-2.,.7)
+        "siren":
+            if e.has("song_at"):
+                if r.time<e.song_at:return
+                e.erase("song_at")
+                e.next=r.time+4.6
+                for i in 6:g.effect(e.p+Vector2.from_angle(TAU*i/6.)*TEETH*.75,"spout")
+                g.powder.at(g,"splash_big",e.p,2.)
+                if away<TEETH:g.damage(30.,g.player.p,-gap/maxf(.1,away))
+            elif r.time>=e.next and away<8.4:
+                e.song_at=r.time+SONG
+                e.wind_up=e.song_at
+                e.still_until=e.song_at
+                g.powder.at(g,"dolphin",e.p,5.,.55)
+        "eel":
+            if e.get("lane_until",0.)>0.:
+                if r.time>=e.lane_until:
+                    e.lane_until=0.
+                    e.next=r.time+3.6
+                elif r.time>=e.lane_go:
+                    e.fade=1.
+                    e.pace=COIL_PACE
+                    e.dir=e.lane_dir
+                    e.p=g.constrain(e.lane_from+Vector2.from_angle(e.lane_dir)*COIL_PACE*(r.time-e.lane_go),.8)
+            elif r.time>=e.next and away<11. and away>3.5:
+                var goal=meet(g,e.p,COIL,COIL_PACE)
+                var reach=goal.distance_to(e.p)
+                if reach>11. or absf(e.p.direction_to(goal).dot(Vector2.from_angle(g.player.dir)))>.9:return
+                e.lane_from=e.p
+                e.lane_dir=e.p.direction_to(goal).angle()
+                e.lane_go=r.time+COIL
+                e.still_until=e.lane_go
+                e.wind_up=e.lane_go
+                e.lane_until=e.lane_go+(reach+COIL_STEP*1.5)/COIL_PACE
+                # One hump where the ship will be, the others at even steps before and behind it.
+                var at=fposmod(reach,COIL_STEP)
+                if at<1.6:at+=COIL_STEP
+                e.coil_at=at
+                while at<reach+COIL_STEP*1.4:
+                    g.danger(e.p+Vector2.from_angle(e.lane_dir)*at,COIL_REACH,COIL+at/COIL_PACE,26)
+                    r.zones[-1].owner=e.id
+                    at+=COIL_STEP
+                g.powder.at(g,"groan",e.p,2.,1.3)
+        "angler":trap(g,e,gap,away)
+        "comet":
+            if e.has("loop"):
+                var l=e.loop
+                var age=r.time-l.born
+                l.p=l.from+l.v*age
+                if age>=LOOP:
+                    e.erase("loop")
+                    e.next=r.time+4.2
+                    g.signal_wave(l.p,HALO,"ffe27a")
+                    for i in 7:g.effect(l.p+(Vector2.from_angle(TAU*i/6.)*HALO*.6 if i<6 else Vector2.ZERO),"burst" if i%2==0 else "spout")
+                    g.powder.at(g,"thunder",l.p,-3.,1.5)
+                    if g.player.p.distance_to(l.p)<HALO:g.damage(28.,g.player.p,l.p.direction_to(g.player.p))
+                    return
+                var turn=l.start+l.spin*TAU*age/LOOP
+                e.p=l.p+Vector2.from_angle(turn)*lerpf(l.reach,HALO,smoothstep(0.,.5,age))
+                e.dir=turn+l.spin*PI*.5
+                e.v=Vector2.from_angle(e.dir)*4.
+            elif r.time>=e.next and away<8.6:
+                # It rides along with the course the ship holds right now. Whoever changes course sails out of it.
+                var from=g.player.p+Vector2.from_angle(g.player.dir)*3.2
+                e.loop={"from":from,"p":from,"v":g.player.v*.72,"born":r.time,"start":from.direction_to(e.p).angle(),"reach":clampf(from.distance_to(e.p),2.,9.),"spin":1. if e.id%2 else -1.}
+                e.wind_up=r.time+LOOP
+                e.fade=1.
+                g.powder.at(g,"dash",e.p,4.,.7)
+
+# Where the ship will be when something that waits and then runs this fast gets there.
+func meet(g,from,wait,pace):
+    var goal=g.player.p
+    for i in 3:goal=later(g,wait+from.distance_to(goal)/pace)
+    return goal
+
+# The place of the ship after some time, if the helm stays as it is.
+func later(g,t):
+    return g.player.p+g.player.v.rotated(clampf(g.player.get("yaw",0.)*t*.5,-.9,.9))*t
+
+func aim(g,e,goal,wait,span,half):
+    e.lane_dir=e.p.direction_to(goal).angle()
+    e.lane_from=e.p
+    e.lane_span=span
+    e.lane_half=half
+    e.aim_until=g.r.time+wait
+    e.aim_wait=wait
+    e.wind_up=e.aim_until
+    e.still_until=e.aim_until
+
+func beam(r,e):return e.sweep_from+e.spin*BEAM_TURN*maxf(0.,r.time-e.sweep_go)
+func bait(e):return e.p+Vector2.from_angle(e.dir)*e.size*3.35
+
+func trap(g,e,gap,away):
+    var r=g.r
+    if not e.has("state"):dive(g,e)
+    var local=gap.rotated(-g.player.dir)
+    match e.state:
+        "swim":
+            if away<13. and absf(local.y)>4.6 and absf(local.y)<7.6 and (local.x>9.5 or local.x>6. and r.time>e.since+3.):
+                e.state="bait"
+                e.since=r.time
+                e.dir=gap.angle()+PI
+                g.effect(bait(e),"splash")
+        "bait":
+            # Out of reach behind the ship: it goes ahead again.
+            if local.x<-1. and away>7.5 or r.time>e.since+9. and away>7.:dive(g,e)
+            elif bait(e).distance_to(g.player.p)<3.7 and r.time>e.since+.5:
+                e.state="snap"
+                e.since=r.time
+                e.spot=bait(e)+(g.player.p+g.player.v*SNAP-bait(e)).limit_length(1.3)
+                e.wind_up=r.time+SNAP
+                g.powder.at(g,"groan",e.p,4.,.8)
+        "snap":
+            if r.time<e.since+SNAP:return
+            e.state="show"
+            e.since=r.time
+            g.effect(e.spot,"splash")
+            g.effect(e.spot,"spout")
+            g.powder.at(g,"snap",e.p,5.,.5)
+            g.powder.at(g,"splash_big",e.p,0.)
+            if g.player.p.distance_to(e.spot)<MAW:g.damage(32.,g.player.p,e.p.direction_to(g.player.p))
+        "show":
+            if r.time>e.since+4.5 or local.x<-5. and r.time>e.since+2.:dive(g,e)
+
+func dive(g,e):
+    e.state="swim"
+    e.since=g.r.time
+    e.fade=1.
+    g.effect(e.p,"splash")
+
+# How deep it hides, 0 to 1. Whoever is hidden wears no level badge: the badge would point at it.
+func hidden(e):return e.get("veil",0.)>.5 or e.get("state","show") in ["swim","bait"]
 
 # --- mines -------------------------------------------------------------------------
 func lay(g,e):
@@ -199,7 +588,7 @@ func discharge(g,e):
     g.powder.at(g,"thunder",e.p,-3.,1.3)
 
 # Once a step, whoever is left: mines in the water, harpoons in the air, rings whose ray is gone.
-func sea_tick(g,_dt):
+func sea_tick(g,dt):
     var r=g.r
     var me=g.player.p
     if r.has("mines_laid"):
@@ -235,6 +624,42 @@ func sea_tick(g,_dt):
             if s.far>LANE:
                 g.effect(s.from+Vector2.from_angle(s.dir)*LANE,"splash")
                 r.shafts.remove_at(i)
+    if r.has("orbs"):
+        for i in range(r.orbs.size()-1,-1,-1):
+            var o=r.orbs[i]
+            var age=r.time-o.born
+            # It follows until a second and a half before it would strike. From there it flies straight on: that is the moment to turn.
+            var gap=me-o.p
+            var close=maxf(1.5,ORB_PACE-g.player.v.dot(gap.normalized()))
+            var left=gap.length()/close
+            if not o.has("set") and age>.5 and left<1.3:o.set=r.time
+            if not o.has("set"):o.dir=rotate_toward(o.dir,o.p.direction_to(later(g,minf(left,1.6))).angle(),ORB_TURN*dt)
+            o.p+=Vector2.from_angle(o.dir)*ORB_PACE*smoothstep(0.,.8,age)*dt
+            var struck=age>.7 and o.p.distance_squared_to(me)<ORB_REACH*ORB_REACH
+            if struck:g.damage(24.,o.p,Vector2.from_angle(o.dir))
+            elif age<ORB_LIFE and g.enemies.any(func(e):return e.id==o.id and e.hp>0):continue
+            g.signal_wave(o.p,2.6,"9fe8ff")
+            for k in 4:r.links.append([o.p,o.p+Vector2.from_angle(TAU*k/4.+o.dir)*2.2,r.time+.2])
+            g.effect(o.p,"burst" if struck else "splash")
+            g.powder.at(g,"thunder",o.p,-3. if struck else -9.,1.8)
+            r.orbs.remove_at(i)
+    if r.has("floes"):
+        for i in range(r.floes.size()-1,-1,-1):
+            var f=r.floes[i]
+            var age=r.time-f.born
+            if age>=FLOE_ARM and age<FLOE_LIFE-.4 and f.p.distance_squared_to(me)<FLOE_REACH*FLOE_REACH:
+                var open=not (g.buff("shield") or g.buff("dodge") or g.buff("hurt") or g.buff("aloft"))
+                g.damage(17.,f.p,f.p.direction_to(me))
+                if open:g.grant("slow",1.)
+                g.effect(f.p,"spout")
+                g.powder.at(g,"snap",f.p,3.,.7)
+            elif age<FLOE_LIFE:continue
+            r.floes.remove_at(i)
+    for e in g.enemies:
+        # The song draws the ship in, a little slower than it can sail away.
+        if not e.has("song_at") or e.hp<=0 or e.ice>0. or g.buff("freeze") or g.buff("aloft"):continue
+        var away=e.p.distance_to(me)
+        if away>1. and away<11.:g.player.p=g.navigate(g.player,me.move_toward(e.p,PULL*smoothstep(0.,.5,r.time-e.song_at+SONG)*dt))
     for i in range(r.zones.size()-1,-1,-1):
         if not r.zones[i].has("owner"):continue
         var here=false
@@ -252,11 +677,78 @@ func marks(g,feel):
         var t=clampf(age/MINE_ARM,0.,1.)
         if t>=1.:t=.62+.16*sin(g.clock*5.+m.born)
         feel.put(m.p,Vector2.RIGHT,Vector2.ONE*MINE_REACH*2.1,Color(0.,t,0.,minf(1.,age*6.)*smoothstep(0.,.8,MINE_LIFE-age)),feel.RED)
+    for o in r.get("orbs",[]):
+        var age=r.time-o.born
+        feel.put(o.p,Vector2.RIGHT,Vector2.ONE*ORB_REACH*2.1,Color(0.,.55+.3*sin(g.clock*9.),0.,minf(1.,age*4.)*smoothstep(0.,.5,ORB_LIFE-age)),feel.RED)
+        if o.has("set"):
+            var axis=Vector2.from_angle(o.dir)
+            feel.put(o.p+axis*3.4,axis,Vector2(6.,ORB_REACH*1.9),Color(2.,1.,2.6,minf(1.,(r.time-o.set)*6.)*.8*smoothstep(0.,.5,ORB_LIFE-age)),feel.RED)
+    for f in r.get("floes",[]):
+        if f.p.distance_squared_to(g.player.p)>700.:continue
+        var age=r.time-f.born
+        feel.put(f.p,Vector2.RIGHT,Vector2.ONE*FLOE_REACH*2.1,Color(0.,clampf(age/FLOE_ARM,0.,1.)*.6,0.,minf(1.,age*6.)*smoothstep(0.,.8,FLOE_LIFE-age)),feel.COLD)
     for e in g.enemies:
-        if e.get("aim_until",0.)<=r.time or e.hp<=0:continue
-        var t=1.-(e.aim_until-r.time)/AIM
-        var axis=Vector2.from_angle(e.lane_dir)
-        feel.put(e.lane_from+axis*LANE*.5,axis,Vector2(LANE,LANE_HALF*2.1),Color(2.,t,LANE*.45,minf(1.,t*5.)),feel.RED)
+        if e.hp<=0 or not e.has("foe") or e.p.distance_squared_to(g.player.p)>900.:continue
+        match e.foe:
+            "whaler","flyer":
+                # The lane of a shoal stays until the last fish is through.
+                if maxf(e.get("aim_until",0.),e.get("leap_until",0.))<=r.time:continue
+                var span=e.get("lane_span",LANE)
+                var t=clampf(1.-(e.aim_until-r.time)/(LEAP_AIM if e.foe=="flyer" else AIM),0.,1.)
+                var axis=Vector2.from_angle(e.lane_dir)
+                feel.put(e.lane_from+axis*span*.5,axis,Vector2(span,e.get("lane_half",LANE_HALF)*2.1),Color(2.,t,span*.45,minf(1.,t*5.)),feel.RED)
+            "croc":
+                if not e.has("bite_at"):continue
+                var t=1.-(e.bite_at-r.time)/BITE
+                feel.put(e.bite_from,Vector2.from_angle(e.bite_dir),Vector2.ONE*BITE_REACH*2.5,Color(1.,t,BITE_WIDE,minf(1.,t*6.)*1.),feel.RED)
+            "spitter":
+                if not e.has("spit_at"):continue
+                var t=1.-(e.spit_at-r.time)/SPIT
+                # Red where it will rain, green where it will not.
+                var seen=minf(1.,t*6.)
+                feel.put(e.spot,Vector2.RIGHT,Vector2.ONE*SPIT_OUT*2.1,Color(5.,t,-1.,seen*.55),Color(feel.RED,.19))
+                feel.put(e.spot,Vector2.RIGHT,Vector2.ONE*SPIT_OUT*2.1,Color(5.,1.,-1.,seen*.8),Color(feel.RED,.035))
+                feel.put(e.spot,Vector2.RIGHT,Vector2.ONE*SPIT_IN*2.1,Color(3.,0.,0.,seen*.95),feel.MINT)
+            "lantern":
+                if e.get("sweep_until",0.)<=r.time:continue
+                var t=clampf(1.-(e.sweep_go-r.time)/WARM,0.,1.)
+                var axis=Vector2.from_angle(beam(r,e))
+                feel.put(e.p+axis*BEAM*.5,axis,Vector2(BEAM,BEAM_HALF*2.3),Color(2.,t,BEAM*.4,minf(1.,t*5.)*smoothstep(0.,.3,e.sweep_until-r.time)),feel.RED)
+                # Which way it turns.
+                for k in 3:
+                    var far=axis.rotated(e.spin*(.22+.2*k))
+                    feel.put(e.p+far*BEAM*.72,far.rotated(PI*.5)*e.spin,Vector2.ONE*(1.5-.25*k),Color(10.,0.,0.,minf(1.,t*3.)*(.75-.2*k)),feel.RED)
+            "siren":
+                if not e.has("song_at"):continue
+                var t=1.-(e.song_at-r.time)/SONG
+                feel.put(e.p,Vector2.RIGHT,Vector2.ONE*TEETH*2.1,Color(0.,t,0.,minf(1.,t*9.)),feel.RED)
+                # Rings of song that run inward, the way the ship is drawn.
+                for k in 3:
+                    var u=fposmod(r.time*.55+k/3.,1.)
+                    var reach=lerpf(10.,TEETH,u)
+                    feel.put(e.p,Vector2.RIGHT,Vector2.ONE*reach*2.1,Color(5.,1.,-1.,minf(1.,t*6.)*sin(PI*u)*.75),Color(Color("ffb3dd"),.3/reach))
+            "eel":
+                if e.get("lane_until",0.)<=r.time or not e.has("coil_at"):continue
+                var axis=Vector2.from_angle(e.lane_dir)
+                var left=minf(1.,(r.time-e.lane_go+COIL)*5.)*smoothstep(0.,.4,e.lane_until-r.time)
+                var at=e.coil_at+COIL_STEP*.5
+                # Green between the humps.
+                while at<(e.lane_until-e.lane_go)*COIL_PACE-COIL_STEP*.4:
+                    var across=axis.orthogonal()
+                    if across.dot(Vector2.from_angle(g.player.dir))<0.:across=-across
+                    feel.put(e.lane_from+axis*at,across,Vector2(2.1,1.5),Color(10.,0.,0.,left*.8),feel.MINT)
+                    at+=COIL_STEP
+            "angler":
+                if e.get("state","")=="swim":feel.put(e.p,Vector2.from_angle(e.dir),Vector2(5.6,3.4),Color(9.,0.,float(e.id),.85),Color("06222e"))
+                elif e.get("state","")=="bait":feel.put(bait(e),Vector2.RIGHT,Vector2.ONE*(2.5+.25*sin(g.clock*3.)),Color(5.,1.,-1.,.55),Color(Color("57ffd8"),.10))
+                elif e.get("state","")=="snap":
+                    var t=clampf((r.time-e.since)/SNAP,0.,1.)
+                    feel.put(e.spot,Vector2.RIGHT,Vector2.ONE*MAW*2.1,Color(0.,t,0.,minf(1.,t*8.)),feel.RED)
+            "comet":
+                if not e.has("loop"):continue
+                var l=e.loop
+                var t=clampf((r.time-l.born)/LOOP,0.,1.)
+                feel.put(l.p,Vector2.RIGHT,Vector2.ONE*HALO*2.1,Color(0.,t,0.,minf(1.,t*8.)*.8),feel.RED)
 
 func draw(g):
     if g.mode not in ["play","pause"] or not g.r.has("fury"):return
@@ -279,6 +771,47 @@ func draw(g):
         var line=s.key+"r"
         g.visual_extra(line,"foe_rope",tail,1.,.98,way.angle())
         g.extras[line].scale=Vector3(way.length(),.085,.085)
+    for o in r.get("orbs",[]):
+        g.visual_extra(o.key,"foe_orb",o.p,.9+.10*sin(g.clock*17.+o.born),1.05+.14*sin(g.clock*4.),g.clock*3.)
+        g.extras[o.key].rotation.x=g.clock*2.3
+        if int(g.clock*12.)!=int(o.get("arc",0)):
+            o.arc=int(g.clock*12.)
+            var way=Vector2.from_angle(g.clock*23.)
+            r.links.append([o.p+way*.3,o.p+way*1.25,r.time+.1])
+    for f in r.get("floes",[]):
+        if f.p.distance_squared_to(g.player.p)>600.:continue
+        var age=r.time-f.born
+        g.visual_extra(f.key,"foe_floe",f.p,1.,-1.1*(1.-smoothstep(0.,.45,age))-1.2*smoothstep(FLOE_LIFE-.8,FLOE_LIFE,age)+.05*sin(g.clock*1.7+f.born),f.born*2.)
+    for e in g.enemies:
+        if e.hp<=0 or not e.has("foe"):continue
+        match e.foe:
+            "spitter":
+                if not e.has("spit_at"):continue
+                for i in 7:
+                    # The lumps leave the crater one after another and all come down together.
+                    var u=clampf(inverse_lerp(e.spit_at-1.05+.05*i,e.spit_at,r.time),0.,1.)
+                    if u<=0. or u>=1.:continue
+                    var goal=e.spot+Vector2.from_angle(TAU*i/7.+e.id)*lerpf(SPIT_IN+1.,SPIT_OUT-.9,fposmod(i*.618,1.))
+                    g.visual_extra("lava%d_%d"%[e.id,i],"foe_lava",e.spot.lerp(goal,u),.9,1.9*(1.-u)+14.*u*(1.-u),g.clock*4.)
+            "comet":
+                if not e.has("loop"):continue
+                # The circle as far as it is drawn. What is still open is the way out, though the line itself does no harm.
+                var l=e.loop
+                var drawn=(r.time-l.born)/LOOP
+                for i in 22:
+                    if i/22.>drawn:break
+                    var at=l.p+Vector2.from_angle(l.start+l.spin*TAU*i/22.)*HALO
+                    g.visual_extra("star%d_%d"%[e.id,i],"foe_spark",at,.85+.2*sin(g.clock*8.+i),.45+.08*sin(g.clock*5.+i*1.7),g.clock*2.+i)
+            "lantern":
+                # From afar only the lamp stands out of the fog. The boat rises as the ship comes near, or as it strikes.
+                var near=e.p.distance_to(g.player.p)
+                var goal=0. if near<7.2 or e.get("sweep_until",0.)>r.time or g.buff("light") else smoothstep(7.2,8.4,near)
+                e.veil=lerpf(e.get("veil",1.),goal,.07)
+                if g.views.has(e.id):
+                    g.views[e.id].node.position.y-=e.size*2.45*e.veil
+                    if e.veil>.4:
+                        g.views[e.id].mirror.hide()
+                        g.views[e.id].wake.hide()
     for z in r.zones:
         if not z.has("shell") or not z.has("born"):continue
         var u=clampf(inverse_lerp(z.born,z.end,r.time),0.,1.)
@@ -286,45 +819,146 @@ func draw(g):
         g.visual_extra(z.shell,"foe_shell",z.from.lerp(z.p,u),.95,1.1*(1.-u)+11.*u*(1.-u),g.clock*3.)
         g.extras[z.shell].rotation.x=g.clock*6.
 
-# --- the ray ------------------------------------------------------------------------
-static func rig(g,head):
+# --- the creatures ------------------------------------------------------------------
+# Glow of the sea round them, glow of their wounds, height in the water, width of the foam, hinge of the jaws or claws
+# and how far those open up and down. See rigged.gdshader.
+const SKIN={
+    "ray":{"aura":Vector3(.30,.62,.95),"seam":Vector3(1.,.85,.3),"up":.42,"foam":2.2},
+    "flyer":{"aura":Vector3(.36,.70,.90),"seam":Vector3(1.,.7,.3),"up":.20,"foam":2.6},
+    "croc":{"aura":Vector3(.30,.62,.55),"seam":Vector3(1.,.5,.3),"up":.14,"foam":2.6,"hinge":Vector2(1.25,.44),"open":Vector2(.85,.16)},
+    "spitter":{"aura":Vector3(.80,.42,.25),"seam":Vector3(1.,.5,.12),"up":.20,"foam":3.,"hinge":Vector2(1.0,.50),"open":Vector2(.62,0.)},
+    "siren":{"aura":Vector3(.40,.72,.90),"seam":Vector3(1.,.6,.9),"up":.16,"foam":4.2},
+    "eel":{"aura":Vector3(.50,.45,.95),"seam":Vector3(1.,.9,.4),"up":.02,"foam":2.,"hinge":Vector2(3.35,.25),"open":Vector2(0.,.55)},
+    "angler":{"aura":Vector3(.45,.35,.80),"seam":Vector3(.4,1.,.85),"up":.05,"foam":3.,"hinge":Vector2(.95,.72),"open":Vector2(.55,.40)},
+    "comet":{"aura":Vector3(.60,.60,1.),"seam":Vector3(1.,.9,.5),"up":.45,"foam":2.}}
+
+static func rig(g,head,model):
+    var kind=model.trim_prefix("beast_")
     var mat=ShaderMaterial.new()
     mat.shader=preload("res://rigged.gdshader")
     mat.set_shader_parameter("grain",preload("res://art/atlas_noise.png"))
-    mat.set_shader_parameter("seam",Vector3(1.,.85,.3))
-    mat.set_shader_parameter("aura",Vector3(.30,.62,.95))
-    head.mesh=g.models.make_mesh("titan_ray")
+    mat.set_shader_parameter("seam",SKIN[kind].seam)
+    mat.set_shader_parameter("aura",SKIN[kind].aura)
+    head.mesh=g.models.make_mesh("titan_"+kind)
     head.material_override=mat
     head.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     head.extra_cull_margin=4.
-    return {"node":head,"ray":true,"mat":mat,"beat":0.,"lift":0.,"glow":0.,"age":0.,"yaw":head.rotation.y,"bank":0.,"big":false,"stage":0}
+    return {"node":head,"foe":kind,"mat":mat,"beat":0.,"lift":0.,"open":0.,"sway":1.,"glow":0.,"age":0.,"yaw":head.rotation.y,"bank":0.,"deep":0.,"big":false,"stage":0}
 
-# One long stroke of the wings, the tail a step behind. She raises both wings while she gathers her charge.
+# Share of a wind-up that has gone by, 0 when there is none.
+static func wound(boat,key,span,now):return clampf(1.-(boat[key]-now)/span,0.,1.) if boat.has(key) else 0.
+
 static func swim(g,boat,body,dt,light,frozen):
     var now=g.r.time
     var node=body.node
-    var load=clampf(1.-(boat.spark_at-now)/CHARGE,0.,1.) if boat.has("spark_at") else 0.
-    var kick=clampf(1.-(now-(boat.get("spent",-9.)-2.4))/.5,0.,1.)
+    var kind=body.foe
+    var size=boat.size
     if frozen:dt=0.
-    body.beat+=dt*(3.1+.55*boat.v.length())*(1.-.75*load)
-    body.lift=lerpf(body.lift,smoothstep(0.,.7,load)-.9*kick,1.-exp(-dt*9.))
-    body.glow=maxf(load,kick)
-    body.bank=lerpf(body.bank,clampf(boat.get("yaw",0.)*.30,-.42,.42),1.-exp(-dt*5.))
+    var ease=1.-exp(-dt*9.)
+    var speed=boat.v.length()
+    var pitch=0.
+    var high=SKIN[kind].up
     body.yaw=-boat.dir
-    node.rotation=Vector3(body.bank,body.yaw,.05*sin(body.beat*.5))
-    node.position.y+=boat.size*(.42+.10*sin(body.beat-.8)+.25*body.lift)
+    match kind:
+        "ray":
+            # One long stroke of the wings, the tail a step behind. She raises both wings while she gathers her charge.
+            var load=wound(boat,"spark_at",CHARGE,now)
+            var kick=clampf(1.-(now-(boat.get("spent",-9.)-2.4))/.5,0.,1.)
+            body.beat+=dt*(3.1+.55*speed)*(1.-.75*load)
+            body.lift=lerpf(body.lift,smoothstep(0.,.7,load)-.9*kick,ease)
+            body.glow=maxf(load,kick)
+            pitch=.05*sin(body.beat*.5)
+            high+=.10*sin(body.beat-.8)+.25*body.lift
+            if load>.1 and now>=boat.get("arc_at",0.):
+                boat.arc_at=now+.27
+                var way=Vector2.from_angle(body.beat*7.)
+                g.r.links.append([boat.p+way*.5,boat.p+way*(1.2+1.9*load),now+.12])
+        "flyer":
+            # Fins at the surface, a shiver before the leap, then every fish in its own arc.
+            var leap=boat.get("leap_until",0.)>now and now>=boat.get("aim_until",0.)
+            var ready=boat.get("leap_until",0.)>now and not leap
+            body.beat+=dt*(7.5 if leap else (9. if ready else 2.6+.45*speed))
+            body.lift=lerpf(body.lift,1. if leap else (.16 if ready else .05),ease*.9)
+            body.glow=0.
+        "croc":
+            var load=wound(boat,"bite_at",BITE,now)
+            var since=now-boat.get("snapped",-9.)
+            body.beat+=dt*(1.6+1.1*speed+6.*maxf(0.,1.-since*2.))
+            body.sway=.55+.10*speed
+            body.open=lerpf(body.open,smoothstep(0.,.55,load),1.-exp(-dt*(9. if load>0. else 34.)))
+            high+=.20*smoothstep(.1,.8,load)+.35*maxf(0.,1.-since*2.4)
+            pitch=.10*smoothstep(.1,.8,load)-.10*maxf(0.,1.-since*3.)
+        "spitter":
+            var load=wound(boat,"spit_at",SPIT,now)
+            body.beat+=dt*(2.2+speed)
+            body.glow=load
+            body.open=lerpf(body.open,load*(.85+.15*sin(g.clock*22.))+.10+.10*sin(body.beat),ease)
+            # It shivers, squats, and springs up as it spits.
+            high+=.05*absf(sin(body.beat*1.6))-.22*smoothstep(.1,.38,load)+.34*smoothstep(.38,.5,load)*(1.-smoothstep(.6,.9,load))
+            body.yaw+=.05*sin(g.clock*31.)*load
+        "siren":
+            var load=wound(boat,"song_at",SONG,now)
+            body.beat+=dt*2.
+            body.glow=load
+            body.yaw=-(g.player.p-boat.p).angle() if body.age==0. else lerp_angle(body.yaw_now,-(g.player.p-boat.p).angle(),1.-exp(-dt*1.2))
+            body.yaw_now=body.yaw
+            pitch=.03*sin(g.clock*3.)*(.3+load)
+        "eel":
+            # The humps run down the body as fast as the body runs ahead, so each one stands still over the water.
+            var run=boat.get("lane_until",0.)>now
+            var go=run and now>=boat.get("lane_go",0.)
+            body.beat+=dt*(1.42*speed/size if speed>.5 else 1.6)
+            body.lift=lerpf(body.lift,1.15 if go else (.16 if run else .46),ease*.6)
+            body.sway=.30 if not go else .05
+            body.open=lerpf(body.open,1. if run else .15+.12*sin(g.clock*1.3),ease)
+            high+=.18 if not go else .05
+        "angler":
+            var state=boat.get("state","swim")
+            body.beat+=dt*(2.+.8*speed)
+            body.sway=.5
+            body.deep=lerpf(body.deep,{"swim":4.6,"bait":1.72,"snap":1.35}.get(state,0.),1.-exp(-dt*(16. if state=="show" else 5.)))
+            var since=now-boat.get("since",-9.)
+            body.open=lerpf(body.open,1. if state=="snap" else (.12+.1*sin(g.clock*2.) if state=="show" else .5),1.-exp(-dt*(26. if state=="show" else 9.)))
+            if state=="show":high+=.75*sin(PI*clampf(since*2.2,0.,1.))
+            high-=body.deep
+        "comet":
+            body.beat+=dt*5.
+            body.sway=.45
+            body.glow=.5+.5*sin(g.clock*6.) if boat.has("loop") else 0.
+            high+=.18*sin(g.clock*2.7)
+            pitch=.08*sin(g.clock*2.1)
+    body.age+=dt
+    body.bank=lerpf(body.bank,clampf(boat.get("yaw",0.)*.30,-.42,.42),1.-exp(-dt*5.))
+    node.rotation=Vector3(body.bank*(1. if kind in ["ray","comet"] else .35),body.yaw,pitch)
+    node.position.y+=size*high
     paint(g,body,light,0.,minf(boat.flash,.16) if g.d.flashes else 0.,.45 if frozen else 0.)
-    if load>.1 and now>=boat.get("arc_at",0.):
-        boat.arc_at=now+.27
-        var way=Vector2.from_angle(body.beat*7.)
-        g.r.links.append([boat.p+way*.5,boat.p+way*(1.2+1.9*load),now+.12])
-    if dt>0. and g.clock>=body.get("foam",0.):
+    if dt>0. and g.clock>=body.get("foam",0.) and body.deep<1.5:
         body.foam=g.clock+.16
-        for side in [-1.,1.]:g.surface.stamp(boat.p+Vector2(-.2,side*1.5).rotated(boat.dir)*boat.size,Vector2.from_angle(boat.dir),2.2*boat.size,1.5*boat.size,4.,.40)
+        var wide=SKIN[kind].foam*size
+        if kind=="ray":
+            for side in [-1.,1.]:g.surface.stamp(boat.p+Vector2(-.2,side*1.5).rotated(boat.dir)*size,Vector2.from_angle(boat.dir),wide,1.5*size,4.,.40)
+        elif kind=="eel":
+            for at in [2.2,0.,-2.2]:g.surface.stamp(boat.p+Vector2.from_angle(boat.dir)*at*size,Vector2.from_angle(boat.dir),wide,1.4*size,4.,.38)
+        elif kind!="flyer" or body.lift<.5:g.surface.stamp(boat.p,Vector2.from_angle(boat.dir),wide*1.2,wide,5.,.38)
+
+# For a picture: set the drives by hand.
+static func pose(g,body,drives):
+    body.merge(drives,true)
+    paint(g,body,0.,0.,0.,0.)
 
 static func paint(g,body,light,dying,pain,ice):
     var mat=body.mat
-    mat.set_shader_parameter("flap",Vector4(.62*(1.-dying),body.beat,body.lift*1.1-1.5*dying,1.))
+    var kind=body.foe
+    var look=SKIN[kind]
+    var left=1.-dying
+    match kind:
+        "ray":mat.set_shader_parameter("flap",Vector4(.62*left,body.beat,body.lift*1.1-1.5*dying,1.))
+        "eel":mat.set_shader_parameter("flap",Vector4(body.sway,body.beat,body.lift*left,2.))
+        "flyer":mat.set_shader_parameter("flap",Vector4(1.,body.beat,maxf(body.lift,smoothstep(0.,.15,dying))*(1.-smoothstep(.3,.7,dying)),3.))
+        _:mat.set_shader_parameter("flap",Vector4(body.sway*left*(.34 if kind!="comet" else .22),body.beat,0.,4.))
+    if look.has("hinge"):
+        var open=maxf(body.open,smoothstep(0.,.25,dying))
+        mat.set_shader_parameter("limb",Vector4(look.hinge.x,look.hinge.y,open*look.open.x,open*look.open.y))
     mat.set_shader_parameter("clock",g.clock)
     mat.set_shader_parameter("night",g.tides.night)
     mat.set_shader_parameter("bolt",light)
@@ -332,3 +966,30 @@ static func paint(g,body,light,dying,pain,ice):
     mat.set_shader_parameter("flash",pain*3.)
     mat.set_shader_parameter("frost",ice)
     mat.set_shader_parameter("fadeout",dying)
+
+# --- the end --------------------------------------------------------------------------
+# The wreck or the sinking body is the work of tides.gd and abyss47.gd. This is what each kind adds.
+# A creature is thrown up, rolls on its back, lies there for a moment and only then goes down. a: 0 to 1.
+static func founder(body,a):
+    var size=body.node.scale.x
+    var roll=smoothstep(.02,.34,a)
+    body.node.position=body.origin+Vector3.UP*size*(1.5*sin(PI*minf(1.,a*3.))+.5*roll+minf(body.deep,2.)*roll)+Vector3.DOWN*size*6.*pow(smoothstep(.45,1.,a),1.4)
+    body.node.rotation=Vector3(roll*(2.7 if body.foe!="siren" and body.foe!="comet" else .5),body.yaw+(.5 if body.foe!="comet" else 7.)*a,-.5*smoothstep(.45,1.,a))
+
+func fell(g,e):
+    match e.foe:
+        "flyer":
+            for i in 5:g.effect(e.p+Vector2.from_angle(TAU*i/5.)*1.3,"splash")
+        "volt":
+            g.signal_wave(e.p,4.5,"9fe8ff")
+            for k in 6:g.r.links.append([e.p,e.p+Vector2.from_angle(TAU*k/6.)*3.4,g.r.time+.3])
+            g.powder.at(g,"thunder",e.p,-4.,1.4)
+        "spitter":
+            g.effect(e.p,"wreck")
+            g.signal_wave(e.p,4.,"ff8a2a")
+        "lantern":g.signal_wave(e.p,4.5,"c0ff8a")
+        "siren":g.signal_wave(e.p,4.5,"ffb3dd")
+        "comet":
+            g.signal_wave(e.p,6.,"ffe27a")
+            g.signal_wave(e.p,3.4,"ff9fd0")
+            g.effect(e.p,"burst")

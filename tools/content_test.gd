@@ -167,7 +167,8 @@ func run():
     gems=port.coral.diamonds
     g.ui.preview_stop=4
     g.ui.sheet="chart"
-    g.ui.select_item("shop_elite")
+    g.ui.select_item("shop_bar1")
+    g.ui.select_item("shop_depart")
     check(g.mode=="play" and g.r.kind=="elite" and g.r.level_foe==20,"elite stage 5 meets level 20, got %s %d"%[g.r.kind,g.r.get("level_foe",-1)])
     for i in 6:g.fight(.05)
     g.finish(true)

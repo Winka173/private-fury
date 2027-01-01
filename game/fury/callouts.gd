@@ -18,7 +18,17 @@ const LESSON=[
     ["miner","foe0","Tàu rải mìn: đừng lao vào hàng mìn, hãy vòng qua hoặc lách khe hở"],
     ["whaler","foe1","Tàu săn cá voi: bẻ lái ngang vệt đỏ, kẻo bị móc và chạy chậm"],
     ["mortar","foe2","Tàu súng cối: rẽ khỏi hướng đang đi, hoặc áp sát để nó không bắn được"],
-    ["ray","foe3","Cá đuối sét: thấy vòng đỏ thì chạy thẳng ra xa, rồi quay lại bắn"]]
+    ["ray","foe3","Cá đuối sét: thấy vòng đỏ thì chạy thẳng ra xa, rồi quay lại bắn"],
+    ["flyer","foe4","Đàn cá chuồn: thấy vệt đỏ thì rẽ đi hoặc nhả tay, chờ cả đàn nhảy qua"],
+    ["croc","foe5","Cá sấu: nó quay rất chậm, hãy vòng ra sau đuôi mà bắn"],
+    ["volt","foe6","Tàu cầu sét: quả cầu đuổi theo bạn, chờ nó tới gần rồi bẻ lái gấp"],
+    ["breaker","foe7","Tàu phá băng: đừng cắt qua đuôi nó, hãy rẽ sang phía không có băng"],
+    ["spitter","foe8","Cua núi lửa: áp sát vào vòng xanh, hoặc chạy hẳn ra ngoài vòng đỏ"],
+    ["lantern","foe9","Thuyền đèn ma: chạy theo chiều quét của tia sáng, đừng quay ngược lại"],
+    ["siren","foe10","Tiên cá hát: quay mũi ra xa và giữ nguyên hướng cho tới khi hết bài"],
+    ["eel","foe11","Lươn vực thẳm: lách qua mũi tên xanh giữa hai vòng đỏ"],
+    ["angler","foe12","Kiện đồ màu xanh phát sáng là mồi của cá mồi câu. Đừng lại gần!"],
+    ["comet","foe13","Sao chổi con: thoát khỏi vòng tròn trước khi nó vẽ kín"]]
 const STORE="user://fury-ui.cfg"
 const GOOD=Color("9dffb0")
 const ALERT=Color("ff5a3c")
@@ -281,6 +291,7 @@ func sea():
             continue
         var away=e.p.distance_to(me)
         var pt=g.project(e.p,5.6*e.size)
+        if e.has("foe") and g.foes.hidden(e):continue
         if e.has("yielded"):
             if screen.has_point(pt):say_at("Đầu hàng",pt,20,ui.ICE)
             continue

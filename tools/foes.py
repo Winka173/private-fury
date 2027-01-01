@@ -51,12 +51,15 @@ def ball(c,r,col,n=8,m=5,tint=None,squash=1.):
                 d=sum(q)/3-c;k=tint(d/np.linalg.norm(d)) if tint else None
                 face(jit(k or col,.07),*q)
 
-def mine(c,r,studs=True):
-    """A black ball with a red waist and red horns. The same thing lies on the racks and in the water."""
-    c=np.array(c,float);ball(c,r,IRON,8,6,lambda d:'f6c12c' if abs(d[1])<.3 else ('3d4452' if d[1]>.5 else None))
-    if studs:
-        for a,b in((0,90),(0,34),(90,34),(180,34),(270,34)):
-            d=v(cos(np.radians(a))*cos(np.radians(b)),sin(np.radians(b)),sin(np.radians(a))*cos(np.radians(b)));rod(c+d*r*.9,c+d*r*1.34,r*.17,RED,4,r*.11)
+def mine(c,r,flag=True):
+    """A yellow drum with black bands, a white lid and a red pennant. The player's own mines are dark balls with red horns,
+    so these have another shape and another colour. The same thing stands on the racks and in the water."""
+    c=np.array(c,float);H=[(-.95,.52,INK),(-.60,.98,'f6c12c'),(-.16,1.02,INK),(.16,1.02,'f6c12c'),(.58,.94,INK),(.74,.72,'f4ead0'),(.98,.40,None)]
+    for (a,ra,k),(b,rb,_) in zip(H,H[1:]):rod(c+Y*a*r,c+Y*b*r,ra*r,jit(k),8,rb*r,caps=False)
+    face(jit('f4ead0'),*[c+r*v(.40*cos(-q*tau/8),.98,.40*sin(-q*tau/8)) for q in range(8)])
+    if flag:
+        rod(c+Y*r*.9,c+Y*r*2.5,r*.09,INK,4,caps=False)
+        q=[c+Y*r*2.5,c+Y*r*1.75,c+r*v(-1.05,2.12,.12)];face(jit(RED),*q);face(jit(RED),*q[::-1])
 
 def cloth(f,col,nu=6,nv=5):
     g=[[f(i/nu,j/nv) for i in range(nu+1)] for j in range(nv+1)]
@@ -74,7 +77,7 @@ def miner():
     for k in range(6):box((-2.86,.80,-.90+.36*k),(.34,.14,.36),'f6c12c' if k%2 else INK)
     for z in(-.62,.62):
         for dz in(-.26,.26):rod((-3.05,.86,z+dz),(.25,1.16,z+dz),.055,'8a5a30',5)
-        for i in range(3):mine((-2.42+.98*i,1.36+.09*i,z),.44)
+        for i in range(3):mine((-2.42+.98*i,1.34+.09*i,z),.45,i==0)
     # Wheelhouse forward with a yellow roof
     box((1.05,1.10,0),(.80,.62,.96),'7a5a36');box((1.05,1.14,0),(.84,.20,.72),'ffe08a')
     for s in(-1,1):face(jit('f6c12c'),v(.50,1.40,0)+Y*.24,v(1.60,1.40,0)+Y*.24,v(1.60,1.38,s*.66),v(.50,1.38,s*.66));face(jit('f6c12c'),v(1.60,1.40,0)+Y*.24,v(.50,1.40,0)+Y*.24,v(.50,1.38,s*.66),v(1.60,1.38,s*.66))
@@ -196,7 +199,7 @@ if __name__=='__main__':
     for name,make,beam in(('miner_1',miner,1.30),('whaler_1',whaler,.86),('mortar_1',mortar,1.46)):
         make();geo.save('tier_'+name);pieces(name,beam);shadow(name)
     ray();geo.save('titan_ray')
-    mine((0,0,0),.5);geo.save('foe_mine')
+    mine((0,0,0),.62);geo.save('foe_mine')
     harpoon(v(-2.4,0,0),X,2.4);geo.save('foe_harpoon')
     ball((0,0,0),.5,IRON,8,6,lambda q:'ff8a2a' if abs(q[0])<.28 else None);geo.save('foe_shell')
     rod((0,0,0),(1,0,0),.5,'d8b27a',5,caps=False);geo.save('foe_rope')

@@ -59,7 +59,11 @@ const DEEDS=[
 	["tickets","ic_ticket","Vé mùa đầy túi","Kiếm %s vé mùa","tickets",[12, 60],[3, 6],15],
 	["gifts","gem","Khách quen của bến","Nhận quà điểm danh %s ngày","gifts",[7, 30, 100],[3, 5, 8],15],
 	["jobs","ic_journal","Việc gì cũng nhận","Xong và nhận thưởng %s nhiệm vụ","jobs",[5, 40, 150],[2, 4, 8],20],
-	["album","ic_chart","Người chép chuyện","Mở %s trang trong Sổ sưu tầm","album",[30, 60, 90],[3, 5, "sail7"],30]
+	["album","ic_chart","Người chép chuyện","Mở %s trang trong Sổ sưu tầm","album",[30, 60, 90],[3, 5, "sail7"],30],
+	# Play Games allows 1000 points in all and the rows above use every one. These three stay in the game: no points, no id.
+	["stars","star","Trời đầy sao","Gom %s sao trên hải đồ","stars",[30, 150, 400],[2, 5, 8],0],
+	["perfect","medal8+star","Không chê vào đâu được","Lấy đủ ba sao ở %s ải, tính mọi độ khó","perfect",[10, 50, 150],[2, 5, 8],0],
+	["night","boss7","Ngủ không cần đèn","Thắng %s ải Ác mộng","night",[5, 25, 60],[3, 5, 10],0]
 ]
 # What the black sail is worth to a captain who already bought it.
 const SAIL_GEMS=20
@@ -91,6 +95,9 @@ func value(port,key):
 	if key.begins_with("sea"):return clampi(story.cleared-10*key.to_int(),0,10)
 	match key:
 		"elite":return story.elite.count(1)
+		"stars":return story.all_stars()
+		"perfect":return story.full_stars()
+		"night":return story.stars[2].filter(func(bits):return bits&1==1).size()
 		"crowns":return story.medals.reduce(func(a,b):return a+bits(b),0)
 		"prize":return port.records.count(1)
 		"fleet":return range(port.tiers.size()).filter(func(i):return port.owned(i)).size()

@@ -158,12 +158,20 @@ func take(at):
 
 # ---- the save
 
-# What this phone holds, in two numbers.
+# What this phone holds, in three numbers. Stars count every tier, so a harder win is progress too.
 func mine():
 	var port=g.story_port
-	return {"cleared":port.coral.cleared,"voyages":port.voyages}
+	return {"cleared":port.coral.cleared,"voyages":port.voyages,"stars":port.coral.all_stars()}
 
-func score(row):return {"cleared":int(row.get("cleared",0)),"voyages":int(row.get("voyages",0))}
+func score(row):return {"cleared":int(row.get("cleared",0)),"voyages":int(row.get("voyages",0)),"stars":int(row.get("stars",stars_in(row)))}
+
+# A row from before there were stars: its save text still tells what was won.
+func stars_in(row):
+	var file=ConfigFile.new()
+	var story=g.Coral.new()
+	if file.parse(str(row.get("text","")))==OK and file.has_section("coral"):story.restore(file)
+	else:story.cleared=clampi(int(row.get("cleared",0)),0,story.STAGES)
+	return story.all_stars()
 
 # The player's row: null when the network fails, {} when there is none yet.
 func pull():
@@ -189,7 +197,7 @@ func push():
 	var ok=false
 	if pass_now!="" and text!="":
 		var here=mine()
-		var answer=await ask(POST,"/rest/v1/saves",{"user_id":str(session.id),"data":{"v":1,"cleared":here.cleared,"voyages":here.voyages,"text":text},"updated_at":Time.get_datetime_string_from_system(true)+"Z"},pass_now)
+		var answer=await ask(POST,"/rest/v1/saves",{"user_id":str(session.id),"data":{"v":1,"cleared":here.cleared,"voyages":here.voyages,"stars":here.stars,"text":text},"updated_at":Time.get_datetime_string_from_system(true)+"Z"},pass_now)
 		ok=answer[0] in [200,201,204]
 	busy=false
 	last_push=now()
@@ -243,8 +251,8 @@ func meet(fresh_login=false):
 	if here.cleared==0 and here.voyages==0:
 		adopt(row)
 		return
-	var behind=there.cleared<=here.cleared and there.voyages<=here.voyages
-	var ahead=there.cleared>=here.cleared and there.voyages>=here.voyages
+	var behind=there.cleared<=here.cleared and there.voyages<=here.voyages and there.stars<=here.stars
+	var ahead=there.cleared>=here.cleared and there.voyages>=here.voyages and there.stars>=here.stars
 	if not fresh_login and behind:await push()
 	elif not fresh_login and ahead and g.mode=="home":adopt(row)
 	else:

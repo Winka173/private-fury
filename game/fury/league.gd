@@ -10,6 +10,7 @@ const BADGES={
 	"graze":"CgkI9KTTxY4JEAIQIQ","graze_run":"CgkI9KTTxY4JEAIQIg","loops":"CgkI9KTTxY4JEAIQIw","loop_run":"CgkI9KTTxY4JEAIQJA","salvos":"CgkI9KTTxY4JEAIQJQ","boards":"CgkI9KTTxY4JEAIQJg","rams":"CgkI9KTTxY4JEAIQJw","boxes":"CgkI9KTTxY4JEAIQKA","calls":"CgkI9KTTxY4JEAIQKQ","treasures":"CgkI9KTTxY4JEAIQKg",
 	"chains":"CgkI9KTTxY4JEAIQKw","intact":"CgkI9KTTxY4JEAIQLA","rough":"CgkI9KTTxY4JEAIQLQ","daily":"CgkI9KTTxY4JEAIQLg","day_score":"CgkI9KTTxY4JEAIQLw","deep":"CgkI9KTTxY4JEAIQMA","orders":"CgkI9KTTxY4JEAIQMQ","weekly":"CgkI9KTTxY4JEAIQMg","tickets":"CgkI9KTTxY4JEAIQMw","gifts":"CgkI9KTTxY4JEAIQNA",
 	"jobs":"CgkI9KTTxY4JEAIQNQ","album":"CgkI9KTTxY4JEAIQNg",
+	"stars":"","perfect":"","night":"",
 	# Not created on the Play Console yet.
 	"rush":"","rush_full":"","forts":"","siege":"","siege_fast":""}
 const BOARDS={"daily":"CgkI9KTTxY4JEAIQNw","deep":"CgkI9KTTxY4JEAIQOA"}

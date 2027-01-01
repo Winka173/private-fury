@@ -338,9 +338,9 @@ func sail(challenge,level_index=-1,kind="story"):
         elif kind=="deep":
             if dock.coral.cleared<Coral.GATE:return
             stop_index=78
-        elif kind=="elite":
-            # Only a stage already won can be sailed again at the harder mark.
-            if stop_index<0 or stop_index>=dock.coral.cleared:return
+        elif kind in ["elite","night"]:
+            # The harder tiers open sea by sea: fury/coral.gd.
+            if not dock.coral.can_sail(Coral.grade_of(kind),stop_index):return
         elif siege.is_kind(kind):
             if not siege.open(dock.coral,clampi(kind.to_int(),0,2)):return
             stop_index=siege.SEAS[clampi(kind.to_int(),0,2)]*10+5
@@ -351,6 +351,9 @@ func sail(challenge,level_index=-1,kind="story"):
         elif stop_index>mini(Coral.STAGES-1,dock.coral.cleared):return
         challenge=Coral.is_boss(stop_index)
     run_type=kind
+    if dock.coral and kind in Coral.GRADE_RUN:
+        ui.grade=Coral.grade_of(kind)
+        ui.grade_stop=stop_index if ui.grade else -1
     d.hull=Dock.MODEL[pilot]
     var tier=1 if not dock.coral else (1+int(stop_index/20) if kind=="day" else dock.tiers[pilot])
     if kind=="demo" and sea_test.tier:tier=sea_test.tier
@@ -429,7 +432,7 @@ func sail(challenge,level_index=-1,kind="story"):
     player.beam=studio.Hulls.BEAM[pilot]
     # Levels: the enemy's comes from the stage, yours from the ship. Borrowed ships sail at the stage's level.
     if dock.coral and stop_index>=0:
-        r.level_foe=80 if kind=="deep" else mini(150,stop_index+1+(15 if kind.begins_with("order") or kind=="elite" else 0))
+        r.level_foe=80 if kind=="deep" else mini(150,stop_index+1+(15 if kind.begins_with("order") else Coral.GRADE_LEVEL[Coral.grade_of(kind)]))
         r.level_me=r.level_foe if kind in ["day","demo"] else dock.levels[pilot]
         player.max=roundi(Dock.life_at(pilot,r.level_me)*(1.1 if mate==0 else 1.))
     else:player.max=roundi((300+60*Dock.LIFE[pilot])*(1.+.65*(tier-1)))
@@ -628,6 +631,7 @@ func record_sink(foe,element):
         if r.roar%5==0:
             grant("freeze",1.4)
             say("Long hống")
+    if foe.has("foe"):foes.fell(self,foe)
     if foe.get("gilded",-1.)>=r.time:
         for i in 4:tidings.coin(self,foe.p+Vector2.from_angle(i*TAU/4.+foe.dir)*1.5)
         effect(foe.p,"heal","Mưa vàng")
@@ -697,7 +701,7 @@ func salvage(dt):
         grant("slot"+str(slot),1.35)
         if r.get("weather",-1)==2:r.gold+=15
         if buff("blessing"):grant("shield",.7)
-        heal(roundi((.4 if r.contract==0 else 1.)*(65 if box.has("rescue") else (3 if dock.coral else 11))*pow(1.23,rank_me())))
+        if r.kind!="night":heal(roundi((.4 if r.contract==0 else 1.)*(65 if box.has("rescue") else (3 if dock.coral else 11))*pow(1.23,rank_me())))
         powder.at(self,"crate",player.p)
 
 func gain_charge(amount,source=""):
@@ -930,6 +934,8 @@ func schedule():
                 if r.stop>=3 and r.stage==2 and not r.elite:
                     r.elite=true
                     role=8
+                elif r.kind=="night" and r.get("crowned",0)<r.stage:role=8
+                if role==8:r.crowned=r.stage
             var from=offshore(12.)
             if r.has("abeam"):
                 r.erase("abeam")

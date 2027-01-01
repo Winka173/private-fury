@@ -49,6 +49,8 @@ func run():
     var book={"about":"Made by tools/play_games.gd from game/fury/goals.gd. Put each new Play Games id in game/fury/league.gd.","default_language":"en-US","achievements":[],"leaderboards":[]}
     var points=0
     for d in Goals.DEEDS:
+        # No points means it stays in the game.
+        if d[7]==0:continue
         var n=g.league.steps(d)
         points+=d[7]
         book.achievements.append({"id":d[0],"name":{"vi":d[2],"en-US":english.label(d[2])},"description":{"vi":words(d,false,english),"en-US":words(d,true,english)},

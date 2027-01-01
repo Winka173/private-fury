@@ -892,7 +892,7 @@ func voyage_card(progress,caption):
         shade(Rect2(0,0,bounds.x,330),Color(sky[0].darkened(.55),.75),true)
     text_at("HẢI VỰC %02d"%(z+1),Vector2(c.x,96),22,Color(1,1,1,.85))
     bold(Coral.BOOK.SEAS[z],Vector2(c.x,150),660,64,PAPER,sky[0].darkened(.75))
-    var place="Thử thách ngày" if g.r.kind=="day" else ("Biển Vô Tận" if g.r.kind=="deep" else ("Ải %02d  ·  %s"%[g.r.stop+1,Coral.ROUTES[g.r.stop][0]] if g.r.kind=="story" and g.r.stop>=0 else ("Tinh anh  ·  Ải %02d"%(g.r.stop+1) if g.r.kind=="elite" else "")))
+    var place="Thử thách ngày" if g.r.kind=="day" else ("Biển Vô Tận" if g.r.kind=="deep" else ("Ải %02d  ·  %s"%[g.r.stop+1,Coral.ROUTES[g.r.stop][0]] if g.r.kind=="story" and g.r.stop>=0 else ("Tinh anh  ·  Ải %02d"%(g.r.stop+1) if g.r.kind=="elite" else ("Ác mộng  ·  Ải %02d"%(g.r.stop+1) if g.r.kind=="night" else ""))))
     if place=="":place=card_place()
     if place:fit(place,Vector2(c.x,212),620,25,Color("ffe08a"))
     # Progress is a course line. The marker sails to the cross.

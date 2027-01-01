@@ -107,9 +107,9 @@ const GIFTS=["Liên thanh","Hải Ưng","Vòi dầu cháy","+4 bản vẽ Liên 
     "+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Đại bác","+12 bản vẽ Liên thanh","+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Đại bác","+12 bản vẽ Liên thanh","+12 bản vẽ Pháo chùm","Vảy Leviathan và Biển Vô Tận",
     "+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo chùm","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo chùm","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh"
 ]
-# The kinds of fury/foes.gd each sea brings besides its own fleet, in turn. The third sea shows the first of them,
-# the fourth, fifth and seventh one more each. The first stage of a sea starts with the new one.
-const FOES=[[],[],["miner"],["whaler","miner","whaler"],["mortar","whaler","mortar"],["whaler","miner","mortar"],["ray","mortar","ray"],["ray","miner","whaler"],["mortar","ray","miner","whaler"]]
+# The kinds of fury/foes.gd each sea brings besides its own fleet, in turn. Every sea shows
+# one or two for the first time. The first stage of a sea starts with the first in its row; "from" in foes.gd holds back the other.
+const FOES=[["flyer"],["croc","flyer"],["miner","volt","croc"],["whaler","breaker","miner"],["mortar","spitter","whaler"],["lantern","volt","whaler","miner"],["ray","siren","mortar"],["eel","angler","ray","breaker"],["comet","spitter","eel","whaler","ray"]]
 # The end of the chart. What opens at the end of the eighth sea (GATE) stays there.
 const STAGES=90
 const GATE=80
@@ -146,9 +146,115 @@ var fort_best=[0,0,0]
 var hunt_best=[0,0,0,0]
 var hunt_week=[-1,-1]
 
+# --- the three tiers of a stage ---------------------------------------------------
+# The same ninety stages three times over: as they are, fifteen levels harder, thirty levels harder.
+# A tier of a sea opens when all ten of its stages are won on the tier below.
+# Nightmare has two rules of its own: crates do not mend the hull, and a crowned ship comes in every leg.
+const GRADES=["Bình thường","Tinh anh","Ác mộng"]
+const GRADE_RUN=["story","elite","night"]
+const GRADE_LEVEL=[0,15,30]
+const NIGHT_GEMS=[3,8]
+const NIGHT_RULE=["Kiện đồ không vá thân tàu","Mỗi chặng thêm một tàu tinh nhuệ"]
+const GRADE_LOCK=["","Thắng đủ 10 ải Bình thường ở vùng này để mở Tinh anh","Thắng đủ 10 ải Tinh anh ở vùng này để mở Ác mộng"]
+# One star each, kept for good once earned. They need not come from the same voyage.
+const STAR=["Thắng ải","Thân tàu quá nửa","Không cứu hộ"]
+# A chest for every ten stars of one sea on one tier, as [kind, amount]: 0 gold, 1 diamonds.
+const CHEST=[[[0,300],[1,2],[1,4]],[[0,500],[1,3],[1,6]],[[0,800],[1,4],[1,8]]]
+var stars=[]         # tier -> stage -> three bits
+var chests=[]        # tier -> sea -> three bits
+
+static func grade_of(kind):return maxi(0,GRADE_RUN.find(kind))
+static func grade_gems(grade,stop):return [0,ELITE_GEMS[int(is_boss(stop))],NIGHT_GEMS[int(is_boss(stop))]][grade]
+
+func won_at(grade,stop):
+    if grade==0:return stop<cleared
+    return elite[stop]==1 if grade==1 else stars[2][stop]&1==1
+
+# A win always holds the first star, also one from before there were stars.
+func star_bits(grade,stop):return stars[grade][stop]|int(won_at(grade,stop))
+
+func star_count(grade,stop):
+    var bits=star_bits(grade,stop)
+    return (bits&1)+(bits>>1&1)+(bits>>2&1)
+
+func sea_stars(grade,sea):
+    var n=0
+    for i in 10:n+=star_count(grade,sea*10+i)
+    return n
+
+func sea_wins(grade,sea):
+    return range(sea*10,sea*10+10).filter(func(i):return won_at(grade,i)).size()
+
+func grade_open(grade,sea):return grade==0 or sea_wins(grade-1,sea)==10
+
+# What was won before the tiers were opened sea by sea can still be sailed again.
+func can_sail(grade,stop):
+    if stop<0 or stop>=STAGES:return false
+    if grade==0:return stop<=cleared
+    return grade_open(grade,int(stop/10)) or won_at(grade,stop)
+
+func all_stars():
+    var n=0
+    for grade in 3:
+        for i in STAGES:n+=star_count(grade,i)
+    return n
+
+# Stages with all three stars, each tier counted for itself.
+func full_stars():
+    var n=0
+    for grade in 3:
+        for i in STAGES:n+=int(star_bits(grade,i)==7)
+    return n
+
+func chest_taken(grade,sea,k):return chests[grade][sea]>>k&1==1
+func chest_ready(grade,sea,k):return not chest_taken(grade,sea,k) and sea_stars(grade,sea)>=10*(k+1)
+func chests_waiting(grade,sea):return range(3).filter(func(k):return chest_ready(grade,sea,k)).size()
+
+# Opens every chest of this sea that is earned. Returns what was inside.
+func open_chests(port,grade,sea):
+    var got=[0,0]
+    for k in 3:
+        if not chest_ready(grade,sea,k):continue
+        chests[grade][sea]|=1<<k
+        var prize=CHEST[grade][k]
+        got[prize[0]]+=prize[1]
+    port.gold+=got[0]
+    diamonds+=got[1]
+    return got
+
+# After a voyage: the stars it earned, and the prize of a first win on the two higher tiers.
+func grade_voyage(g,won):
+    var r=g.r
+    var grade=grade_of(r.kind)
+    r.star_was=star_bits(grade,r.stop)
+    r.star_now=0
+    if not won:return
+    r.star_now=1|(2 if g.player.hp*2>g.player.max else 0)|(0 if r.get("revived",false) else 4)
+    var first=not won_at(grade,r.stop)
+    stars[grade][r.stop]|=r.star_now
+    if grade==0 or not first:return
+    if grade==1:elite[r.stop]=1
+    var gems=grade_gems(grade,r.stop)
+    diamonds+=gems
+    r.gifts.append("+%d kim cương"%gems)
+
+func restore_grades(file):
+    for row in [["stars",stars],["chests",chests]]:
+        var kept=file.get_value("coral",row[0],[])
+        if not kept is Array:continue
+        for grade in mini(3,kept.size()):
+            if not kept[grade] is Array:continue
+            for i in mini(row[1][grade].size(),kept[grade].size()):
+                if kept[grade][i] is int:row[1][grade][i]=kept[grade][i]&7
+
 func _init():
     elite.resize(STAGES)
     elite.fill(0)
+    for grade in 3:
+        stars.append([])
+        stars[grade].resize(STAGES)
+        stars[grade].fill(0)
+        chests.append([0,0,0,0,0,0,0,0,0])
 
 func restore(file):
     for key in ["cleared","selected","losses","lost_at","diamonds","crowns","daily_day","daily_best","daily_wins","depth"]:
@@ -166,6 +272,7 @@ func restore(file):
     if marks is Array and marks.size() in [80,STAGES]:
         for i in marks.size():
             if marks[i] is int:elite[i]=clampi(marks[i],0,1)
+    restore_grades(file)
     for key in ["fort_best","hunt_best","hunt_week"]:
         var kept=file.get_value("coral",key,[])
         var mine=get(key)
@@ -179,7 +286,7 @@ func restore(file):
 
 func store_state(file):
     file.set_value("coral","medals",medals)
-    for key in ["cleared","selected","losses","lost_at","diamonds","crowns","daily_day","daily_best","daily_wins","depth","feats","elite","fort_best","hunt_best","hunt_week"]:
+    for key in ["cleared","selected","losses","lost_at","diamonds","crowns","daily_day","daily_best","daily_wins","depth","feats","elite","stars","chests","fort_best","hunt_best","hunt_week"]:
         file.set_value("coral",key,get(key))
 
 func owns(item):
@@ -218,12 +325,6 @@ func special(g,won):
         r.gifts.append("Điểm %d  ·  Kỷ lục %d"%[score,daily_best])
     elif r.has("rulers"):g.chase.settle(g,self,won)
     elif r.has("siege"):g.siege.settle_up(g,self,won)
-    elif r.kind=="elite":
-        if won and r.stop>=0 and elite[r.stop]==0:
-            elite[r.stop]=1
-            var gems=ELITE_GEMS[int(is_boss(r.stop))]
-            diamonds+=gems
-            r.gifts.append("+%d kim cương"%gems)
     elif r.kind=="deep":
         if r.floor-1>depth:
             if depth<5 and r.floor>5:r.gifts.append("Mở buồm Ánh Trăng")
@@ -262,6 +363,7 @@ func settle(g,won):
     if r.contract>=0:
         g.dock.cycle.complete(g,won)
         return
+    if r.kind in GRADE_RUN and r.stop>=0:grade_voyage(g,won)
     if r.kind!="story":
         special(g,won)
         return
@@ -319,7 +421,7 @@ func begin_event(g):
         WRECK:
             r.loot.append({"id":7,"p":pos,"count":1,"dropped":r.time,"gun":focus,"plans":4,"elite":false,"hold":0.,"rescue":true})
             g.signal_wave(pos,2.,"94ffdf")
-            g.say("Tàu mắc cạn  ·  Cứu người để hồi 65 máu")
+            g.say("Tàu mắc cạn  ·  Cứu người để hồi 65 máu" if r.kind!="night" else "Tàu mắc cạn  ·  Cứu người để lấy bản vẽ")
         CONVOY:
             var heading=g.offshore()
             var trader=g.deploy(4,heading)

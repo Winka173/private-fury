@@ -15,8 +15,11 @@ uniform float flash;
 uniform float frost;
 uniform float rage;
 uniform float own; // how much of the colour is light of its own
-// A ray: size of the wing beat, where in it, how far the wings are raised, 1 = on. Other beasts have bones.
+// The small ones of fury/foes.gd have no bones. x size of the beat, y where in it, z a lift of its own, w who:
+// 1 a ray, 2 an eel (the whole body runs in waves), 3 a shoal (every fish by itself), 4 a body with a tail.
 uniform vec4 flap=vec4(0.);
+// Parts on a hinge: x and y of the hinge, how far part 1 swings up, how far part 2 swings down. Part 3 bobs.
+uniform vec4 limb=vec4(0.);
 varying vec3 world;
 varying flat float stuff;
 varying flat float part;
@@ -30,6 +33,32 @@ void vertex(){
         VERTEX.y+=wing*wing*(flap.x*1.5*sin(flap.y-wing*1.5+VERTEX.x*.45)+flap.z*1.7);
         VERTEX.z*=1.-.16*wing*abs(flap.z);
         VERTEX.z+=whip*whip*.085*sin(flap.y*.8-whip*1.1);
+    }
+    if(flap.w>1.5){
+        if(part>.5&&part<2.5){
+            float turn=part<1.5?limb.z:-limb.w;
+            vec2 arm=VERTEX.xy-limb.xy;
+            VERTEX.xy=limb.xy+vec2(arm.x*cos(turn)-arm.y*sin(turn),arm.x*sin(turn)+arm.y*cos(turn));
+        }else if(part>2.5)VERTEX.y+=.16*sin(flap.y*.9)+flap.z;
+        if(flap.w<2.5){
+            float free=smoothstep(5.6,2.6,VERTEX.x);
+            VERTEX.y+=flap.z*sin(VERTEX.x*1.42+flap.y)*(.35+.65*free);
+            VERTEX.z+=flap.x*free*sin(VERTEX.x*1.05+flap.y*.8);
+        }else if(flap.w<3.5){
+            vec2 cell=floor(VERTEX.xz/1.5+.5);
+            vec2 mid=cell*1.5;
+            float beat=flap.y+dot(cell,vec2(1.9,2.7));
+            float tilt=flap.z*.75*cos(beat);
+            vec2 body=vec2(VERTEX.x-mid.x,VERTEX.y-.3);
+            VERTEX.xy=vec2(mid.x,.3)+vec2(body.x*cos(tilt)-body.y*sin(tilt),body.x*sin(tilt)+body.y*cos(tilt));
+            VERTEX.y+=flap.z*(1.1+1.1*sin(beat))-.16*(1.-flap.z)*(1.+sin(beat));
+            VERTEX.y+=abs(VERTEX.z-mid.y)*.18*sin(flap.y*3.+cell.y);
+            VERTEX.z+=(flap.x*(1.-flap.z))*.3*max(0.,-body.x)*sin(flap.y*2.5+cell.x*2.);
+        }else if(part<.5){
+            float tail=max(0.,-.6-VERTEX.x);
+            VERTEX.z+=flap.x*tail*(.35+.12*tail)*sin(flap.y-tail*.9);
+            VERTEX.y+=flap.z*tail*.12;
+        }
     }
     world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }

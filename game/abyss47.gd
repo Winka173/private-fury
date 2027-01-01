@@ -18,7 +18,7 @@ const Foes=preload("res://fury/foes.gd")
 func beast(g,head,model,big):
     if big and Rigged.KIND.has(model):return Rigged.rig(g,head,model)
     if model=="beast1":return feeler(head)
-    if model=="beast_ray":return Foes.rig(g,head)
+    if model.begins_with("beast_"):return Foes.rig(g,head,model)
     return Titan.rig(g,head)
 
 # An arm on its own: the guards of the Kraken.
@@ -30,7 +30,7 @@ func feeler(head):
     return {"node":head,"arm":arm,"age":0.,"stage":0,"yaw":0.,"big":false}
 
 func pose(g,body,t:float,cast:float,anger:float,light:float,dying:float=0.,intro:bool=false):
-    if body.has("ray"):
+    if body.has("foe"):
         Foes.paint(g,body,light,dying,0.,0.)
         return
     if body.has("rig"):
@@ -65,7 +65,7 @@ func anger_of(boat):return maxi(boat.stage,boat.king.act-1) if boat.has("king") 
 
 func swim(g,boat,dt,light):
     var body=boat.deep
-    if body.has("ray"):
+    if body.has("foe"):
         Foes.swim(g,boat,body,dt,light,boat.ice>0. or g.buff("freeze"))
         return
     var target=(g.player.p-boat.p).angle()
@@ -219,6 +219,7 @@ func update(g):
             if body.beast=="phoenix":body.node.position=body.origin+Vector3.DOWN*(6.2*pow(smoothstep(.10,1.,a),1.5))*body.node.scale.x
             else:body.node.position=body.origin+Vector3.DOWN*(4.4*smoothstep(.34,1.,a))*body.node.scale.x
         body.node.rotation=Vector3(.34*a,body.yaw+.84*a,-.42*a)
+        if body.has("foe"):Foes.founder(body,a)
         pose(g,body,body.age+elapsed,-3.,body.stage,0.,a)
         if g.clock>=body.get("foam",0.):
             body.foam=g.clock+.155
