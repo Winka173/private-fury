@@ -135,7 +135,7 @@ func begin(node):
     if g.remaining<=0.:heard=""
     var low=ui.bounds.y-ui.sill
     tagged.clear()
-    taken=[Rect2(0,0,ui.bounds.x,ui.roof+(236. if g.enemies.any(func(e):return e.boss) else 152.)),
+    taken=[Rect2(0,0,ui.bounds.x,ui.roof+(236. if g.enemies.any(func(e):return e.boss) else (256. if r.has("siege") else 152.))),
         Rect2(0,low-250.,232.,250.),Rect2(ui.bounds.x-232.,low-250.,232.,250.)]
     if r.units.size()>2:taken.append(Rect2(0 if not g.dock.left_handed else ui.bounds.x-210.,low-(330. if r.units.size()<5 else 390.),210.,150.))
     if g.remaining>0 and g.notice and not crate_news(g.notice) and r.start:taken.append(Rect2(30,ui.roof+206,ui.bounds.x-60,60))
@@ -276,6 +276,9 @@ func sea():
         if not screen.has_point(pt):pin(pt,ALERT,"",e.p.distance_to(me)*.6,danger)
     for e in g.enemies:
         if e.hp<=0:continue
+        if e.has("fort"):
+            ui.wall_mark(e,screen)
+            continue
         var away=e.p.distance_to(me)
         var pt=g.project(e.p,5.6*e.size)
         if e.has("yielded"):
@@ -446,6 +449,8 @@ func hull(rect):
 
 # The voyage as one line: how far, where it forks, what waits at the end.
 func course(mid):
+    # A siege counts its walls and a hunt its rulers: warroom.gd.
+    if r.has("siege") or r.has("rulers"):return
     if r.kind in ["deep","demo"]:
         ui.text_at("Tầng %d"%r.floor if r.kind=="deep" else "Thử lái",mid,20,ui.ICE)
         return

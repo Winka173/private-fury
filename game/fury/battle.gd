@@ -246,7 +246,7 @@ func environment(g,dt):
     if g.pilot in [2,17,20] or "B" in r.sockets and not r.slots[4]:
         for e in g.enemies:
             var pos=(e.p-g.player.p).rotated(-g.player.dir)
-            if e.hp<=0 or e.get("ram_at",0.)>r.time:continue
+            if e.hp<=0 or e.has("fort") or e.get("ram_at",0.)>r.time:continue
             if pos.length()>8.5 or not (g.pilot==17 or r.straight>1.4 or g.buff("stampede")) or not g.hulls.close_to(g,g.player,e,.62):continue
             var blade=g.pilot==17 and absf(pos.y)>absf(pos.x)*.55
             var rush=(r.straight>(1.4 if g.pilot==2 else 2.) or g.buff("stampede")) and pos.x>g.player.size and absf(pos.y)<pos.x
@@ -414,7 +414,7 @@ func pulse(g,dt):
         if e.hp<=0:continue
         var gap=e.p.distance_to(g.player.p)
         if gap<11.5:close=true
-        elif gap>19. and not e.boss and not e.has("until") and not e.has("escape_course") and not e.has("yielded"):
+        elif gap>19. and not e.boss and not e.has("fort") and not e.has("until") and not e.has("escape_course") and not e.has("yielded"):
             e.p=g.approach_point(g.offshore(12.),.8)
             e.approaching=true
             e.v=e.p.direction_to(g.player.p)*6.

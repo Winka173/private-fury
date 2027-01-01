@@ -15,6 +15,9 @@ var feel=preload("res://fury/feel.gd").new()
 var kings=preload("res://fury/kings.gd").new()
 var tidings=preload("res://fury/tidings.gd").new()
 var foes=preload("res://fury/foes.gd").new()
+var siege=preload("res://fury/siege.gd").new()
+var chase=preload("res://fury/hunt.gd").new()
+var coast=bastions
 var market=preload("res://fury/market.gd").new()
 var cloud=preload("res://fury/cloud.gd").new()
 var league=preload("res://fury/league.gd").new()
@@ -38,6 +41,10 @@ func _process(delta):
     # The boss card replaces the older full-stop arrival.
     if mode=="play" and r.get("boss",false):r.arrival_seen=true
     super._process(delta)
+    if mode=="breather":
+        chase.rest(self,minf(delta,.1))
+        ui.queue_redraw()
+        return
     # The sea keeps moving behind the result screen.
     if mode=="result" and finale<=0. and not ui.cover:
         var dt=minf(delta,.1)
@@ -48,7 +55,7 @@ func _process(delta):
 
 func _init():
     ui.free()
-    ui=preload("res://fury/annals.gd").new()
+    ui=preload("res://fury/warroom.gd").new()
 
 func _ready():
     super._ready()
@@ -121,6 +128,8 @@ func persist():
     if dock.save()!=OK:say("Không thể lưu cấu hình cảng")
 
 func home():
+    if bastions==siege:siege.clear_out(self)
+    bastions=coast
     var returning=run_type=="demo" and not sea_test.is_empty()
     if mode=="pause" and not returning and r.get("start",false):dock.journal.record(self,2)
     chain_slow=0.
@@ -202,12 +211,13 @@ func direct(dt):
                 var gap=(e.p-player.p).limit_length(13.)
                 cam.position+=to3(gap*.55*pull)
                 cam.size*=1.-.10*pull
-        if r.has("fall"):
+        if r.has("fall") and bastions!=siege:
             # Stay with the king while the sea takes him.
             var age=r.time-r.fall.born
             var pull=smoothstep(0.,.5,age)*(1.-smoothstep(kings.FALL-.5,kings.FALL,age))
             cam.position+=to3((r.fall.p-player.p).limit_length(11.)*.62*pull)
             cam.size*=1.-.16*pull
+    if bastions==siege:siege.lens(self)
     if mode!="result" or finale>0. or not views.has(player.id):return
     if ending<=0.:r.loot.clear()
     ending+=dt
@@ -232,7 +242,8 @@ func direct(dt):
     var node=views[player.id].node
     var k=smoothstep(0.,1.5,ending)
     cam.rotation_degrees.x=lerpf(-PITCH,-27.,k)
-    cam.size=lerpf(cam.size,15.5*player.size/maxf(.55,ui.bounds.x/ui.bounds.y)*.5625,k)
+    # After a siege the picture is wider: the ruin burns behind the ship.
+    cam.size=lerpf(cam.size,15.5*player.size/maxf(.55,ui.bounds.x/ui.bounds.y)*.5625*(1.45 if bastions==siege and r.won else 1.),k)
     var aim=to3(player.p,1.9*player.size)
     var height=lerpf(0.,cam.size*(.5-.36),k)
     cam.position=lerp(cam.position,aim+cam.basis.z*48.-cam.basis.y*height,k)
@@ -240,7 +251,7 @@ func direct(dt):
     var turn=lerpf(0.,wrapf(-.5-node.rotation.y,-PI,PI),k)
     node.rotation.y+=turn+.10*sin(ending*.35)*k
     if r.won:node.rotation.x+=.03*sin(ending*1.7)
-    else:
+    elif not r.has("late"):
         # Down by the head, a list to port, then under. The masts stay above water.
         var sink=smoothstep(.4,7.,ending)
         node.rotation.z+=-.34*sink
@@ -258,6 +269,7 @@ func visuals(dt):
     kings.draw(self)
     tidings.draw(self)
     foes.draw(self)
+    if bastions==siege:siege.draw(self)
     soundings()
     direct(dt)
     feel.draw(self)
@@ -286,6 +298,7 @@ func visuals(dt):
         studio.frame(self,dt)
 
 func duration(_n,_quick):
+    if siege.is_kind(run_type):return siege.TIME
     return 240. if boss_trip else 180.
 
 # A dry run uses the combat simulation with a temporary loadout. No changes
@@ -300,6 +313,7 @@ func try_at_sea():
 func sail(challenge,level_index=-1,kind="story"):
     stop_index=-1
     pilot=dock.hull
+    var quarry=[]
     var saved_seed=map_seed
     var day=0
     if dock.coral:
@@ -327,6 +341,13 @@ func sail(challenge,level_index=-1,kind="story"):
         elif kind=="elite":
             # Only a stage already won can be sailed again at the harder mark.
             if stop_index<0 or stop_index>=dock.coral.cleared:return
+        elif siege.is_kind(kind):
+            if not siege.open(dock.coral,clampi(kind.to_int(),0,2)):return
+            stop_index=siege.SEAS[clampi(kind.to_int(),0,2)]*10+5
+        elif chase.is_kind(kind):
+            if not chase.open(dock.coral,chase.size_of(kind)):return
+            quarry=chase.order(dock.coral,chase.size_of(kind),dock.cycle.week)
+            stop_index=Coral.lair(quarry[0])
         elif stop_index>mini(Coral.STAGES-1,dock.coral.cleared):return
         challenge=Coral.is_boss(stop_index)
     run_type=kind
@@ -338,6 +359,8 @@ func sail(challenge,level_index=-1,kind="story"):
     if kind!="demo":dock.journal.begin(self)
     cam.rotation_degrees.x=-PITCH
     boss_trip=challenge
+    if bastions==siege:siege.clear_out(self)
+    bastions=siege if siege.is_kind(kind) else coast
     start(0)
     map_seed=saved_seed
     r.merge({"fury":true,"stop":stop_index,"gifts":[],"treasures":0,"broken":0,"chains_won":0,"kit":dock.kits[dock.hull].duplicate(),"boost":[0,0],"cool":[0.,0.],
@@ -414,6 +437,11 @@ func sail(challenge,level_index=-1,kind="story"):
     if kind=="deep":
         r.limit=INF
         r.prize_at=INF
+    if siege.is_kind(kind):siege.begin(self)
+    if chase.is_kind(kind):
+        r.cycle=dock.cycle.week
+        chase.begin(self,quarry)
+    if siege.is_kind(kind) or chase.is_kind(kind):r.level_me=dock.levels[pilot]
     if pilot==4:
         for i in 2:rules.launch(self,"wing",player.p+Vector2(3. if i else -3.,0.),INF)
     zoom=clampf(sea_aspect()*12./11.,.44,.96)
@@ -447,6 +475,10 @@ const REACH={"port":6.35,"village":5.9,"lagoon":5.1,"arch":3.25,"palm":2.45}
 const KINDS=["palm","arch","village","palm","lagoon","palm","arch","palm","village","palm","lagoon"]
 var landfall=RandomNumberGenerator.new()
 func open_waters():
+    if siege.is_kind(run_type):
+        siege.shores(self)
+        outer_start=0
+        return
     landfall.seed=5171+maxi(0,stop_index)*977+int(r.zone)*31+int(r.n)
     islands.clear()
     # The harbour you sail from, just over the quarter.
@@ -464,7 +496,19 @@ func clear_water(at,reach,skip):
         if at.distance_to(Vector2(islands[i][0],islands[i][1]))<reach+islands[i][2]+GAP[r.zone]:return false
     return true
 
+# The bay of a siege has an end, and nobody sails round behind the walls.
+func constrain(p:Vector2,room:float):
+    p=super.constrain(p,room)
+    return siege.hold(self,p,room) if bastions==siege else p
+
+func approach_point(p,scale_factor):
+    return siege.way_in(self,p) if bastions==siege else super.approach_point(p,scale_factor)
+
+func collision_time(ship,from,step,incoming=false):
+    return siege.collision(ship,from,step) if ship.has("fort") else super.collision_time(ship,from,step,incoming)
+
 func roll_horizon():
+    if bastions==siege:return
     for i in islands.size():
         var land=islands[i]
         if Vector2(land[0],land[1]).distance_to(player.p)<RING+land[2]:continue
@@ -773,6 +817,7 @@ func guns(dt):
                 shot.end_at=muzzle+axis*length
                 shot.v=axis*length/shot.life
                 shot.merge({"h0":.92,"h1":.0,"lift":3.45,"arc_length":length,"high_arc":true,"slope":1.})
+            elif target.has("fort"):battery.trajectory(self,shot,.85,siege.height(target),siege.carry(target,muzzle,axis))
             else:battery.trajectory(self,shot,.85,target.size*.68,length)
     var quarry=near(player.p,14.)
     if r.burst and quarry and not buff("flurry"):
@@ -834,6 +879,12 @@ func choose_passage():
         say("Chặng %d  ·  %s"%[r.stage,"Luồng dữ   ×2 bản vẽ" if r.rough else "Luồng êm"])
 
 func schedule():
+    if bastions==siege:
+        siege.tick(self,step_now)
+        return
+    if r.has("rulers"):
+        chase.schedule(self)
+        return
     if r.kind=="demo" and r.time>=26. and not r.boss:
         r.boss=true
         r.boss_at=r.time
@@ -889,7 +940,9 @@ func schedule():
                 var spawned=deploy(role,from)
                 rules.assign(self,spawned)
 
+var step_now=0.
 func fight(dt):
+    step_now=dt
     var turning=buff("turn")
     hulls.mark(self)
     helm(dt)
@@ -929,8 +982,16 @@ func fight(dt):
             phase("rescue")
         else:finish(false)
     elif r.has("fall"):
-        kings.fall_tick(self,dt)
-        if r.time>=r.fall.until:finish(true)
+        if bastions!=siege:kings.fall_tick(self,dt)
+        if r.time>=r.fall.until:
+            if r.has("rulers"):chase.beaten(self)
+            else:
+                if bastions==siege:siege.pose(self)
+                finish(true)
+    elif bastions==siege:
+        if r.time>=r.limit:
+            r.late=true
+            finish(false)
     elif (not boss_trip and r.time>=r.limit) or (r.boss and not alive):finish(true)
 
 # Vermilion Bird: the first sinking of a voyage is not the last. It comes before the advert's rescue and does not spend it.
@@ -964,7 +1025,8 @@ func finish(won):
         phase("result")
         return
     if dock.coral:dock.coral.settle(self,won)
-    r.paid=r.gold if won or r.kind=="deep" else int(r.gold*.5)
+    # What was won from fallen rulers is kept, sunk or not.
+    r.paid=r.gold if won or r.kind=="deep" or r.has("rulers") else int(r.gold*.5)
     if r.get("mate",-1)==1:r.paid=roundi(r.paid*1.2)
     if pilot==21:r.paid=roundi(r.paid*1.25)
     dock.gold+=r.paid
@@ -980,7 +1042,7 @@ func finish(won):
     dock.voyages+=1
     if dock.coral:
         dock.cycle.played+=1
-        dock.duties.tally(dock.coral.today(),{"kills":r.kills,"grazes":r.grazes,"boxes":r.boxes,"gold":r.paid,"trips":1,"wins":int(won),"kings":int(won and boss_trip)})
+        dock.duties.tally(dock.coral.today(),{"kills":r.kills,"grazes":r.grazes,"boxes":r.boxes,"gold":r.paid,"trips":1,"wins":int(won),"kings":r.rulers.won if r.has("rulers") else int(won and boss_trip)})
         dock.goals.count_voyage(self,won)
         ui.herald(dock.goals.news(dock))
         league.voyage_over()
@@ -1014,6 +1076,9 @@ func anchor_sweep(dt,quarry):
 # Damage without a contact (e.g. fire) only reduces hull HP.
 func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false):
     if e.has("yielded"):return
+    if e.has("fort"):
+        siege.strike(self,e,amount,point,axis,height)
+        return
     if e.get("protected",0.)>r.time and not r.get("in_loop",false):amount*=.48
     if r.get("mate",-1)==3:amount*=1.08
     # A king grows fiercer at two thirds and at one third of his hull. Each step costs him a crate.
@@ -1038,6 +1103,7 @@ func boss_move(e,dir):
     kings.attack(self,e,dir)
 
 func hostile(e,dt):
+    if e.has("fort"):return
     if e.has("yielded"):
         e.p=constrain(e.p+e.v*dt,1.1)
         if r.time>=e.yielded or not horizon_bounds(1.).has_point(e.p):e.hp=0
@@ -1095,7 +1161,7 @@ func wind_charge(e,seconds):rules.wind_charge(self,e,seconds)
 
 # Lay alongside a crippled ship to take it whole. Powder ships and kings refuse.
 func can_board(e):
-    return e.hp>0 and e.hp<=e.max*.34 and not e.boss and not e.has("yielded") and e.get("magazine",0.)<=r.time and not e.model.begins_with("beast")
+    return e.hp>0 and e.hp<=e.max*.34 and not e.boss and not e.has("fort") and not e.has("yielded") and e.get("magazine",0.)<=r.time and not e.model.begins_with("beast")
 
 func on_contact(a,b,n,point,closing,graze):
     if b.rank==3:

@@ -9,7 +9,9 @@ const BADGES={
 	"prize":"CgkI9KTTxY4JEAIQFw","tier":"CgkI9KTTxY4JEAIQGA","heavy":"CgkI9KTTxY4JEAIQGQ","level":"CgkI9KTTxY4JEAIQGg","grades":"CgkI9KTTxY4JEAIQGw","arrows":"CgkI9KTTxY4JEAIQHA","uniques":"CgkI9KTTxY4JEAIQHQ","awake":"CgkI9KTTxY4JEAIQHg","crew":"CgkI9KTTxY4JEAIQHw","sails":"CgkI9KTTxY4JEAIQIA",
 	"graze":"CgkI9KTTxY4JEAIQIQ","graze_run":"CgkI9KTTxY4JEAIQIg","loops":"CgkI9KTTxY4JEAIQIw","loop_run":"CgkI9KTTxY4JEAIQJA","salvos":"CgkI9KTTxY4JEAIQJQ","boards":"CgkI9KTTxY4JEAIQJg","rams":"CgkI9KTTxY4JEAIQJw","boxes":"CgkI9KTTxY4JEAIQKA","calls":"CgkI9KTTxY4JEAIQKQ","treasures":"CgkI9KTTxY4JEAIQKg",
 	"chains":"CgkI9KTTxY4JEAIQKw","intact":"CgkI9KTTxY4JEAIQLA","rough":"CgkI9KTTxY4JEAIQLQ","daily":"CgkI9KTTxY4JEAIQLg","day_score":"CgkI9KTTxY4JEAIQLw","deep":"CgkI9KTTxY4JEAIQMA","orders":"CgkI9KTTxY4JEAIQMQ","weekly":"CgkI9KTTxY4JEAIQMg","tickets":"CgkI9KTTxY4JEAIQMw","gifts":"CgkI9KTTxY4JEAIQNA",
-	"jobs":"CgkI9KTTxY4JEAIQNQ","album":"CgkI9KTTxY4JEAIQNg"}
+	"jobs":"CgkI9KTTxY4JEAIQNQ","album":"CgkI9KTTxY4JEAIQNg",
+	# Not created on the Play Console yet.
+	"rush":"","rush_full":"","forts":"","siege":"","siege_fast":""}
 const BOARDS={"daily":"CgkI9KTTxY4JEAIQNw","deep":"CgkI9KTTxY4JEAIQOA"}
 # Play Games counts at most this many steps in one achievement.
 const MOST=10000
@@ -102,6 +104,8 @@ func voyage_over():
 	show_all()
 	if g.r.kind=="day":score("daily",g.r.get("score",0))
 	elif g.r.kind=="deep":score("deep",g.r.floor-1)
+	# No boards for these yet: score() does nothing while BOARDS has no id for them.
+	elif g.r.has("rank_score"):score("siege" if g.r.has("siege") else g.r.kind,g.r.rank_score)
 
 func open_badges():
 	if has_badges():post(["showAchievements"],true)

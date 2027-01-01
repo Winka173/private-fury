@@ -156,7 +156,7 @@ func voyage(g,dt):
         var e=seen[id].e
         if e.hp>0 and alive.has(id):continue
         seen.erase(id)
-        if e.hp<=0 and not e.has("yielded"):lost(g,e)
+        if e.hp<=0 and not e.has("yielded") and not e.has("fort"):lost(g,e)
     for x in gone.duplicate():
         if g.clock>=x[0]:
             gone.erase(x)

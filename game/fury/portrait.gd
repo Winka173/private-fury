@@ -285,7 +285,7 @@ func _draw():
     elif g.mode=="rescue":rescue_ui()
     if g.remaining>0 and g.notice and not signs.crate_news(g.notice) and g.mode=="play" and r.start:
         # Below the part chips while a king is in the water.
-        var pos=Vector2(c.x,roof+(300 if g.r.get("boss",false) and g.enemies.any(func(e):return e.boss and e.hp>0) else 236))
+        var pos=Vector2(c.x,roof+(300 if bar_up() else 236))
         var span=minf(648.,font.get_string_size(loc(g.notice),HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+52.)
         bevel(Rect2(pos-Vector2(span*.5,27),Vector2(span,54)),10,Color("031724c8"),Color.TRANSPARENT)
         fit(g.notice,pos,span-36,22,PAPER)
@@ -346,6 +346,14 @@ func tex(_name_of):return null
 func calm():return false
 func voyage_card(_progress,_caption):pass
 
+# What the clock at the top shows, and what the card says before the first touch.
+func sand():return ceilf(maxf(0.,60.-r.time)) if r.kind=="demo" else r.time
+func sand_ink():return PAPER
+func bar_up():return g.r.get("boss",false) and g.enemies.any(func(e):return e.boss and e.hp>0)
+func brief():
+    return [("Biển Vô Tận" if r.kind=="deep" else ("Thử thách ngày" if r.kind=="day" else "%02d   %s"%[r.stop+1,Coral.ROUTES[r.stop][0]])),
+        ("Mỗi 5 tầng thêm một lời nguyền" if r.kind=="deep" else ("Sống sót 3 phút" if not g.boss_trip else "Hạ "+Coral.BOOK.BOSSES[g.king_id()]))]
+
 func sea_ui(port):
     signs.begin(self)
     afloat=true
@@ -362,7 +370,7 @@ func sea_ui(port):
     afloat=false
     shade(Rect2(0,0,bounds.x,roof+206),Color("02131dfa"),true)
     signs.hull(Rect2(24,roof+72,228,40))
-    typeface(time_label(ceilf(maxf(0.,60.-r.time)) if r.kind=="demo" else r.time),Vector2(c.x,roof+80),40,PAPER)
+    typeface(time_label(sand()),Vector2(c.x,roof+80),40,sand_ink())
     signs.course(Vector2(c.x,roof+122))
     crate_mark(Vector2(bounds.x-196,roof+92))
     bold("%d"%r.boxes,Vector2(bounds.x-172,roof+91),60,26,PAPER,Color("06141b"),-1)
@@ -389,8 +397,9 @@ func sea_ui(port):
             text_at("Thử 60 giây  ·  Không nhận thưởng",Vector2(c.x,roof+302),20,ICE)
         elif port.coral:
             soft_card(Rect2(c.x-261,roof+168,522,129))
-            typeface(("Biển Vô Tận" if r.kind=="deep" else ("Thử thách ngày" if r.kind=="day" else "%02d   %s"%[r.stop+1,Coral.ROUTES[r.stop][0]])),Vector2(c.x,roof+210),35)
-            fit(("Mỗi 5 tầng thêm một lời nguyền" if r.kind=="deep" else ("Sống sót 3 phút" if not g.boss_trip else "Hạ "+Coral.BOOK.BOSSES[g.king_id()]))+(("  ·  "+"Địch cấp %d"%g.level_foe()) if r.has("level_foe") else ""),Vector2(c.x,roof+261),490,22,OCHRE)
+            var card=brief()
+            typeface(card[0],Vector2(c.x,roof+210),35)
+            fit(card[1]+(("  ·  "+"Địch cấp %d"%g.level_foe()) if r.has("level_foe") else ""),Vector2(c.x,roof+261),490,22,OCHRE)
         var here=Vector2(c.x,bounds.y*.62)
         if port.coral and port.coral.cleared>0:
             # An old hand only needs to be told that the ship waits.

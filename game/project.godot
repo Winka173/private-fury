@@ -26,9 +26,13 @@ boot_splash/show_image=false
 boot_splash/stretch_mode=0
 config/icon="res://art/paint/app_icon.png"
 
+[audio]
+
+buses/default_bus_layout="uid://vvsux3u0mtye"
+
 [autoload]
 
-GodotPlayGameServices="*res://addons/GodotPlayGameServices/scripts/autoloads/godot_play_game_services.gd"
+GodotPlayGameServices="*uid://chl4y5sfatoia"
 
 [cloud]
 

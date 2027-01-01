@@ -88,6 +88,37 @@ func run():
                 var at=g.cam.unproject_position(g.to3(g.player.p,.5))*Vector2(shot.get_size())/g.ui.bounds
                 shot.get_region(Rect2i(Vector2i(at)-Vector2i(300,300),Vector2i(600,600)).intersection(Rect2i(Vector2i.ZERO,shot.get_size()))).save_png("res://../tmp/probe_%s_s%d.png"%[OS.get_environment("PROBE"),k])
             for k in ["night","amber","storm","tint","calm","sea_state","region","engagement","aurora"]:print("PROBE ",k," = ",m.get_shader_parameter(k))
+    elif OS.get_environment("SEG") in ["F","H"]:
+        # F: a siege, FORT=0..2, ACT=0..6 jumps to that part of the wall. H: the royal hunt, RULER=n jumps to that ruler, LONG=1 for all ten.
+        # FOR=seconds sailed.
+        port.coral.cleared=90
+        port.hull=int(OS.get_environment("HULL")) if OS.get_environment("HULL")!="" else 5
+        port.tiers[port.hull]=4
+        port.levels[port.hull]=60
+        port.kits[port.hull]=[0,1,2]
+        g.home()
+        g.test=false
+        await roll(6)
+        var siege=OS.get_environment("SEG")=="F"
+        g.sail(false,-1,"fort%d"%int(OS.get_environment("FORT")) if siege else ("hunt10" if OS.get_environment("LONG")!="" else "hunt5"))
+        for wait in 900:
+            if not g.primer.active:break
+            await process_frame
+        g.r.start=true
+        if siege:
+            for i in int(OS.get_environment("ACT")):
+                for wait in 200:
+                    g.r.siege.wake=minf(g.r.siege.wake,g.r.time)
+                    g.fight(.05)
+                    if g.siege.target_of(g)!=null:break
+                g.siege.target_of(g).hp=1
+                g.hit(g.siege.target_of(g),20.)
+        else:
+            for i in int(OS.get_environment("RULER")):
+                g.r.boss_at=g.r.time
+                g.chase.beaten(g)
+                g.chase.resume(g)
+        await sail(float(OS.get_environment("FOR")) if OS.get_environment("FOR")!="" else 40.)
     elif OS.get_environment("SEG")=="A":
         port.coral.cleared=9
         port.coral.selected=9

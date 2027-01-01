@@ -893,6 +893,7 @@ func voyage_card(progress,caption):
     text_at("HẢI VỰC %02d"%(z+1),Vector2(c.x,96),22,Color(1,1,1,.85))
     bold(Coral.BOOK.SEAS[z],Vector2(c.x,150),660,64,PAPER,sky[0].darkened(.75))
     var place="Thử thách ngày" if g.r.kind=="day" else ("Biển Vô Tận" if g.r.kind=="deep" else ("Ải %02d  ·  %s"%[g.r.stop+1,Coral.ROUTES[g.r.stop][0]] if g.r.kind=="story" and g.r.stop>=0 else ("Tinh anh  ·  Ải %02d"%(g.r.stop+1) if g.r.kind=="elite" else "")))
+    if place=="":place=card_place()
     if place:fit(place,Vector2(c.x,212),620,25,Color("ffe08a"))
     # Progress is a course line. The marker sails to the cross.
     var y=bounds.y-190.
@@ -1801,6 +1802,11 @@ func sea_ui(port):
     super.sea_ui(port)
     if g.boss_age<2.6 and r.start:boss_card(g.boss_age)
 
+func card_place():return ""
+func card_face():return "boss%d"%g.king_id()
+func card_name():return Coral.BOOK.BOSSES[g.king_id()]
+func card_line():return "TRÙM HẢI VỰC %02d"%(r.zone+1)
+func card_note():return "Càng mất máu, trùm càng hung dữ"
 func boss_card(t):
     var show=ease(clampf(t/.28,0.,1.),.35)*(1.-smoothstep(2.15,2.6,t))
     var mid=bounds.y*.60
@@ -1811,7 +1817,7 @@ func boss_card(t):
     draw_line(Vector2(-slide,mid-92),Vector2(bounds.x-slide,mid-136),Color(RED,show),5.,true)
     draw_line(Vector2(slide,mid+136),Vector2(bounds.x+slide,mid+104),Color(RED,show),5.,true)
     draw_texture_rect(tex("glow"),Rect2(bounds.x-390+slide,mid-210,400,400),false,Color(RED,.55*show))
-    var portrait=painting("boss%d"%g.king_id())
+    var portrait=painting(card_face())
     if portrait:
         var frame=Rect2(bounds.x-330+slide,mid-122,330,246)
         var pts=PackedVector2Array([frame.position+Vector2(70,9),Vector2(frame.end.x,frame.position.y-10),frame.end-Vector2(0,20),Vector2(frame.position.x,frame.end.y-3)])
@@ -1821,10 +1827,10 @@ func boss_card(t):
         draw_polygon(pts,PackedColorArray([Color(1,1,1,show),Color(1,1,1,show),Color(1,1,1,show),Color(1,1,1,show)]),uvs,portrait)
         draw_line(pts[0],pts[3],Color(RED,show),4.,true)
     else:fleet_icon(KING+g.king_id(),Vector2(bounds.x-178+slide,mid-18),330,Color(1,1,1,show))
-    var title=loc(Coral.BOOK.BOSSES[g.king_id()])
+    var title=loc(card_name())
     var words=title.split(" ")
     var cut=int(ceil(words.size()/2.))
-    text_at("TRÙM HẢI VỰC %02d"%(r.zone+1),Vector2(38-slide,mid-68),20,Color(OCHRE,show),-1)
+    text_at(card_line(),Vector2(38-slide,mid-68),20,Color(OCHRE,show),-1)
     # One line whenever the name fits beside the portrait: a lone last word looks broken.
     var wide=serif.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,60).x
     var room=bounds.x-372.
@@ -1841,7 +1847,7 @@ func boss_card(t):
         bold(" ".join(words.slice(0,cut)),Vector2(36-slide,mid-14),room,sz,Color(PAPER,show),Color(.2,0,0,show),-1)
         bold(" ".join(words.slice(cut)),Vector2(36-slide,mid-14+sz*1.11),room,sz,Color(PAPER,show),Color(.2,0,0,show),-1)
     else:bold(title,Vector2(36-slide,mid+14),400,60,Color(PAPER,show),Color(.2,0,0,show),-1)
-    if g.dock.coral:fit("Càng mất máu, trùm càng hung dữ",Vector2(38-slide,mid+94),360,20,Color(ICE,show),-1)
+    if g.dock.coral:fit(card_note(),Vector2(38-slide,mid+94),360,20,Color(ICE,show),-1)
 
 # --- living chart
 var atlas=null

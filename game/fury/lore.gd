@@ -8,6 +8,7 @@ const Kit=preload("res://fury/loadout.gd")
 const Coral=preload("res://fury/coral.gd")
 const Book=preload("res://logbook.gd")
 const Tidings=preload("res://fury/tidings.gd")
+const Siege=preload("res://fury/siege.gd")
 const SECTIONS=["Đội tàu","Kẻ địch","Trùm","Vũ khí","Biến cố","Hải vực"]
 # How to open a page, for each section.
 const HINTS=["","Hạ nó một lần để ghi vào sổ","Chạm trán nó để ghi vào sổ","Nhận món này để ghi vào sổ","Làm xong một lần để ghi vào sổ","Tới vùng biển này để ghi vào sổ"]
@@ -103,6 +104,8 @@ const PAGES=[
 	[4,"sea_spiral","sea7+ic_deep",Tidings.WORDS.spiral,"Lượn vào giữa xoáy lấy rương","Vực nuốt tàu, rồi trả lại vàng. Có lẽ nó cũng ăn kiêng."],
 	[4,"sea_fallen","sea8+shard",Tidings.WORDS.fallen,"Vớt ngôi sao đang trôi","Một hạt bụi của Sao Mẹ, còn ấm như bánh mới. Cầm nó, ta nhớ ra đường về nhà."],
 	[4,"sea_shoal","sea8+medal9",Tidings.WORDS.shoal,"Bám theo đàn sứa 6 giây","Lũ sứa nhỏ bơi về nơi chúng nghe thấy tiếng hát. Chúng rất vui khi có khách."],
+	[4,"sea_rush","sea0+ic_wanted","Săn vua liên tiếp","Hạ trùm nối trùm, thân tàu giữ nguyên","Lão Bạch cá một thùng rượu rằng không ai hạ được mười vua trong một chuyến. Thùng rượu vẫn còn nguyên, nhưng lão bắt đầu lo."],
+	[4,"sea_siege","sea1+mine","Công phá pháo đài","Phá từng phần cho tới kho thuốc súng","Người ta xây tường để ngăn biển, rồi để ngăn nhau. Biển thì không cần thang, còn ta thì có đại bác."],
 	[5,"water0","sea0",Book.SEAS[0],Coral.WATER[0],"Trăm năm trước, Sao Mẹ rơi khỏi bầu trời và vỡ thành mười mảnh. Chuyến đi tìm chúng bắt đầu ở bến nhỏ này, dưới ngọn đèn của Lão Bạch."],
 	[5,"water1","sea1",Book.SEAS[1],Coral.WATER[1],"Cổng vào quần đảo là bộ hàm của một con cá mập cổ. Con cháu nó vẫn sống quanh đây, và lớn hơn."],
 	[5,"water2","sea2",Book.SEAS[2],Coral.WATER[2],"Mây quay quanh một mặt nước phẳng lặng. Nhìn xuống đủ lâu, mặt nước sẽ nhìn lại."],
@@ -111,5 +114,8 @@ const PAGES=[
 	[5,"water5","sea5",Book.SEAS[5],Coral.WATER[5],"Một bánh lái xanh tự quay trong sương. Con tàu ấy từng chở mảnh sao về nhà, và vẫn chưa tới nơi."],
 	[5,"water6","sea6",Book.SEAS[6],Coral.WATER[6],"Hai pho tượng mở cổng cho bất cứ ai mang ánh sao. Chúng không nói vị thần bên trong có vui hay không."],
 	[5,"water7","sea7",Book.SEAS[7],Coral.WATER[7],"Đây là cái lỗ Sao Mẹ để lại. Cả đại dương vẫn đang chảy xuống đó, từng chút một."],
-	[5,"water8","sea8",Book.SEAS[8],Coral.WATER[8],"Nơi cuối cùng, và cũng là nơi đầu tiên: chỗ Sao Mẹ chạm mặt nước. Đêm nào cũng có vài ngôi sao xuống tìm mẹ."]
+	[5,"water8","sea8",Book.SEAS[8],Coral.WATER[8],"Nơi cuối cùng, và cũng là nơi đầu tiên: chỗ Sao Mẹ chạm mặt nước. Đêm nào cũng có vài ngôi sao xuống tìm mẹ."],
+	[5,"fort0","fort0",Siege.NAMES[0],Siege.STORY[0],"Ông chủ đầu tiên của thành là một người bán muối sợ mất trộm. Mỗi năm ông xây thêm một bức tường, cho tới khi không còn nhớ mình cất muối ở đâu."],
+	[5,"fort1","fort1",Siege.NAMES[1],Siege.STORY[1],"Lính ở đây tưới nước lên tường mỗi tối và để sương giá làm phần còn lại. Họ bảo vệ tòa thành rất giỏi, chỉ không ai dám mở cửa sổ."],
+	[5,"fort2","fort2",Siege.NAMES[2],Siege.STORY[2],"Dưới nền thành có một dòng lửa chảy qua lò rèn. Pháo đúc buổi sáng thì buổi chiều đã bắn, và chưa khẩu nào kịp nguội."]
 ]

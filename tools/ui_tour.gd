@@ -202,6 +202,48 @@ func end_run(won,kind="story",stop=24,guns=6):
     g.finish(won)
     ui.stage.close()
 
+# A siege with the first parts down already.
+func storming(part):
+    fresh(60)
+    g.sail(false,-1,"fort0")
+    g.r.start=true
+    g.r.time=50.
+    g.r.siege.shown=true
+    for i in part+1:
+        g.r.siege.wake=0.
+        g.r.siege.next=INF
+        g.fight(.05)
+        if i==part:break
+        var wall=g.siege.target_of(g)
+        wall.hp=1
+        g.hit(wall,20.)
+    for i in 70:
+        g.r.siege.next=INF
+        g.fight(.05)
+        g.visuals(.05)
+    g.r.siege.wake=0.
+    g.fight(.05)
+    var wall=g.siege.target_of(g)
+    wall.hp=int(wall.max*.6)
+    g.r.kills=6
+    g.r.gold=130
+    g.r.siege.act_at=g.r.time-.5
+
+# The rest after so many rulers.
+func breathing(kind,many):
+    fresh(90)
+    g.sail(false,-1,kind)
+    g.r.start=true
+    g.fight(.05)
+    g.r.rulers.won=many-1
+    g.r.rulers.at=many-1
+    g.r.boss_at=g.r.time
+    g.player.hp=int(g.player.max*.5)
+    g.r.gold=210
+    g.chase.beaten(g)
+    g.chase.rest(g,.3)
+    g.r.rulers.waited=2.
+
 func scenes():
     return [
         ["port-new",func():fresh(0),24],
@@ -336,7 +378,7 @@ func scenes():
             deeds_all()
             port.skins=111
             port.goals.paid.album=2
-            press(["shop_goals","shop_claim51"]),40],
+            press(["shop_goals","shop_claim%d"%range(g.dock.goals.DEEDS.size()).filter(func(i):return g.dock.goals.DEEDS[i][0]=="album")[0]]),40],
         ["album-ships",func():
             deeds_mid()
             press(["shop_album","shop_leaf0"]),16],
@@ -421,6 +463,60 @@ func scenes():
         ["crowns-all",func():
             fresh(90)
             press(["shop_crowns"]),16],
+        ["hunts-shut",func():
+            fresh(52)
+            press(["shop_voyages","shop_hunts"]),16],
+        ["hunts",func():
+            fresh(90)
+            story.hunt_best=[5,402,7,811]
+            story.hunt_week=[port.cycle.week,-1]
+            press(["shop_voyages","shop_hunts"]),16],
+        ["forts-first",func():
+            fresh(24)
+            press(["shop_voyages","shop_forts"]),16],
+        ["forts",func():
+            fresh(90)
+            story.fort_best=[147,203,0]
+            press(["shop_voyages","shop_forts"]),16],
+        ["siege-brief",func():
+            fresh(60)
+            g.sail(false,-1,"fort0"),10],
+        ["siege-card",func():
+            fresh(60)
+            g.sail(false,-1,"fort0")
+            g.r.start=true
+            for i in 36:
+                g.fight(.05)
+                g.visuals(.05)
+            g.boss_age=1.,4],
+        ["siege-act",func():
+            storming(0),8],
+        ["siege-gate",func():
+            storming(4),8],
+        ["siege-won",func():
+            storming(6)
+            g.finish(true)
+            g.ending=3.,20],
+        ["siege-late",func():
+            storming(3)
+            g.r.late=true
+            g.r.time=240.
+            g.finish(false)
+            g.ending=3.,20],
+        ["hunt-sea",func():
+            fresh(90)
+            g.sail(false,-1,"hunt10")
+            g.r.start=true
+            for i in 20:g.fight(.05),8],
+        ["hunt-rest",func():
+            breathing("hunt10",3),6],
+        ["hunt-rest-short",func():
+            breathing("hunt5",1),6],
+        ["hunt-sunk",func():
+            breathing("hunt5",2)
+            g.chase.resume(g)
+            g.finish(false)
+            g.ending=3.,20],
         ["voyages-last",func():
             fresh(90)
             press(["shop_voyages"]),16],

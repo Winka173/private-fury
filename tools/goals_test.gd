@@ -47,7 +47,8 @@ func tables():
         check(d[5].size()==d[6].size() and d[5].size() in [1,2,3],"%s has a prize for every step"%d[0])
         for i in range(1,d[5].size()):check(d[5][i]>d[5][i-1],"%s climbs"%d[0])
         check(d[7]%5==0 and d[7]>=5 and d[7]<=200,"%s points"%d[0])
-        points+=d[7]
+        # Play Games takes 1000 points in all, and the first 52 use every one. A row without an id is not on the console yet.
+        if g.league.BADGES.get(d[0],"")!="":points+=d[7]
         for n in d[6]:gems+=n if n is int else Goals.SAIL_GEMS
         check(g.league.BADGES.has(d[0]),"%s has a place for its Play Games id"%d[0])
         var k=g.league.shrink(d)
@@ -58,7 +59,7 @@ func tables():
         check(has_art(d[1]),"%s has a picture"%d[0])
     check(ids.size()>=40 and ids.size()<=60 and g.league.BADGES.size()==ids.size(),"%d achievements"%ids.size())
     check(points<=1000,"%d points"%points)
-    check(gems>=400 and gems<=600,"%d diamonds in all"%gems)
+    check(gems>=400 and gems<=660,"%d diamonds in all"%gems)
     var Lore=Goals.lore()
     var keys=[]
     for p in Lore.PAGES:

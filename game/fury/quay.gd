@@ -375,14 +375,14 @@ func tick_mark(p):
 
 # --- voyages ---------------------------------------------------------------------
 # Each voyage is a window onto its own sea.
-func vista(box,zone,open=true):
+func vista(box,zone,open=true,view=""):
     var sky=SKIES[zone].map(func(q):return Color(q))
     var dim=1. if open else .42
     var top=(sky[0] as Color).darkened(.12)*Color(dim,dim,dim,1)
     var low=(sky[1] as Color)*Color(dim,dim,dim,1)
     var sea=(sky[3] as Color)*Color(dim,dim,dim,1)
     var line_y=box.size.y*.60
-    var scene=painting("sea%d"%zone)
+    var scene=painting(view if view!="" else "sea%d"%zone)
     if scene:
         # The painted sea, cut around its horizon.
         var full=scene.get_size()
@@ -394,7 +394,7 @@ func vista(box,zone,open=true):
             for i in 9:
                 var p=mid[k]+Vector2.from_angle(PI+PI*.5*k+PI*.5*i/8.)*22.
                 pts.append(p)
-                uvs.append(Vector2((p.x-box.position.x)/box.size.x,.60+((p.y-box.position.y)/box.size.y-.55)*share))
+                uvs.append(Vector2((p.x-box.position.x)/box.size.x,(.60 if view=="" else .46)+((p.y-box.position.y)/box.size.y-.55)*share))
         draw_colored_polygon(pts,Color(dim,dim,dim),uvs,scene)
         draw_polygon(PackedVector2Array([box.position+Vector2(130,0),Vector2(box.end.x-22,box.position.y),Vector2(box.end.x-6.4,box.position.y+6.4),box.position+Vector2(box.size.x,22),box.end-Vector2(0,22),box.end-Vector2(6.4,6.4),box.end-Vector2(22,0),Vector2(box.position.x+130,box.end.y)]),
             PackedColorArray([Color(.0,.08,.13,0.),Color(.0,.08,.13,.80),Color(.0,.08,.13,.80),Color(.0,.08,.13,.80),Color(.0,.08,.13,.80),Color(.0,.08,.13,.80),Color(.0,.08,.13,.80),Color(.0,.08,.13,0.)]))
@@ -416,15 +416,20 @@ func vista(box,zone,open=true):
         draw_colored_polygon(pts,sea.lerp(low,.22-.22*k))
     if press_of(box):draw_style_box(flat(Color(1,1,1,.14),22),box)
 
-func strip(box,zone,title,note,tail,key,open=true,ship=-1,rank=1):
-    vista(box,zone,open)
+# A ship of -2 leaves the picture to speak for itself.
+func strip(box,zone,title,note,tail,key,open=true,ship=-1,rank=1,view=""):
+    vista(box,zone,open,view)
+    if view!="":
+        # Walls are busy: dark water under the words.
+        draw_style_box(flat(Color(.01,.05,.09,.46),22),box.grow_individual(-130,0,-250,0))
+        shade(Rect2(box.end.x-250,box.position.y,170,box.size.y),Color(.01,.05,.09,.46))
     var mid=box.get_center().y
     if ship>=0:
         var t=0. if calm() else g.clock
         turn_to(Vector2(box.position.x+94,mid+2+2.5*sin(t*1.3+zone)),.035*sin(t*1.1+zone))
         fleet_icon(ship,Vector2.ZERO,206,Color.WHITE if open else Color(.16,.24,.30),rank)
         turn_to(Vector2.ZERO)
-    else:paint_art("lock",Vector2(box.position.x+92,mid),64)
+    elif ship!=-2:paint_art("lock",Vector2(box.position.x+92,mid),64)
     # Words need dark water behind them, also on ice and lava.
     var dusk=Color(.01,.05,.09,.58)
     var a=box.position.x+130
@@ -439,14 +444,17 @@ func strip(box,zone,title,note,tail,key,open=true,ship=-1,rank=1):
         draw_polyline(PackedVector2Array([tip+Vector2(-6,-13),tip+Vector2(6,0),tip+Vector2(-6,13)]),PAPER,5.,true)
         buttons.append([box,key])
 
+# Drawn by warroom.gd: the royal hunt and the fortresses.
+func campaigns(_port,_box,_step):pass
+
 func voyages(port):
     buttons.clear()
     var story=port.coral
     var late=story.cleared>=Coral.GATE
     var L=col_l()
     var B=base()
-    var tall=124.
-    var y=B-(4*(tall+10)+206.)
+    var tall=112.
+    var y=B-(6*(tall+10)+206.)
     purse(port)
     shelf(y)
     heading("Hải trình","",y-6,story.title())
@@ -462,6 +470,8 @@ func voyages(port):
     strip(Rect2(L,row,w,tall),7,"Biển Vô Tận","Mỗi 5 tầng thêm một lời nguyền" if late else "Hạ Leviathan để mở","Kỷ lục %d tầng"%story.depth if late else "","shop_deep",late,27 if late else -1)
     row+=tall+10
     strip(Rect2(L,row,w,tall),4,"Truy nã và mùa","Trùm tuần %s  ·  %d vé mùa"%[Coral.BOOK.BOSSES[port.cycle.target()],port.cycle.tickets] if late else "Hạ Leviathan để mở","","shop_orders",late,8 if late else -1,5)
+    row+=tall+10
+    campaigns(port,Rect2(L,row,w,tall),tall+10)
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
     quiet_button(Rect2(L+104,foot,w-104,92),"Chơi tự do, không cần mở khóa","switch",22)
@@ -1124,7 +1134,7 @@ func report_panel(done):
         turn_to(head,0. if calm() else t*.12,Vector2.ONE*drop)
         draw_texture_rect(tex("rays"),Rect2(-330,-330,660,660),false,Color(1.,.82,.42,.34))
     turn_to(head,0.,Vector2.ONE*drop)
-    var title=("Khải hoàn" if r.won else "Tàu đã chìm") if not demo else "Hết giờ thử"
+    var title=("Khải hoàn" if r.won else ("Tàu đã chìm" if not r.has("late") else "Hết giờ")) if not demo else "Hết giờ thử"
     bold(title,Vector2.ZERO,640,84 if r.won else 70,Color("ffe08a") if r.won else Color("d5e4e6"),Color("3a1a06") if r.won else Color("06171f"))
     turn_to(Vector2.ZERO)
     var place=voyage_name()
@@ -1139,7 +1149,7 @@ func report_panel(done):
             for piece in (part.split(" và ") if "kim cương" in part else [part.replace(" và Biển Vô Tận","")]):
                 var text=piece.strip_edges()
                 # A score or a miss is news, not a gift.
-                if ["Điểm","Kỷ lục","Vượt","Chưa"].any(func(w):return text.begins_with(w)):news.append(text)
+                if ["Điểm","Kỷ lục","Vượt","Chưa","Phá "].any(func(w):return text.begins_with(w)):news.append(text)
                 elif text and text not in gifts:gifts.append(text)
     var aim={} if demo else gun_goal()
     var twice=not demo and r.paid>0 and not r.get("doubled",false) and g.market.can_watch() and t>1.1

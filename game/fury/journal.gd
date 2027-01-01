@@ -75,13 +75,15 @@ func record(g,outcome):
         if r.blue[i]:reward.append("%s ×%d"%[g.Dock.GUN[i],r.blue[i]])
     var now=Time.get_datetime_dict_from_system()
     var stamp="%02d/%02d %02d:%02d"%[now.day,now.month,now.hour,now.minute]
-    if r.get("stop",-1)>=0:stamp+="  ·  Ải %d"%(r.stop+1)
+    if r.has("siege"):stamp+="  ·  Công phá pháo đài"
+    elif r.has("rulers"):stamp+="  ·  Săn vua liên tiếp"
+    elif r.get("stop",-1)>=0:stamp+="  ·  Ải %d"%(r.stop+1)
     entries.append({"version":1,"stamp":stamp,"hull":g.pilot,"left":side,
         "kit":"  /  ".join(opening),"result":outcome,"duration":int(r.time),"kills":r.kills,
         "grazes":r.grazes,"loops":r.loops,"boxes":r.boxes,"first":int(r.get("first_sink",-1)),
         "pickup":int(r.get("first_pickup",-1)),"boss":int(r.get("boss_at",-1)),"salvos":r.salvos,
         "reward":"  ·  ".join(reward) if outcome!=2 and reward else "Chưa mang về bản vẽ",
-        "path":"  ›  ".join(branches) if branches else "Chưa tới ngã rẽ",
+        "path":"  ›  ".join(branches) if branches else ("–" if r.has("siege") or r.has("rulers") else "Chưa tới ngã rẽ"),
         "fps":roundi(1000000.*count/maxi(1,total)),"p95":percentile(),"peak":peak,"slow":slow,"next":0})
     if entries.size()>LIMIT:entries.pop_front()
     pending=outcome!=2

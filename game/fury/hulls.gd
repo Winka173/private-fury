@@ -83,7 +83,7 @@ func place(b):
     if not b.has("out"):b.out=Transform2D(b.ship.dir,Vector2.ZERO)*b.shape.faces
 
 func solid(g,ship):
-    if ship.hp<=0:return false
+    if ship.hp<=0 or ship.has("fort"):return false
     if ship.id==g.player.id:return not (g.buff("aloft") or g.buff("phantom"))
     if ship.get("behavior","")=="ghost":return false
     if ship.has("dive_to") or (ship.role==7 and g.buff("dive"+str(ship.id))):return false

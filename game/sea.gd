@@ -613,6 +613,8 @@ func visuals(dt):
     models.ocean.set_shader_parameter("tint",Color(THEMES[ward]) if at_home else Color.WHITE)
     var active={}
     for boat_data in enemies+[player]+r.get("boats",[]):
+        # A wall is drawn by fury/siege.gd, not as a ship.
+        if boat_data.has("fort"):continue
         var id=boat_data.id
         active[id]=true
         var main=id==player.id

@@ -192,11 +192,12 @@ func draw(g):
             put(z.p,Vector2.RIGHT,Vector2.ONE*z.radius*2.1,Color(0.,t,0.,minf(1.,(r.time-z.born)*6.)),COLD if z.ice else RED)
             if z.has("track"):put(z.p,Vector2.RIGHT,Vector2.ONE*z.radius*1.5,Color(9.,0.,z.born,.75*minf(1.,(r.time-z.born)*2.)),Color("06222e"))
         g.foes.marks(g,self)
+        g.siege.marks(g,self)
         sea(g)
         guide(g)
         if r.has("breeze"):streaks(g)
         for e in g.enemies:
-            if e.hp<=0 or e.p.distance_squared_to(g.player.p)>625.:continue
+            if e.hp<=0 or e.has("fort") or e.p.distance_squared_to(g.player.p)>625.:continue
             if e.get("aim_at",0.)>r.time:
                 var t=1.-(e.aim_at-r.time)/e.aim_for
                 put(e.p,Vector2.from_angle(e.aim_dir),Vector2.ONE*24.,Color(1.,t,e.aim_wide,minf(1.,t*6.)),RED)

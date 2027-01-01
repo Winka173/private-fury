@@ -48,6 +48,11 @@ const DEEDS=[
 	["rough","unique6","Thích sóng lớn","Chọn luồng dữ %s lần","rough",[10, 50, 150],[2, 4, 6],15],
 	["daily","ic_daily","Hoa tiêu chăm chỉ","Thắng Thử thách ngày trong %s ngày","daywins",[3, 10, 30],[3, 5, 10],25],
 	["day_score","ic_voyages","Số đẹp trên bảng","Đạt %s điểm trong một Thử thách ngày","day_best",[11000, 12000],[3, 6],15],
+	["rush","ic_wanted","Một hơi năm vua","Hạ %s trùm trong Săn vua liên tiếp","rush",[5, 30, 120],[2, 4, 6],5],
+	["rush_full","medal9","Không ai còn ngai","Hạ trọn mười trùm trong một chặng săn vua, %s lần","rush_full",[1, 5],[5, 8],5],
+	["forts","chest1","Chìa khóa ba thành","Phá %s pháo đài khác nhau","forts",[1, 2, 3],[3, 5, 8],5],
+	["siege","mine","Thợ phá tường","Thắng %s trận công phá pháo đài","siege",[3, 15, 50],[2, 3, 5],5],
+	["siege_fast","ic_time","Chưa kịp kéo cờ trắng","Phá pháo đài khi còn hơn một phút, %s lần","siege_fast",[1, 10],[3, 6],5],
 	["deep","ic_deep","Không thấy đáy","Vượt %s tầng Biển Vô Tận","depth",[5, 10, 20],[3, 5, 10],30],
 	["orders","ic_cross","Thợ săn tiền thưởng","Hoàn thành %s lệnh truy nã","orders",[3, 20, 60],[2, 4, 8],20],
 	["weekly","ic_settings","Hẹn nhau thứ Hai","Hạ đại trùm tuần %s lần","weekly",[2, 5, 12],[3, 5, 8],20],
@@ -105,6 +110,7 @@ func value(port,key):
 		"sails":return 1+int(story.depth>=5)+int(port.cycle.sail)+bits(port.skins)
 		"daywins":return story.daily_wins
 		"depth":return story.depth
+		"forts":return story.fort_best.filter(func(t):return t>0).size()
 		"tickets":return port.cycle.lifetime
 		"album":return opened(port)
 	return tally.get(key,0)
@@ -162,6 +168,16 @@ func count_voyage(g,won):
 	best("day_best",r.get("score",0))
 	var hull=float(g.player.hp)/g.player.max
 	if won and hull>.9:add("intact")
+	if r.has("rulers"):
+		see("sea_rush")
+		add("kings",r.rulers.won)
+		add("rush",r.rulers.won)
+		if won and r.rulers.list.size()==10:add("rush_full")
+	if r.has("siege"):
+		see("sea_siege")
+		if won:
+			add("siege")
+			if r.siege.get("left",0.)>=60.:add("siege_fast")
 	if r.boss and g.boss_trip:
 		see("king%d"%g.king_id())
 		if won:

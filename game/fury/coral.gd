@@ -141,6 +141,10 @@ var feats=[0,0,0]
 # Stages won again at the harder mark, one flag a stage.
 var elite=[]
 const ELITE_GEMS=[2,6]
+# Best time (seconds) at each of the three fortresses, zero while it stands. Rulers beaten and time of the short and the long hunt, and the week each was last paid in full.
+var fort_best=[0,0,0]
+var hunt_best=[0,0,0,0]
+var hunt_week=[-1,-1]
 
 func _init():
     elite.resize(STAGES)
@@ -162,6 +166,12 @@ func restore(file):
     if marks is Array and marks.size() in [80,STAGES]:
         for i in marks.size():
             if marks[i] is int:elite[i]=clampi(marks[i],0,1)
+    for key in ["fort_best","hunt_best","hunt_week"]:
+        var kept=file.get_value("coral",key,[])
+        var mine=get(key)
+        if kept is Array and kept.size()==mine.size():
+            for i in kept.size():
+                if kept[i] is int:mine[i]=maxi(-1 if key=="hunt_week" else 0,kept[i])
     var progress=file.get_value("coral","feats",[])
     if progress is Array and progress.size()==3:
         for i in 3:
@@ -169,7 +179,7 @@ func restore(file):
 
 func store_state(file):
     file.set_value("coral","medals",medals)
-    for key in ["cleared","selected","losses","lost_at","diamonds","crowns","daily_day","daily_best","daily_wins","depth","feats","elite"]:
+    for key in ["cleared","selected","losses","lost_at","diamonds","crowns","daily_day","daily_best","daily_wins","depth","feats","elite","fort_best","hunt_best","hunt_week"]:
         file.set_value("coral",key,get(key))
 
 func owns(item):
@@ -206,6 +216,8 @@ func special(g,won):
             r.gold+=120
             r.blue[r.stop%4]+=6
         r.gifts.append("Điểm %d  ·  Kỷ lục %d"%[score,daily_best])
+    elif r.has("rulers"):g.chase.settle(g,self,won)
+    elif r.has("siege"):g.siege.settle_up(g,self,won)
     elif r.kind=="elite":
         if won and r.stop>=0 and elite[r.stop]==0:
             elite[r.stop]=1

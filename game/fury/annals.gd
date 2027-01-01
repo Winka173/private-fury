@@ -123,7 +123,7 @@ func picture(art,p,side,known=true):
         var bit=main.trim_prefix("hull").split(".")
         draw_texture_rect(tex("glow"),Rect2(p-Vector2(side*.8,side*.16),Vector2(side*1.6,side*.62)),false,Color(.25,.82,.88,.42 if known else .12))
         fleet_icon(int(bit[0]),p,side*1.62,tint,int(bit[1]) if bit.size()>1 else 3)
-    elif main.begins_with("boss") or main.begins_with("sea"):
+    elif main.begins_with("boss") or main.begins_with("sea") or main.begins_with("fort"):
         framed(main,Rect2(p-Vector2(side*.60,side*.5),Vector2(side*1.2,side)),(Color(.55,.62,.68) if part.size()>1 else Color.WHITE) if known else Color(.16,.24,.29),.35 if main.begins_with("boss") else .5)
     elif main.begins_with("foe"):draw_texture_rect_region(preload("res://art/fury_foes_big.png"),Rect2(p-Vector2.ONE*side*.5,Vector2.ONE*side),Rect2(int(main.trim_prefix("foe"))*256,0,256,256),tint)
     elif painting(main):draw_texture_rect(painting(main),Rect2(p-Vector2.ONE*side*.5,Vector2.ONE*side),false,tint)
@@ -327,7 +327,7 @@ func tale_page(port):
     var dim=Color(.30,.38,.43) if known else Color(.13,.19,.23)
     var number=entry[1].to_int()
     if entry[0]==2:framed("boss%d"%number,box,Color.WHITE if known else Color(.12,.18,.22),.30,Color("d1ab6c") if known else Color("3b5a63"))
-    elif entry[0]==5:framed("story%d"%number,box,Color.WHITE if known else Color(.12,.18,.22),.35,Color("d1ab6c") if known else Color("3b5a63"))
+    elif entry[0]==5:framed(("story%d" if entry[1].begins_with("water") else "fort%d")%number,box,Color.WHITE if known else Color(.12,.18,.22),.35,Color("d1ab6c") if known else Color("3b5a63"))
     else:
         framed(scene,box,Color(.72,.78,.82) if known and entry[0]!=3 else dim,.56,Color("d1ab6c") if known else Color("3b5a63"))
         draw_texture_rect(tex("glow"),Rect2(mid-Vector2.ONE*260,Vector2.ONE*520),false,Color(1.,.84,.5,.34 if known else .06))

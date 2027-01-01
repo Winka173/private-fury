@@ -75,7 +75,7 @@ func zone_of(g):
 func update(g,dt):
     var on=g.d.music>0 and g.d.sound
     var calm=g.ui.cover or g.mode in ["home","victory","result"]
-    var boss=not calm and (g.reveal!=null or g.enemies.any(func(e):return e.boss and e.hp>0))
+    var boss=not calm and (g.reveal!=null or g.enemies.any(func(e):return (e.boss or e.has("fort")) and e.hp>0))
     var chart=foley!=null and foley.on_chart(g)
     # Danger near keeps the drums going for a while after the last shot.
     var close=0
