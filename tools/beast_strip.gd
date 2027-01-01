@@ -16,7 +16,7 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=90
+    g.dock.coral.cleared=100
     var z=int(OS.get_environment("ZONE"))
     var out=OS.get_environment("OUT")
     g.ui.select_item("chart")

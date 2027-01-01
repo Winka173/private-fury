@@ -33,6 +33,8 @@ void vertex(){
         VERTEX.y+=wing*wing*(flap.x*1.5*sin(flap.y-wing*1.5+VERTEX.x*.45)+flap.z*1.7);
         VERTEX.z*=1.-.16*wing*abs(flap.z);
         VERTEX.z+=whip*whip*.085*sin(flap.y*.8-whip*1.1);
+        // The lids of the owl: limb.xy is the way off the eye, limb.z how far.
+        if(flap.w<1.5 && part>.5 && part<1.5)VERTEX.xy+=limb.xy*limb.z;
     }
     if(flap.w>1.5){
         if(part>.5&&part<2.5){

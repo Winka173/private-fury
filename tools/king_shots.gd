@@ -1,6 +1,6 @@
 extends SceneTree
 # Contact sheet of one king: every attack at its warning and its blow, the opening and the fall.
-# ZONE=0..9 (8 the turtle, 9 the jellyfish)  EVENTS=1 shows the two offers of that sea instead.
+# ZONE=0..11 (8 the turtle, 9 the jellyfish, 10 the scorpion, 11 the Star Eater)  EVENTS=1 shows the two offers of that sea instead.
 var g
 var cells=[]
 var names=[]
@@ -55,9 +55,9 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=90
+    g.dock.coral.cleared=100
     var z=int(OS.get_environment("ZONE"))
-    g.dock.hull=[0,1,2,3,4,10,7,15,17,16][z]
+    g.dock.hull=[0,1,2,3,4,10,7,15,17,16,18,15][z]
     g.dock.tiers[g.dock.hull]=3
     if OS.get_environment("EVENTS")!="":
         await events(z)
@@ -89,13 +89,14 @@ func run():
     await roll(1.2)
     await snap("%d_rest"%z)
     var done={}
-    for act in 3:
+    for act in g.kings.SCRIPT_OF[z].size():
         for a in g.kings.SCRIPT_OF[z][act]:
             if done.has(a[0]):continue
             done[a[0]]=true
             for key in ["shock_at","aim_at","open_until","drag_until","still_until","king"]:b.erase(key)
             g.kings.enter(g,b)
             b.king.act=act+1
+            if act==3:b.last=true
             b.p=g.player.p+Vector2(2.5,-8.)
             b.v=Vector2.ZERO
             b.sunk=0.
@@ -149,6 +150,7 @@ func run():
     b.ice=0.
     b.open_until=0.
     b.hp=1
+    b.last=true
     b.budget_time=INF
     b.budget=1e9
     b.erase("boss_guard")
@@ -160,6 +162,10 @@ func run():
     await snap("%d_fall2"%z)
     await roll(.9)
     await snap("%d_fall3"%z)
+    if z==11:
+        for k in 5:
+            await roll(.75)
+            await snap("%d_fall%d"%[z,4+k])
     sheet("king%d"%z)
     quit()
 

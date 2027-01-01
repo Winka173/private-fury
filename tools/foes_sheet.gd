@@ -50,8 +50,8 @@ func run():
     e.approaching=false
     e.erase("surfaced_at")
     e.erase("ambush_until")
-    e.p=p+{"miner":Vector2(4.5,-7.),"whaler":Vector2(-3.4,-6.5),"mortar":Vector2(-2.6,-9.),"ray":Vector2(3.2,-3.4),"flyer":Vector2(3.8,-4.6),"croc":Vector2(3.9,-4.2),"volt":Vector2(3.6,-5.5),"breaker":Vector2(4.2,-3.4),"spitter":Vector2(3.9,-4.),"lantern":Vector2(3.8,-4.),"siren":Vector2(4.,-4.4),"eel":Vector2(3.8,-5.),"angler":Vector2(4.,-4.4),"comet":Vector2(3.8,-4.6)}[kind]
-    e.dir={"miner":3.1,"whaler":.6,"mortar":.3,"ray":2.4,"flyer":2.6,"croc":2.3,"volt":2.6,"breaker":-1.2,"spitter":2.,"lantern":2.6,"siren":2.,"eel":2.7,"angler":2.3,"comet":2.5}[kind]
+    e.p=p+{"miner":Vector2(4.5,-7.),"whaler":Vector2(-3.4,-6.5),"mortar":Vector2(-2.6,-9.),"ray":Vector2(3.2,-3.4),"flyer":Vector2(3.8,-4.6),"croc":Vector2(3.9,-4.2),"volt":Vector2(3.6,-5.5),"breaker":Vector2(4.2,-3.4),"spitter":Vector2(3.9,-4.),"lantern":Vector2(3.8,-4.),"siren":Vector2(4.,-4.4),"eel":Vector2(3.8,-5.),"angler":Vector2(4.,-4.4),"comet":Vector2(3.8,-4.6),"owl":Vector2(3.6,-4.4),"chime":Vector2(3.8,-6.)}[kind]
+    e.dir={"miner":3.1,"whaler":.6,"mortar":.3,"ray":2.4,"flyer":2.6,"croc":2.3,"volt":2.6,"breaker":-1.2,"spitter":2.,"lantern":2.6,"siren":2.,"eel":2.7,"angler":2.3,"comet":2.5,"owl":2.4,"chime":2.6}[kind]
     e.next=g.r.time+.35
     if env("AT","")!="":
         e.p=p+Vector2(float(env("AT","").get_slice(",",0)),float(env("AT","").get_slice(",",1)))
@@ -159,6 +159,8 @@ func casting(e,kind):
         "eel":return 1.-(e.lane_until-now)/(e.lane_until-e.lane_go+f.COIL) if e.get("lane_until",0.)>now else -1.
         "angler":return (now-e.since)/f.SNAP if e.get("state","")=="snap" else (1.01 if e.get("state","")=="show" else -1.)
         "comet":return (now-e.loop.born)/f.LOOP if e.has("loop") else -1.
+        "owl":return 1.-(e.stare_at+f.STARE-now)/(f.LIDS+f.STARE) if e.has("stare_at") else -1.
+        "chime":return 1.-(e.toll_at-now)/f.TOLL if e.has("toll_at") else (1.+(now-e.tolled) if e.get("tolled",-9.)>now-1.5 else -1.)
     return -1.
 func frame():
     if g.mode=="pause":g.phase("play")

@@ -13,7 +13,7 @@ func check(ok,label):
 
 func set_out(zone):
     g.home()
-    g.dock.hull=[0,1,2,3,4,10,7,15,17,16][zone]
+    g.dock.hull=[0,1,2,3,4,10,7,15,17,16,18,15][zone]
     g.dock.tiers[g.dock.hull]=mini(5,1+int(zone/1.7))
     # The ship meets the ruler at the level of his stage, or at the cap its tier allows.
     g.dock.levels[g.dock.hull]=mini(g.dock.level_cap(g.dock.hull),g.Coral.lair(zone)+1)
@@ -82,7 +82,7 @@ func fairness(zones):
         g.r.boss=true
         g.met_boss=e.id
         var list={}
-        for act in 3:
+        for act in g.kings.SCRIPT_OF[z].size():
             for a in g.kings.SCRIPT_OF[z][act]:list[[a[0],act+1]]=true
         list[["volley",3]]=true
         # The Kraken is ten metres across and fills the water ahead: bow on, only the far start is his attack.
@@ -211,10 +211,10 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=90
+    g.dock.coral.cleared=100
     g.dock.grade.fill(2)
     var args=OS.get_cmdline_user_args()
-    var zones=range(10) if OS.get_environment("ZONE")=="" else [int(OS.get_environment("ZONE"))]
+    var zones=range(12) if OS.get_environment("ZONE")=="" else [int(OS.get_environment("ZONE"))]
     if not "fight" in args:fairness(zones)
     if not "fair" in args:
         for z in zones:duel(z)

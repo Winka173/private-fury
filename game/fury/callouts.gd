@@ -28,7 +28,9 @@ const LESSON=[
     ["siren","foe10","Tiên cá hát: quay mũi ra xa và giữ nguyên hướng cho tới khi hết bài"],
     ["eel","foe11","Lươn vực thẳm: lách qua mũi tên xanh giữa hai vòng đỏ"],
     ["angler","foe12","Kiện đồ màu xanh phát sáng là mồi của cá mồi câu. Đừng lại gần!"],
-    ["comet","foe13","Sao chổi con: thoát khỏi vòng tròn trước khi nó vẽ kín"]]
+    ["comet","foe13","Sao chổi con: thoát khỏi vòng tròn trước khi nó vẽ kín"],
+    ["owl","foe14","Cú trời: khi nó mở mắt, buông tay cho tàu nằm yên, hoặc ra khỏi vòng đỏ"],
+    ["chime","foe15","Tàu chuông mây: lái vào khe xanh để tiếng chuông lướt qua"]]
 const STORE="user://fury-ui.cfg"
 const GOOD=Color("9dffb0")
 const ALERT=Color("ff5a3c")

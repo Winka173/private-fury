@@ -377,7 +377,7 @@ func play(g):
 # One gilded statue on the lawn for every boss that has fallen.
 func trophies(g):
     var beaten=range(8).filter(func(k):return g.dock.coral.cleared>g.Coral.lair(k)) if g.dock.coral else []
-    if g.dock.coral:beaten+=[g.Coral.QUEEN,8].filter(func(k):return g.dock.coral.cleared>g.Coral.lair(k))
+    if g.dock.coral:beaten+=g.Coral.MEETING.slice(8).filter(func(k):return g.dock.coral.cleared>g.Coral.lair(k))
     var key=str(g.mode=="home",beaten,g.dock.coral!=null)
     if key==statue_key and (statues.is_empty() or is_instance_valid(statues[0])):return
     statue_key=key
@@ -386,7 +386,7 @@ func trophies(g):
     statues.clear()
     if g.mode!="home":return
     for i in beaten.size():
-        # Two rows of four on the lawn. The rulers of the last sea stand before them on the quay, between the lamps.
+        # Two rows of four on the lawn. The rulers of the last seas stand before them on the quay, between the lamps.
         var front=i>7
         var at=g.home_center+(Vector2(3.02+.84*(i-8),3.16) if front else Vector2(2.02+.84*(i%4),2.30-1.36*int(i/4)))
         var base=g.models.make("post_stone",1.,false)
@@ -395,7 +395,7 @@ func trophies(g):
         base.position=g.to3(at,step)
         base.scale=Vector3.ONE*.62
         statues.append(base)
-        var node=g.models.make(["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5","titan7","titan6"][beaten[i]],1.,true)
+        var node=g.models.make(["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5","titan7","titan6","titan8","titan9"][beaten[i]],1.,true)
         g.add_child(node)
         var box=node.mesh.get_aabb()
         var fit=1.0/maxf(box.size.x,box.size.y*1.2)

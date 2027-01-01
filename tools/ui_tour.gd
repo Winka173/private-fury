@@ -58,12 +58,12 @@ func fresh(cleared=46,selected=-1):
     ui.grade=0
     ui.grade_stop=-1
     ui.star_page=false
-    story.selected=mini(89,cleared) if selected<0 else selected
+    story.selected=mini(99,cleared) if selected<0 else selected
     story.diamonds=16
     port.shop.ships=0
     story.losses=0
     story.feats=[1,20,1]
-    story.medals=[33,1,32,0,0,0,0,0,0]
+    story.medals=[33,1,32,0,0,0,0,0,0,0]
     story.daily_day=story.today()
     story.daily_best=2140
     story.daily_wins=8
@@ -131,7 +131,7 @@ func deeds_mid():
     book.news(port)
 
 func deeds_all():
-    fresh(90)
+    fresh(100)
     var book=port.goals
     story.elite.fill(1)
     story.medals.fill(4095)
@@ -169,7 +169,7 @@ func log_rows(n):
             "reward":"Đại bác ×9  ·  Súng cối ×4","path":"Êm  ›  Dữ","fps":60,"p95":18,"peak":34,"slow":0,"next":1})
 
 func fight_setup(guns,boss=false,zone=2):
-    fresh(90 if zone>7 else 80,zone*10+(9 if boss else 4))
+    fresh((100 if zone>8 else 90) if zone>7 else 80,zone*10+(9 if boss else 4))
     var h={2:0,4:7,6:5}[guns]
     port.hull=h
     rank(h,{2:1,4:3,6:5}[guns])
@@ -429,7 +429,7 @@ func scenes():
             deeds_mid()
             press(["shop_album","shop_leaf1"]),16],
         ["album-kings",func():
-            deeds_mid()
+            deeds_all()
             press(["shop_album","shop_leaf2"]),16],
         ["album-guns",func():
             deeds_mid()
@@ -951,6 +951,56 @@ func scenes():
         ["win-demo",func():end_run(true,"demo"),20],
         ["win-last",func():end_run(true,"story",79),70],
         ["win-end",func():end_run(true,"story",89),70],
+        ["win-hundred",func():end_run(true,"story",99),70],
+        ["ending-1",func():
+            end_run(true,"story",99)
+            press(["continue"])
+            for i in 0:
+                ui.stage.t+=2.
+                ui.stage.tap(),70],
+        ["ending-2",func():
+            end_run(true,"story",99)
+            press(["continue"])
+            for i in 1:
+                ui.stage.t+=2.
+                ui.stage.tap(),70],
+        ["ending-3",func():
+            end_run(true,"story",99)
+            press(["continue"])
+            for i in 2:
+                ui.stage.t+=2.
+                ui.stage.tap(),70],
+        ["ending-sail",func():
+            end_run(true,"story",99)
+            press(["continue"])
+            for i in 3:
+                ui.stage.t+=2.
+                ui.stage.tap(),70],
+        ["chart-sky",func():
+            fresh(95)
+            press(["chart"]),150],
+        ["chart-hundred",func():
+            fresh(99)
+            press(["chart"]),150],
+        ["tale-end",func():
+            fresh(100)
+            tale("end0"),16],
+        ["tale-eater",func():
+            deeds_all()
+            tale("king11"),16],
+        ["tale-owl",func():
+            deeds_all()
+            tale("foe_owl"),16],
+        ["crowns-hundred",func():
+            fresh(100)
+            press(["shop_crowns"]),16],
+        ["port-hundred",func():
+            fresh(100),16],
+        ["boss-card-eater",func():
+            fight_setup(6,true,9)
+            g.r.boss=true
+            g.spawn(8,g.player.p+Vector2(5,-6),true),22],
+        ["hud-sky",func():fight_setup(6,false,9),4],
         ["sailing-star",func():
             fresh(90,89)
             press(["short"])

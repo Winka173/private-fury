@@ -1,4 +1,4 @@
-"""The living chart: nine dioramas, each merged and lit into one mesh, plus the sea map and
+"""The living chart: ten dioramas, each merged and lit into one mesh, plus the sea map and
 the palette that every chart shader shares.  python tools/atlas_world.py [sea ...|props|maps|extend]
 Alpha byte: 0 solid, 1-80 sways, 128 falling water, 160 running lava, 200 light of its own."""
 import sys,pathlib
@@ -27,7 +27,8 @@ STOPS=[
  [(-2,D[0]),(4.2,D[1]),(6.8,D[2]),(2.6,D[3]),(-3.4,D[4]),(-7,D[5]),(-3,D[6]),(3.4,D[7]),(6.4,D[8]),(.6,D[9])],
  [(1.4,D[0]),(-4.4,D[1]),(-6.6,D[2]),(-.8,D[3]),(5,D[4]),(6.4,D[5]),(.6,D[6]),(-5.4,D[7]),(-4.6,D[8]),(1.4,D[9])],
  [(-1,3.4),(4.6,6.6),(6.4,10),(.8,13),(-5.2,15.6),(-6.6,19.2),(-1,21.8),(5,24.2),(7.6,27.8),(1,28.6)],
- [(-4.8,4.6),(1.2,7.8),(6.4,11.2),(3.2,15),(-3.2,18.4),(-6.6,22.2),(-1.6,25.8),(4.8,29.2),(5.4,33),(-1.2,37)]]
+ [(-4.8,4.6),(1.2,7.8),(6.4,11.2),(3.2,15),(-3.2,18.4),(-6.6,22.2),(-1.6,25.8),(4.8,29.2),(5.4,33),(-1.2,37)],
+ [(4.2,3.4),(-1.8,7),(-6.4,10.6),(-3.4,14.4),(3.4,17.8),(6.8,21.8),(2.2,25.6),(-4.4,28.8),(-5.6,32.6),(.6,37)]]
 # Past the Leviathan the lane swings round the hole in the sea. Distances count from the harbour.
 ROUND=80;BYPASS=[(-5.4,352.2),(-10.2,356.8),(-10.9,362.4),(-7.6,367.6)]
 WHIRL=(2.4,28.6,6.4);CHASM=(0.,38.6,8.6,5.4)
@@ -79,7 +80,7 @@ SKIN={ # beach, bank, ground, ground 2, cliff
  2:('6d7480','565f70','5a7463','46604f','434a60'),3:('dff4ff','c6e8fa','f7fcff','e6f3fb','83bfe0'),
  4:('4a3a3c','3a2c31','3e3136','2f262c','2b2229'),5:('8a8671','6c6d5f','66765a','55644f','4d5257'),
  6:('fff0c8','ecd9ab','74c5a0','58ad8d','d9cdb4'),7:('5a4a86','44366e','3d3068','31265a','2a1f4d'),
- 8:('b9d3cf','7ea3ab','3f8f80','30766f','45607a')}
+ 8:('b9d3cf','7ea3ab','3f8f80','30766f','45607a'),9:('fff0dc','f2cdbb','c6aeea','a88fd6','d8cbbf')}
 def isle(x,d,r,h=.5,cliff=False,kind=None,seed=None,sx=1.,n=None):
     """Land with a soft beach, or a rock table when cliff. Returns its ground height."""
     sk=SKIN[sea if kind is None else kind];seed=rng.uniform(0,9) if seed is None else seed
@@ -463,10 +464,46 @@ def sea8():
     for x,d in((-7.6,2.2),(2.,3.),(7.4,24.6),(-5.6,31.4),(1.,32.4),(-4.6,41.8)):rocks(x,d,.9,4,.4,None,1.3);glowreef(x+.4,d-.6,0,.55,T)
     scatter(9,lambda x,d:(isle(x,d,rng.uniform(1.,1.6),.4),star(x,d,.35,.6,A) if rng.uniform()<.5 else palm(x,d,.3,.95,c=NIGHTPALM),glowreef(x+.9,d-.7,0,.5,T)))
 def chasm_edge(a):return 1+.07*np.sin(3*a+1)+.045*np.sin(5*a+.4)
-SEAS=[sea0,sea1,sea2,sea3,sea4,sea5,sea6,sea7,sea8]
+def puff(x,d,s=1.,y=.1):
+    """A bank of cloud that has settled against the shore."""
+    for a,b,q,h in((0,0,.62,.30),(.62,.12,.46,.22),(-.60,.05,.50,.24),(.24,-.34,.40,.16),(-.28,-.30,.42,.18)):lump(v(x+a*s,y+h*s*.5,-d-b*s),(q*s,q*s*.62,q*s*.8),shade('fff4ea' if h>.2 else 'ffd9cf',.03),9)
+def blossom(x,d,y,s=1.):
+    """A white tree that flowers in the first light."""
+    b=v(x+.16*s*sin(x*3),y+1.15*s,-d);rod(v(x,y-.08,-d),b,.13*s,'f3e6dc',6,.08*s)
+    for i in range(3):a=i*2.1+x;rod(b-Y*.15*s,b+v(.46*cos(a),.40,.46*sin(a))*s,.06*s,'f3e6dc',5,.03*s,caps=False)
+    for i,(h,q) in enumerate(((.95,.50),(.62,.50),(.58,.46),(.50,.48))):a=i*2.1+x;o=0 if i==0 else .50;lump(b+v(o*cos(a),h-.15,o*sin(a))*s,(q*s,q*s*.78,q*s),shade(('ffd0dc','ff9fbe','ffb6c9','f78fb4')[i],.05),9)
+ROSY=('d97a9a','e0a84a')
+def sunring(x,d,y,r,n=20,gap=(4,5),c='efbd52'):
+    """A golden hoop that once held a star, broken at the top."""
+    o=v(x,y,-d)
+    for i in range(n):
+        if i in gap:continue
+        a,b=tau*i/n,tau*(i+1)/n;rod(o+v(cos(a),sin(a),.18*sin(a))*r,o+v(cos(b),sin(b),.18*sin(b))*r,.11*r,shade(c,.05),7,caps=(i-1) in gap or (i+1) in gap)
+    for i in range(0,n,4):a=tau*(i+.5)/n;rod(o+v(cos(a),sin(a),.18*sin(a))*r*1.06,o+v(cos(a),sin(a),.18*sin(a))*r*1.34,.06*r,'fff0c0',5,.02)
+def eclipse(x,d,y,r):
+    """The dark place in the sky, with its crown of light. It stands at the end of the chart."""
+    o=v(x,y,-d);n=32;P=lambda a,q,z=0.:o+v(cos(a)*q,sin(a)*q*.94,.34*sin(a)*q+z)
+    for i in range(n):
+        a,b=tau*i/n,tau*(i+1)/n;face('0c0818' if i%2 else '150e2a',P(a,r),P(b,r),o)
+        k=len(geo.colors);face('fff2c8',P(a,r*1.10,.02),P(b,r*1.10,.02),P(b,r*.98,.04),P(a,r*.98,.04));face('ffc85a' if i%2 else 'ffdc8a',P(a,r*1.10,.02),P((a+b)/2,r*(1.50 if i%4==0 else 1.24),0.),P(b,r*1.10,.02));own_light(k)
+def sea9():
+    A='ffd25e';H=lambda x,d,y,s,yaw,c=0:hut(x,d,y,s,yaw,'fff4e6',ROSY[c]);T=lambda *q:[blossom(*p) for p in q];C=lambda *q:[puff(*p,0.) for p in q]
+    isle(-9.6,4.8,3.6,1.2,True,seed=3);H(-10.2,4.,1.2,1.1,.3);H(-8.2,5.4,1.2,.9,-.3,1);T((-11.2,5.8,1.2,1.1),(-8.8,3.4,1.1,.8));C((-6.6,3.2,1.2),(-12.2,2.6,1.3),(-7.4,6.9,1.))
+    isle(10.4,8.6,3.5,.7,seed=6);T((9.4,8.,.65,1.25),(11.4,9.6,.65,1.05),(10.9,7.2,.6,.8));C((7.6,6.9,1.1),(12.,6.,1.2));sunring(3.2,11.2,1.9,1.7);C((2.1,11.,.9),(4.5,11.4,1.))
+    isle(-11.4,15.2,3.4,2.1,True,seed=8);column(-12.,14.4,2.1,2.2,.28,'fff6e8');column(-10.2,15.,2.1,2.2,.28,'fff6e8');column(-11.,16.4,2.1,1.5,.28,'fff6e8',broken=True);T((-12.8,16.2,2.1,.9),);C((-8.2,13.6,1.2),(-8.8,16.8,1.))
+    isle(10.8,16.8,2.6,.5,seed=5);star(10.8,16.8,.45,1.1,A);C((8.6,15.6,1.1),(12.6,18.3,1.2),(9.4,18.6,.9))
+    isle(-9.9,24.4,3.2,.6,seed=2);H(-10.6,24.,.55,1.,.25,1);T((-8.6,25.2,.55,1.15),(-11.6,25.6,.55,.95));C((-7.2,23.,1.1),(-12.4,22.4,1.1))
+    isle(11.6,26.8,3.5,1.6,True,seed=4);T((10.6,26.2,1.6,1.2),(12.6,27.8,1.6,1.1));sunring(11.8,28.6,3.6,1.3,c='d9a848');C((8.4,25.4,1.2),(9.,28.4,1.1),(13.2,24.2,1.))
+    isle(1.6,20.9,1.4,.35,seed=9);T((1.6,21.,.3,1.),);C((.4,20.2,.8),(2.9,20.6,.7))
+    # The last stretch: everything white breaks off and the dark stands over the lane.
+    for x,d,h in((-11.4,33.4,3.4),(-9.4,36.6,4.6),(-11.,40.,3.4),(11.2,33.,4.2),(9.6,36.8,4.9),(11.6,40.4,3.2)):spire(x,d,1.05,h,'5a4a86',6);crystal(x+.9,d-.5,.1,1.2,'a68cf4',4);puff(x-.6,d-1.2,1.,0.)
+    eclipse(.6,44.2,6.6,4.6)
+    for x,d in((-3.4,3.8),(7.2,13.2),(-7.6,20.),(5.8,31.2),(-1.2,31.8),(7.,23.8),(-3.,41.4),(4.4,41.2)):puff(x,d,rng.uniform(.8,1.2),0.)
+    scatter(9,lambda x,d:(isle(x,d,rng.uniform(1.,1.6),.4),T((x,d,.35,.9)),puff(x+1.,d-.8,.8,0.)) if d<31 else spire(x,d,.8,rng.uniform(1.6,3.),'5a4a86',5))
+SEAS=[sea0,sea1,sea2,sea3,sea4,sea5,sea6,sea7,sea8,sea9]
 #            sun colour          sky fill            bounce from the water
 LIGHT=[((1.02,.90,.66),(.50,.60,.74),(.10,.20,.20)),((.98,.90,.62),(.42,.56,.58),(.06,.18,.12)),((.46,.52,.70),(.40,.46,.66),(.05,.08,.14)),((.84,.80,.74),(.60,.72,.90),(.10,.18,.24)),
-       ((.86,.50,.36),(.44,.34,.42),(.40,.12,.04)),((.50,.62,.54),(.42,.52,.50),(.06,.14,.10)),((1.04,.94,.70),(.46,.60,.78),(.06,.24,.30)),((.60,.50,.92),(.44,.38,.76),(.16,.08,.34)),((.58,.72,.86),(.36,.48,.66),(.08,.44,.42))]
+       ((.86,.50,.36),(.44,.34,.42),(.40,.12,.04)),((.50,.62,.54),(.42,.52,.50),(.06,.14,.10)),((1.04,.94,.70),(.46,.60,.78),(.06,.24,.30)),((.60,.50,.92),(.44,.38,.76),(.16,.08,.34)),((.58,.72,.86),(.36,.48,.66),(.08,.44,.42)),((1.02,.84,.72),(.56,.54,.80),(.22,.14,.26))]
 def unit(x):return x/np.maximum(np.linalg.norm(x,axis=-1,keepdims=True),1e-8)
 def hemi(n,off=0.):
     t=(np.arange(n)+.5)/n;a=np.arange(n)*2.4+off
@@ -675,7 +712,7 @@ def noise_tile(n=512):
 TONE=[('0f86c4','4fe6d2','ffffff','c8f0f6','fff0c8','7f9cc0','ffe9a0'),('0c7484','58d4a4','f4fff0','b4dfc4','fff2c0','6f9a98','ffe9a0'),
       ('1a2c55','3c7ea6','cfe4ff','46527e','8fa0cc','4d5a8c','9fd0ff'),('2a86bd','9ff0f8','ffffff','e4f6fc','fff6e6','93b8e0','a8f4ff'),
       ('35141f','8f2f22','ffab66','8a3a28','ffb27c','744a58','ff6a1c'),('1b3b3f','4d8a74','cfeedd','7f9d90','b9d8bc','5d7a78','7dffb0'),
-      ('0a56a6','2fdcea','f2ffff','ffe6b0','fff0c4','6f98cc','6ff4ff'),('170b3a','6233b4','d9b8ff','3a1c68','b9a2f4','5b46a2','c070ff'),('06182e','16b8b4','b8fff0','12304e','8fc4d8','3c5a86','237f78')]
+      ('0a56a6','2fdcea','f2ffff','ffe6b0','fff0c4','6f98cc','6ff4ff'),('170b3a','6233b4','d9b8ff','3a1c68','b9a2f4','5b46a2','c070ff'),('06182e','16b8b4','b8fff0','12304e','8fc4d8','3c5a86','237f78'),('173a8e','c9a6dc','fff4ea','c79ac0','ffe0c0','7f86d0','ffcf8a')]
 def tones():
     n=len(TONE);W=512;u=(np.arange(W)+.5)/W*n-.5
     base=np.floor(u);t=u-base;t=np.clip((t-.30)/.40,0,1);t=t*t*(3-2*t);lo=np.clip(base,0,n-1).astype(int);hi=np.clip(base+1,0,n-1).astype(int)
@@ -701,7 +738,7 @@ def weld(keep=0):
     yy,xx=np.mgrid[:tot,:W];wx=(xx+.5)/PX-HALF;wd=(yy+.5-pad)/PX
     for i in range(len(STOPS)):
         for j,(x,d) in enumerate(STOPS[i]):
-            r=1.15 if j==9 or i*10+j==84 else .72;sd=np.minimum(sd,np.hypot(wx-x,wd-d-i*L)-r)
+            r=1.15 if j==9 or i*10+j in(84,94) else .72;sd=np.minimum(sd,np.hypot(wx-x,wd-d-i*L)-r)
             sun=sun*(1-.8*np.clip(1.5-np.hypot((wx-x-.75)/(r*1.25),(wd-d-i*L-.35)/(r*.8)),0,1))
     g=np.random.default_rng(9);bed=sum(zoom(g.normal(size=(int(tot/s)+2,int(W/s)+2)),s,order=3)[:tot,:W]*w for s,w in((26,1.),(11,.7),(5,.4)));bed=np.clip(.5+bed*.28,0,1)
     out=np.stack([np.clip((sd+1.5)/9.5,0,1),sun,glow,np.maximum(bed,.02)],-1)[pad:-pad]
@@ -717,4 +754,4 @@ def data():
     (ART.parent/'fury/atlas_data.gd').write_text('\n'.join(t))
 if __name__=='__main__':
     todo=sys.argv[1:] or [str(i) for i in range(len(STOPS))]+['props','maps']
-    for k in todo:props() if k=='props' else maps() if k=='maps' else maps(7) if k=='extend' else build(int(k))
+    for k in todo:props() if k=='props' else maps() if k=='maps' else maps(len(STOPS)-1) if k=='extend' else build(int(k))

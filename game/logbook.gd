@@ -1,7 +1,7 @@
 extends RefCounted
 
-const SEAS=["Vịnh San Hô","Quần Đảo Hoang","Mắt Bão","Biển Băng","Hỏa Ngục","Biển Ma","Atlantis","Vực Thẳm","Biển Sao Rơi"]
-const BOSSES=["Vua Hải Tặc","Cá Mập Khổng Lồ","Kraken","Hải Long Băng","Phượng Hoàng Lửa","Chiến Hạm U Linh","Hải Thần","Leviathan","Rùa Đảo","Sứa Chúa"]
+const SEAS=["Vịnh San Hô","Quần Đảo Hoang","Mắt Bão","Biển Băng","Hỏa Ngục","Biển Ma","Atlantis","Vực Thẳm","Biển Sao Rơi","Biển Trời"]
+const BOSSES=["Vua Hải Tặc","Cá Mập Khổng Lồ","Kraken","Hải Long Băng","Phượng Hoàng Lửa","Chiến Hạm U Linh","Hải Thần","Leviathan","Rùa Đảo","Sứa Chúa","Bọ Cạp Thiên Yết","Kẻ Nuốt Sao"]
 const HULL=["Hải Ưng","Thiết Giáp","Pháo Đài","Hải Tặc","U Linh","Hải Thần","Long Vương","Đô Đốc","Thuyền gỗ"]
 # Maximum guns bearing on one side, archers per flight. Indexed by HULL, including the starter.
 const ARMS=[Vector2i(3,4),Vector2i(5,2),Vector2i(7,1),Vector2i(4,5),Vector2i(2,6),

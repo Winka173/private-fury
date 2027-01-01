@@ -2,7 +2,7 @@ extends Control
 # Full-screen moments: refit a gun, refit a hull, open a purchase.
 # State is already saved when a moment starts. Skipping never changes the result.
 const TIERNAME=["Thường","Lam","Tím","Cam"]
-const REVEAL={"gun":2.45,"ship":3.4,"gold":.62,"prints":.55,"sail":.5,"item":.7,"sea":.6}
+const REVEAL={"gun":2.45,"ship":3.4,"gold":.62,"prints":.55,"sail":.5,"item":.7,"sea":.6,"ending":.9}
 const CLOSE={"gold":2.1,"prints":2.3,"sail":2.0}
 const HITS=[1.0,1.4,1.8]
 var g
@@ -19,6 +19,8 @@ var bits=[]
 var tally={}
 var beats=[]
 var heat=0.
+var page=0
+var page_at=0.
 
 func busy():
     return kind!=""
@@ -38,7 +40,10 @@ func play(what,info):
     if not ui.calm():pay(what)
     # The two highest qualities take their time, unless seen before.
     if what=="gun" and info.to>1 and tally[what]<3:rate=.86
+    page=0
+    page_at=0.
     match what:
+        "ending":beats=[[.05,"rope"],[REVEAL.ending,"horizon"]]
         "gun":beats=[[.42,"thud"],[HITS[0],"hit"],[HITS[1],"hit"],[HITS[2],"hit"],[2.1,"quench"],[REVEAL.gun,"bloom"],[2.75,"tick"],[2.95,"tick"],[3.15,"tick"]]
         "ship":
             beats=[[1.05,"land"]]
@@ -78,6 +83,15 @@ func close():
 
 func tap():
     if kind=="":return
+    if kind=="ending":
+        # Each touch turns a page; the last one closes the book.
+        if t-page_at<.9:return
+        if page<data.cards.size()-1:
+            page+=1
+            page_at=t
+            cue("page")
+        else:close()
+        return
     if t>=REVEAL[kind]:
         if t>REVEAL[kind]+.35:close()
         return
@@ -221,6 +235,10 @@ func cue(what):
             ui.sound("sail",.8)
             ui.buzz(70)
         "rope":ui.sound("rope",.9)
+        "page":
+            ui.sound("paper",.9,-2.)
+            ui.sound("reveal%d"%mini(3,page+1),1.,-6.)
+            ui.buzz(30)
         "unfurl":
             shake=10.
             flash=.35
@@ -369,6 +387,7 @@ func _draw():
         "sail":canvas()
         "item":treasure()
         "sea":frontier()
+        "ending":epilogue()
     # Light bursts from the thing itself. The rest of the picture keeps its colours.
     if flash>0.:
         var from=gun_spot() if kind=="gun" else mid()-Vector2(0,40)
@@ -534,13 +553,42 @@ func treasure():
     if open:rays(p,data.col,t-REVEAL.item,1150.)
     else:quad(p,Vector2.ONE*(120.+380.*t),"glow",Color(data.col,.5*t))
     var side=340.*(bounce((t-REVEAL.item)/.4) if open else .55*ease_out(t/.5))
-    quad(p+Vector2(0,0. if ui.calm() else 7.*sin(t*2.)),Vector2.ONE*side,data.art,Color.WHITE if open else Color(.02,.07,.10))
+    quad(p+Vector2(0,0. if ui.calm() else 7.*sin(t*2.)),Vector2.ONE*side,data.art,data.get("dye",Color.WHITE) if open else Color(.02,.07,.10))
     particles()
     if open:
         words(data.title,Vector2(size.x*.5,p.y-268),27,Color("ffd27a"),7)
         words(data.name,Vector2(size.x*.5,p.y+236),58*minf(1.1,bounce((t-REVEAL.item)/.35)),Color("fff0cf"),11)
         caption(data.note,p.y+306,t-1.)
         footer(1.5)
+
+# The end of the story: painted pages that drift past while star dust rises, one touch each.
+func epilogue():
+    draw_rect(Rect2(Vector2.ZERO,size).grow(40),Color(.01,.02,.06,ease_out(t/.4)))
+    for i in [page-1,page]:
+        if i<0 or i<page and t-page_at>1.:continue
+        var a=ease_out((t-(page_at if i==page else 0.))/.9)
+        var age=0. if ui.calm() else t-(page_at if i==page else 0.)
+        # The paintings are wide: the eye starts on one end and is led to the other.
+        var picture=ui.painting(data.cards[i][0])
+        var full=picture.get_size()
+        var box=Rect2(Vector2.ZERO,size).grow(40.)
+        var part=Vector2(full.y*box.size.x/box.size.y,full.y).min(full)
+        var look=lerpf(data.cards[i][4],data.cards[i][5],smoothstep(1.2,7.5,age))
+        draw_texture_rect_region(picture,box,Rect2(Vector2((full.x-part.x)*look,0.),part),Color(1,1,1,a))
+    ui.shade_on(self,Rect2(-40,size.y*.60,size.x+80,size.y*.40+40),Color(.01,.03,.08,.90*ease_out(t/.6)),true)
+    if not ui.calm():
+        for i in 26:
+            var life=fposmod(t*(.07+.012*(i%5))+i*.381,1.)
+            var p=Vector2(size.x*fposmod(i*.618,1.)+18.*sin(t*.9+i),size.y*(1.-life))
+            quad(p,Vector2.ONE*(14.+10.*(i%3)),"glow",Color(1.,.88,.55,.55*sin(life*PI)))
+    var from=t-page_at-.35
+    if from>0.:
+        var card=data.cards[page]
+        words(card[1],Vector2(size.x*.5,size.y*.765),54*minf(1.06,bounce(from/.4)),Color("ffe9b8"),12)
+        caption(card[2],size.y*.765+66.,from-.35)
+        caption(card[3],size.y*.765+104.,from-.60)
+        if from>.9:footer(0.)
+    particles()
 
 # The next sea opens like a curtain of its own sky.
 func frontier():

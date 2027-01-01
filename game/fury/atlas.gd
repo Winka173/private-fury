@@ -1,5 +1,5 @@
 extends Node
-# The living sea chart. One 3D diorama in its own world, nine seas long, that the reader
+# The living sea chart. One 3D diorama in its own world, ten seas long, that the reader
 # drags through. It owns no rules: the UI keeps sea_index, preview_stop and every button key.
 const Map=preload("res://fury/atlas_data.gd")
 const Coral=preload("res://fury/coral.gd")
@@ -11,8 +11,8 @@ const STEP=14
 const GOLD=Color("ffcf6a")
 const LEAF=Color("8fe06a")
 const FADED=Color("7f97a8")
-const STONE=[Color(1,1,1),Color(.95,1,.92),Color(.58,.64,.86),Color(.86,.96,1),Color(.62,.44,.42),Color(.62,.74,.70),Color(1,1,.95),Color(.62,.52,.95),Color(.56,.80,.86)]
-const MANY=9
+const STONE=[Color(1,1,1),Color(.95,1,.92),Color(.58,.64,.86),Color(.86,.96,1),Color(.62,.44,.42),Color(.62,.74,.70),Color(1,1,.95),Color(.62,.52,.95),Color(.56,.80,.86),Color(1,.90,.98)]
+const MANY=10
 # The chart takes the colour of the tier it shows: for the sea and for its letters.
 const TIER_LIGHT=[Color(1,1,1),Color(1,.66,.50),Color(.66,.52,.84)]
 const TIER_MIST=[Color(0,0,0,0),Color(.86,.24,.06,.20),Color(.34,.08,.50,.24)]
@@ -159,7 +159,7 @@ func flock(id,mat,parent=null):
     node.multimesh=mm
     node.material_override=mat
     node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    node.custom_aabb=AABB(Vector3(-60,-20,-490),Vector3(120,60,550))
+    node.custom_aabb=AABB(Vector3(-60,-20,-540),Vector3(120,60,600))
     (parent if parent else world).add_child(node)
     return node
 
@@ -237,7 +237,7 @@ func fill_weather():
         list.append([t,Color(kind,rng.randf(),1.,0.),[Color("a9c4ea"),Color.WHITE,Color("ff9a3c"),Color("b8f6e0")][kind-3]])
     pour(weather,list)
 
-# --- the nine seas -------------------------------------------------------------
+# --- the ten seas -------------------------------------------------------------
 func actor(home,id,mat,at_pos,s=1.,yaw=0.):
     var node=MeshInstance3D.new()
     node.mesh=mesh_of(id)
@@ -259,8 +259,8 @@ func enter_sea(i):
     home.add_child(land)
     var o=i*L
     var cast={"node":home,"boats":[],"born":clock}
-    if i in [0,1,6]:cast.gulls=flock("atlas_gull",skin("gull","actor",{"gait":6}),home)
-    var routes=[[Vector2(-3,13),Vector2(2,8.4)],[Vector2(4,17),Vector2(-2,25)],[],[Vector2(3,14),Vector2(-3.4,8)],[],[],[Vector2(-2,13.4),Vector2(4,17.6)],[],[Vector2(-3,10),Vector2(3.6,13.4)]][i]
+    if i in [0,1,6,9]:cast.gulls=flock("atlas_gull",skin("gull","actor",{"gait":6}),home)
+    var routes=[[Vector2(-3,13),Vector2(2,8.4)],[Vector2(4,17),Vector2(-2,25)],[],[Vector2(3,14),Vector2(-3.4,8)],[],[],[Vector2(-2,13.4),Vector2(4,17.6)],[],[Vector2(-3,10),Vector2(3.6,13.4)],[Vector2(4.6,11),Vector2(-3.4,14.6)]][i]
     for j in int(routes.size()/2):
         cast.boats.append([actor(home,"life_ferry",skin("boat","actor",{"gait":4}),Vector3.ZERO,.62),routes[2*j]+Vector2(0,o),routes[2*j+1]+Vector2(0,o)])
     match i:
@@ -300,6 +300,11 @@ func enter_sea(i):
             cast.queen=actor(home,"titan6",skin("queen","actor",{"gait":3,"vigor":.5,"dye":Color(1.45,1.05,.84,0)}),Vector3(-7.6,0,o+19.6),.62,-1.1)
             # A star falls somewhere in view every few seconds.
             cast.star=actor(home,"titan_star",load("res://titan.gd").skin("jelly"),Vector3.ZERO,.5)
+        9:
+            # The one who swallowed the star sits under the dark it left; the gate has its guard.
+            cast.boss=actor(home,"titan9",skin("eater","actor",{"gait":3,"vigor":.25}),Vector3(.6,.0,o+40.9),.60,0.)
+            cast.guard=actor(home,"titan8",skin("scorpion","actor",{"gait":3,"vigor":.35}),Vector3(9.6,0,o+20.6),.55,-.9)
+            cast.owl=actor(home,"titan_owl",skin("owl","actor",{"gait":3,"vigor":.4}),Vector3(7.6,2.4,o+31.),.7,.5)
     seas[i]=cast
     stale=true
 
@@ -321,7 +326,7 @@ func dress():
         var r=RandomNumberGenerator.new()
         r.seed=77+i
         if o+L>front and i<MANY:
-            var tint=[Color("ffffff"),Color("e2f2e4"),Color("8f9cc6"),Color("bcd9f0"),Color("b98a86"),Color("a9c4b6"),Color("fff3d6"),Color("8c74c8"),Color("6f94b8")][i]
+            var tint=[Color("ffffff"),Color("e2f2e4"),Color("8f9cc6"),Color("bcd9f0"),Color("b98a86"),Color("a9c4b6"),Color("fff3d6"),Color("8c74c8"),Color("6f94b8"),Color("ffe0d6")][i]
             for row in 11:
                 var d=o+L+1.-row*4.3
                 for k in 6:
@@ -329,9 +334,9 @@ func dress():
                     if r.randf()<.24 or row in [1,2] and k in [2,3] and r.randf()<.6:continue
                     var x=-15.+6.*k+r.randf_range(-1.6,1.6)+(3. if row%2 else 0.)
                     clouds.append([place(x,d+r.randf_range(-1.2,1.2),1.6+r.randf_range(0,1.6),r.randf_range(6.4,11.4)),Color(r.randi()%4,0.,r.randf(),.95),tint.lerp(Color.WHITE,.35*r.randf()).darkened(.12*r.randf())])
-        for k in [5,4,7,3,5,8,3,5,3][i]:
+        for k in [5,4,7,3,5,8,3,5,3,8][i]:
             var side=-1. if k%2 else 1.
-            var sky=[Color("ffffff"),Color("f6fff4"),Color("7986b2"),Color("ffffff"),Color("7a5a5c"),Color("93a89c"),Color("fff6e2"),Color("7a63b8"),Color("46688e")][i]
+            var sky=[Color("ffffff"),Color("f6fff4"),Color("7986b2"),Color("ffffff"),Color("7a5a5c"),Color("93a89c"),Color("fff6e2"),Color("7a63b8"),Color("46688e"),Color("ffe4da")][i]
             clouds.append([place(side*r.randf_range(11,21),o+4+k*9.+r.randf_range(-3,3),5.+r.randf()*2.,r.randf_range(5,8.5)),Color(r.randi()%4,1.,r.randf(),.55 if i!=2 else .72),sky])
         match i:
             0:
@@ -360,6 +365,11 @@ func dress():
                 # Stars in their craters, and plankton under the surface.
                 for q in [Vector4(-9.8,11.6,1.6,5.4),Vector4(-1.3,12.5,.9,3.2),Vector4(10.4,18.9,2.9,4.6),Vector4(-8.8,16.2,.4,2.6),Vector4(-10.2,26.4,1.9,3.6),Vector4(-9.3,41.4,1.9,3.8),Vector4(10.2,41.,1.7,5.6)]:lights.append([place(q.x,o+q.y,q.z,q.w),Color(0,r.randf(),.50,0),Color("ffb83e")])
                 for k in 15:lights.append([place(r.randf_range(-11.5,11.5),o+2.+k*3.,-.1,r.randf_range(4.,8.)),Color(0,r.randf(),.11,0),Color("22e6cf")])
+            9:
+                lights.append([place(.6,o+44.,6.6,24.),Color(2,0.,.40,0),Color("ffd48a")])
+                lights.append([place(.6,o+44.,6.6,24.),Color(2,.5,.40,0),Color("ffb98a")])
+                lights.append([place(10.8,o+16.8,1.9,4.6),Color(0,.3,.55,0),Color("ffc650")])
+                for k in 9:lights.append([place(r.randf_range(-11.,11.),o+4.+k*3.4,r.randf_range(1.,4.5),r.randf_range(.8,1.7)),Color(0,r.randf(),.55,0),Color("fff0c8")])
     clouds.sort_custom(func(a,b):return a[0].origin.z<b[0].origin.z)
     pour(veil,clouds)
     pour(glow,lights)
@@ -489,7 +499,7 @@ func step(dt):
     ocean.position=Vector3(0,0,-(floorf(at/.9)*.9)-17.)
     var near=1.-smoothstep(.30,.52,absf((at+4.)/L-floorf((at+4.)/L)-.5))
     var z=clampi(int((at+4.)/L),0,MANY-1)
-    var look=[Vector4(0,0,0,.25),Vector4(0,0,0,.5),Vector4(1,0,0,0),Vector4(0,1,0,0),Vector4(0,0,1,0),Vector4(0,0,0,.7),Vector4(0,0,0,.9),Vector4(0,0,0,1),Vector4(0,0,.35,.9)][z]*near
+    var look=[Vector4(0,0,0,.25),Vector4(0,0,0,.5),Vector4(1,0,0,0),Vector4(0,1,0,0),Vector4(0,0,1,0),Vector4(0,0,0,.7),Vector4(0,0,0,.9),Vector4(0,0,0,1),Vector4(0,0,.35,.9),Vector4(0,0,0,.6)][z]*near
     mats.weather.set_shader_parameter("cast",look)
     every("clock",clock)
     every("focus",at)
@@ -503,7 +513,7 @@ func step(dt):
     mats.pillar.set_shader_parameter("tint",GOLD if standing(story,clampi(ui.preview_stop,0,LAST)) else Color("d6c8ab"))
 
 func load_tone(d):
-    var c=[Color("c8f0f6"),Color("b4dfc4"),Color("46527e"),Color("e4f6fc"),Color("8a3a28"),Color("7f9d90"),Color("ffe6b0"),Color("3a1c68"),Color("12304e")]
+    var c=[Color("c8f0f6"),Color("b4dfc4"),Color("46527e"),Color("e4f6fc"),Color("8a3a28"),Color("7f9d90"),Color("ffe6b0"),Color("3a1c68"),Color("12304e"),Color("c79ac0")]
     var u=clampf(d/L-.5,0.,MANY-1.001)
     return c[int(u)].lerp(c[int(u)+1],smoothstep(.3,.7,u-int(u)))
 
@@ -695,6 +705,13 @@ func play(i,cast):
             var foot=Vector3(fract(turn*.618)*18.-9.,0,-o-6.-fract(turn*.377)*34.)
             cast.star.position=foot+Vector3(7.,11.,-4.)*(1.-u)
             cast.star.basis=Basis(Quaternion(Vector3.UP,Vector3(7.,11.,-4.).normalized())).scaled(Vector3.ONE*.5)
+        9:
+            boss.position.y=.22*sin(t*.8)
+            boss.rotation=Vector3(0,.12*sin(t*.35),.02*sin(t*.6))
+            cast.guard.position.y=.06*sin(t*1.3)
+            cast.guard.rotation.y=-.9+.22*sin(t*.4)
+            cast.owl.position=Vector3(7.6+1.8*sin(t*.3),2.4+.3*sin(t*1.7),-o-31.-1.2*cos(t*.3))
+            cast.owl.rotation.y=.5*cos(t*.3)+.4
 
 func fract(x):return x-floorf(x)
 
@@ -955,7 +972,7 @@ func shelf(story):
     shelf_frame()
     var state=["Chưa mở","Ải hiện tại" if grade==0 else "Chưa thắng","Đã qua"][at_hand]
     var hue=[Color("d6c8ab"),GOLD,LEAF][at_hand]
-    ui.bold("%02d"%(i+1),Vector2(left,y+38),90,50,GOLD if grade==0 else TIER_INK[grade],Color(0,0,0,0),-1)
+    ui.bold("%02d"%(i+1),Vector2(left,y+38),90,50 if i<99 else 38,GOLD if grade==0 else TIER_INK[grade],Color(0,0,0,0),-1)
     ui.bold(info[0],Vector2(left+92,y+24),right-left-260.,35,Color("fff6e2"),Color(0,0,0,0),-1)
     ui.text_at(state,Vector2(right,y+22),20,hue,1,0)
     ui.text_at("Địch cấp %d"%(i+1+Coral.GRADE_LEVEL[grade]),Vector2(right,y+62),20,Color("fff6e2") if grade==0 else TIER_INK[grade],1,0)

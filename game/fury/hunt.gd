@@ -2,7 +2,7 @@ extends RefCounted
 # The royal hunt: rulers one after another, nothing in between. The hull and the better guns carry over.
 # After each ruler comes a short rest (mode "breather"): a page that shows who is next, while the next sea is laid out behind it.
 const SHORT=5
-const GATES={5:50,10:90}            # stages won: every ruler of the hunt has then been met
+const GATES={5:50,10:90}            # stages won: enough rulers for the hunt have then been met
 const LEVELS={5:[42,2.],10:[72,2.]} # the first ruler's level, and how much each next one adds
 const PATCH=.35                     # share of the hull mended in a rest
 const REST=7.                       # the rest ends by itself after this many seconds
@@ -17,7 +17,7 @@ static func fresh(story,many,week):return story.hunt_week[int(many==10)]!=week
 
 # Every week another order, the same for everybody. Only rulers the captain has beaten; the strongest of them comes last.
 static func order(story,many,week):
-    var met=range(10).filter(func(k):return story.cleared>story.lair(k))
+    var met=range(story.KINGS).filter(func(k):return story.cleared>story.lair(k))
     var last=met.reduce(func(a,b):return a if story.lair(a)>story.lair(b) else b)
     var dice=RandomNumberGenerator.new()
     dice.seed=week*7919+many
@@ -105,7 +105,7 @@ func move_on(g):
     g.kings.drop_body()
     g.stop_index=g.Coral.lair(h.list[h.at])
     r.stop=g.stop_index
-    for key in ["sea","way_out","beacon","mines_laid","shafts","extra","stream","sweep","blaze","surge"]:r.erase(key)
+    for key in ["sea","way_out","beacon","mines_laid","shafts","extra","stream","sweep","blaze","surge","shades","pieces","eclipse"]:r.erase(key)
     for key in ["zones","hazards","mines","loot","links","barrage","signals"]:r[key].clear()
     r.extra_vortex=null
     r.boats=r.boats.filter(func(b):return b.get("behavior","")=="wing")

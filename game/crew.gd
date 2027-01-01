@@ -13,14 +13,14 @@ const DRESS=[
     ["a8281c","f0c04e","5a140e"],["2a6a86","cbf5fa","163e52"],["8a5a30","c9d17a","5a3a1e"],["4a34a0","c0aefb","281a60"],
     ["e8e4da","2a2830","1b1a20"],["178a62","ffcf4a","0b4f3c"],["c3261a","ffd23f","7d1018"]]
 const ENEMY=[["6a2a24","2a2226","241c20"],["3a4a3a","b98149","26301f"],["3a3a52","c9b98a","24243a"],["7a92a8","e8f4ff","4a6478"],
-    ["4a1e1a","ff8a3a","2a0f0c"],["3a6a62","9fe8d8","1f4540"],["2a7a88","f0c04e","15505c"],["3a2a6a","ff7ad0","1c1238"],["2c5a66","ffcf5a","17323e"]]
+    ["4a1e1a","ff8a3a","2a0f0c"],["3a6a62","9fe8d8","1f4540"],["2a7a88","f0c04e","15505c"],["3a2a6a","ff7ad0","1c1238"],["2c5a66","ffcf5a","17323e"],["5a4a8a","ffd9a8","2c2450"]]
 
 static func make(g,role,hull=-1,zone=0,index=0):
     var node=g.models.make("crew_"+role)
     node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     var mat=ShaderMaterial.new()
     mat.shader=preload("res://crew.gdshader")
-    var cloth=DRESS[hull] if hull>=0 else ENEMY[zone%9]
+    var cloth=DRESS[hull] if hull>=0 else ENEMY[zone%10]
     mat.set_shader_parameter("coat",tone(cloth[0],1.25))
     mat.set_shader_parameter("sash",tone(cloth[1],1.1))
     mat.set_shader_parameter("hat",tone(cloth[2],1.25))

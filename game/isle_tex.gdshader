@@ -11,7 +11,7 @@ uniform float storm=0.;
 uniform float bolt=0.;
 uniform vec3 player_clear=vec3(0.);
 uniform int biome=0;
-const vec3 FOAM[9]={vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.62,.30),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.55,1.,.92)};
+const vec3 FOAM[10]={vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.62,.30),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.55,1.,.92),vec3(1.,.93,.88)};
 varying vec3 wp;
 float glow(vec4 source){
     return source.w*pow(max(0.,1.-length(vec3(wp.xz-source.xy,wp.y-.74))/max(.001,source.z*1.72)),2.);
@@ -25,7 +25,7 @@ void fragment(){
     // Wet foot of the island, and a thread of foam that climbs with each wave.
     float level=.040+.022*sin(clock*1.3+wp.x*1.7+wp.z);
     col=mix(col,col*vec3(.52,.62,.66),1.-smoothstep(level,level+.10,wp.y));
-    col=mix(col,FOAM[clamp(biome,0,8)],(1.-smoothstep(level-.03,level,wp.y))*.8);
+    col=mix(col,FOAM[clamp(biome,0,9)],(1.-smoothstep(level-.03,level,wp.y))*.8);
     // Cloud shadows drift over the land as they do over the sea.
     col*=1.-.15*smoothstep(.56,.74,texture(grain,wp.xz*.017+vec2(clock*.0042,clock*.0016)).g);
     if(player_clear.z>.01 && wp.y>.5){

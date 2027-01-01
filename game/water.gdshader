@@ -31,6 +31,8 @@ uniform vec2 focus;
 uniform float engagement=0.;
 uniform float calm=0.;
 uniform int region=-1;
+// The Sky Sea only: how far the light is eaten.
+uniform float darkness=0.;
 uniform vec2 air;
 float pulse(vec4 wave,vec2 p){
     if(wave.w<=0.)return 0.;
@@ -68,13 +70,32 @@ float drift(vec2 p){
     p+=vec2(sin(p.y*.83+1.3),cos(p.x*.71-.4))*.9;
     return (sin(p.x*1.13+.6*p.y)+sin(p.y*1.37-.8*p.x+2.1)+.6*sin(dot(p,vec2(2.3,1.9))+.7*sin(p.x)))/2.6;
 }
+// Banks of cloud: round puffs that crowd together where a bank lies. Height of the cloud, then which way its side faces.
+vec3 puffs(vec2 p){
+    vec2 home=floor(p-.5);
+    float sum=0.;
+    vec2 lean=vec2(0.);
+    for(int i=0;i<4;i++){
+        vec2 c=home+vec2(float(i&1),float(i>>1));
+        vec2 h=fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*437.58);
+        vec2 at=c+.5+(h-.5)*.5;
+        float room=drift(at*.17)+.5*drift(at*.41+4.1);
+        float r=.75*smoothstep(.22,.50,room)*(.50+.50*h.x);
+        vec2 d=(p-at)/max(r,.01);
+        float w=max(0.,1.-dot(d,d));
+        w*=w*r;
+        sum+=w;
+        lean+=w*d;
+    }
+    return vec3(sum,lean/max(sum,.001));
+}
 void vertex(){
     pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
 }
-// Water of the harbour, then one body, shoal and foam colour for each of the nine seas.
-const vec3 DEEP[10]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.100,.200,.360),vec3(.110,.390,.560),vec3(.060,.125,.200),vec3(.100,.245,.255),vec3(.025,.260,.520),vec3(.140,.070,.330),vec3(.016,.075,.165)};
-const vec3 SHOAL[10]={vec3(.25,.84,.78),vec3(.28,.88,.80),vec3(.31,.76,.60),vec3(.23,.48,.63),vec3(.60,.92,.96),vec3(.30,.38,.40),vec3(.29,.52,.44),vec3(.17,.84,.90),vec3(.37,.20,.68),vec3(.05,.66,.68)};
-const vec3 FOAM[10]={vec3(1.),vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.84,.66),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.68,1.,.95)};
+// Water of the harbour, then one body, shoal and foam colour for each of the ten seas.
+const vec3 DEEP[11]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.100,.200,.360),vec3(.110,.390,.560),vec3(.060,.125,.200),vec3(.100,.245,.255),vec3(.025,.260,.520),vec3(.140,.070,.330),vec3(.016,.075,.165),vec3(.085,.215,.500)};
+const vec3 SHOAL[11]={vec3(.25,.84,.78),vec3(.28,.88,.80),vec3(.31,.76,.60),vec3(.23,.48,.63),vec3(.60,.92,.96),vec3(.30,.38,.40),vec3(.29,.52,.44),vec3(.17,.84,.90),vec3(.37,.20,.68),vec3(.05,.66,.68),vec3(.62,.52,.74)};
+const vec3 FOAM[11]={vec3(1.),vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.84,.66),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.68,1.,.95),vec3(1.,.95,.90)};
 void fragment(){
     float t=clock;
     vec4 n=texture(grain,pos*.083+vec2(t*.013,-t*.017));
@@ -123,7 +144,7 @@ void fragment(){
     col*=1.+open_water*(.10*long_wave*long_wave*long_wave+.05*long_wave);
     col*=1.-.21*open_water*smoothstep(.15,.75,drift(pos*.105-air*t*.05+7.));
     // A net of light, strongest over the shallows.
-    float net=n.r*.58+k.r*.62;
+    float net=(n.r*.58+k.r*.62)*(region==9?.30:1.);
     col+=foamy*net*(.055+.20*near)*(1.-.45*storm);
     // Short crests run before the wind. They break up where the noise is low.
     float along=dot(pos,air);
@@ -209,6 +230,30 @@ void fragment(){
         float seed=fract(sin(dot(floor(cell),vec2(3.17,57.3)))*413.7);
         float grain_at=length(fract(cell)-.5-.3*vec2(sin(seed*61.),cos(seed*97.)));
         col+=vec3(.62,1.,.92)*step(.80,seed)*pow(.5+.5*sin(t*1.2+seed*310.),5.)*exp(-grain_at*grain_at*190.)*open_water;
+    }
+    if(region==9){
+        // The sea on top of the sky: banks of morning cloud lie on deep blue, and where it is clear the stars show from below.
+        vec2 q=pos+vec2(t*.16,-t*.07);
+        vec3 wide=puffs(q*.36);
+        vec3 small=puffs(q*.74+9.3);
+        float heap=wide.x+small.x*.75;
+        vec2 side=(wide.yz*wide.x+small.yz*small.x*.75)/max(heap,.001);
+        float bank=smoothstep(.035,.085,heap);
+        // The side that looks at the low sun is cream, the far side rose, and the foot is lilac.
+        float sunny=dot(side,vec2(-.72,-.62));
+        vec3 puff=mix(vec3(.80,.62,.94),vec3(1.,.80,.80),smoothstep(-.50,.05,sunny));
+        puff=mix(puff,vec3(1.,.97,.91),smoothstep(.0,.60,sunny+.55*heap));
+        // Their shadow on the blue below.
+        col*=1.-.26*smoothstep(-.05,.30,drift(q*.0612)+.5*drift(q*.1476+4.1));
+        // As the light is eaten they sink into violet.
+        puff*=mix(vec3(1.),vec3(.26,.20,.56),smoothstep(0.,.75,darkness));
+        col=mix(col,puff*(1.-.40*night),bank*.90);
+        // Gold of the low sun along the swell
+        col+=vec3(1.,.70,.36)*(.20*cap+.10*long_wave*long_wave+.10*net*net)*(1.-bank)*(1.-.8*darkness);
+        vec2 cell=pos*.95;
+        float seed=fract(sin(dot(floor(cell),vec2(3.17,57.3)))*413.7);
+        float point=length(fract(cell)-.5-.3*vec2(sin(seed*61.),cos(seed*97.)));
+        col+=vec3(1.,.95,.84)*step(.74,seed)*(.45+.55*pow(.5+.5*sin(t*1.1+seed*310.),3.))*exp(-point*point*260.)*open_water*(1.-bank)*(.55+.6*darkness);
     }
     col+=vec3(.68,.9,1.)*rim*(.38+n.b*.5+net*.4);
     // Lightning catches crests and foam, never the net of light on the sea bed.

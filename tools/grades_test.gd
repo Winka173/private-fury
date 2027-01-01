@@ -54,7 +54,7 @@ func opening():
     check(not story.grade_open(2,0) and not voyage("night",0,true),"nine Elite wins do not open Nightmare")
     check(voyage("elite",9,true) and story.grade_open(2,0) and not story.grade_open(2,1),"the tenth does, in that sea only")
     check(voyage("night",0,true) and story.won_at(2,0),"Nightmare can be sailed and won")
-    for stop in [-1,90,200]:check(not story.can_sail(1,stop) and not story.can_sail(2,stop),"no stage %d"%stop)
+    for stop in [-1,100,200]:check(not story.can_sail(1,stop) and not story.can_sail(2,stop),"no stage %d"%stop)
 
 func old_save():
     var f=ConfigFile.new()
@@ -63,7 +63,7 @@ func old_save():
     for pair in [["cleared",35],["selected",34],["diamonds",77],["crowns",5],["depth",3],["medals",[5,1,2,0,0,0,0,0,0]],["elite",flags],["feats",[5,20,3]]]:f.set_value("coral",pair[0],pair[1])
     var was=Coral.new()
     was.restore(f)
-    check(was.cleared==35 and was.diamonds==77 and was.elite==flags and was.depth==3 and was.medals[0]==5,"an old save loses nothing")
+    check(was.cleared==35 and was.diamonds==77 and was.elite.slice(0,90)==flags and was.elite.size()==100 and was.depth==3 and was.medals[0]==5,"an old save loses nothing")
     check(was.won_at(1,0) and was.won_at(1,33) and not was.won_at(1,1),"old elite wins are Elite wins")
     check(was.can_sail(1,33) and not was.can_sail(1,34),"an elite stage won before its sea was finished stays open")
     check(was.star_count(0,34)==1 and was.star_count(0,35)==0 and was.star_count(1,9)==1 and was.all_stars()==39,"a win from before is one star: %d"%was.all_stars())
@@ -75,11 +75,11 @@ func old_save():
     f.set_value("coral","chests","no")
     was=Coral.new()
     was.restore(f)
-    check(was.stars.size()==3 and was.stars[0].size()==90 and was.chests[2].size()==9 and was.stars[0].min()>=0 and was.stars[0].max()<=7,"a damaged list is read safely")
+    check(was.stars.size()==3 and was.stars[0].size()==100 and was.chests[2].size()==10 and was.stars[0].min()>=0 and was.stars[0].max()<=7,"a damaged list is read safely")
 
 func levels():
     clean()
-    story.cleared=90
+    story.cleared=100
     story.elite.fill(1)
     var hull=[]
     for kind in Coral.GRADE_RUN:
@@ -114,6 +114,9 @@ func levels():
     g.home()
     g.sail(true,89,"night")
     check(g.level_foe()==120,"stage 90 on Nightmare is level 120")
+    g.home()
+    g.sail(true,99,"night")
+    check(g.level_foe()==130,"stage 100 on Nightmare is level 130")
     for kind in ["deep","order0","day"]:
         g.home()
         g.sail(false,-1,kind)
@@ -143,9 +146,9 @@ func star_rules():
 
 func prizes():
     clean()
-    story.cleared=90
+    story.cleared=100
     var before=story.diamonds
-    for row in [["elite",3,2],["elite",9,6],["elite",84,6]]:
+    for row in [["elite",3,2],["elite",9,6],["elite",84,6],["elite",94,6],["elite",99,6]]:
         voyage(row[0],row[1],true)
         check(story.diamonds==before+row[2],"%s stage %d pays %d"%[row[0],row[1]+1,story.diamonds-before])
         voyage(row[0],row[1],true)
@@ -178,8 +181,8 @@ func prizes():
     check(story.diamonds==6,"once as well")
     var total=[0,0]
     for tier in Coral.CHEST:
-        for prize in tier:total[prize[0]]+=prize[1]*9
-    print("GRADES first wins pay %d and %d diamonds, all chests %d gold and %d diamonds"%[range(90).reduce(func(a,i):return a+Coral.grade_gems(1,i),0),range(90).reduce(func(a,i):return a+Coral.grade_gems(2,i),0),total[0],total[1]])
+        for prize in tier:total[prize[0]]+=prize[1]*10
+    print("GRADES first wins pay %d and %d diamonds, all chests %d gold and %d diamonds"%[range(100).reduce(func(a,i):return a+Coral.grade_gems(1,i),0),range(100).reduce(func(a,i):return a+Coral.grade_gems(2,i),0),total[0],total[1]])
 
 func keeping():
     clean()
@@ -252,6 +255,8 @@ func threat(p,t):
     for z in r.zones:
         if absf(z.end-t)<.14 and p.distance_to(z.p)<z.radius+.5:bad+=10.
         elif z.end>t and z.end<t+1.2 and p.distance_to(z.p)<z.radius+.5:bad+=.7
+    for s in r.get("shades",[]):
+        if p.distance_to(s.p+s.v*(t-r.time))<5.4:bad+=2.
     for m in r.get("mines_laid",[]):
         if m.p.distance_to(p)<g.foes.MINE_REACH+.7:bad+=5.
     if r.has("sea"):
@@ -279,6 +284,7 @@ func threat(p,t):
         var near=p.distance_to(e.p+e.v*(t-r.time))
         if near<e.size*2.3+2.:bad+=4.
         elif e.get("foe","")=="ray" and near<5.6:bad+=3.
+        elif e.has("stare_at") and e.spot.distance_to(p)<g.foes.SIGHT and t>e.stare_at:bad+=3.
     for shot in g.shots:
         if not shot.good and p.distance_to(shot.p+shot.v*(t-r.time))<1.4:bad+=5.
     return bad
@@ -366,9 +372,9 @@ func run():
     chart()
     if not "rules" in OS.get_cmdline_user_args():
         clean()
-        story.cleared=90
+        story.cleared=100
         story.elite.fill(1)
-        var stops=Array(OS.get_environment("STOPS").split(",",false)).map(func(s):return int(s)) if OS.get_environment("STOPS") else [89,59,88]
+        var stops=Array(OS.get_environment("STOPS").split(",",false)).map(func(s):return int(s)) if OS.get_environment("STOPS") else [99,89,59,88]
         var hull=int(OS.get_environment("HULL")) if OS.get_environment("HULL") else 16
         var tries=int(OS.get_environment("RUNS")) if OS.get_environment("RUNS") else 10
         for stop in stops:

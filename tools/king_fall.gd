@@ -15,11 +15,11 @@ func run():
     g.switch_port()
     g.dock.path=""
     g.story_port.path=""
-    g.dock.coral.cleared=90
+    g.dock.coral.cleared=100
     g.d.sound=false
     var out=Image.create(8*244,10*434,false,Image.FORMAT_RGB8)
-    for z in 10:
-        g.dock.hull=[0,1,2,3,4,10,7,15,17,16][z]
+    for z in 12:
+        g.dock.hull=[0,1,2,3,4,10,7,15,17,16,18,15][z]
         g.dock.tiers[g.dock.hull]=4
         g.home()
         g.sail(true,g.Coral.lair(z))

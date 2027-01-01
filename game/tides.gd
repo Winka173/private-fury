@@ -193,6 +193,14 @@ func reflect_wreck(g,w,u):
         depths[i]=smoothstep(-1.68,-.09,maxf(start.y,end.y))*(1.-smoothstep(1.,3.8,minf(start.y,end.y))*.4)
     mat.set_shader_parameter("depths",depths)
 
+# How far the light is eaten, 0 to 1: a little in the last stages, nearly all of it when the eclipse is full.
+func gloom(g):
+    var r=g.r
+    var low=[0.,0.,0.,0.,0.,.06,.20,.28,.42,.34][maxi(0,r.get("stop",0))%10]
+    if r.has("eclipse"):low=lerpf(low,1.,smoothstep(.2,2.6,r.time-r.eclipse))
+    if r.has("fall") and r.fall.zone==11:low*=1.-smoothstep(2.4,5.,r.time-r.fall.born)
+    return low
+
 func settle(g,dt):
     wreckage.used=0
     wreckage.shaded=0
@@ -283,12 +291,18 @@ func update(g,dt,home):
     var sun=sin(TAU*cycle)
     night=1.-smoothstep(-.52,.1,sun)
     # Dark seas keep some day: a fight must stay readable on a phone in daylight.
-    if not home:night*=[.9,.9,.78,.9,.42,.66,.9,.7,.62][clampi(r.get("zone",0),0,8)]
+    if not home:night*=[.9,.9,.78,.9,.42,.66,.9,.7,.62,.5][clampi(r.get("zone",0),0,9)]
     amber=1.-smoothstep(.0,.48,abs(sun))
     if not home and int(r.get("zone",0))==8:
         # It is always night in the Starfall Sea, only darker or lighter.
         night=maxf(.44,night)
         amber=0.
+    if not home and int(r.get("zone",0))==9:
+        # Morning that never comes on the Sky Sea. The nearer the Star Eater, the less of it is left.
+        var dark=gloom(g)
+        night=lerpf(.10+.08*night,.90,dark)
+        amber=lerpf(.10,0.,dark)
+        g.models.ocean.set_shader_parameter("darkness",dark)
     glow=night*aurora
     for mat in [g.models.ocean,g.models.paint]+g.models.daylight.values():
         mat.set_shader_parameter("night",night)

@@ -59,7 +59,7 @@ func tables():
         check(has_art(d[1]),"%s has a picture"%d[0])
     check(ids.size()>=40 and ids.size()<=65 and g.league.BADGES.size()==ids.size(),"%d achievements"%ids.size())
     check(points<=1000,"%d points"%points)
-    check(gems>=400 and gems<=730,"%d diamonds in all"%gems)
+    check(gems>=400 and gems<=740,"%d diamonds in all"%gems)
     var Lore=Goals.lore()
     var keys=[]
     for p in Lore.PAGES:
@@ -147,7 +147,7 @@ func old_save():
     DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 func counters():
-    port.coral.cleared=90
+    port.coral.cleared=100
     port.cycle.claims=0
     port.cycle.awarded=-1
     reset()
@@ -251,7 +251,7 @@ func pages_open():
     # Ships, weapons and seas follow the port.
     port.coral.cleared=11
     check(book.opens(port,"ship1") and not book.opens(port,"ship2") and book.opens(port,"gun2") and not book.opens(port,"gun3") and book.opens(port,"water1") and not book.opens(port,"water2"),"ships, guns and seas open with the stages")
-    port.coral.cleared=90
+    port.coral.cleared=100
 
 func pay():
     reset()
@@ -299,7 +299,7 @@ func ladders():
     check(net.calls.is_empty() and net.queue.is_empty(),"nothing is sent without it")
     net.fake=true
     port.goals.tally={"kills":1600,"gold":123456,"wins":12}
-    port.coral.cleared=90
+    port.coral.cleared=100
     net.show_all()
     check(net.calls.has(["setAchievementSteps","fake_kills",1600]),"kills are sent")
     check(net.calls.has(["setAchievementSteps","fake_gold",12345]) or net.calls.has(["setAchievementSteps","fake_gold",1234]),"gold is sent in larger coins")

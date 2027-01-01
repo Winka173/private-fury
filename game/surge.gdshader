@@ -46,6 +46,8 @@ void fragment(){
     float froth=texture(swell,u*4.23+ripple*.075-vec2(.13,.075)*age).b;
     float foam=smoothstep(.58,1.13,crest*(.37+.47*froth)+pos.y*.36+n.b*.32+m.b*.31);
     if(region==5)col=mix(col,vec3(.07,.25,.24),.43);
+    // Dawn light on the sky's own water.
+    if(region==9)col=mix(vec3(.05,.12,.36),vec3(1.,.80,.78),clamp(pos.y*1.1+.14+ripple.x*.25,0.,1.));
     if(region==4)col+=vec3(1.,.30,.05)*(exp(-length(pos.xz)*.30)*(.50+froth)+.55*smoothstep(.09,.0,abs(n.g-.5)));
     float glint=smoothstep(.37,.69,abs(ripple.x*.6+ripple.y*.5+normal.z*.65));
     col+=glint*at_sea(vec3(.44,.66,.8))*(.45+flash);

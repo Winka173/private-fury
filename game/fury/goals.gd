@@ -12,6 +12,7 @@ const DEEDS=[
 	["sea6","medal6","Khách của Atlantis","Qua đủ mười ải Atlantis","sea6",[10],[6],20],
 	["sea7","medal7","Nhìn xuống vực","Qua đủ mười ải Vực Thẳm","sea7",[10],[6],25],
 	["sea8","medal8","Nơi sao rơi","Qua đủ mười ải Biển Sao Rơi","sea8",[10],[8],30],
+	["sea9","medal11","Ngồi lại chỗ cũ","Qua đủ mười ải Biển Trời","sea9",[10],[10],0],
 	["elite","ic_rough","Ngược dòng","Thắng %s ải tinh anh","elite",[5, 25, 60],[2, 4, 8],25],
 	["trips","ic_free","Ăn sóng nói gió","Ra khơi %s chuyến","trips",[20, 100, 400],[2, 3, 5],15],
 	["wins","ic_crown","Cờ thắng trận","Thắng %s chuyến","wins",[10, 50, 200],[2, 4, 6],20],
@@ -62,7 +63,7 @@ const DEEDS=[
 	["gifts","gem","Khách quen của bến","Nhận quà điểm danh %s ngày","gifts",[7, 30, 100],[3, 5, 8],15],
 	["jobs","ic_journal","Việc gì cũng nhận","Xong và nhận thưởng %s nhiệm vụ","jobs",[5, 40, 150],[2, 4, 8],20],
 	["album","ic_chart","Người chép chuyện","Mở %s trang trong Sổ sưu tầm","album",[30, 60, 90],[3, 5, "sail7"],30],
-	# Play Games allows 1000 points in all and the rows above use every one. These three stay in the game: no points, no id.
+	# Play Games allows 1000 points in all and the rows above use every one. These, and the Sky Sea, stay in the game: no points, no id.
 	["stars","star","Trời đầy sao","Gom %s sao trên hải đồ","stars",[30, 150, 400],[2, 5, 8],0],
 	["perfect","medal8+star","Không chê vào đâu được","Lấy đủ ba sao ở %s ải, tính mọi độ khó","perfect",[10, 50, 150],[2, 5, 8],0],
 	["night","boss7","Ngủ không cần đèn","Thắng %s ải Ác mộng","night",[5, 25, 60],[3, 5, 10],0]
@@ -70,7 +71,6 @@ const DEEDS=[
 # What the black sail is worth to a captain who already bought it.
 const SAIL_GEMS=20
 const SWIFT=60.
-const SINKING=3.3     # the scene of a boss going down, at the end of his voyage
 var tally={}          # lifetime counters
 var paid={}           # id -> steps already collected
 var told={}           # id -> steps already announced
@@ -196,7 +196,7 @@ func count_voyage(g,won):
 		if won:
 			add("kings")
 			if hull>.5:add("hale")
-			if r.time-r.boss_at-(SINKING if r.has("fall") else 0.)<=SWIFT:add("swift")
+			if r.time-r.boss_at-(r.fall.until-r.fall.born if r.has("fall") else 0.)<=SWIFT:add("swift")
 	if r.get("order_done",false):add("weekly" if r.contract==3 else "orders")
 
 # ---- the collection
@@ -209,6 +209,7 @@ func opens(port,key):
 	if key.begins_with("gun"):return port.available(0,n)
 	if key.begins_with("unique"):return port.available(2,n)
 	if key.begins_with("water"):return port.coral.cleared>=10*n
+	if key=="end0":return port.coral.cleared>=port.coral.STAGES
 	return seen.has(key)
 
 func opened(port,section=-1):
@@ -244,12 +245,12 @@ func credit(port):
 	best("loops",story.feats[0])
 	best("grazes",story.feats[1])
 	best("treasures",story.feats[2])
-	best("kings",value(port,"crowns")+int(story.cleared>story.MID_KING))
+	best("kings",value(port,"crowns")+int(story.cleared>story.MID_KING)+int(story.cleared>story.lair(10)))
 	best("weekly",int((bits(port.cycle.awoken)*3+port.cycle.shards)/3))
 	if story.daily_day>=0:best("day_best",story.daily_best)
 	if port.records[3]:best("loop_max",5)
 	if port.records[1]:best("graze_max",30)
-	for king in 10:
+	for king in story.KINGS:
 		if story.cleared>story.lair(king):see("king%d"%king)
 	for pair in [[1,"gun"],[1,"raid"],[4,"elite"],[11,"ram"],[21,"big"],[21,"guard"],[41,"twin"],[51,"ambush"],[61,"mend"]]:
 		if story.cleared>=pair[0]:see("foe_"+pair[1])

@@ -1,5 +1,5 @@
 extends RefCounted
-# The ten kings of the sea. One question at a time: every attack draws its shape on
+# The twelve kings of the sea. One question at a time: every attack draws its shape on
 # the water first, strikes once, and the big ones leave the king open for a moment.
 # Station 0 is the stern or tail, 1 the middle, 2 the bow or head. A wrecked station
 # takes its attacks out of the script. Losing a station, or a third of the hull, also
@@ -15,15 +15,23 @@ const SCRIPT_OF=[
     [[["tidal",0],["trident",2],["pillars",1]],[["tidal",0],["pillars",1],["trident",2]],[["twin_tides",-1],["trident",2],["pillars",1],["tidal",0]]],
     [[["coils",0],["devour",2],["pulse",1]],[["devour",2],["pulse",1],["coils",0]],[["abyss",-1],["coils",0],["devour",2],["pulse",1]]],
     [[["shell_spin",1],["lunge",2],["boulders",0]],[["shell_spin",1],["boulders",0],["lunge",2]],[["landslide",-1],["lunge",2],["boulders",0],["shell_spin",1]]],
-    [[["stings",0],["brood",1]],[["stings",0],["brood",1]],[["bloom",-1],["stings",0],["brood",1]]]]
+    [[["stings",0],["brood",1]],[["stings",0],["brood",1]],[["bloom",-1],["stings",0],["brood",1]]],
+    # The two of the Sky Sea: skysea.gd. The Star Eater has a fourth act.
+    [[["pincers",2],["darts",0],["charge",2]],[["weave",1],["pincers",2],["darts",0],["charge",2]],[["crown",-1],["weave",1],["double_charge",2],["pincers",2],["darts",0]]],
+    [[["claws",2],["hunt",1],["tide",0]],[["swallow",2],["pyre",0],["claws",2],["deep",1]],[["landslide",-1],["gaze",1],["claws",2],["parade",0],["swallow",2]],[["ten",-1],["gaze",1],["parade",0],["swallow",2]]]]
 # Said once per voyage, the first time the shape appears. Everything else is drawn.
 const HINT={"broadside":"Ra khỏi rẻ quạt","charge":"Né sang bên","breach":"Đừng đứng yên","grasp":"Thoát qua khe hở","whirl":"Lái ra xa miệng xoáy",
     "ice_charge":"Dụ nó đâm vào băng","fire_ring":"Lọt qua khe lửa","vanish":"Chạm đèn để lộ mặt nó","tidal":"Lái vào khe sóng","twin_tides":"Lái vào khe sóng","devour":"Thoát khỏi miệng vực",
     "coils":"Luồn giữa các vòng","pulse":"Lọt qua khe hở","trident":"Đứng giữa hai tia","wings":"Giữ giữa hai vệt lửa","keg_ring":"Thoát qua khe hở",
-    "shell_spin":"Lọt qua khe hở","lunge":"Né sang bên","boulders":"Rời khỏi bóng đá rơi","stings":"Đứng giữa các tua","brood":"Tránh xa sứa con","bloom":"Lọt qua khe hở"}
+    "shell_spin":"Lọt qua khe hở","lunge":"Né sang bên","boulders":"Rời khỏi bóng đá rơi","stings":"Đứng giữa các tua","brood":"Tránh xa sứa con","bloom":"Lọt qua khe hở",
+    "pincers":"Đứng giữa hai càng, rồi rời ra","darts":"Đừng đứng yên","weave":"Đứng giữa các đường sao","crown":"Lọt qua khe hở",
+    "claws":"Đứng giữa các vệt vuốt","hunt":"Tránh đường bóng ma chạy","tide":"Lái vào khe sóng","pyre":"Giữ giữa hai vệt lửa","deep":"Luồn giữa các vòng","swallow":"Lái ra xa cái miệng","gaze":"Chạy theo chiều quét",
+    "parade":"Các vị vua cũ đi qua  ·  Né từng bóng","ten":"Mười mảnh sao rơi  ·  Đừng đứng yên","landslide":"Thoát qua khe hở"}
 const OPENING="Trùm sơ hở  ·  Bắn mạnh"
-const REST=[1.35,1.05,.8]
+const REST=[1.35,1.05,.8,.8]
 const FALL=3.3
+const SkySea=preload("res://fury/skysea.gd")
+var sky=SkySea.new()
 var body={}
 var stands={}
 
@@ -75,13 +83,14 @@ func wall_at(s,t):return s.p+Vector2.from_angle(s.dir)*maxf(0.,t-s.go)*s.speed
 
 func sea_tick(g,dt):
     var r=g.r
+    sky.tick(g,dt)
     for z in r.zones:
         # Young jellies drift until they swell. A star or a boulder throws up the sea where it lands.
         if z.has("drift") and r.time<z.lock:z.p+=z.drift*dt
-        if z.end-r.time<.06 and not z.has("lit") and (z.has("star") or z.has("rock") or z.has("young")):
+        if z.end-r.time<.06 and not z.has("lit") and (z.has("star") or z.has("rock") or z.has("young") or z.has("dart")):
             z.lit=true
-            g.signal_wave(z.p,z.radius*1.5,"ffe08a" if z.has("star") else ("ff9fc0" if z.has("young") else "d8f4ff"))
-            if z.has("star"):g.effect(z.p,"burst")
+            g.signal_wave(z.p,z.radius*1.5,"ffe08a" if z.has("star") or z.has("dart") else ("ff9fc0" if z.has("young") else "d8f4ff"))
+            if z.has("star") or z.has("dart"):g.effect(z.p,"burst")
             g.feel.shake=maxf(g.feel.shake,.16)
     if not r.has("sea"):return
     var sea=r.sea
@@ -182,6 +191,7 @@ func enter(g,e):
     e.sunk=0.
 
 func act_of(e):
+    if e.get("last",false):return 4
     if not e.has("parts"):return clampi(e.stage+1,1,3)
     var broken=e.parts.count(0.)
     var share=float(e.hp)/e.max
@@ -254,6 +264,7 @@ func turn_act(g,e,act):
     elif g.r.zone==2 and act==3:
         var guard=g.deploy(9,g.offshore(7.))
         guard.guardian47=e.id
+    elif int(e.get("zone",g.r.zone))==11:sky.act(g,e,act)
     else:g.say("Trùm nổi giận")
 
 func script_for(g,e):
@@ -281,7 +292,7 @@ func perform(g,e,name_of,dir):
         g.r.hints=g.r.get("hints",[])+[name_of]
         g.say(HINT[name_of])
     g.powder.emit(g,"horn",e.p,-14.,1.15,.8)
-    var span=call(name_of,g,e,dir)
+    var span=(self if has_method(name_of) else sky).call(name_of,g,e,dir)
     k.next=g.r.time+span+REST[k.act-1]*(1.25 if g.r.zone==0 and g.r.kind=="story" else 1.)
 
 # Late seas ask faster, but never below what a slow hull can answer.
@@ -805,9 +816,11 @@ func bloom(g,e,dir):
 
 # ---- a death worth watching
 
+func fall_time(foe):return SkySea.FALL if int(foe.get("zone",-1))==11 else FALL
+
 func begin_fall(g,foe):
     var r=g.r
-    r.fall={"p":foe.p,"zone":int(foe.get("zone",r.zone)),"born":r.time,"until":r.time+FALL,"size":foe.size,"dir":foe.dir,"beat":0}
+    r.fall={"p":foe.p,"zone":int(foe.get("zone",r.zone)),"born":r.time,"until":r.time+fall_time(foe),"size":foe.size,"dir":foe.dir,"beat":0}
     if foe.has("king"):foe.king.todo.clear()
     foe.act={}
     r.zones.clear()
@@ -845,13 +858,13 @@ func fall_tick(g,_dt):
     var f=g.r.fall
     var t=g.r.time-f.born
     g.grant("shield",.5)
-    var beats=[0.,.35,.7,1.05,1.35,1.75,2.3]
+    var beats=[0.,.35,.7,1.05,1.35,1.75,2.3] if f.zone!=11 else [0.,.5,1.,1.5,2.,3.3,4.]
     while f.beat<beats.size() and t>=beats[f.beat]:
         var last_one=f.beat==5
         var at=f.p+Vector2.from_angle(f.beat*2.4+f.dir)*(0. if last_one else 1.5)*f.size
         if last_one:
             g.battery.wave(g,f.p,5.)
-            g.signal_wave(f.p,11.,["ffce7a","9be8ff","d79bff","c8f2ff","ff9a4a","a9ffd8","7ff0ff","c78bff","ffd98a","ff9fc0"][f.zone])
+            g.signal_wave(f.p,11.,["ffce7a","9be8ff","d79bff","c8f2ff","ff9a4a","a9ffd8","7ff0ff","c78bff","ffd98a","ff9fc0","9cc8ff","fff0c0"][f.zone])
             g.feel.shake=maxf(g.feel.shake,.9)
             g.strike=maxf(g.strike,.35)
             for j in 6:
@@ -887,6 +900,7 @@ func draw(g):
         if g.mode=="home":drop_body()
         if not r.has("fall"):return
     if r.has("fall"):draw_fall(g)
+    sky.draw(g)
     for e in g.enemies:
         if not e.boss or not g.views.has(e.id):continue
         var node=g.views[e.id].node
@@ -1001,7 +1015,7 @@ func draw(g):
 func smoke(g,e):
     if g.clock<e.get("ember_at",0.) or e.get("sunk",0.)!=0. or e.get("fade",0.)>.2:return
     e.ember_at=g.clock+.5
-    for i in act_of(e)-1:
+    for i in mini(2,act_of(e)-1):
         var at=e.p+Vector2.from_angle(e.dir)*[-1.5,1.2][i]*e.size
         if e.model.begins_with("beast"):g.surface.stamp(at,Vector2.from_angle(e.dir+1.57),1.6,1.3,2.,.7)
         g.effect(at+Vector2(randf()-.5,randf()-.5)*.6,"hit")
@@ -1011,6 +1025,7 @@ func draw_fall(g):
     var f=g.r.fall
     var t=g.r.time-f.born
     if g.mode in ["result","victory"]:t=maxf(t,FALL)
+    if f.zone==11:sky.draw_fall(g,f,t)
     if body.has("node") and is_instance_valid(body.node):
         var node=body.node
         var u=clampf(t/FALL,0.,1.)

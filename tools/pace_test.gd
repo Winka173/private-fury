@@ -32,8 +32,8 @@ func course(goal):
 
 # Each offer alone, from where it appears to the reward.
 func prove():
-    g.dock.coral.cleared=90
-    for zone in 9:
+    g.dock.coral.cleared=100
+    for zone in 10:
         for id in g.tidings.OFFERS[zone]:
             var won=0
             for trial in 3:
@@ -68,7 +68,7 @@ func run():
     var port=g.dock
     port.path=""
     var world=port.coral
-    var stops=range(90) if "all" in OS.get_cmdline_user_args() else [0,1,2,3,4,5,6,7,8,9,14,24,34,44,54,64,74,86]
+    var stops=range(100) if "all" in OS.get_cmdline_user_args() else [0,1,2,3,4,5,6,7,8,9,14,24,34,44,54,64,74,86,90,93]
     if not "all" in OS.get_cmdline_user_args():prove()
     world.cleared=0
     var offered={}

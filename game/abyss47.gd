@@ -142,7 +142,7 @@ func prowl(g,boat,body,t,phase,target,dt,light):
     var now=body.now
     if dt>0 and g.clock>=body.get("foam",0.) and now.submerge<.6:
         body.foam=g.clock+.18
-        var width=5.4 if body.beast in ["seagod","kraken","turtle"] else 3.6
+        var width=5.4 if body.beast in ["seagod","kraken","turtle","eater","scorpion"] else 3.6
         if not spec.has("fly"):g.surface.stamp(boat.p,Vector2.from_angle(target),width*boat.size,width*boat.size,6.,.36)
         if now.attack>.55:
             for i in [0,7]:
@@ -161,7 +161,8 @@ func sink(g,foe):
     body.pain=0.
     body.start=g.clock
     body.origin=body.node.position
-    body.span=3.9 if foe.boss else 2.15
+    # The Star Eater takes its time: it is pulled apart by the light, not by the sea.
+    body.span=(5.2 if body.get("beast","")=="eater" else 3.9) if foe.boss else 2.15
     lost.append(body)
 
 # A separate submerged strike emerges beside the point of impact, swings
@@ -216,7 +217,11 @@ func update(g):
         if body.has("beast"):
             # The Phoenix falls out of the air, the swimmers fold and go down.
             body.dt=g.get_process_delta_time()
-            if body.beast=="phoenix":body.node.position=body.origin+Vector3.DOWN*(6.2*pow(smoothstep(.10,1.,a),1.5))*body.node.scale.x
+            if body.beast=="eater":
+                body.node.position=body.origin+Vector3.DOWN*(1.2*smoothstep(.1,.5,a))*body.node.scale.x
+                body.home=body.get("home",body.node.scale)
+                body.node.scale=body.home*maxf(.001,1.-smoothstep(.48,.68,a))
+            elif body.beast=="phoenix":body.node.position=body.origin+Vector3.DOWN*(6.2*pow(smoothstep(.10,1.,a),1.5))*body.node.scale.x
             else:body.node.position=body.origin+Vector3.DOWN*(4.4*smoothstep(.34,1.,a))*body.node.scale.x
         body.node.rotation=Vector3(.34*a,body.yaw+.84*a,-.42*a)
         if body.has("foe"):Foes.founder(body,a)

@@ -32,7 +32,9 @@ const BANK={
 const OLD={"stick36":"tap","iron36":"seat","rope36":"rope","timber33":"thud","loot":"coin","level":"reveal1","warning":"denied","wreck":"creak",
     "gust33":"sail","broadside34":"broadside","cannon36":"gun0","cannon":"gun0","bow36":"bow","ram36":"ram","thunder":"thunder","crash":"wood_big","salvo":"broadside","rupture34":"boom",
     # The Starfall Sea and its rulers speak with voices already recorded.
-    "sea8":"sea6","boss8":"boss7","boss9":"boss6"}
+    "sea8":"sea6","boss8":"boss7","boss9":"boss6",
+    # So do those of the Sky Sea.
+    "sea9":"sea3","boss10":"boss1","boss11":"boss7"}
 const BEDS={"sea_open":-3.,"sea_port":-3.,"hull":-7.,"rain":-6.}
 const VOICES=18
 

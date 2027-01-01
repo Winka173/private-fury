@@ -95,7 +95,17 @@ const ROUTES=[
     ["Dòng ngân hà",5,2.258,5.28,2,[GOLD,CYCLONE]],
     ["Lưới sao",3,4.658,5.16,3,[WRECK,CONVOY]],
     ["Đảo biết bơi",6,0.778,5.04,0,[CYCLONE,POWDER]],
-    ["Rùa Đảo",2,3.178,4.92,1,[GOLD,CONVOY,WRECK]]
+    ["Rùa Đảo",2,3.178,4.92,1,[GOLD,CONVOY,WRECK]],
+    ["Cửa trời",3,0.212,5.70,0,[WRECK,GOLD]],
+    ["Bãi mây",5,2.612,5.60,1,[CYCLONE,CONVOY]],
+    ["Ba hồi chuông",1,5.012,5.50,2,[POWDER,WRECK]],
+    ["Cầu sao gãy",6,1.132,5.40,3,[GOLD,CYCLONE]],
+    ["Bọ Cạp Thiên Yết",4,3.532,5.30,0,[WRECK,CONVOY,POWDER]],
+    ["Chòm sao vắng",2,5.932,5.20,1,[CONVOY,GOLD]],
+    ["Vùng nửa tối",5,2.052,5.12,2,[POWDER,CYCLONE]],
+    ["Mười vết cháy",3,4.452,5.04,3,[GOLD,CONVOY]],
+    ["Rìa nhật thực",6,0.572,4.96,0,[CYCLONE,POWDER]],
+    ["Kẻ Nuốt Sao",2,2.972,4.90,1,[WRECK,GOLD,CONVOY]]
 ]
 const GIFTS=["Liên thanh","Hải Ưng","Vòi dầu cháy","+4 bản vẽ Liên thanh","+4 bản vẽ Đại bác","Bình sương giá","+6 bản vẽ Đại bác","+6 bản vẽ Liên thanh","+8 bản vẽ Đại bác","Neo Vua Hải Tặc",
     "Pháo chùm","Tê Giác","Phao mồi","Pháo mũi","Cột điện","Tên móc","Căng gió","+6 bản vẽ Liên thanh","+6 bản vẽ Pháo chùm","Hàm Cá Mập",
@@ -105,22 +115,34 @@ const GIFTS=["Liên thanh","Hải Ưng","Vòi dầu cháy","+4 bản vẽ Liên 
     "+10 bản vẽ Đại bác","+10 bản vẽ Liên thanh","+10 bản vẽ Pháo chùm","+10 bản vẽ Súng cối","+10 bản vẽ Đại bác","+10 bản vẽ Liên thanh","+10 bản vẽ Pháo chùm","+10 bản vẽ Súng cối","+10 bản vẽ Đại bác","Đèn U Linh",
     "Phẩm Cam và nhánh súng","+11 bản vẽ Đại bác","+11 bản vẽ Liên thanh","+11 bản vẽ Pháo chùm","+11 bản vẽ Súng cối","+11 bản vẽ Đại bác","+11 bản vẽ Liên thanh","+11 bản vẽ Pháo chùm","+11 bản vẽ Súng cối","Đinh Ba Sấm",
     "+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Đại bác","+12 bản vẽ Liên thanh","+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Đại bác","+12 bản vẽ Liên thanh","+12 bản vẽ Pháo chùm","Vảy Leviathan và Biển Vô Tận",
-    "+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo chùm","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo chùm","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh"
+    "+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo chùm","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo chùm","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh",
+    "+14 bản vẽ Pháo chùm","+14 bản vẽ Súng cối","+14 bản vẽ Đại bác","+14 bản vẽ Liên thanh","+14 bản vẽ Pháo chùm","+14 bản vẽ Súng cối","+14 bản vẽ Đại bác","+14 bản vẽ Liên thanh","+14 bản vẽ Pháo chùm","Buồm Sao Mẹ"
 ]
 # The kinds of fury/foes.gd each sea brings besides its own fleet, in turn. Every sea shows
 # one or two for the first time. The first stage of a sea starts with the first in its row; "from" in foes.gd holds back the other.
-const FOES=[["flyer"],["croc","flyer"],["miner","volt","croc"],["whaler","breaker","miner"],["mortar","spitter","whaler"],["lantern","volt","whaler","miner"],["ray","siren","mortar"],["eel","angler","ray","breaker"],["comet","spitter","eel","whaler","ray"]]
+const FOES=[["flyer"],["croc","flyer"],["miner","volt","croc"],["whaler","breaker","miner"],["mortar","spitter","whaler"],["lantern","volt","whaler","miner"],["ray","siren","mortar"],["eel","angler","ray","breaker"],["comet","spitter","eel","whaler","ray"],
+    ["owl","comet","chime","ray","breaker","eel","flyer","volt","siren","lantern","mortar","angler","whaler","spitter","miner","croc"]]
 # The end of the chart. What opens at the end of the eighth sea (GATE) stays there.
-const STAGES=90
+const STAGES=100
 const GATE=80
-# The Starfall Sea has a second ruler half way. Rulers are counted by sea, she comes after them.
+# The Starfall Sea and the Sky Sea have a second ruler half way. The first nine rulers are counted by sea, the others
+# after them in the order they were added: the Jellyfish Queen, the Star Scorpion, the Star Eater.
 const MID_KING=84
 const QUEEN=9
-static func is_boss(stop):return stop%10==9 or stop==MID_KING
-static func king_of(stop):return QUEEN if stop==MID_KING else int(stop/10)
-static func lair(king):return MID_KING if king==QUEEN else king*10+9
+const LAIRS={9:84,10:94,11:99}
+const KINGS=12
+# In the order they are met.
+const MEETING=[0,1,2,3,4,5,6,7,9,8,10,11]
+static func is_boss(stop):return stop%10==9 or stop in [84,94]
+static func king_of(stop):
+    for king in LAIRS:
+        if LAIRS[king]==stop:return king
+    return int(stop/10)
+static func lair(king):return LAIRS.get(king,king*10+9)
+# The medal of a sea belongs to the ruler at its end. Rulers half way carry none.
+static func medal_of(king):return -1 if king in [9,10] else (9 if king==11 else king)
 const BOOK=preload("res://logbook.gd")
-const WATER=["Vùng nước êm","Gió ngược · tàu truy đuổi","Bão · đoàn hộ vệ","Băng trôi · giáp dày","Tro nóng · hỏa lực kép","Sương mù · phục kích","Thủy triều · tàu sửa chữa","Dòng xiết · hỏa lực ba lớp","Đêm sao rơi · tránh vệt sáng"]
+const WATER=["Vùng nước êm","Gió ngược · tàu truy đuổi","Bão · đoàn hộ vệ","Băng trôi · giáp dày","Tro nóng · hỏa lực kép","Sương mù · phục kích","Thủy triều · tàu sửa chữa","Dòng xiết · hỏa lực ba lớp","Đêm sao rơi · tránh vệt sáng","Mây bình minh · ở ngoài bóng tối"]
 const BOSS_GIFT=[2,8,9,10,11,12,13,14]
 const PARTS=[["Đuôi","Pháo","Mũi"],["Đuôi","Vây","Hàm"],["Vòi","Mắt","Mỏ"],["Đuôi","Vảy","Sừng"],["Cánh","Lõi","Mỏ"],["Đuôi","Đèn","Mũi"],["Sóng","Giáp","Đinh ba"],["Đuôi","Lõi","Hàm"]]
 const FEATS=["Khép 5 vòng","Lướt sát 20 viên đạn","Hạ 3 tàu kho báu"]
@@ -132,7 +154,7 @@ var losses=0
 var lost_at=-1
 var diamonds=0
 var crowns=0
-var medals=[0,0,0,0,0,0,0,0,0]
+var medals=[0,0,0,0,0,0,0,0,0,0]
 var daily_day=-1
 var daily_best=0
 var daily_wins=0
@@ -150,7 +172,7 @@ var fleet_best=[0,0,0]
 var fleet_day=[-1,-1,-1]
 
 # --- the three tiers of a stage ---------------------------------------------------
-# The same ninety stages three times over: as they are, fifteen levels harder, thirty levels harder.
+# The same hundred stages three times over: as they are, fifteen levels harder, thirty levels harder.
 # A tier of a sea opens when all ten of its stages are won on the tier below.
 # Nightmare has two rules of its own: crates do not mend the hull, and a crowned ship comes in every leg.
 const GRADES=["Bình thường","Tinh anh","Ác mộng"]
@@ -257,7 +279,7 @@ func _init():
         stars.append([])
         stars[grade].resize(STAGES)
         stars[grade].fill(0)
-        chests.append([0,0,0,0,0,0,0,0,0])
+        chests.append([0,0,0,0,0,0,0,0,0,0])
 
 func restore(file):
     for key in ["cleared","selected","losses","lost_at","diamonds","crowns","daily_day","daily_best","daily_wins","depth"]:
@@ -266,14 +288,14 @@ func restore(file):
     cleared=mini(cleared,STAGES)
     selected=mini(selected,mini(STAGES-1,cleared))
     var saved=file.get_value("coral","medals",[])
-    # Saves from the days of eight seas hold shorter lists. What they hold still counts.
-    if saved is Array and saved.size() in [8,9]:
-        for i in saved.size():
+    # Saves from the days of eight or nine seas hold shorter lists. What they hold still counts.
+    if saved is Array and saved.size()>=8:
+        for i in mini(medals.size(),saved.size()):
             if saved[i] is int:medals[i]=saved[i]
     medals[0]=crowns
     var marks=file.get_value("coral","elite",[])
-    if marks is Array and marks.size() in [80,STAGES]:
-        for i in marks.size():
+    if marks is Array and marks.size()>=80:
+        for i in mini(STAGES,marks.size()):
             if marks[i] is int:elite[i]=clampi(marks[i],0,1)
     restore_grades(file)
     for key in ["fort_best","hunt_best","hunt_week","fleet_best","fleet_day"]:
@@ -344,7 +366,7 @@ func gift(level):
 
 func tip(level):
     if level>=10:
-        return ["Pháo chùm chặn tàu đâm  ·  Săn ở ải 12","Súng cối phá hộ vệ  ·  Săn ở ải 21","Nòng dài để giữ khoảng cách  ·  Tinh chỉnh ở cảng","Tên xuyên đội hình  ·  Nhận ở ải 43","Liên thanh hạ phục binh  ·  Săn ở ải 2","Diệt tàu sửa trước  ·  Dùng Đèn U Linh từ ải 60","Đinh Ba Sấm trị cụm tàu  ·  Nhận ở ải 70","Rời vệt sáng trước khi sao chạm nước"][int(level/10)-1]
+        return ["Pháo chùm chặn tàu đâm  ·  Săn ở ải 12","Súng cối phá hộ vệ  ·  Săn ở ải 21","Nòng dài để giữ khoảng cách  ·  Tinh chỉnh ở cảng","Tên xuyên đội hình  ·  Nhận ở ải 43","Liên thanh hạ phục binh  ·  Săn ở ải 2","Diệt tàu sửa trước  ·  Dùng Đèn U Linh từ ải 60","Đinh Ba Sấm trị cụm tàu  ·  Nhận ở ải 70","Rời vệt sáng trước khi sao chạm nước","Vòng qua bóng tối, đừng chạy ngang giữa"][int(level/10)-1]
     if level==0:return "Lái ngang mục tiêu để cả hai Đại bác luân phiên bắn"
     if level<3:return "Liên thanh hạ tàu nhỏ nhanh  ·  Săn bản vẽ ở ải 2"
     if level<6:return "Vòi dầu cháy trị nhóm hộ tống  ·  Nhận ở ải 3"

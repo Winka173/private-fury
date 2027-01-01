@@ -66,6 +66,9 @@ func marked(e,p):
         if local.x>-.5 and local.x<f.BEAM+.4 and absf(local.y)<f.BEAM_HALF+.5:return true
     if e.has("song_at") and p.distance_to(e.p)<f.TEETH+.3:return true
     if e.get("state","")=="snap" and p.distance_to(e.spot)<f.MAW+.3:return true
+    if e.has("stare_at") and p.distance_to(e.spot)<f.SIGHT+.2:return true
+    for s in g.r.get("sea",{}).get("rings",[]):
+        if absf(p.distance_to(s.p)-g.kings.reach_of(s,now))<1.6 and not g.kings.in_gap(s,(p-s.p).angle()):return true
     return e.has("loop") and p.distance_to(e.loop.p)<f.HALO+.4
 
 # Sails clear of whatever is marked, the way a captain who sees the marks would: picks the heading whose path is not
@@ -74,6 +77,8 @@ func dodge(e,goal):
     var f=g.foes
     var now=g.r.time
     var best=goal
+    # Under the eyes of the owl the answer is an open hand.
+    if e.has("stare_at") and e.spot.distance_to(g.player.p)<f.SIGHT+.8:return Vector2.ZERO
     var least=INF
     for turn in [0.,.5,-.5,1.,-1.,1.6,-1.6,2.4,-2.4,3.1]:
         var want=goal.angle()+turn
@@ -100,6 +105,8 @@ func dodge(e,goal):
                 if e.foe=="flyer":
                     if absf(local.y)<f.LEAP_HALF+.6 and absf(local.x-(t-e.aim_until)*f.LEAP_PACE)<3.2 and t>e.aim_until-.1:risk+=3.
                 elif t>e.aim_until-.05 and t<e.aim_until+.7 and absf(local.y)<f.LANE_HALF+.6 and local.x>0. and local.x<f.LANE+1.:risk+=3.
+            for s in g.r.get("sea",{}).get("rings",[]):
+                if t>s.go and absf(p.distance_to(s.p)-g.kings.reach_of(s,t))<1.1 and not g.kings.in_gap(s,(p-s.p).angle()):risk+=3.
             if e.has("bite_at") and absf(e.bite_at-t)<.16:
                 var local=(p-e.bite_from).rotated(-e.bite_dir)
                 if local.length()<f.BITE_REACH+.6 and absf(local.angle())<f.BITE_WIDE+.2:risk+=3.
@@ -126,7 +133,7 @@ func dodge(e,goal):
 
 # What a player does who does not look at the marks: holds the course against what comes from ahead, lies alongside and
 # circles whatever wants to be shot at close range, as all other enemies reward, and picks up every crate.
-const CIRCLED=["ray","croc","breaker","spitter","lantern","siren"]
+const CIRCLED=["ray","croc","breaker","spitter","lantern","siren","owl","chime"]
 func trial(stop,kind,at,seconds,dodging):
     var e=arena(stop,kind,at)
     var hits=0
@@ -178,7 +185,7 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=90
+    g.dock.coral.cleared=100
     for h in g.dock.tiers.size():
         g.dock.tiers[h]=3
         g.dock.levels[h]=60
@@ -186,7 +193,7 @@ func run():
     # --- where
     var first={}
     var shown=[]
-    for stop in 90:
+    for stop in 100:
         g.r.zone=int(stop/10)
         g.r.stop=stop
         g.r.kind="story"
@@ -203,9 +210,9 @@ func run():
             check(kind in g.Coral.FOES[int(stop/10)],[stop,kind])
         check(met.is_empty()==(stop<3),["stage",stop+1,met])
         if stop<10:check(met.values().reduce(func(a,b):return a+b,0)<=6,["first sea",stop+1,met])
-    check(first=={"flyer":3,"croc":10,"miner":20,"volt":23,"whaler":30,"breaker":33,"mortar":40,"spitter":43,"lantern":50,"ray":60,"siren":63,"eel":70,"angler":74,"comet":80},first)
+    check(first=={"flyer":3,"croc":10,"miner":20,"volt":23,"whaler":30,"breaker":33,"mortar":40,"spitter":43,"lantern":50,"ray":60,"siren":63,"eel":70,"angler":74,"comet":80,"owl":90,"chime":92},first)
     check(shown.size()==foes.KINDS.size(),["a kind opens the stage that shows it first",shown])
-    for zone in 9:check(first.values().any(func(s):return int(s/10)==zone),["a debut in sea",zone+1])
+    for zone in 10:check(first.values().any(func(s):return int(s/10)==zone),["a debut in sea",zone+1])
     for kind in foes.KINDS:
         check(g.models.make_mesh("titan_"+kind if foes.KIND[kind].hull=="" else "tier_"+foes.KIND[kind].hull)!=null,kind)
         check(g.ui.loc(foes.NAME[kind])==foes.NAME[kind],"vi")
@@ -216,7 +223,7 @@ func run():
     var census=[]
     var most=0
     var only=OS.get_environment("KIND").split(",",false)
-    for stop in [1,4,10,14,20,24,30,35,40,45,50,60,66,70,76,80,88] if only.is_empty() else []:
+    for stop in [1,4,10,14,20,24,30,35,40,45,50,60,66,70,76,80,88,90,93,98] if only.is_empty() else []:
         depart(stop)
         g.r.time=12.
         var kinds={}

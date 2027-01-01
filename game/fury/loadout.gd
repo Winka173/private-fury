@@ -407,7 +407,7 @@ func restore_fleet(f):
     muster()
     for k in ["arrow","arrow_grade","skins","skin"]:
         var n=f.get_value("fleet",k,0)
-        if n is int:set(k,clampi(n,0,{"arrow":2 if coral.cleared>=43 else (1 if coral.cleared>=16 else 0),"arrow_grade":grade_cap(),"skins":127,"skin":9}[k]))
+        if n is int:set(k,clampi(n,0,{"arrow":2 if coral.cleared>=43 else (1 if coral.cleared>=16 else 0),"arrow_grade":grade_cap(),"skins":127,"skin":10}[k]))
     var mates=f.get_value("fleet","captains",1)
     if mates is int:captains=clampi(mates,0,31)|1
     var mate=f.get_value("fleet","captain",-1)

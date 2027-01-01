@@ -166,7 +166,7 @@ func home():
 
 # Every sea has its own fleet: two small hulls and one large.
 const FACTION=[["corsair_1","wood_2","corsair_3"],["decoy_2","saw_2","rhino_3"],["thunder_2","storm_2","thunder_4"],["eagle_2","tide_2","iron_3"],
-    ["fire_2","demon_1","fire_4"],["ghost_1","ghost_2","ghost_4"],["fish_3","twins_2","tide_4"],["demon_3","hive_2","emperor_4"],["storm_2","eagle_2","tide_4"]]
+    ["fire_2","demon_1","fire_4"],["ghost_1","ghost_2","ghost_4"],["fish_3","twins_2","tide_4"],["demon_3","hive_2","emperor_4"],["storm_2","eagle_2","tide_4"],["iron_2","tide_2","emperor_4"]]
 func hull_of(e):
     if e.has("hull"):return e.hull
     if e.has("foe"):return foes.KIND[e.foe].hull
@@ -219,8 +219,10 @@ func direct(dt):
         if r.has("fall") and bastions!=siege:
             # Stay with the king while the sea takes him.
             var age=r.time-r.fall.born
-            var pull=smoothstep(0.,.5,age)*(1.-smoothstep(kings.FALL-.5,kings.FALL,age))
-            cam.position+=to3((r.fall.p-player.p).limit_length(11.)*.62*pull)
+            var pull=smoothstep(0.,.5,age)*(1.-smoothstep(r.fall.until-r.fall.born-.5,r.fall.until-r.fall.born,age))
+            # The last fall of all is the whole picture, however far away the ship has run.
+            var all=r.fall.zone==11
+            cam.position+=to3((r.fall.p-player.p).limit_length(26. if all else 11.)*(.84 if all else .62)*pull)
             cam.size*=1.-.16*pull
     if bastions==siege:siege.lens(self)
     if r.has("armada"):armada.lens(self)
@@ -469,6 +471,8 @@ func sail(challenge,level_index=-1,kind="story"):
 
 func king_id():return Coral.king_of(stop_index) if stop_index>=0 and int(r.zone)==int(stop_index/10) else int(r.zone)
 
+func spared(e):return kings.sky.spared(self,e)
+
 func chart():
     if stop_index>=0:
         var route_data=Coral.ROUTES[stop_index]
@@ -486,8 +490,8 @@ func chart():
 # Islands left far astern are set down again beyond the horizon ahead.
 const SPAN=99999.
 const RING=64.
-const GAP=[15.,11.5,20.,17.,16.,15.,17.,22.,17.]
-const COUNT=[8,11,5,7,8,9,7,5,7]
+const GAP=[15.,11.5,20.,17.,16.,15.,17.,22.,17.,18.]
+const COUNT=[8,11,5,7,8,9,7,5,7,6]
 const REACH={"port":6.35,"village":5.9,"lagoon":5.1,"arch":3.25,"palm":2.45}
 const KINDS=["palm","arch","village","palm","lagoon","palm","arch","palm","village","palm","lagoon"]
 var landfall=RandomNumberGenerator.new()
@@ -623,7 +627,7 @@ func spawn(role,p,boss=false):
             # A king has one hull. The three marks only tell the old code that he fights by acts.
             e.parts=[1.,1.,1.]
             # The two rulers that are ships carry half as much hull again as they did.
-            e.max=roundi([975,780,890,760,650,915,600,650,680,600][king_id()]*multiplier)
+            e.max=roundi([975,780,890,760,650,915,600,650,680,600,660,700][king_id()]*multiplier)
         else:
             if role==4:e.max=42
             elif role!=8:e.max=roundi(e.max*(.8+.052*(stop_index%10)+(.26 if stop_index in range(3,10) else 0.)))
@@ -777,6 +781,8 @@ func rank_me():
     return (r.level_me-5.)/10. if r.has("level_me") else float(r.get("zone",0))
 
 func rank_foe():
+    # No ship goes past level 80: on the Nightmare of the last sea the climb beyond level 110 is nearly flat.
+    if r.get("kind","")=="night" and r.get("zone",0)==9:return (minf(level_foe(),110.)+.1*maxf(0.,level_foe()-110.)-5.)/10.
     return (level_foe()-5.)/10. if r.has("level_foe") else float(r.get("zone",0))
 
 func strength():

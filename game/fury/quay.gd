@@ -43,7 +43,7 @@ func star_gift(story):
     # Looked up once a second: it reads every stage.
     if absf(g.clock-gift_at)>1.:
         gift_at=g.clock
-        gift_seen=range(27).any(func(i):return story.chests_waiting(int(i/9),i%9)>0)
+        gift_seen=range(30).any(func(i):return story.chests_waiting(int(i/10),i%10)>0)
     return gift_seen
 
 # --- the next thing worth doing --------------------------------------------------
@@ -341,16 +341,16 @@ func crowns_book(port):
     var story=port.coral
     var y=book(3,"Mỗi tàu hạ trùm lần đầu: 5 kim cương, 8 bản vẽ")
     var w=129.6
-    # In the order they are met. The Jellyfish Queen waits half way through the last sea and carries no prize of her own.
-    var order=range(8)+[Coral.QUEEN,8]
+    # In the order they are met. Who waits half way through a sea carries no prize of his own.
+    var order=Coral.MEETING
     for k in order.size():
         var i=order[k]
-        var box=Rect2(col_l()+(k%5)*w,y+int(k/5)*230,w,190)
+        var box=Rect2(col_l()+(k%5)*w,y+int(k/5)*(197 if order.size()>10 else 230),w,190)
         var mid=box.get_center()
         var met=story.cleared>=Coral.lair(i)
         var down=story.cleared>Coral.lair(i)
-        var prize=i!=Coral.QUEEN
-        var mine=bool(story.medals[i] & story.crown(i,port.hull)) if prize else down
+        var prize=Coral.medal_of(i)>=0
+        var mine=bool(story.medals[Coral.medal_of(i)] & story.crown(i,port.hull)) if prize else down
         if press_of(box):board(box,(.08)*6.)
         draw_texture_rect(tex("glow"),Rect2(mid-Vector2(78,100),Vector2(156,156)),false,Color("ffc650" if mine else "3b8fa0",.35 if met else .12))
         var portrait=painting("boss%d"%i)
@@ -719,16 +719,17 @@ func wear_page(port):
     bold(Trim.name_of(kind,pick),Vector2(L,y+14),R-L,42,PAPER,Color("04141b"),-1)
     fit("Đã có trong kho" if own else "Đang thử trên tàu của bạn",Vector2(L,y+58),R-L,21,Color("d6c8ab"),-1)
     tabs(Trim.KINDS,["shop_wear0","shop_wear1","shop_wear2","shop_wear3"],kind,y+86)
-    var w=129.6
+    var many=6 if Trim.SHELF[kind].size()>10 else 5
+    var w=648./many
     for k in Trim.SHELF[kind].size():
         var id=Trim.SHELF[kind][k]
-        var box=Rect2(L+w*(k%5),y+186+168*int(k/5),w,164)
+        var box=Rect2(L+w*(k%many),y+186+168*int(k/many),w,164)
         var mid=box.get_center()-Vector2(0,4)
         var on=id==pick
         var mine=port.has_trim(kind,id)
         if on or press_of(box):board(box.grow(-3),(.10)*6.,on)
         turn_to(mid-Vector2(0,30),0.,Vector2.ONE*popped("s"+str(id)))
-        trim_art(kind,id,Vector2.ZERO,104 if on else 94)
+        trim_art(kind,id,Vector2.ZERO,(104 if on else 94)*(1. if many<6 else .9))
         turn_to(Vector2.ZERO)
         # The shelf already says what kind it is.
         fit(short_name(kind,id),mid+Vector2(0,34),w-8,20,PAPER)
@@ -1116,6 +1117,8 @@ func finds():
             id=Kit.GUN.find(text)
             if id>=0:list.append({"type":"gun","id":id})
     if r.kind=="story" and r.won and r.stop%10==9 and r.stop<Coral.STAGES-1 and Coral.GIFTS[r.stop] in r.gifts:list.append({"type":"sea","id":int(r.stop/10)+1})
+    # The last stage of all closes the story, and only then shows its gift.
+    if r.kind=="story" and r.won and r.stop==Coral.STAGES-1 and Coral.GIFTS[r.stop] in r.gifts:list=[{"type":"ending"},{"type":"trim","kind":Trim.SAIL,"id":10}]
     return list
 
 func star_time(k):return .55+.28*k
@@ -1234,9 +1237,12 @@ func report_panel(done):
     var again=r.contract<0 or g.dock.cycle.allowed(r.contract)
     var side=170.
     var home_box=Rect2(L,row,side,96)
-    quiet_button(home_box,"Về xưởng" if demo else "Về cảng","home",22)
+    var closing=not found.is_empty() and found[0].type=="ending"
+    if not closing:quiet_button(home_box,"Về xưởng" if demo else "Về cảng","home",22)
     var main=Rect2(L+side+10,row,R-L-side-10,96)
-    if advance or found:
+    if closing:
+        bold("Xem đoạn kết",solid_button(Rect2(L,row,R-L,96),"gold","continue"),R-L-40,34,Color("4a2505"))
+    elif advance or found:
         quiet_button(Rect2(L+side+10,row,side,96),"Chơi lại","again",22)
         main=Rect2(L+side*2+20,row,R-L-side*2-20,96)
         if found:
@@ -1384,7 +1390,24 @@ func next_reveal():
             grade=0
             star_page=false
             stage.play("sea",{"zone":what.id,"name":Coral.BOOK.SEAS[what.id],"title":"VÙNG BIỂN MỚI","note":Coral.WATER[what.id],"col":Color(SKIES[what.id][2])})
+        "ending":
+            # It ends on the chart, where the next tier of the sky now stands open.
+            super.select_item("chart")
+            star_page=false
+            sea_index=9
+            preview_stop=90
+            grade=1
+            ending()
+        "trim":
+            stage.play("item",{"art":Trim.picture(what.kind,what.id),"dye":Trim.color_of(what.kind,what.id),"name":Trim.name_of(what.kind,what.id),"title":"BUỒM MỚI","note":"Treo nó ở trang Ngoại trang trên bến","col":Color("ffe6a0")})
     reveals=rest
+
+# The three pages that close the story. Played once after the last stage, and again from the collection.
+func ending():
+    stage.play("ending",{"cards":[
+        ["story10","Mười mảnh sao gặp lại nhau","Chúng khít lại trên boong tàu vá","như chưa từng rời",.02,.85],
+        ["story11","Sao Mẹ về trời","Các vua biển buông tay và ngủ","giấc đầu tiên sau trăm năm",.10,.62],
+        ["story12","Lão Bạch tắt ngọn đèn","Biển đã đủ sáng để ai cũng về được nhà","Bậc Tinh anh đang chờ bạn ra khơi lần nữa",.06,.50]]})
 
 func moment_over():
     if g.mode=="home" and not reveals.is_empty():next_reveal()

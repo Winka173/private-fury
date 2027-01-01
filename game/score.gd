@@ -6,7 +6,8 @@ const SEAS=[["three_sheets","blackmoor_tides","blackmoor_colossus"],["great_sea"
     ["lost_frontier","volatile_reaction","blackmoor_colossus"],["great_sea","five_armies","black_vortex"],
     ["devastation","volatile_reaction","blackmoor_colossus"],["lost_frontier","blackmoor_tides","black_vortex"],
     ["three_sheets","five_armies","blackmoor_colossus"],["devastation","volatile_reaction","black_vortex"],
-    ["lost_frontier","blackmoor_tides","black_vortex"]]
+    ["lost_frontier","blackmoor_tides","black_vortex"],
+    ["great_sea","volatile_reaction","devastation"]]
 const BEATS=preload("res://art/score/beats.json")
 const FADE_UP=3.2
 const FADE_DOWN=1.5

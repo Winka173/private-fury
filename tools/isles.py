@@ -1,4 +1,4 @@
-"""Islands met in battle, six for each of the nine seas.  python tools/isles.py [sea ...]
+"""Islands met in battle, six for each of the ten seas.  python tools/isles.py [sea ...]
 Then  godot --headless --path game --script res://bake.gd -- isle
 Every island is a few circles (x, d, radius; d is away from the reader). tools/shore.py turns them into land, and
 game/art/shores.json hands the same circles to the fight, so hulls and surf meet the drawn shore. The first circle
@@ -183,6 +183,11 @@ def beacon(x,d):
     elif z==4: # an iron basket of coals on basalt
         for i,(a,q) in enumerate(((0.,0.),(.6,.34),(1.9,.34),(3.1,.34),(4.3,.34),(5.4,.34))):rod(v(x+q*cos(a),y-.1,-d+q*sin(a)),v(x+q*cos(a),y+(2.2 if i==0 else r(1.2,2.0)),-d+q*sin(a)),.24,shade('4a3a44',.1),6)
         rod(v(x,y+2.2,-d),v(x,y+2.5,-d),.22,DARK,7,.46);burn(y+2.42,.30,'ff8a2a',7);top=y+2.8
+    elif z==9: # a slim white column that carries a small sun in a ring
+        rod(v(x,y-.1,-d),v(x,y+.3,-d),.62,'e9dccb',10,.56);rod(v(x,y+.3,-d),v(x,y+2.2,-d),.26,'fff6e8',8,.20)
+        for h in(.34,2.2):rod(v(x,y+h,-d),v(x,y+h+.12,-d),.40,'e2b04e',10)
+        for i in range(14):a,b=i*tau/14,(i+1)*tau/14;rod(v(x+.66*cos(a),y+3.0+.66*sin(a),-d),v(x+.66*cos(b),y+3.0+.66*sin(b),-d),.07,'f0c050',5,caps=False)
+        burn(y+2.72,.28,'ffe7a0');top=y+3.0
     elif z==8:part(lambda:dome(0,0,0,.92),x,d);top=y+2.2;glowing(x+.1,d-1.3,y+2.1,1.8)
     else: # abyss: a floating shard held by a ring of claws
         for a in np.arange(3)*tau/3+.5:rod(v(x+.55*cos(a),y-.1,-d+.55*sin(a)),v(x+.62*cos(a),y+1.3,-d+.62*sin(a)),.19,'4a3a86',5,.14,caps=False);rod(v(x+.62*cos(a),y+1.3,-d+.62*sin(a)),v(x+.18*cos(a),y+2.2,-d+.18*sin(a)),.14,'5a48a0',5,.02,caps=False)
@@ -507,10 +512,39 @@ def starfall(k):
         base([(0,0,1.75),(-1.7,.7,.85)],.35,seed=1);fallen(.1,.2,1.15);P([(-1.7,.8),(-1.1,1.1),(1.1,.9)]);R(1.,-.8,.5);R(-.9,-.9,.5);foot(5,.32,S,1.2)
     else: # palms over a reef that glows
         base([(0,0,1.65),(1.8,.4,.9)],.38,seed=6);P([(-.5,.5),(.3,.8),(.1,-.1),(1.8,.5)],1.15);R(-.9,-.8,.7);R(1.,-.7,.55);R(2.3,-.1,.45);fallen(-.9,.2,.42);glowing(-.9,-.8,.5,1.2);foot(5,.32,S,1.2)
-SETS=[coral,jungle,storm,ice,fire,ghost,temple_sea,abyss,starfall]
-DRESS=[4,18,9,6,10,11,17,19,9]
+def sky(k):
+    S='d8cbbf';L='ffe1a0';A='ffd25e';H=lambda x,d,q,s=.95,rf='d97a9a',**kw:part(house,x,d,q,s,'fff4e6',rf,foot='d8c6b8',beam='c79a5a',smk=False,**kw)
+    T=lambda ps,s=1.1:trees(blossom,ps,s);C_=lambda ps:[puff(x,d,s) for x,d,s in ps];F=lambda x,d,q,n:flowers(x,d,q,n,('ffe08a','ffffff','ff9fbe'))
+    def lit(x,d,s):k=len(geo.colors);y=G(x,d);crystal(x,d,y,s,A,5) if False else None;rod(v(x,y-.1,-d),v(x,y+1.5*s,-d),.34*s,A,6,.02,wind=GLOW);rod(v(x+.3*s,y-.1,-d+.1),v(x+.55*s,y+.8*s,-d+.1),.2*s,'fff0b8',5,.02,wind=GLOW);glowing(x,d,y+.8*s,1.5)
+    if k=='port': # the last harbour, on top of the sky
+        base([(0,0,3.5),(4.,1.3,1.7),(-4.,.9,1.8)],.5,seed=4,paths=[[(0,-3.2),(0,-.4),(-1.6,.5)],[(0,-.4),(3.6,1.)]],track='e6cdb6');cliff([(4.1,1.5,1.25)],1.4,seed=2);cliff([(-.3,2.1,1.5)],1.2,seed=5)
+        beacon(4.1,1.6);H(-1.7,.1,.2);H(1.5,.3,-.2,.9,two=True);H(-4.1,.9,.3,.75,'e0a84a');T([(-.5,2.3),(-3.,1.7),(2.5,1.8),(-3.2,-.6)]);C_([(-2.9,-2.3,1.),(3.1,-1.5,1.1),(-5.7,0.,1.),(5.5,.4,.9)]);F(.2,1.,1.3,9)
+        pier('boats',L);lampost(-.8,-2.5,1.1,L);lampost(1.,-2.5,1.1,L);boxes(-1.7,-1.6,2);stairs(2.7,.5,3.3,.9);who('captain',[(-1.4,-.5),(0,-.8),(0,-2.9)],dress=17);who('woman',[(1.4,-.4),(.2,-.9)],dress=3);who('lookout',[(3.4,.9)],'spy',6,face=.6);foot(6,.38,S,1.2)
+    elif k=='village': # a cloister round a white tree
+        base([(0,0,3.5),(3.3,-1.,1.5),(-3.3,-.8,1.6)],.48,seed=2,paths=[[(0,-3.2),(0,-1.4)],[(-3.,-.8),(3.,-.9)]],track='e6cdb6');part(blossom,0,1.1,0,1.,0,0,-.05,2.1);H(-2.3,-.1,.35,.85);H(2.3,-.2,-.35,.85,'e0a84a');H(-3.7,-1.1,.5,.7,'8f7ac8')
+        for i in range(7):a=pi*(.05+.9*i/6);X_,D_=2.1*cos(a),1.3+1.5*sin(a);rod(v(X_,G(X_,D_)-.1,-D_),v(X_,G(X_,D_)+1.5,-D_),.13,'fff6e8',7,.11);B(X_,G(X_,D_)+1.55,-D_,.38,.12,.38,'e2b04e')
+        C_([(-1.9,-2.9,.9),(3.9,-2.1,1.),(-4.9,-.6,.9),(1.9,3.2,1.1)]);pier('deck',L);lampost(-.8,-2.3,1.1,L);lampost(.9,-2.3,1.1,L);F(0,.6,1.6,10)
+        who('woman',[(-1.9,-1.),(0,-1.5),(0,-2.8)],dress=3);who('hand',[(1.9,-1.1),(0,-1.5)],dress=17);who('captain',[(-.4,-1.)],'cheer',17,face=1.5);foot(6,.36,S,1.2)
+    elif k=='lagoon': # a still mirror with a ring of cloud
+        D['cut']=[(0,.35,2.45)];base([(0,0,4.)],.42,seed=5,cut=D['cut'],wob=.10);pool(0,.35,2.7,.055,'6f9cf0','fff0dc',GLOW);skerry(-5.1,1.2,.7);skerry(4.6,2.5,.65)
+        T([(-3.1,1.4),(-2.3,2.5),(-.6,3.3),(1.5,3.1),(3.2,1.3),(3.2,-.6),(-3.3,-.5)],.95);C_([(-3.,-2.5,.9),(3.,-2.4,1.),(-4.4,2.3,1.),(3.3,3.1,1.),(-5.3,.6,.7)]);boat(-1.1,-.4,.5,.42,.07);pier('bar');lampost(-1.2,-3.1,1.,L);lampost(1.3,-3.,1.,L);lit(4.6,2.5,.6)
+        who('woman',[(-1.2,-2.9),(0,-3.2),(1.2,-2.9)],dress=3);who('hand',[(2.6,-1.9)],'idle',17,face=2.2);foot(6,.34,S,1.1)
+    elif k=='arch': # a golden ring that once held a star
+        base([(0,0,1.9),(2.7,.6,1.2)],.4,seed=3);n=18;o=v(1.25,2.25,-.45)
+        for i in range(n):
+            a,b=tau*i/n,tau*(i+1)/n
+            if i in(3,4):continue
+            rod(o+v(cos(a),sin(a),0)*1.95,o+v(cos(b),sin(b),0)*1.95,.22,shade('efbd52',.05),7,caps=i in(2,5))
+        for i in range(0,n,3):a=tau*(i+.5)/n;rod(o+v(cos(a),sin(a),0)*2.05,o+v(cos(a),sin(a),0)*2.5,.11,'fff0c0',5,.02)
+        C_([(-.9,-1.1,.9),(3.4,-.4,.8)]);T([(-.6,.5)],.8);lit(2.9,.7,.5);foot(5,.34,S,1.2);perch((1.25,.5,4.4))
+    elif k=='palma': # one great tree in flower
+        base([(0,0,1.75),(-1.7,.7,.85)],.35,seed=1);part(blossom,.1,.2,0,1.,0,0,-.05,1.75);T([(-1.7,.8)],.8);C_([(1.1,-1.,.8),(-1.,-1.1,.9)]);F(0,0,1.3,8);foot(4,.30,S,1.1)
+    else: # two trees and a piece of fallen light
+        base([(0,0,1.65),(1.8,.4,.9)],.38,seed=6);T([(-.5,.6),(1.8,.5)],1.05);lit(.5,.0,.75);C_([(-1.,-.9,.9),(1.9,-.7,.8)]);F(.3,.2,1.2,7);foot(4,.30,S,1.1)
+SETS=[coral,jungle,storm,ice,fire,ghost,temple_sea,abyss,starfall,sky]
+DRESS=[4,18,9,6,10,11,17,19,9,17]
 # Dim seas are lifted: in battle an island must still read against dark water.
-LIFT=[1.,1.06,1.22,1.,1.45,1.3,1.,1.2,1.15]
+LIFT=[1.,1.06,1.22,1.,1.45,1.3,1.,1.2,1.15,1.]
 def refine(tri,col,most=1.15):
     """Corner light needs corners: cut every long edge of the ground."""
     for _ in range(6):
@@ -548,9 +582,13 @@ def reef():
     W.sea=8;W.rng=np.random.default_rng(19);chunks.clear();rock(-.25,.1,.46);rock(.42,-.15,.34,tall=1.5);rock(.1,.5,.28);take()
     k=len(geo.colors);glowreef(.05,-.35,0,.42,'58f2dc');geo.colors[k:]=[q[:3]+b'\x00' for q in geo.colors[k:]];take()
     tri=np.concatenate([c[0] for c in chunks]).astype('f');col=np.concatenate([c[1] for c in chunks]);chunks.clear();col=col.copy();col[...,3]=0;write('craft_reef8',tri,col)
+def reef9():
+    """Off the islands of the Sky Sea lie small banks of cloud round a white stone."""
+    W.sea=9;W.rng=np.random.default_rng(23);chunks.clear();rock(-.2,.1,.44,'e6dccb',tall=1.3);puff(.25,-.15,.62);puff(-.35,-.25,.45);take()
+    tri=np.concatenate([c[0] for c in chunks]).astype('f');col=np.concatenate([c[1] for c in chunks]);chunks.clear();col=col.copy();col[...,3]=0;write('craft_reef9',tri,col)
 if __name__=='__main__':
     if not sys.argv[1:]:afloat()
-    if sys.argv[1:]==['reef']:reef();sys.exit()
+    if sys.argv[1:]==['reef']:reef();reef9();sys.exit()
     path=ART/'shores.json';book=json.loads(path.read_text()) if path.exists() else {}
     for q in sys.argv[1:] or range(len(SETS)):book.update(make(int(q)))
     path.write_text(json.dumps(dict(sorted(book.items())),separators=(',',':')))

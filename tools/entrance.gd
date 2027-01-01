@@ -14,7 +14,7 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=90
+    g.dock.coral.cleared=100
     var zones=(OS.get_environment("ZONES") if OS.get_environment("ZONES") else "1,2,3,4,7").split(",")
     var sheet=Image.create(360*4,640*zones.size(),false,Image.FORMAT_RGB8)
     for row in zones.size():

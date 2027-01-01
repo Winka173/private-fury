@@ -33,7 +33,7 @@ func run():
     var ui=g.ui
     var balance="balance" in OS.get_cmdline_user_args()
     var lost=[]
-    for i in 90:
+    for i in 100:
         check(world.selected==i and world.cleared==i,"unlocked "+str(i))
         if i%10==0:
             g.home()
@@ -48,7 +48,7 @@ func run():
         g.home()
         if i>=11:port.kits[port.hull][1]=2
         if i>=21:port.kits[port.hull][0]=3
-        if i>=10:port.kits[port.hull][2]=world.BOSS_GIFT[int(i/10)-1]
+        if i>=10:port.kits[port.hull][2]=world.BOSS_GIFT[mini(7,int(i/10)-1)]
         g.sail(false)
         check(g.r.zone==int(i/10) and g.boss_trip==g.Coral.is_boss(i),"region "+str(i))
         if not balance:g.grant("shield",750.)
@@ -79,14 +79,14 @@ func run():
             if g.mode=="play":g.finish(false)
             # Continue sampling subsequent regions without granting any rewards for a loss.
             world.cleared=i+1
-            world.selected=mini(89,i+1)
+            world.selected=mini(99,i+1)
             g.home()
             continue
         check(g.mode=="result" and g.r.won and world.cleared==i+1,"completed "+str(i))
         check(events==2+int(g.Coral.is_boss(i)),"encounters "+str(i))
         if g.Coral.is_boss(i):print("REGION ",g.r.zone," boss ",saw," time ",g.r.time," hp ",g.player.hp," gold ",port.gold)
         g.home()
-    check(world.cleared==90 and port.tier_cap()==5,"90 levels")
+    check(world.cleared==100 and port.tier_cap()==5,"100 levels")
     for i in 15:check(world.owns(i),"unique "+str(i))
     port.records.fill(1)
     for h in port.HULLS.size():
@@ -133,11 +133,11 @@ func run():
     saved.campaign()
     saved.path=port.path
     saved.restore()
-    check(saved.coral.cleared==90 and saved.coral.depth==5 and saved.tiers==port.tiers and saved.coral.medals==world.medals and saved.kits==port.kits and saved.preset==port.preset,"persist")
+    check(saved.coral.cleared==100 and saved.coral.depth==5 and saved.tiers==port.tiers and saved.coral.medals==world.medals and saved.kits==port.kits and saved.preset==port.preset,"persist")
     DirAccess.remove_absolute(ProjectSettings.globalize_path(port.path))
     port.path=""
-    print("WORLD 90 routes · %d hulls · failed "%port.HULLS.size(),failed)
-    if balance:print("Pilot wins ",90-lost.size(),"/90 · lost ",lost)
+    print("WORLD 100 routes · %d hulls · failed "%port.HULLS.size(),failed)
+    if balance:print("Pilot wins ",100-lost.size(),"/100 · lost ",lost)
     else:print("Progression run with shield and extra boss damage after 320s")
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
     await create_timer(.35).timeout

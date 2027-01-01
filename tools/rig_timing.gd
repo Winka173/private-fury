@@ -15,7 +15,7 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=90
+    g.dock.coral.cleared=100
     var z=int(OS.get_environment("ZONE"))
     g.sail(true,g.Coral.lair(z))
     g.r.start=true
@@ -28,7 +28,7 @@ func run():
     var b=g.spawn(8,g.player.p+Vector2(3,-8.5),true)
     g.met_boss=b.id
     var done={}
-    for act in 3:
+    for act in g.kings.SCRIPT_OF[z].size():
         for a in g.kings.SCRIPT_OF[z][act]:
             if done.has(a[0]):continue
             done[a[0]]=true

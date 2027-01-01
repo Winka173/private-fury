@@ -2,22 +2,28 @@ Pirate Fury: Ship Battle là game hải chiến màn hình dọc, chơi bằng m
 
 Bạn chỉ lái. Pháo hai mạn tự bắn khi địch nằm ngang thân tàu, nên mọi thứ nằm ở tay lái: xoay mạn về phía địch, lách qua làn đạn, khép vòng quanh cả cụm tàu rồi tung Bão pháo đúng lúc.
 
-CHÍN HẢI VỰC, 90 ẢI
-Từ Vịnh San Hô tới Biển Sao Rơi: biển bão có sét, biển băng có tảng trôi, biển lửa có dung nham, biển đêm có sao rơi. Mỗi hải vực có nước, thời tiết, nhạc và những hòn đảo riêng.
+MƯỜI HẢI VỰC, 100 ẢI
+Từ Vịnh San Hô lên tới Biển Trời: biển bão có sét, biển băng có tảng trôi, biển lửa có dung nham, biển đêm có sao rơi, và vùng biển trên mây có bóng nhật thực. Mỗi hải vực có nước, thời tiết, nhạc, đảo và lũ địch riêng.
 
-MƯỜI TRÙM BIỂN
-Vua Hải Tặc, Cá Mập Khổng Lồ, Kraken, Hải Long Băng, Phượng Hoàng Lửa, Chiến Hạm U Linh, Hải Thần, Leviathan, Sứa Chúa và Rùa Đảo. Đòn nào cũng báo trước trên mặt nước và đều có đường né.
+BA BẬC ĐỘ KHÓ
+Mỗi ải chơi được ở bậc Bình thường, Tinh anh và Ác mộng. Gom ba sao mỗi ải để mở rương sao của từng hải vực.
+
+MƯỜI HAI TRÙM BIỂN
+Vua Hải Tặc, Cá Mập Khổng Lồ, Kraken, Hải Long Băng, Phượng Hoàng Lửa, Chiến Hạm U Linh, Hải Thần, Leviathan, Sứa Chúa, Rùa Đảo, Bọ Cạp Thiên Yết và Kẻ Nuốt Sao. Đòn nào cũng báo trước trên mặt nước và đều có đường né.
 
 23 CON TÀU KHÔNG GIỐNG NHAU
 Quy Thuyền, Ong Chúa, Thiết Giáp, Lôi Điểu, Nộm Rơm... Mỗi tàu có dáng riêng, một nội tại và một kiểu Bão pháo riêng. Nâng năm bậc, lên cấp tới 80. Ba tàu linh thú Bạch Hổ, Kỳ Lân và Chu Tước chỉ mua bằng kim cương.
+
+BA CHẾ ĐỘ LỚN
+Đại hải chiến: dẫn cả hạm đội tàu của bạn đấu một hạm đội địch. Công phá pháo đài: bắn sập từng tháp pháo, cổng và vọng lâu của một pháo đài giữa biển. Săn vua liên tiếp: đánh hết trùm này tới trùm khác trong một chuyến.
 
 PHÁO VÀ VŨ KHÍ ĐỘC NHẤT
 Đại bác, Liên thanh, Pháo chùm, Súng cối, cùng những món độc nhất như Pháo sương Hải Long hay Thủy lôi Mẹ. Nhặt kiện đồ giữa trận để mạnh lên ngay trong chuyến.
 
 CHƠI MÃI KHÔNG HẾT
-Thử thách mỗi ngày, lệnh truy nã, ải tinh anh, Biển Vô Tận với địch mạnh dần tới cấp 150. Quà điểm danh bảy ngày, nhiệm vụ ngày và tuần, năm thuyền trưởng mỗi người một tài.
+Thử thách mỗi ngày, lệnh truy nã, Biển Vô Tận với địch mạnh dần tới cấp 150. Quà điểm danh bảy ngày, nhiệm vụ ngày và tuần, năm thuyền trưởng mỗi người một tài. Thành tựu, bảng xếp hạng và sổ sưu tầm hơn 100 trang về tàu, địch và trùm.
 
-CẢNG NHÀ LỚN DẦN
-Xưởng tàu, lò rèn, hải đăng và tượng trùm mọc lên theo từng hải vực bạn chinh phục.
+TÀU CỦA RIÊNG BẠN
+Đổi buồm, cờ, vệt sóng và tượng mũi tàu. Cảng nhà có xưởng tàu, lò rèn, hải đăng và tượng trùm mọc lên theo từng hải vực bạn chinh phục.
 
-Tiếng Việt và tiếng Anh. Chơi ngoại tuyến; đăng nhập Google nếu muốn lưu tiến trình lên mây và chơi tiếp trên máy khác. Game miễn phí, có quảng cáo và mua hàng trong ứng dụng tùy chọn; quảng cáo thưởng chỉ hiện khi bạn chọn xem.
+Chín ngôn ngữ, có tiếng Việt và tiếng Anh. Chơi ngoại tuyến; đăng nhập Google nếu muốn lưu tiến trình lên mây và chơi tiếp trên máy khác. Game miễn phí, có quảng cáo và mua hàng trong ứng dụng tùy chọn; quảng cáo thưởng chỉ hiện khi bạn chọn xem.

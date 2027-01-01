@@ -23,7 +23,7 @@ func run():
     cam.projection=Camera3D.PROJECTION_ORTHOGONAL
     cam.far=90.
     var kinds=Array(OS.get_cmdline_user_args())
-    if kinds.is_empty():kinds=["flyer","croc","volt","breaker","spitter","lantern","siren","eel","angler","comet","foe_mine","foe_floe","foe_orb","deep47_mine"]
+    if kinds.is_empty():kinds=["flyer","croc","volt","breaker","spitter","lantern","siren","eel","angler","comet","owl","chime","foe_mine","foe_floe","foe_orb","deep47_mine"]
     var sheet=Image.create(420*mini(7,kinds.size()),420*2*ceili(kinds.size()/7.),false,Image.FORMAT_RGBA8)
     for i in kinds.size():
         var kind=kinds[i]
