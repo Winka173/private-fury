@@ -44,6 +44,7 @@ func run():
     for part in [[2,11,14.,18.],[9,13,40.,12.],[5,9,239.,16.]]:
         port.hull=part[0]
         port.tiers[part[0]]=3
+        port.levels[part[0]]=part[1]+1
         port.coral.selected=part[1]
         g.home()
         g.sail(false,part[1])
@@ -65,7 +66,7 @@ func run():
             if g.mode=="pause":g.phase("play")
             g._process(dt)
             await process_frame
-        print("CLASH ",part[0]," rams ",g.r.rams," boarded ",g.r.get("boarded",0)," rakes ",g.r.get("rakes",0)," coins gold ",g.r.gold)
+        print("CLASH ",part[0]," rams ",g.r.rams," boarded ",g.r.get("boarded",0)," coins gold ",g.r.gold)
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]+g.ui.voices.values():a.stop()
     await create_timer(.3).timeout
     g.queue_free()

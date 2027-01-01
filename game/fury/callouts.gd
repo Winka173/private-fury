@@ -230,6 +230,8 @@ func crown(p,e):
     var at=p-Vector2(0,54.+(0. if ui.calm() else 3.*sin(g.clock*2.6)))
     # While the ruler is being announced the badge waits. A card or a lesson on that spot has the word.
     if g.boss_age<2.6 and r.get("boss",false):return
+    # A ruler under the water or gone into mist shows no badge: the badge would point at it.
+    if e.get("sunk",0.)!=0. or e.get("fade",0.)>.5:return
     if not free_spot(Rect2(at-Vector2(34,54),Vector2(68,112))):return
     taken.append(Rect2(at-Vector2(34,54),Vector2(68,112)))
     if int(e.get("level",0))>0:

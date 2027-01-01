@@ -75,9 +75,6 @@ func run():
     var quiet_worst=0.
     for i in stops:
         world.cleared=maxi(world.cleared,i)
-        # The hand keeps its ship where the voyage stands: tier by the seas cleared, level by the stage.
-        port.tiers[port.hull]=port.tier_cap()
-        port.levels[port.hull]=mini(port.level_cap(port.hull),i+1)
         world.selected=i
         port.prints.fill(60+i*9)
         port.gold=300+i*420
@@ -85,7 +82,9 @@ func run():
             while port.upgrade(gun):pass
         for h in 20:
             if port.OPEN[h]>=0 and port.OPEN[h]<=i and h in [0,1,2,4,8,13,15]:port.hull=h
-        while port.tier_up(port.hull):pass
+        # The hand keeps its ship where the voyage stands: tier by the seas cleared, level by the stage.
+        port.tiers[port.hull]=port.tier_cap()
+        port.levels[port.hull]=mini(port.level_cap(port.hull),i+1)
         g.home()
         g.sail(false)
         var low=1.

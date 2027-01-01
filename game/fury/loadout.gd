@@ -201,6 +201,8 @@ func tier_up(i):
     if not owned(i) or tiers[i]>=tier_cap() or gold<price(i):return false
     gold-=int(price(i))
     tiers[i]+=1
+    # The new cap lets a ship that was held back join the fleet at once.
+    muster()
     return true
 
 # Ship levels, one to eighty. A tier opens the next stretch, as a breakthrough does.
@@ -240,6 +242,7 @@ func train(i):
     gold-=train_price(i)
     xp[i]=0
     levels[i]+=1
+    muster()
     return true
 
 # The fleet sails together: no ship you own is more than ten levels behind the best, up to its own cap.
@@ -247,6 +250,7 @@ func muster():
     var best=levels.max()
     for i in levels.size():
         if owned(i):levels[i]=maxi(levels[i],mini(level_cap(i),best-10))
+        if levels[i]>=level_cap(i):xp[i]=0
 
 func speed_bonus(i,t):
     return (SPEED[i]-3)*9+3*(t-1)
@@ -295,7 +299,7 @@ func restore_fleet(f):
     var learnt=f.get_value("fleet","xp",[])
     for i in levels.size():
         if ranks is Array and i<ranks.size() and ranks[i] is int:levels[i]=clampi(ranks[i],1,level_cap(i))
-        else:levels[i]=clampi(coral.cleared,1,level_cap(i))
+        else:levels[i]=mini(coral.cleared+1,level_cap(i))
         if learnt is Array and i<learnt.size() and learnt[i] is int:xp[i]=clampi(learnt[i],0,level_need(levels[i])-1)
     muster()
     for k in ["arrow","arrow_grade","skins","skin"]:

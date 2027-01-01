@@ -1,12 +1,12 @@
 # Pirate Fury: Ship Battle
 
-Game hải chiến màn hình dọc cho điện thoại, chơi ngoại tuyến · bản 0.5.2 · Godot 4.7.2 (GDScript, gl_compatibility).
+Game hải chiến màn hình dọc cho điện thoại, chơi ngoại tuyến · bản 0.5.3 · Godot 4.7.2 (GDScript, gl_compatibility).
 
 Bạn lái một con tàu nhìn từ trên xuống. Pháo hai mạn tự bắn khi địch nằm ngang thân tàu, nên việc của người chơi là lái: xoay mạn về phía địch, lách đạn, khép vòng quanh cụm địch và dùng Bão pháo đúng lúc.
 
 [Thiết kế gốc](<doc/Pirate Fury Ship Battle – hướng thiết kế bản mobile.md>) · [Danh sách polish giao diện](doc/POLISH-UI-UX.md) · [Brief tranh vẽ](doc/ART-BRIEF-CODEX.md)
 
-## Có gì trong bản 0.5.2
+## Có gì trong bản 0.5.3
 
 - **Chiến dịch 80 ải** qua tám hải vực: Vịnh San Hô, Quần Đảo Hoang, Mắt Bão, Biển Băng, Hỏa Ngục, Biển Ma, Atlantis và Vực Thẳm. Mỗi hải vực có nước, thời tiết, nhạc và bộ sáu hòn đảo riêng.
 - **Cấp tàu 1–80**: tàu ra trận nhận kinh nghiệm, hoặc luyện bằng vàng ở xưởng. Bậc I–V là mốc đột phá mở trần cấp 20, 40, 60, 70, 80. Địch ở ải N có cấp N; Biển Vô Tận leo tới cấp 150. Ngang cấp thì hai bên đánh như trước khi có cấp.
@@ -38,6 +38,7 @@ godot --headless --path game --script ../tools/hulls_apart.gd     # tàu không 
 godot --headless --path game --script ../tools/level_test.gd      # cấp tàu, kinh nghiệm, huấn luyện
 godot --headless --path game --script ../tools/salvo_test.gd      # Bão pháo riêng của 20 tàu
 godot --headless --path game --script ../tools/kings_test.gd      # mọi đòn của trùm đều né được
+godot --headless --path game --script ../tools/modes_test.gd      # thử thách ngày, lệnh truy nã, Biển Vô Tận
 godot --headless --path game --script ../tools/pace_test.gd       # biến cố trên biển
 godot --headless --path game --script ../tools/shores_sail.gd     # đâm vào cả 48 đảo
 godot --headless --path game --script ../tools/sound_check.gd     # âm thanh trong một chuyến

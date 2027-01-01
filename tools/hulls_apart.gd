@@ -66,14 +66,19 @@ func run():
     for h in 20:
         plan.append([h,(h*7+3)%80/10*10+(h%9),1/60.,45.])
         plan.append([h,(h*3+1)%8*10+9,.05 if h%2 else 1/30.,45.])
+    # Level 1 against the ghost ship: nobody sinks, and in this fight he turns solid on top of four escorts.
+    plan.append([4,59,1/30.,45.,1,1117])
     # HULLS_ONLY=hull:stage runs one fight.
     var one=OS.get_environment("HULLS_ONLY").split(":")
     if one.size()==2:plan=plan.filter(func(row):return row[0]==int(one[0]) and row[1]==int(one[1]))
     for item in plan:
         var h=item[0]
+        if item.size()>5:
+            seed(157)
+            g.map_seed=item[5]
         port.hull=h
         port.tiers[h]=1+h%5
-        port.levels[h]=mini(port.level_cap(h),item[1]+1)
+        port.levels[h]=mini(port.level_cap(h),item[4] if item.size()>4 else item[1]+1)
         g.home()
         g.sail(false,item[1])
         var boss=item[1]%10==9
@@ -148,7 +153,7 @@ func run():
     check(met>50 and trader<=TOLERANCE,"player inside a trader by %.3f, %d meetings"%[trader,met])
     print("HULLS traders met %d steps · deepest %.3f"%[met,trader])
     check(longest_stop<2.5,"player held still for %.1f s"%longest_stop)
-    print("HULLS 20 hulls · 40 fights · %d steps · %d contacts · deepest %.3f (%s) · over tolerance %d"%[frames,contacts,worst,where,clip])
+    print("HULLS 20 hulls · %d fights · %d steps · %d contacts · deepest %.3f (%s) · over tolerance %d"%[plan.size(),frames,contacts,worst,where,clip])
     print("HULLS longest stop %.2f s · longest rub on one ship %.2f s · most shape tests %d · solver mean %.0f us · peak %d us · %d steps over 1 ms · failed %d"%[longest_stop,longest_grip,g.hulls.peak_tests,float(micro)/frames,peak,slow,failed])
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
     await create_timer(.3).timeout

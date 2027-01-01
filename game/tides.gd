@@ -131,10 +131,16 @@ func remember_ship(g,foe):
     var drive=foe.v.limit_length(3.)*.84
     var initial=foe.get("smolder",0.)
     var ignite=foe.burn>0. or style==5 or initial>.18
+    # A fallen king is on screen for three seconds: he breaks and heels within them.
+    var king=foe.boss and g.r.has("fury")
+    if king:
+        span=6.5
+        for charge in schedule:charge.at*=.47
+        break_at*=.47
     debris.append({"charges":schedule,"break_at":break_at,"instant":instant,
         "force":dice.randf_range(1.08,1.36) if instant else dice.randf_range(.93,1.08),
         "wake":wake,"mirror":mirror,"speed":speed,"charred":ignite,"initial":initial,"smolder":initial,"start_y":hull.position.y,"pitch":hull.rotation.z,
-        "flood_at":dice.randf_range(.12,.29),"dive_at":dice.randf_range(.61,.75),
+        "flood_at":dice.randf_range(.12,.29)*(.4 if king else 1.),"dive_at":dice.randf_range(.61,.75)*(.55 if king else 1.),
         "bow_first":dice.randf()<.5,"fold_time":dice.randf_range(1.52,2.64),
         "phase":dice.randf_range(0.,TAU),"floaters":0,
         "keg_lost":foe.get("keg_lost",false),"model":foe.get("faction",foe.model),"style":style,"fore":null,"middle":null,"rigs":[],"chunks":[],"dice":dice,"cut":cut,"flame":foe.get("ignition",cut),"id":foe.id,"hull":hull,"age":0.,"p":foe.p,"pos":foe.p,"size":foe.size,

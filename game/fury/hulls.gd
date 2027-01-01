@@ -20,8 +20,9 @@ var depth=0.
 var touching=0
 var cost=0
 # Full shape tests in one step. Past the budget only the player's own contacts go on;
-# a heap of enemies finishes untangling on the next step.
+# a heap of enemies finishes untangling on the next step, unless hulls still sit deep in each other.
 const BUDGET=96
+const DEEP=.05
 var tests=0
 var peak_tests=0
 
@@ -228,6 +229,14 @@ func gather(g):
         hulk.ship.id=-900-i
         bodies.append(hulk)
 
+# A king about to rise from mist or depth: ships over the spot drift aside, so nobody is thrown when he turns solid.
+func make_room(g,e,dt):
+    var king=body(g,e,1)
+    for other in g.enemies:
+        if other.id==e.id or not solid(g,other):continue
+        var b=body(g,other,1)
+        if e.p.distance_to(other.p)<king.reach+b.reach and overlap(king,b):shift(g,b,normal*minf(depth,dt*3.))
+
 func solve(g,dt):
     var began=Time.get_ticks_usec()
     tests=0
@@ -243,14 +252,18 @@ func solve(g,dt):
             if rel.length()>4.:rel=Vector2.ZERO
             if a.ship.p.distance_to(b.ship.p)>a.reach+b.reach+rel.length()+2.4:continue
             pairs.append([a,b,rel,false,-1,-1])
+    var deepest=0.
     for turn in ROUNDS:
         var moved=false
+        # Whole rounds only: cut short, the same last pairs would starve. A hull that came up under others is worked free first.
+        var tired=tests>=BUDGET and deepest<DEEP
+        deepest=0.
         for pair in pairs:
             var a=pair[0]
             var b=pair[1]
             # Neither has moved since they were last found apart.
             if pair[4]==a.moves and pair[5]==b.moves:continue
-            if tests>=BUDGET and a.rank!=0:continue
+            if tired and a.rank!=0:continue
             var found=false
             if turn==0 and pair[2].length()>.34:
                 tests+=2
@@ -267,6 +280,7 @@ func solve(g,dt):
                 pair[5]=b.moves
                 continue
             moved=true
+            deepest=maxf(deepest,depth)
             var n=normal
             var amount=depth
             if not pair[3]:

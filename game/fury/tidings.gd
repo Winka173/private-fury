@@ -12,6 +12,8 @@ const WORDS={"drift":"Rương trôi theo dòng","bottle":"Chai thư giữa biể
     "icelock":"Thùng hàng kẹt băng","narwhal":"Kỳ lân biển dẫn đường","vent":"Miệng lửa phun vàng","fireship":"Tàu cháy sắp nổ","wisp":"Đèn ma dẫn lối","bells":"Ba chuông sương",
     "gates":"Ba cổng đền","pearl":"Ngọc biển","rival":"Kẻ cướp thùng hàng","spiral":"Miệng vực đầy vàng"}
 const LIFE={"drift":26.,"bottle":26.,"pod":30.,"rafts":30.,"storm":28.,"save":17.,"icelock":28.,"narwhal":28.,"vent":26.,"fireship":17.,"wisp":28.,"bells":28.,"gates":26.,"pearl":28.,"rival":26.,"spiral":26.}
+# Where the tusk leaves the narwhal's head.
+const HORN=Vector3(.9,.05,0.)
 var dice=RandomNumberGenerator.new()
 
 func times(g):
@@ -199,6 +201,11 @@ func do_storm(g,c,_dt):
         if c.items.is_empty():
             pay(g,c,36,4)
             return
+    # The warned circles are struck by the bolt itself, not just by spray.
+    for z in g.r.zones:
+        if z.has("bolt") and not z.has("lit") and z.end-g.r.time<.06:
+            z.lit=true
+            g.r.links.append([z.p+Vector2(1.4,-8.),z.p,g.r.time+.22])
     if near(g,c.p,7.5) and g.r.time>=c.get("next",0.):
         c.next=g.r.time+.85
         g.danger((g.player.p+g.player.v*.55) if dice.randf()<.55 else c.p+Vector2.from_angle(dice.randf()*TAU)*dice.randf()*5.,1.5,1.25,18)
@@ -228,6 +235,11 @@ func do_follow(g,c,dt):
         if c.got>=6.:pay(g,c,30,3)
 
 func do_vent(g,c,_dt):
+    for z in g.r.zones:
+        if z.has("column") and z.p==c.p and not z.has("lit") and z.end-g.r.time<.06:
+            z.lit=true
+            g.effect(c.p,"burst")
+            g.feel.shake=maxf(g.feel.shake,.2)
     if near(g,c.p,7.):take(g,c)
     if g.r.time<c.next:return
     c.next=g.r.time+3.
@@ -300,6 +312,64 @@ func do_spiral(g,c,_dt):
 
 # ---- pictures
 
+# Small things the model library has no shape for, put together from plain solids.
+var made={}
+func solid(kind,low,high,tall,at,tone,turn=Vector3.ZERO,squash=Vector3.ONE):
+    var mesh
+    if kind=="tube":
+        mesh=CylinderMesh.new()
+        mesh.bottom_radius=low
+        mesh.top_radius=high
+        mesh.height=tall
+        mesh.radial_segments=9
+        mesh.rings=1
+    else:
+        mesh=SphereMesh.new()
+        mesh.radius=low
+        mesh.height=low*(2. if kind=="ball" else 1.)
+        mesh.is_hemisphere=kind=="dome"
+        mesh.radial_segments=12
+        mesh.rings=5
+    return [mesh,Transform3D(Basis.from_euler(turn)*Basis.from_scale(squash),at),tone]
+
+func shape(id):
+    if made.has(id):return made[id]
+    var parts=[]
+    match id:
+        "bottle":
+            var glass=Color("7fd6a8")
+            parts=[solid("tube",.26,.26,.8,Vector3.ZERO,glass),solid("tube",.26,.1,.26,Vector3(0.,.53,0.),glass),solid("tube",.1,.1,.26,Vector3(0.,.78,0.),glass),
+                solid("tube",.12,.12,.14,Vector3(0.,.95,0.),Color("b07a43")),solid("tube",.275,.275,.34,Vector3(0.,-.03,0.),Color("fff1cf"))]
+        "horn":parts=[solid("tube",.085,.01,1.15,Vector3(.5,0.,0.),Color("fff6de"),Vector3(0.,0.,-PI*.5))]
+        "bell":
+            var wood=Color("6b4a31")
+            var brass=Color("ffcf52")
+            parts=[solid("tube",.72,.6,.26,Vector3(0.,.05,0.),Color("9a6a3e")),solid("tube",.07,.07,1.7,Vector3(-.5,.9,0.),wood),solid("tube",.07,.07,1.7,Vector3(.5,.9,0.),wood),
+                solid("tube",.07,.07,1.2,Vector3(0.,1.72,0.),wood,Vector3(0.,0.,PI*.5)),solid("tube",.46,.36,.14,Vector3(0.,.98,0.),brass),solid("tube",.34,.24,.42,Vector3(0.,1.24,0.),brass),solid("dome",.24,0.,0.,Vector3(0.,1.44,0.),brass),solid("ball",.1,0.,0.,Vector3(0.,.88,0.),Color("8a5a20"))]
+        "pillar":
+            var stone=Color("f3ead2")
+            parts=[solid("tube",.62,.54,.34,Vector3(0.,.1,0.),Color("cdbf9e")),solid("tube",.36,.3,2.3,Vector3(0.,1.35,0.),stone),solid("tube",.34,.52,.26,Vector3(0.,2.6,0.),stone),solid("ball",.26,0.,0.,Vector3(0.,2.92,0.),MINT)]
+        "shell":
+            parts=[solid("dome",1.,0.,0.,Vector3(0.,.12,0.),Color("c98bd6"),Vector3(PI,0.,0.),Vector3(1.,.42,1.15)),solid("tube",.9,.9,.04,Vector3(0.,.13,0.),Color("e08fb8"),Vector3.ZERO,Vector3(1.,1.,1.15))]
+        "lid":
+            parts=[solid("dome",1.,0.,0.,Vector3(1.,0.,0.),Color("b06fc4"),Vector3.ZERO,Vector3(1.,.5,1.15)),solid("tube",.9,.9,.04,Vector3(1.,.01,0.),Color("ffd0e6"),Vector3.ZERO,Vector3(1.,1.,1.15))]
+        "gem":parts=[solid("ball",.4,0.,0.,Vector3(0.,.45,0.),Color("fffbee"))]
+    var st=SurfaceTool.new()
+    st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for part in parts:
+        var data=part[0].get_mesh_arrays()
+        st.set_color(Color(part[2],0.))
+        for i in data[Mesh.ARRAY_INDEX]:
+            st.set_normal((part[1].basis.inverse().transposed()*data[Mesh.ARRAY_NORMAL][i]).normalized())
+            st.add_vertex(part[1]*data[Mesh.ARRAY_VERTEX][i])
+    made[id]=st.commit()
+    return made[id]
+
+func put(g,key,id,p,s,h,angle=0.):
+    var node=g.kings.stand(g,key,"cargo",p,s,h,angle)
+    if node.mesh!=shape(id):node.mesh=shape(id)
+    return node
+
 func draw(g):
     var r=g.r
     if g.mode not in ["play","pause"] or not r.has("calls"):return
@@ -319,8 +389,8 @@ func draw(g):
                     k.stand(g,n+"x","cargo",c.p,1.15,.35,.4)
                     k.stand(g,n+"y","deco2",c.p+Vector2(1.,.2),1.1,.3)
                 else:
-                    var node=k.stand(g,n+"b","life_lamp",c.p,1.5,-.5+bob,g.clock*.4)
-                    node.rotation.z=.6+.2*sin(g.clock*1.7)
+                    var node=put(g,n+"b","bottle",c.p,1.25,.12+bob,g.clock*.4)
+                    node.rotation.z=.95+.2*sin(g.clock*1.7)
                     k.stand(g,n+"w","life_flotsam1",c.p,.6,.02,g.clock*.12)
             "pod":
                 var axis=Vector2.from_angle(c.dir)
@@ -357,6 +427,8 @@ func draw(g):
                     var a=g.clock*2.4
                     var node=k.stand(g,n,"blue_swim0",c.p,1.35,-.1+.45*sin(a)+fade_drop,c.dir)
                     node.rotation.z=.35*cos(a)
+                    var horn=put(g,n+"h","horn",c.p,1.35,0.,c.dir)
+                    horn.transform=node.transform*Transform3D(Basis.IDENTITY,HORN)
                 else:
                     k.stand(g,n,"life_lamp",c.p,1.5,.5+.25*sin(g.clock*2.),0.)
                 if int(g.clock*9.)!=int(c.get("foam",0.)*9.):g.surface.stamp(c.p,Vector2.from_angle(c.dir),1.7,1.3,2.,.7)
@@ -378,15 +450,20 @@ func draw(g):
                 for i in c.items.size():
                     var at=c.items[i]
                     if c.id=="bells":
-                        k.stand(g,n+str(i),"life_lamp",at,2.,-.1+bob,i)
-                        k.stand(g,n+"r%d"%i,"craft_reef7",at,.8,-.2)
+                        var node=put(g,n+str(i),"bell",at,1.1,.02+bob,(i-1)*.4)
+                        node.rotation.x=.12*sin(g.clock*2.3+i)
                     else:
                         var side=(Vector2.from_angle(c.dir).orthogonal())*2.3
-                        for j in 2:k.stand(g,n+"%d_%d"%[i,j],"craft_reef6",at+side*(1. if j else -1.),1.05,-.1,j)
+                        for j in 2:put(g,n+"%d_%d"%[i,j],"pillar",at+side*(1. if j else -1.),.9,-.1,j)
             "pearl":
                 var closed=shut(g,c)
                 k.stand(g,n,"blue_reef0",c.p,.95,-.1,.3)
-                k.stand(g,n+"g","deco4",c.p,1.15,-.25 if not closed else -1.35,g.clock*.8)
+                # Its mouth faces the camera. The clam gapes while the pearl can be taken and snaps shut before it bites.
+                c.gape=move_toward(c.get("gape",1.),0. if closed else 1.,.09)
+                put(g,n+"s","shell",c.p,1.1,.1,PI*.5)
+                var lid=put(g,n+"l","lid",c.p-Vector2(0.,1.1),1.1,.3,PI*.5)
+                lid.rotation.z=1.15*c.gape
+                if c.gape>.1:put(g,n+"g","gem",c.p,1.1,.12)
             "spiral":
                 for i in c.items.size():k.stand(g,n+str(i),"cargo",c.items[i],.55,.02+.06*sin(g.clock*2.+i),g.clock)
                 k.stand(g,n+"g","cargo",c.p,1.25,-.12+bob,g.clock*1.4)

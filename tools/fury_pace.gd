@@ -54,6 +54,7 @@ func run():
     for i in [0,1,2,4,7,9,14,19,24,33,46,55,63,74]:
         port.hull=[0,1,1,1,1,2,3,5,5,7,7,9,8,13][[0,1,2,4,7,9,14,19,24,33,46,55,63,74].find(i)]
         port.tiers[port.hull]=1+int(i/18)
+        port.levels[port.hull]=mini(port.level_cap(port.hull),i+1)
         for k in 4:port.grade[k]=mini(3,int(i/8))
         g.home()
         g.sail(false,i)
@@ -75,7 +76,7 @@ func run():
                 total+=.05
         longest=maxf(longest,spell)
         var r=g.r
-        print("PACE %02d hull %d %s t %3.0f hp %3d%% low %3d%% kills %d boarded %d rams %d rakes %d grazes %d loops %d boxes %d gold %d quiet max %.1f"%[i+1,port.hull,"win " if r.won else "LOSS",r.time,100*g.player.hp/g.player.max,100*low,r.kills,r.get("boarded",0),r.rams,r.get("rakes",0),r.grazes,r.loops,r.boxes,r.gold,spell])
+        print("PACE %02d hull %d %s t %3.0f hp %3d%% low %3d%% kills %d boarded %d rams %d grazes %d loops %d boxes %d gold %d quiet max %.1f"%[i+1,port.hull,"win " if r.won else "LOSS",r.time,100*g.player.hp/g.player.max,100*low,r.kills,r.get("boarded",0),r.rams,r.grazes,r.loops,r.boxes,r.gold,spell])
         g.home()
     print("PACE longest quiet spell %.1f s, %.0f s in all"%[longest,total])
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()

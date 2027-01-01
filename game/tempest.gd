@@ -55,7 +55,18 @@ func setup(g):
             node.hide()
         storms.append([skin,cloud])
 
+# Thunder in the storm sea had a flash and a sound but no lightning. It falls well clear of the ship.
+var lit=0.
+func thunder(g,home):
+    var struck=g.strike>.3 and lit<=.3
+    lit=g.strike
+    if home or not struck or g.mode!="play" or g.r.get("zone",0)!=2 or g.r.has("fall"):return
+    var at=g.player.p+Vector2(rng.randf_range(4.,7.)*(1. if rng.randf()<.5 else -1.),rng.randf_range(-9.,2.))
+    g.r.links.append([at+Vector2(rng.randf_range(-2.,2.),-13.),at,g.r.time+.34])
+    g.effect(at,"splash")
+
 func update(g,home):
+    thunder(g,home)
     var ocean=g.models.ocean
     var surge=0.
     var lite=g.d.quality==0 or (g.d.quality==1 and g.enemies.size()>=18) or (not g.ui.desktop and g.d.adaptive and g.meter.scale<g.meter.base-.06)

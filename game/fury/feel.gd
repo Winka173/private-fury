@@ -14,6 +14,13 @@ uniform float clock=0.;
 varying vec4 data;
 varying vec4 tone;
 void vertex(){data=INSTANCE_CUSTOM;tone=COLOR;}
+float speck(vec2 c){return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453);}
+float grain(vec2 q){
+    vec2 c=floor(q);
+    vec2 f=fract(q);
+    f=f*f*(3.-2.*f);
+    return mix(mix(speck(c),speck(c+vec2(1.,0.)),f.x),mix(speck(c+vec2(0.,1.)),speck(c+vec2(1.,1.)),f.x),f.y);
+}
 float band(float x,float at,float w){return 1.-smoothstep(w*.5,w,abs(x-at));}
 void fragment(){
     vec2 p=UV*2.-1.;
@@ -57,8 +64,8 @@ void fragment(){
         a+=(1.-smoothstep(.0,.05,abs(hole-data.z)*r))*smoothstep(.1,.3,r)*(1.-smoothstep(.8,.95,r))*.35*(1.-t);
     }else if(kind>5.5&&kind<6.5){
         // Foam foot of a wave. x runs with the wave, y along its crest.
-        float ragged=.12*sin(p.y*41.+clock*5.)+.08*sin(p.y*93.-clock*7.);
-        a=smoothstep(-1.,.35+ragged,p.x)*(1.-smoothstep(.55+ragged,.72+ragged,p.x))*.75;
+        float ragged=.10*sin(p.y*9.+clock*2.1)+.07*sin(p.y*23.-clock*3.3)+.03*sin(p.y*51.+clock*5.);
+        a=smoothstep(-1.,.35+ragged,p.x)*(1.-smoothstep(.38+ragged,.86+ragged,p.x))*.75;
         a*=1.-smoothstep(.9,1.,abs(p.y));
     }else if(kind>6.5&&kind<7.5){
         // Whirlpool.
@@ -69,10 +76,11 @@ void fragment(){
     }else if(kind>7.5&&kind<8.5){
         // Burning water.
         float r=length(p);
-        float an=atan(p.y,p.x);
-        float lick=.76+.05*sin(an*2.+clock*1.7+data.z)+.03*sin(an*5.-clock*3.7+data.z*2.)+.02*sin(p.x*9.+clock*6.)*sin(p.y*11.-clock*5.);
-        a=(1.-smoothstep(lick-.30,lick+.06,r))*.82;
-        hot=(1.-smoothstep(.0,.62,r+.16*sin(p.x*7.+clock*5.+data.z)*sin(p.y*8.-clock*6.)+.08*sin(clock*8.+data.z)));
+        // Flames that drift up the screen and tear at the rim.
+        float n=grain(vec2(p.x*3.2+data.z*7.,p.y*2.4+clock*2.1))*.62+grain(vec2(p.x*7.+clock*.7,p.y*5.5+clock*4.2+data.z*3.))*.38;
+        float body=1.-smoothstep(.42,.88,r+(n-.5)*.95);
+        a=body*(.45+.5*smoothstep(.35,.6,n));
+        hot=body*smoothstep(.46,.74,n)*(1.-smoothstep(.2,.8,r));
     }else if(kind>8.5&&kind<9.5){
         // Ink, fog and shadow: no edge, only depth.
         float r=length(p);

@@ -78,6 +78,8 @@ void fragment(){
     if(category<.68){
         vec3 n=texture(turbulence,coords+UV*.47).rgb;
         a=smoothstep(.14,.72,(.50-length(uv))*.98+n.x*.61+n.y*.26-.22);
+        // Thick noise reached the border and showed the square of the sprite.
+        a*=1.-smoothstep(.30,.49,length(uv));
         col*=.63+.56*n.x+.26*(1.-UV.y);
     }
     ALBEDO=hostile?col:at_sea(col);

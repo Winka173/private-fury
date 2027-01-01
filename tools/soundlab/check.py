@@ -6,6 +6,8 @@ import soundfile as sf
 from dsp import *
 from look import seam
 BEDS={"sea_open","sea_port","wind","hull","rain"}
+# Everything else in the score is a recorded piece that loops.
+STINGS={"win","lose","unlock"}
 bad=0;rows=[]
 def fail(n,why):
     global bad
@@ -14,7 +16,7 @@ for p in sorted((ART/"snd").iterdir())+sorted((ART/"score").iterdir()):
     if p.suffix not in [".wav",".ogg"]:continue
     x,r=sf.read(p)
     m=x.reshape(len(x),-1)
-    loop=p.stem in BEDS or p.stem.startswith(("sea","port")) and p.parent.name=="score"
+    loop=p.stem in BEDS or p.parent.name=="score" and p.stem not in STINGS
     tp=truepeak(x)
     if r!=SR:fail(p.name,"rate")
     if tp>-.8:fail(p.name,"true peak %.1f"%tp)
@@ -35,8 +37,4 @@ for p in sorted((ART/"snd").iterdir())+sorted((ART/"score").iterdir()):
     rows.append((p.stem,len(x)/SR,l,tp,phone))
 if "-v" in sys.argv:
     for q in rows:print("%-14s %5.2f s %6.1f %5.1f %5.1f"%q)
-for a in ["a","b","c"]:
-    n=[len(sf.read(ART/"score"/("sea%d%s.ogg"%(k,a)))[0]) for k in range(8)]
-    if a=="a":first=n
-    elif n!=first:fail("layers","unequal length "+str((first,n)))
 print("CHECK %d files, %d bad"%(len(rows),bad))

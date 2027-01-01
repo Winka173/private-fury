@@ -422,6 +422,7 @@ func move(g,e,dt):
         e.sunk=m.side*smoothstep(0.,.55,r.time-m.born)*(1.-smoothstep(-.16,.12,r.time-m.up))
         e.v=(z.p-e.p)*2.
         if r.time>m.born+.5:e.p=e.p.lerp(z.p,1.-exp(-dt*4.))
+        if r.time>m.up-1.:g.hulls.make_room(g,e,dt)
         if r.time>=m.up:
             e.p=g.constrain(z.p,1.6)
             e.sunk=0.
@@ -448,6 +449,7 @@ func move(g,e,dt):
         if m.has("there"):
             e.dir=e.p.direction_to(g.player.p).angle()
             e.v=Vector2.from_angle(e.dir)*.5
+            g.hulls.make_room(g,e,dt)
         if u<m.span:return
         e.fade=0.
         k.erase("move")
@@ -767,6 +769,13 @@ func stand(g,key,model,p,s,h,angle=0.):
     node.scale=s if s is Vector3 else Vector3.ONE*s
     return node
 
+# The tide is a blue model. In the abyss it takes the colour of that sea.
+func dyed(g,node,key,tone):
+    if not g.models.daylight.has(key):
+        g.models.daylight[key]=g.models.paint.duplicate()
+        g.models.daylight[key].set_shader_parameter("dye",Vector3(tone.r,tone.g,tone.b))
+    node.material_override=g.models.daylight[key]
+
 func draw(g):
     var r=g.r
     if g.mode in ["home","result"] or not r.has("fury"):
@@ -784,7 +793,7 @@ func draw(g):
         elif not e.get("egg",false) and not g.views[e.id].has("deep"):node.scale=Vector3.ONE*e.size
         if e.get("open_until",0.)>r.time and e.ice<=0.:node.rotation.x+=.24*sin(g.clock*5.)
         if e.get("fade",0.)>0.:node.visible=e.fade<.5 or fposmod(g.clock*9.,1.)<.12
-        if e.has("parts"):smoke_parts(g,e)
+        smoke(g,e)
     water(g)
     var n=0
     for s in r.sea.fields:
@@ -807,6 +816,8 @@ func draw(g):
             n+=1
             var node=stand(g,"tide%d"%n,"deep47_god_wave",at+axis.orthogonal()*y,Vector3(.8,.75*rise+.02,.66),-.35-.8*(1.-rise),s.dir)
             node.position.y+=.09*sin(g.clock*5.+i)
+            if r.zone==7:dyed(g,node,"tide_dye",Color(1.5,.62,1.25))
+            else:node.material_override=g.models.paint
         if r.time>s.go and int(g.clock*14.)!=int(s.get("foam",0.)*14.):
             s.foam=g.clock
             for i in range(-4,5):
@@ -827,11 +838,12 @@ func draw(g):
             for i in 3:
                 var node=stand(g,"coil%d_%d"%[n,i],"atlas_coil",s.p+axis*(3.6+i*6.2),.92,-3.2+3.1*up,s.dir)
                 node.rotation.x=0.
-        elif s.has("arm") and t>-.8:
-            var fall_u=smoothstep(-.2,.02,t)
-            for i in 2:
-                var node=stand(g,"slam%d_%d"%[n,i],"atlas_arm",s.p+axis*(1.+i*8.6),1.15,-4.*(1.-smoothstep(-.8,-.3,t))-2.6*smoothstep(.1,.45,t),s.dir)
-                node.rotation.z=-1.35*fall_u
+                if not g.models.daylight.has("coil"):
+                    g.models.daylight.coil=ShaderMaterial.new()
+                    g.models.daylight.coil.shader=preload("res://abyss_coil.gdshader")
+                node.material_override=g.models.daylight.coil
+        elif s.has("arm") and t>-.95:
+            for i in 2:g.abyss.slam(g,"slam%d_%d"%[n,i],s.p+axis*(.4+i*8.6),s.dir,t)
         elif s.has("ghost") and t>-.7:
             var node=stand(g,"spook%d"%n,"tier_ghost_4",s.p+axis*s.span*clampf((t+.7)/1.05,0.,1.),.78,-.05,s.dir)
             node.visible=fposmod(g.clock*11.+n*.4,1.)<.8
@@ -844,19 +856,24 @@ func draw(g):
         if z.has("keg"):
             stand(g,"keg%d"%n,"deep47_mine",z.p,.85,2.8*sin(PI*minf(1.,u*2.2))*float(u<.455)+.1,g.clock*2.+n)
         elif z.has("burn"):
-            stand(g,"meteor%d"%n,"craft_reef4",z.p-Vector2(4.,2.)*(1.-u),.62,9.*(1.-u),g.clock*7.)
+            var at=z.p-Vector2(4.,2.)*(1.-u)
+            stand(g,"meteor%d"%n,"craft_reef4",at,.62,9.*(1.-u),g.clock*7.)
+            # It falls burning: a dark rock alone is lost against the lava sea.
+            if g.clock>=z.get("trail",0.) and u>.15 and u<.97:
+                z.trail=g.clock+.19
+                g.effect(at,"hit")
+                g.effects[-1].merge({"contact":true,"surface":g.battery.OAK,"axis":Vector2(-.9,-.44),"h":9.*(1.-u)+.3})
         else:stand(g,"spike%d"%n,"craft_reef3",z.p,.8,-1.3+.75*u+.6*smoothstep(.9,1.,u),n*1.7)
     if r.has("beacon"):
         # The lamp hangs over a buoy, so it reads from across the screen.
         stand(g,"lamp_buoy","house5",r.beacon,.62,.02+.06*sin(g.clock*2.))
 
-# A wrecked station burns for the rest of the fight.
-func smoke_parts(g,e):
+# From the second act on he burns in one place, in the last act in two.
+func smoke(g,e):
     if g.clock<e.get("ember_at",0.) or e.get("sunk",0.)!=0. or e.get("fade",0.)>.2:return
     e.ember_at=g.clock+.5
-    for i in 3:
-        if e.parts[i]>0.:continue
-        var at=e.p+Vector2.from_angle(e.dir)*[-1.85,0.,1.85][i]*e.size
+    for i in act_of(e)-1:
+        var at=e.p+Vector2.from_angle(e.dir)*[-1.5,1.2][i]*e.size
         if e.model.begins_with("beast"):g.surface.stamp(at,Vector2.from_angle(e.dir+1.57),1.6,1.3,2.,.7)
         g.effect(at+Vector2(randf()-.5,randf()-.5)*.6,"hit")
         g.effects[-1].merge({"contact":true,"surface":g.battery.IRON if e.model.begins_with("beast") else g.battery.OAK,"axis":Vector2.from_angle(randf()*TAU),"h":1.1*e.size})

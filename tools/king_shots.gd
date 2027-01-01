@@ -4,7 +4,7 @@ extends SceneTree
 var g
 var cells=[]
 var names=[]
-const CELL=Vector2i(300,420)
+const CELL=Vector2i(340,476)
 func _initialize():call_deferred("run")
 
 func roll(seconds,steer=Vector2.ZERO):
@@ -35,7 +35,7 @@ func snap(label):
     names.append(label)
 
 func sheet(file):
-    var cols=7
+    var cols=6
     var out=Image.create((CELL.x+4)*cols,(CELL.y+4)*ceili(cells.size()/float(cols)),false,Image.FORMAT_RGB8)
     for i in cells.size():out.blit_rect(cells[i],Rect2i(Vector2i.ZERO,CELL),Vector2i((i%cols)*(CELL.x+4),int(i/cols)*(CELL.y+4)))
     out.save_png(ProjectSettings.globalize_path("res://../tmp/look/"+file+".png"))
@@ -70,13 +70,24 @@ func run():
     g.r.next_wave=INF
     g.r.call_index=99
     g.enemies.clear()
-    g.islands[0][0]=-900.
+    g.r.stream_at=INF
+    # A voyage entered late first launches the prizes it skipped. Let them pass, then clear the water.
+    for i in 6:
+        g.fight(.05)
+        g.r.prize_at=INF
+    g.enemies.clear()
+    g.r.loot.clear()
+    g.r.extra_vortex=null
+    for k in g.islands.size():g.islands[k][0]=-900.-60.*k
     g.r.boss=true
     var b=g.spawn(8,g.player.p+Vector2(3,-8.5),true)
     g.met_boss=b.id
     b.dir=1.6
     await roll(.3)
     g.kings.enter(g,b)
+    b.king.next=INF
+    await roll(1.2)
+    await snap("%d_rest"%z)
     var done={}
     for act in 3:
         for a in g.kings.SCRIPT_OF[z][act]:
@@ -106,6 +117,7 @@ func run():
             if a[0] in ["breach","swoop","whirl","devour","vanish","tidal","twin_tides"]:
                 await roll(.8,way*.5)
                 await snap("%d_%s_after"%[z,a[0]])
+    # Badly hurt: a fifth of his health left.
     g.shots.clear()
     g.r.zones.clear()
     g.r.erase("sea")
@@ -114,8 +126,19 @@ func run():
     b.sunk=0.
     b.fade=0.
     b.p=g.player.p+Vector2(1.,-7.)
-    b.parts[0]=0.
-    b.parts[2]=0.
+    b.hp=int(b.max*.2)
+    b.king.act=3
+    b.king.next=INF
+    await roll(1.5)
+    await snap("%d_hurt"%z)
+    g.shots.clear()
+    g.r.zones.clear()
+    g.r.erase("sea")
+    b.king.todo.clear()
+    b.king.erase("move")
+    b.sunk=0.
+    b.fade=0.
+    b.p=g.player.p+Vector2(1.,-7.)
     g.kings.open(g,b,3.)
     await roll(.7)
     await snap("%d_open"%z)
@@ -143,6 +166,7 @@ func events(z):
     var plan=g.tidings.OFFERS
     for zone in range(z,z+int(OS.get_environment("EVENTS"))):
         for id in plan[zone]:
+            if OS.get_environment("ONLY")!="" and not OS.get_environment("ONLY").split(",").has(id):continue
             g.home()
             g.sail(false,zone*10+4)
             g.r.start=true
@@ -151,6 +175,7 @@ func events(z):
             g.r.next_wave=INF
             g.r.call_index=99
             g.r.erase("stream")
+            g.r.stream_at=INF
             g.enemies.clear()
             await roll(.3)
             var c=g.tidings.launch(g,id,g.player.p+Vector2(16,-15))
@@ -161,8 +186,13 @@ func events(z):
             if g.r.has("sea"):g.r.sea.fields.clear()
             g.enemies.clear()
             c=g.tidings.launch(g,id,g.player.p+Vector2(1.5,-7.5))
-            await roll(2.4,Vector2(.05,-.12))
+            await roll(1.3,Vector2(.05,-.12))
+            await snap(id+"_first")
+            await roll(1.1,Vector2(.05,-.12))
             await snap(id+"_near")
             await roll(1.6,Vector2(.1,-.5))
             await snap(id+"_go")
+            if id=="vent":
+                await roll(.75,Vector2(.1,-.6))
+                await snap("vent_blast")
     sheet("events%d"%z)

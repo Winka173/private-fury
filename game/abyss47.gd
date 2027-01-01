@@ -197,6 +197,9 @@ func pose(g,body,t:float,cast:float,anger:float,light:float,dying:float=0.,intro
         sm.set_shader_parameter("clock",g.clock)
         sm.set_shader_parameter("fade",dying)
 
+# A king no longer loses parts. He grows fiercer with each act of the fight instead.
+func anger_of(boat):return maxi(boat.stage,boat.king.act-1) if boat.has("king") else boat.stage
+
 func swim(g,boat,dt,light):
     var body=boat.deep
     var target=(g.player.p-boat.p).angle()
@@ -221,13 +224,13 @@ func swim(g,boat,dt,light):
         return
     var snap=smoothstep(.02,.38,phase)*(1.-smoothstep(.36,1.19,phase))
     var node=body.node
-    body.stage=boat.stage
+    body.stage=anger_of(boat)
     body.parts=boat.get("parts",[1.,1.,1.])
     body.pain=minf(boat.flash, .16) if g.d.flashes else .0
     body.ice=.45 if frozen else .0
     node.rotation=Vector3(.048*sin(t*2.1),body.yaw,.076*cos(t*1.54)-.16*snap)
     node.position.y+=boat.size*(.15*sin(t*2.67)-.42*snap+.12-6.2*act.get("submerge",0.))
-    pose(g,body,t,phase,boat.stage,light)
+    pose(g,body,t,phase,body.stage,light)
     if dt>0 and g.clock>=body.get("foam",0.):
         body.foam=g.clock+.18
         var width=5.4 if body.big else 2.3
@@ -242,12 +245,13 @@ func roam(g,boat,body,t,phase,target,dt,light):
     var act=Titan.drive(body,boat,phase)
     body.act=act
     body.dt=dt
-    body.stage=boat.stage
+    body.stage=anger_of(boat)
+    if not boat.get("act",{}).has("rage"):act.rage=clampf(body.stage/3.,0.,1.)
     body.parts=boat.get("parts",[1.,1.,1.])
     body.pain=minf(boat.flash,.16) if g.d.flashes else 0.
     body.ice=.45 if boat.ice>0. or g.buff("freeze") else 0.
     if act.windup==0.:node.rotation=Vector3(0.,body.yaw,0.)
-    pose(g,body,t,phase,boat.stage,light)
+    pose(g,body,t,phase,body.stage,light)
     var now=body.now
     var bird=body.beast=="phoenix"
     node.rotation=Vector3((.05*sin(t*1.3) if bird else .03*sin(t*1.7))+.25*now.lean,body.yaw,body.get("tip",0.))
@@ -286,6 +290,35 @@ func strikes_at(g,zone,angle):
     var axis=Vector2.from_angle(angle)
     arm.position=g.to3(zone.p-axis*3.43,-.62)
     strikes.append({"arm":arm,"end":zone.end,"p":zone.p,"axis":axis,"stamp":false})
+
+# An arm that stands up out of the water, falls flat along x and slides back under.
+func whip(rise,fold,retreat,dt):
+    var line=PackedVector3Array()
+    for j in N+1:
+        var u=float(j)/N
+        var p=Vector3(.85*u+1.38*sin(4.37*u),4.71*u+.46*sin(4.*u),.46*sin(u*6.+dt*2.8))
+        var q=Vector3(4.5*u,.8*u+.54*sin(PI*u),.15*sin(TAU*u))
+        p=p.lerp(q,fold)
+        p.y-=5.7*(1.-rise)+2.1*retreat+.56*smoothstep(-.06,.1,dt)
+        p.x-=retreat*u*2.
+        line.append(p)
+    return line
+
+# The same arm, large, for the Kraken's slam down a lane.
+func slam(g,key,p,angle,dt):
+    g.visual_extra(key,"deep47_arm_lite",p,1.9,-1.1,angle)
+    var arm=g.extras[key]
+    arm.scale=Vector3.ONE*1.9
+    if not arm.has_meta("shader"):
+        arm.material_override=material(false,true)
+        arm.custom_aabb=AABB(Vector3(-8,-9,-8),Vector3(16,18,16))
+        arm.set_meta("shader",true)
+    var fold=smoothstep(-.34,.02,dt)
+    var mat=arm.material_override
+    mat.set_shader_parameter("spine",whip(smoothstep(-.95,-.4,dt),fold,smoothstep(.16,.45,dt),dt))
+    mat.set_shader_parameter("roll",1.31+fold*.95)
+    mat.set_shader_parameter("clock",g.clock)
+    mat.set_shader_parameter("night",g.tides.night)
 
 var prev=-1.
 func update(g):
@@ -353,15 +386,7 @@ func update(g):
         var rise=smoothstep(-1.59,-.67,dt)
         var fold=smoothstep(-.52,.025,dt)
         var retreat=smoothstep(.04,1.14,dt)
-        var line=PackedVector3Array()
-        for j in N+1:
-            var u=float(j)/N
-            var p=Vector3(.85*u+1.38*sin(4.37*u),4.71*u+.46*sin(4.*u),.46*sin(u*6.+dt*2.8))
-            var q=Vector3(4.5*u,.8*u+.54*sin(PI*u),.15*sin(TAU*u))
-            p=p.lerp(q,fold)
-            p.y-=5.7*(1.-rise)+2.1*retreat+.56*smoothstep(-.06,.1,dt)
-            p.x-=retreat*u*2.
-            line.append(p)
+        var line=whip(rise,fold,retreat,dt)
         var mat=s.arm.material_override
         mat.set_shader_parameter("spine",line)
         mat.set_shader_parameter("roll",1.31+fold*.95)
