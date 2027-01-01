@@ -24,6 +24,8 @@ def reset():
         o.rotation_euler=(-V(loc)).to_track_quat('-Z','Y').to_euler()
     light((-6,-7,9),1500,4,(1,.93,.80)); light((8,3,4),1100,3,(1,.62,.30)); light((-2,-9,-3),160,6,(.45,.7,1))
 mats={}
+# The small pieces (uniques, arrows, bows) are cut in flat faces like the ships; the guns stay turned and polished.
+LOW=False
 def M(name,col,metal=0.,rough=.4,emit=0.,bump=0.,trans=0.,scale=8.,ring=False):
     m=bpy.data.materials.new(name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value=(*col,1); b.inputs['Metallic'].default_value=metal; b.inputs['Roughness'].default_value=rough
@@ -31,6 +33,7 @@ def M(name,col,metal=0.,rough=.4,emit=0.,bump=0.,trans=0.,scale=8.,ring=False):
         b.inputs['Emission Color'].default_value=(*col,1); b.inputs['Emission Strength'].default_value=emit
     if trans:b.inputs['Transmission Weight'].default_value=trans
     n=m.node_tree.nodes;l=m.node_tree.links
+    if LOW:bump=0.
     if bump:
         t=n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=scale; t.inputs['Detail'].default_value=6
         c=n.new('ShaderNodeTexCoord'); mp=n.new('ShaderNodeMapping')
@@ -49,6 +52,7 @@ def pal():
     RED=M('red',(.62,.03,.02),0,.45,bump=.1); CLOTH=M('cloth',(.86,.76,.56),0,.8,bump=.2,scale=10); PAPER=M('paper',(.88,.70,.42),0,.75,bump=.15,scale=3)
     ROPE=M('rope',(.62,.40,.17),0,.8,bump=.5,scale=22); BLACK=M('blk',(.008,.008,.01),0,.7); STEEL=M('steel',(.62,.68,.74),1,.26)
 def obj(verts,faces,mat,smooth=True,name='o'):
+    smooth=smooth and not LOW
     me=bpy.data.meshes.new(name); me.from_pydata(verts,[],faces); me.update()
     o=bpy.data.objects.new(name,me); bpy.context.scene.collection.objects.link(o); me.materials.append(mat)
     if smooth:
@@ -59,6 +63,7 @@ def aim(o,loc,d):
     o.matrix_world=Matrix.Translation(V(loc))@V((1,0,0)).rotation_difference(V(d).normalized()).to_matrix().to_4x4()
     return o
 def lathe(prof,mat,loc=(0,0,0),d=(1,0,0),n=56):
+    if LOW:n=min(n,12)
     vs=[];fs=[]
     for x,r in prof:
         for k in range(n):
@@ -71,9 +76,11 @@ def cyl(a,b,r,mat,r2=None):
     a=V(a);b=V(b);L=(b-a).length;r2=r if r2 is None else r2;e=min(r,.03)
     return lathe([(0,0),(0,r-e),(e,r),(L-e,r2),(L,max(0,r2-e)),(L,0)],mat,a,b-a)
 def ball(p,r,mat,sc=(1,1,1)):
-    o=lathe([(-r*math.cos(math.pi*i/20),r*math.sin(math.pi*i/20)) for i in range(21)],mat,p); o.scale=sc; return o
+    k=7 if LOW else 20
+    o=lathe([(-r*math.cos(math.pi*i/k),r*math.sin(math.pi*i/k)) for i in range(k+1)],mat,p); o.scale=sc; return o
 def tor(p,d,R,r,mat):
-    return lathe([(r*math.cos(math.tau*i/18),R+r*math.sin(math.tau*i/18)) for i in range(19)],mat,p,d)
+    k=6 if LOW else 18
+    return lathe([(r*math.cos(math.tau*i/k),R+r*math.sin(math.tau*i/k)) for i in range(k+1)],mat,p,d)
 def box(p,s,mat,rot=(0,0,0),bev=.05):
     x,y,z=[q/2 for q in s]
     vs=[(i*x,j*y,k*z) for i in(-1,1) for j in(-1,1) for k in(-1,1)]
@@ -82,7 +89,7 @@ def box(p,s,mat,rot=(0,0,0),bev=.05):
     m=o.modifiers.new('b','BEVEL');m.width=bev;m.segments=3
     return o
 def tube(pts,r,mat,taper=None,cyc=False):
-    c=bpy.data.curves.new('c','CURVE');c.dimensions='3D';c.bevel_depth=r;c.bevel_resolution=6;c.resolution_u=10;c.use_fill_caps=True
+    c=bpy.data.curves.new('c','CURVE');c.dimensions='3D';c.bevel_depth=r;c.bevel_resolution=0 if LOW else 6;c.resolution_u=3 if LOW else 10;c.use_fill_caps=True
     s=c.splines.new('NURBS');s.points.add(len(pts)-1);s.use_endpoint_u=True;s.order_u=3;s.use_cyclic_u=cyc
     for i,p in enumerate(pts):
         s.points[i].co=(*p,1);s.points[i].radius=1 if not taper else 1+(taper-1)*i/(len(pts)-1)
@@ -337,9 +344,121 @@ def u14():
             if a==2 and q:continue
             tube([(q*.58-w,-.3,z+.12),(q*.58-w*.7,-.36,z-.2),(q*.58,-.38,z-.36),(q*.58+w*.7,-.36,z-.2),(q*.58+w,-.3,z+.12)],.045,v)
     return (0,math.radians(9),math.radians(22))
+# ---- the four guns, three uniques and three bows of 2027
+def stone(p,r,mat,t=0.):
+    o=lathe([(-.34*r,0),(-.30*r,.45*r),(-.12*r,.90*r),(.0,r),(.12*r,.90*r),(.30*r,.45*r),(.34*r,0)],mat,p,(0,t,1));return o
+def gun4():
+    n0=set(bpy.data.objects);barrel(2.7,.44,.38,p=(0,0,0),bell=.10);bpy.context.view_layer.update()
+    Q=Matrix.Translation((.15,0,.16))@Matrix.Diagonal((1,1.34,.74,1))
+    for o in set(bpy.data.objects)-n0:o.matrix_world=Q@o.matrix_world
+    st=M('stone',(.66,.74,.80),.1,.42,bump=.25,scale=3);s2=M('stone2',(.42,.52,.62),.1,.42,bump=.25,scale=3);carriage()
+    stone((-.55,0,.60),.40,st,.05);stone((-.52,.03,.79),.35,s2,-.06);stone((-.56,0,.96),.29,st,.08)
+    wa=M('wave',(.25,.80,1),0,.3,emit=1.2)
+    tube([(-.95+.27*i,-.585+.012*i,.16+.085*(-1)**i) for i in range(8)],.045,wa)
+    stone((2.45,-.25,.35),.40,st,.25)
+    for i,(x,z,r) in enumerate(((1.95,.12,.10),(2.95,.02,.07))):ball((x,-.2,z-.25),r,wa)
+    return (0,math.radians(-10),math.radians(-40))
+def fish(p,s,cols,bend=.5):
+    back,belly,fin=cols
+    def skin(u,w):
+        x=1.55-3.2*u;h=.50*math.sin(math.pi*min(1,u*1.02+.03))**.8*(1-.42*u)+.03;a=math.tau*w
+        return (p[0]+s*x,p[1]+s*(h*.66*math.sin(a)+bend*max(0,u-.5)**2*2.2),p[2]+s*h*math.cos(a))
+    for lo,hi,m in((-.27,.27,back),(.27,.73,belly)):sheet(lambda u,v:skin(u,lo+(hi-lo)*v),26,14,m,.02)
+    q=lambda x,y,z:(p[0]+s*x,p[1]+s*y,p[2]+s*z)
+    cyl(q(1.45,0,.02),q(3.1,-.05,.12),.075*s,STEEL,.012*s)
+    def blade(pts,y=0,dy=0):
+        v=[q(a,y+dy*i/len(pts),b) for i,(a,b) in enumerate(pts)];o=obj(v,[tuple(range(len(v)))],fin,False);m=o.modifiers.new('s','SOLIDIFY');m.thickness=.07*s
+    blade([(.75,.36),(.05,1.35),(-.15,1.05),(-.45,.30)]);e=bend*.55;blade([(-1.5,.05),(-2.35,.95),(-1.95,.0),(-2.35,-.9),(-1.5,-.05)],e);blade([(.65,-.18),(-.15,-.85),(.1,-.2)],-.28,-.6)
+    ball(q(1.08,-.30,.10),.085*s,M('eye',(.95,.95,.9),0,.2));ball(q(1.10,-.36,.10),.05*s,BLACK)
+def gun5():
+    carriage();n=12
+    sheet(lambda u,v:(-1.35+2.6*u,.62*math.cos(math.pi*v)*1.05,.30-.62*math.sin(math.pi*v)),10,16,WOOD,.10)
+    for x in(-1.3,-.05,1.2):tube([(x,.70*math.cos(a),.30-.70*math.sin(a)) for a in [math.pi*i/10 for i in range(11)]],.07,BRASS)
+    for x in(-1.38,1.28):
+        o=obj([(x,.62*math.cos(math.pi*i/14),.30-.62*math.sin(math.pi*i/14)) for i in range(15)],[tuple(range(15))],WOOD,False);m=o.modifiers.new('s','SOLIDIFY');m.thickness=.1
+    w=M('wtr',(.20,.68,.90),.0,.08,emit=.25);box((-.05,0,.22),(2.5,1.14,.05),w,bev=.01)
+    fish((.0,0,.52),1.0,(M('bk',(.03,.16,.48),.35,.22),M('by',(.80,.88,.93),.3,.25),M('fn',(.02,.10,.34),.2,.35)),.45)
+    for i,(x,y,z,r) in enumerate(((1.35,-.55,.62,.10),(1.6,-.4,.85,.07),(-1.2,-.6,.72,.09),(.3,-.7,.55,.08))):ball((x,y,z),r,w)
+    return (0,math.radians(-9),math.radians(-30))
+def gun6():
+    carriage();ball((-.45,0,.38),.74,IRON);
+    for x,r in((-.85,.63),(-.1,.66)):tor((x,0,.38),(1,0,0),r,.065,BRASS)
+    cyl((-.45,0,1.02),(-.45,0,1.32),.24,BRASS,.17);ball((-.45,0,1.42),.15,RED)
+    lathe([(.1,.26),(.6,.25),(1.1,.36),(1.45,.60),(1.62,.86),(1.70,.90),(1.66,.80),(1.35,.50),(1.0,.28),(.6,.18)],BRASS,(0,0,.38));tor((1.68,0,.38),(1,0,0),.88,.06,BRASS)
+    def bub(p,r):
+        m=M('bub',(.62,.93,1.),.0,.02,trans=.0);b=m.node_tree.nodes['Principled BSDF'];n=m.node_tree.nodes;l=m.node_tree.links
+        f=n.new('ShaderNodeLayerWeight');f.inputs[0].default_value=.35;r_=n.new('ShaderNodeValToRGB');e=r_.color_ramp.elements;e[0].position=.05;e[0].color=(.30,.30,.30,1);e[1].position=.8;e[1].color=(.95,.95,.95,1)
+        l.new(f.outputs['Facing'],r_.inputs[0]);l.new(r_.outputs[0],b.inputs['Alpha']);b.inputs['Emission Color'].default_value=(.35,.85,1,1);b.inputs['Emission Strength'].default_value=.35
+        ball(p,r,m);w=M('gl',(1,1,1),0,.2,emit=3);o=ball((p[0]-r*.35,p[1]-r*.78,p[2]+r*.48),r*.13,w);ball((p[0]-r*.08,p[1]-r*.80,p[2]+r*.60),r*.06,w)
+    bub((1.95,-.1,.38),.70);bub((.75,-.35,1.55),.36);bub((1.55,-.2,1.75),.22);bub((2.35,-.3,1.45),.17)
+    tube([(-1.1,0,.4),(-1.6,0,.45),(-1.65,0,.95),(-1.25,0,1.1)],.085,BRASS);ball((-1.25,0,1.1),.12,WOOD);return (0,math.radians(-9),math.radians(-38))
+def gun7():
+    d=V((.93,0,.36)).normalized();o=V((-.15,0,.30));K=IRON
+    lathe([(-1.35,0),(-1.33,.45),(-1.15,.78),(-.8,.90),(1.0,.96),(1.18,1.08),(1.42,1.10),(1.46,.84),(.9,.76),(.9,0)],K,o,d);lathe([(1.44,.82),(.85,.74),(.85,0)],BLACK,o,d)
+    for x in(-.95,-.45,.05,.55):lathe([(x-.13,.93),(x-.11,1.02),(x+.11,1.02),(x+.13,.93)],BRASS if x in(-.95,.55) else STEEL,o,d)
+    tor(o+d*1.44,d,.97,.10,BRASS);ball(o-d*1.42,.2,BRASS)
+    c=o+d*1.42;sh=M('sh7',(.05,.055,.075),.7,.3);ball(c,.70,sh);ho=M('hot',(1,.34,.04),0,.4,emit=2.4);random.seed(3)
+    for i in range(16):
+        z=1-2*(i+.5)/16;a=i*2.39996;q=math.sqrt(1-z*z);e=V((q*math.cos(a),q*math.sin(a),z))
+        if e.dot(d)>-.1:lathe([(0,.0),(0,.12),(.16,.10),(.20,0)],BRASS,c+e*.66,e)
+    for i in range(5):a=1.2*i;tube([c+V((.35*math.cos(a+k*.35)*.9+.28,-.52-.10*k,.38*math.sin(a+k*.35))) for k in range(3)],.035,ho)
+    tube([c+V((.1,-.1,.62)),c+V((.22,-.2,.95)),c+V((.5,-.25,1.1))],.055,ROPE);flame((c.x+.52,-.3,c.z+1.0),.36,2)
+    for y in(-.86,.86):
+        box((-.1,y,-.74),(3.0,.30,.40),WOOD,bev=.06);slab([(-1.2,-.6),(1.0,-.6),(.75,.32),(.35,.45),(-.35,.45),(-1.0,-.15)],.24,WOOD,y=y);cyl((0,y*1.0-.16,.30),(0,y+.16,.30),.26,BRASS)
+    for x in(-1.2,.0,1.15):box((x,0,-.90),(.30,2.25,.16),IRON,bev=.04)
+    return (0,math.radians(-3),math.radians(-40))
+def u15():
+    g2=M('face',(.93,.86,.68),0,.5);ink=M('ink',(.10,.07,.05),0,.6);cy=M('cy',(.20,.95,1),0,.4,emit=1.7);d=(0,1,0)
+    lathe([(.24,0),(.24,.85),(-.02,1.22),(-.20,1.24),(-.20,1.04),(-.10,1.02),(-.10,0)],BRASS,(0,0,0),d,20);lathe([(-.12,0),(-.12,1.02),(-.08,1.02)],g2,(0,0,0),d,20)
+    for k in range(12):
+        a=math.tau*k/12;r=.80 if k%3 else .70;cyl((r*math.cos(a),-.14,r*math.sin(a)),(.95*math.cos(a),-.14,.95*math.sin(a)),.022 if k%3 else .04,ink)
+    for s,m in((1,RED),(-1,ink)):
+        a=2.1;u=V((math.cos(a),0,math.sin(a)))*s;w=V((-u.z,0,u.x));o=V((0,-.20,0));obj([tuple(o+u*.78),tuple(o+w*.17),tuple(o+V((0,-.10,0))),tuple(o-w*.17)],[(0,1,2),(0,2,3)],m,False)
+    ball((0,-.28,0),.10,BRASS);tor((0,0,1.42),(0,1,0),.20,.06,BRASS)
+    P=[(1.48*math.cos(a),-.15,1.48*math.sin(a)) for a in [.35+.30*i for i in range(14)]];tube(P,.075,cy)
+    t=V(P[0])-V(P[1]);lathe([(0,0),(0,.24),(.46,0)],cy,V(P[0])-t.normalized()*.05,t);return (math.radians(-4),math.radians(6),math.radians(20))
+def u16():
+    cs=[M('c%d'%i,c,0,.35) for i,c in enumerate(((.95,.72,.44),(.86,.40,.24),(1,.93,.78)))];li=M('lip',(1,.42,.34),0,.3);n=10;P=[]
+    for k in range(20):
+        q=k/19;a=q*math.tau*2.1;r=.05+.86*q**1.3;c=V((-1.9+2.7*q**.9,.26*q*math.sin(a),.26*q*math.cos(a)));P.append([c+V((0,r*(1+.16*(i%3==0))*math.cos(math.tau*i/n),r*(1+.16*(i%3==0))*math.sin(math.tau*i/n))) for i in range(n)])
+    for k in range(19):
+        for i in range(n):obj([tuple(x) for x in(P[k][i-1],P[k+1][i-1],P[k+1][i],P[k][i])],[(0,1,2,3)],cs[(k//2+i)%3],False)
+    L=[V((1.0+.50*abs(math.sin(math.tau*i/n)),1.05*math.cos(math.tau*i/n),1.22*math.sin(math.tau*i/n))) for i in range(n)]
+    for i in range(n):obj([tuple(x) for x in(P[-1][i-1],L[i-1],L[i],P[-1][i])],[(0,1,2,3)],li,False).modifiers.new('s','SOLIDIFY').thickness=.07
+    cyl((-2.35,0,0),(-1.8,0,0),.20,BRASS,.12);tor((-2.35,0,0),(1,0,0),.19,.05,BRASS);tube([(-1.9,-.1,-.1),(-1.1,-.3,-1.25),(.1,-.3,-1.45),(.9,-.2,-.9)],.07,RED)
+    cy=M('snd',(.45,.95,1),0,.4,emit=1.6)
+    for k in range(3):R_=.5+.36*k;tube([(1.55+R_*math.cos(a),-.1,R_*math.sin(a)*1.25) for a in(-.7,-.35,0,.35,.7)],.055,cy)
+    return (0,math.radians(-16),math.radians(-16))
+def u17():
+    a1=M('s1',(1,.80,.24),.1,.3,emit=.55);a2=M('s2',(1,.95,.62),.1,.3,emit=.8);a3=M('s3',(.95,.50,.08),.1,.3,emit=.35);ho=M('tr',(1,.62,.12),0,.4,emit=1.4)
+    for i in range(5):
+        a=math.pi/2+math.tau*i/5;L=(1.35,1.15,1.28,1.05,1.3)[i];p=(L*math.cos(a),0,L*math.sin(a));l=(.50*math.cos(a+.63),0,.50*math.sin(a+.63));r=(.50*math.cos(a-.63),0,.50*math.sin(a-.63));f=(0,-.46,0);b=(0,.46,0)
+        obj([p,l,f],[(0,1,2)],a2 if i%2 else a1,False);obj([p,f,r],[(0,1,2)],a3 if i in(2,3) else a1,False);obj([p,b,l,r],[(0,1,2),(0,3,1)],a3,False)
+    for k,(y,w) in enumerate(((0,.17),(.42,.11),(-.38,.10))):lathe([(0,w),(1.3-.2*k,w*.5),(1.9-.3*k,0)],ho,(.72+.25*abs(y),.2,.72-y*.6+.25*y),(1,0,1))
+    for q in((-1.2,-.3,-.9,.12),(-1.5,-.2,.1,.08),(.9,-.3,-1.1,.09)):lathe([(-q[3]*1.6,0),(0,q[3]),(q[3]*1.6,0)],a2,q[:3],(0,0,1),n=4)
+    return (0,math.radians(-8),math.radians(12))
+def bow(k):
+    st=M('str',(.95,.92,.84),0,.5)
+    if k==0:P=[(.95*(1-(j/5)**2)-.2,0,1.65*j/5) for j in range(-5,6)];tube(P,.095,WOOD,1);g=(P[4],P[6])
+    elif k==1:
+        P=[(.95*(1-(j/4)**2)-.15+.55*max(0,abs(j)-2.6),0,1.08*j/4) for j in range(-4,5)];tube(P,.15,M('hn',(.34,.10,.05),0,.45));g=(P[3],P[5])
+        bo=M('bo',(.93,.88,.74),0,.4)
+        for s in(0,8):e=V(P[s])-V(P[s+(1 if s==0 else -1)]);lathe([(0,.15),(.42,.0)],bo,P[s],e)
+    else:
+        P=[(.72*(1-(j/6)**2)-.2,0,2.35*j/6+.35) for j in range(-6,7)];tube(P,.085,M('yw',(.80,.52,.18),0,.45));g=(P[3],P[5])
+        for j in(1,3,6,8,10,11):cyl(V(P[j])-V((0,0,.09)),V(P[j])+V((0,0,.09)),.14,RED)
+    cyl(g[0],g[1],.17,DARK if k!=1 else BRASS);tor(g[0],V(g[1])-V(g[0]),.17,.04,BRASS);tor(g[1],V(g[1])-V(g[0]),.17,.04,BRASS)
+    h=V(((-.95,-.75,-.85)[k],0,(V(g[0])+V(g[1])).z/2));cyl(P[0],h,.025,st);cyl(h,P[-1],.025,st);tip=(1.75,1.35,2.15)[k]
+    cyl(h,(tip,0,h.z),.055,WOOD);lathe([(0,0),(-.08,.20),(.50,0)],STEEL,(tip,0,h.z),(1,0,0),n=4)
+    for a in range(3):
+        t=math.tau*a/3+.5;c,s=math.cos(t)*.2,math.sin(t)*.2;obj([(h.x+.05,0,h.z),(h.x+.50,0,h.z),(h.x+.38,c,h.z+s),(h.x-.05,c,h.z+s)],[(0,1,2,3)],RED,False)
+    return (0,math.radians(-22),math.radians(-16))
 S={'gun0':gun0,'gun1':gun1,'gun2':gun2,'gun3':gun3,'coin':coin,'gem':gem,'scroll':scroll,'shard':shard,'hammer':hammer,'anvil':anvil,'chest0':chest,'chest1':lambda:chest(True),'ram':ram,'mine':mine,'buoy':buoy,'sail0':sail,'sail1':lambda:sail(1),'arrow0':lambda:arrow(0),'arrow1':lambda:arrow(1),'arrow2':lambda:arrow(2),'lock':lock}
-for i in range(15):S['unique%d'%i]=globals()['u%d'%i]
+for i in range(18):S['unique%d'%i]=globals()['u%d'%i]
+for i in range(4,8):S['gun%d'%i]=globals()['gun%d'%i]
+for i in range(3):S['bow%d'%i]=lambda i=i:bow(i)
 for name in (ONLY or S):
+    LOW=name[:3] in('uni','arr','bow')
     reset();pal();rot=S[name]()
     bpy.context.view_layer.update()
     R=Euler(rot).to_matrix().to_4x4()

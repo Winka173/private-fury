@@ -9,6 +9,7 @@ var stop_index=-1
 var pilot=0
 var run_type="story"
 var rules=preload("res://fury/battle.gd").new()
+var arms=preload("res://fury/arms.gd").new()
 var studio=preload("res://fury/studio.gd").new()
 var hulls=preload("res://fury/hulls.gd").new()
 var feel=preload("res://fury/feel.gd").new()
@@ -282,6 +283,7 @@ func visuals(dt):
     tidings.draw(self)
     foes.draw(self)
     craft.draw(self)
+    arms.draw(self)
     if bastions==siege:siege.draw(self)
     sides.draw(self)
     if r.has("armada"):armada.draw(self)
@@ -388,12 +390,12 @@ func sail(challenge,level_index=-1,kind="story"):
     map_seed=saved_seed
     r.merge({"fury":true,"stop":stop_index,"gifts":[],"treasures":0,"broken":0,"chains_won":0,"kit":dock.kits[dock.hull].duplicate(),"boost":[0,0],"cool":[0.,0.],
         "boxes":0,"grazes":0,"chain":0,"last_graze":-10.,"burst":0,"stage":1,
-        "fork":[],"skipped":[],"rough":false,"chosen":[],"blue":[0,0,0,0],"unique_at":3.,
+        "fork":[],"skipped":[],"rough":false,"chosen":[],"blue":Dock.GUN.map(func(_x):return 0),"unique_at":3.,
         "prize_at":32.,"phase_span":80. if boss_trip else 90.,"next_wave":5.,"mine_at":6.})
     r.merge({"mate":dock.captain if dock.coral and kind not in ["day","demo"] else -1,"kind":kind,"day":day,"floor":1,"curses":0,"tier":tier,"units":dock.guns_for(pilot,tier),"sockets":Dock.sockets(pilot,tier),
         "slots":dock.extra[pilot].duplicate() if dock.coral else [0,0,0,0,0,0,0,-1],
         "tune":dock.tuning[pilot].duplicate() if dock.coral else [0,0,0,0,0,0,0,0,0,0,0,0],
-        "grades":dock.grade.duplicate(),"arrow":dock.arrow,"arrow_grade":dock.arrow_grade,"forks":dock.fork.duplicate(),
+        "grades":dock.grade.duplicate(),"arrow":dock.arrow,"bow":dock.bow,"arrow_grade":dock.arrow_grade,"forks":dock.fork.duplicate(),
         "wings":[],"ready":{},"wave_index":0,"allies":0})
     if kind=="day":
         r.kit=[day%4,(day+1)%4,day%15]
@@ -404,6 +406,7 @@ func sail(challenge,level_index=-1,kind="story"):
         r.tune.fill(0)
         r.forks.fill(0)
         r.arrow=0
+        r.bow=0
         r.arrow_grade=1
         dock.journal.opening=[Dock.GUN[r.kit[0]],Dock.GUN[r.kit[1]],Dock.UNIQUE[r.kit[2]]]
     if kind=="demo":
@@ -414,6 +417,7 @@ func sail(challenge,level_index=-1,kind="story"):
             for i in r.units.size():r.units[i]=r.kit[i%2]
             r.grades.fill(0)
             r.arrow=0
+            r.bow=0
             r.arrow_grade=0
         elif sea_test.sheet=="gear":
             var i=sea_test.index
@@ -721,10 +725,11 @@ func salvage(dt):
         if box.has("rescue"):dock.goals.see("sea_ev0")
         if box.has("cache"):dock.goals.see("sea_ev3")
         r.gold+=10 if r.rough else 6
-        r.blue[box.gun]+=box.plans
+        var drawn=Coral.plan(r.stop,box.gun)
+        r.blue[drawn]+=box.plans
         var side="Trái" if slot%2==0 else "Phải"
         var reward_text="%s · %s +%d"%[side,Dock.GUN[r.units[slot]],r.boost[slot]]
-        if r.kind!="demo":reward_text+="  /  %d bản vẽ %s"%[box.plans,Dock.GUN[box.gun]]
+        if r.kind!="demo":reward_text+="  /  %d bản vẽ %s"%[box.plans,Dock.GUN[drawn]]
         say(reward_text)
         grant("slot"+str(slot),1.35)
         if r.get("weather",-1)==2:r.gold+=15
@@ -808,7 +813,7 @@ func guns(dt):
         var score=INF
         for e in enemies:
             var gap=e.p-player.p
-            if e.hp<=0 or e.has("yielded") or gap.length()>reach:continue
+            if e.hp<=0 or e.has("yielded") or gap.length()>reach or gap.length()<Dock.NEAR[gun]:continue
             if gap.normalized().rotated(-player.dir).y*side<.56:continue
             var priority=gap.length()
             if prefer==1:priority=e.hp
@@ -822,7 +827,7 @@ func guns(dt):
         var bank="rolled"+str(i%2)
         if r.time-r.get(bank,-9.)<.07:continue
         r[bank]=r.time
-        if gun!=1:feel.shake=maxf(feel.shake,.05 if gun==0 or gun==2 else .09)
+        if gun!=1:feel.shake=maxf(feel.shake,.09 if gun==3 else .05)
         var orange=r.grades[gun]==3
         r.cool[i]=Dock.RELOAD[gun]*[1.,1.17,.78][barrel]*(.78 if orange and r.forks[gun] else 1.)
         r.period[i]=r.cool[i]
@@ -832,11 +837,14 @@ func guns(dt):
         var muzzle=player.p+port_xy.rotated(player.dir)*player.size
         player.kick_x=port_xy.x
         player["port_"+str(slot)+"_"+str(int(side))]=r.time
-        var speed=[15.5,21.,15.5,9.][gun]
+        var speed=Dock.PACE[gun]
         var offset=battery.aim_offset(muzzle,target,rng.randf_range(-.55,.55))
         var aim=lead(muzzle,target,speed,offset)
         var length=maxf(1.,muzzle.distance_to(target.p+target.v*best/speed))
         var miss=smoothstep(9.,18.,best)*rng.randf_range(-.065,.065)
+        if gun>3:
+            arms.loose(self,gun,power,muzzle,target,aim.rotated(miss),length,r.grades[gun])
+            continue
         for j in (5 if gun==2 else 1):
             var axis=aim.rotated((j-2)*.123 if gun==2 else miss)
             fire(player.p,axis,true,power,-1,speed,null,muzzle)
@@ -860,7 +868,7 @@ func guns(dt):
         grant("flurry",.3)
         r.remaining_bows=0
         r.bow_cd=0.
-    archery.volley(self,player,quarry,dt)
+    archery.volley(self,player,near(player.p,archery.REACH[r.bow]) if r.get("bow",0) else quarry,dt)
     rules.abilities(self,dt,quarry)
     for mine in r.mines.duplicate():
         if near(mine[0],2.) or r.time>=mine[1]:
@@ -983,6 +991,7 @@ func schedule():
 var step_now=0.
 func fight(dt):
     step_now=dt
+    if arms.rewinding(self,dt):return
     var turning=buff("turn")
     hulls.mark(self)
     helm(dt)
@@ -1015,6 +1024,7 @@ func fight(dt):
     if sides.on:sides.shells(self,dt)
     projectiles(dt)
     craft.hasten(self,full-dt)
+    arms.tick(self,dt)
     bombard(dt)
     salvage(dt)
     var alive=false
@@ -1022,6 +1032,7 @@ func fight(dt):
         if e.hp<=0:enemies.erase(e)
         elif e.boss:alive=true
     if r.has("armada"):armada.chief_guns(self)
+    if player.hp<=0 and arms.rewind(self):return
     if player.hp<=0 and pilot==22 and not r.get("reborn",false):rise_again()
     if player.hp<=0:
         if r.kind!="demo" and not r.get("revived",false) and market.may_rescue():
@@ -1214,7 +1225,7 @@ func wind_charge(e,seconds):rules.wind_charge(self,e,seconds)
 
 # Lay alongside a crippled ship to take it whole. Powder ships and kings refuse.
 func can_board(e):
-    return e.hp>0 and e.hp<=e.max*.34 and not e.boss and not e.has("fort") and not e.has("flagship") and not e.has("yielded") and e.get("magazine",0.)<=r.time and not e.model.begins_with("beast")
+    return e.hp>0 and e.hp<=e.max*.34 and not e.boss and not e.has("fort") and not e.has("flagship") and not e.has("yielded") and not e.has("bubble") and e.get("magazine",0.)<=r.time and not e.model.begins_with("beast")
 
 func on_contact(a,b,n,point,closing,graze):
     if b.rank==3:

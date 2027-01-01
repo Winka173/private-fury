@@ -72,7 +72,7 @@ func beaten(g):
     h.won+=1
     h.took.append([king,r.time-r.boss_at])
     r.gold+=40+6*int(r.zone)
-    r.blue[(king+h.at)%4]+=3
+    r.blue[g.Coral.turn(g.dock,king+h.at)]+=3
     r.boss=false
     r.erase("fall")
     if h.won>=h.list.size():

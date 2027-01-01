@@ -58,9 +58,9 @@ func tables():
         check(d[3].count("%s")==int(d[5].size()>1),"%s says its number"%d[0])
         for s in [d[3],English.new().label(d[3])]:check(s.count("%")==int(d[5].size()>1) and s.count("%s")==s.count("%"),"%s can be filled in: %s"%[d[0],s])
         check(has_art(d[1]),"%s has a picture"%d[0])
-    check(ids.size()>=40 and ids.size()<=65 and g.league.BADGES.size()==ids.size(),"%d achievements"%ids.size())
+    check(ids.size()>=40 and ids.size()<=70 and g.league.BADGES.size()==ids.size(),"%d achievements"%ids.size())
     check(points<=1000,"%d points"%points)
-    check(gems>=400 and gems<=750,"%d diamonds in all"%gems)
+    check(gems>=400 and gems<=820,"%d diamonds in all"%gems)
     var Lore=Goals.lore()
     var keys=[]
     for p in Lore.PAGES:
@@ -92,7 +92,7 @@ func fresh_save():
     check(p.goals.done(p)==0 and p.goals.waiting(p)==0,"a new save has nothing done")
     check(p.goals.news(p).is_empty(),"a new save has no news")
     # The sloop, the cannon and the first bay are there from the start.
-    check(p.goals.opened(p)==3,"a new save opens three pages: %d"%p.goals.opened(p))
+    check(p.goals.opened(p)==4,"a new save opens four pages, the first bow among them: %d"%p.goals.opened(p))
     check(not p.goals.opens(p,"ship1") and not p.goals.opens(p,"unique0") and not p.goals.opens(p,"water1"),"the rest is shut")
     check(p.goals.claim(p,"wins").gems==0 and p.coral.diamonds==0,"nothing to collect")
 

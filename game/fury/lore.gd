@@ -4,7 +4,7 @@ extends RefCounted
 # becomes a ruler of his sea and never rests again. Old Whitebeard sends a patched sloop to bring the pieces home.
 # With all ten aboard the way to the sky opens. In the Mother Star's empty place sits the Star Eater, who has been swallowing
 # her children ever since: that is why stars still fall. Past him the pieces join, she goes home, and the rulers sleep at last.
-# Keys: shipN, gunN, uniqueN, waterN and end0 open by themselves (see goals.gd, opens); the others open when goals.see(key) is called.
+# Keys: shipN, gunN, uniqueN, bowN, waterN and end0 open by themselves (see goals.gd, opens); the others open when goals.see(key) is called.
 # Pictures: hullN or hullN.rank, bossN, seaN, medalN, ic_*, or a name in art/ui. "+name" puts a small picture on top.
 const Kit=preload("res://fury/loadout.gd")
 const Coral=preload("res://fury/coral.gd")
@@ -99,6 +99,16 @@ const PAGES=[
 	[3,"unique12","unique12",Kit.UNIQUE[12],Kit.DESC[12],"Ngọn đèn thuyền trưởng ma đã cầm suốt đêm dài. Ai đi theo nó đều muốn giúp thêm một lần."],
 	[3,"unique13","unique13",Kit.UNIQUE[13],Kit.DESC[13],"Hải Thần bỏ quên nó dưới đáy khi nhớ ra mình cần trả lại ngôi sao."],
 	[3,"unique14","unique14",Kit.UNIQUE[14],Kit.DESC[14],"Một chiếc vảy rộng bằng mặt bàn, khắc hình mười vùng biển. Mỗi đường khắc là một con tàu nó đã tha."],
+	[3,"gun4","gun4",Kit.GUN[4],Kit.DETAILS[4],"Một đứa trẻ ở Vịnh San Hô ném thia lia giỏi tới mức xưởng đúc xin học nghề. Thầy nó mới tám tuổi."],
+	[3,"gun5","gun5",Kit.GUN[5],Kit.DETAILS[5],"Cá được trả lương bằng cá nhỏ, mỗi phát một con. Chúng đã đình công hai lần, và lần nào cũng thắng."],
+	[3,"gun6","gun6",Kit.GUN[6],Kit.DETAILS[6],"Bà giặt ở Cảng tuyết pha nhầm xà phòng vào thuốc súng. Từ đó áo quần sạch hơn và trận đánh yên tĩnh hơn."],
+	[3,"gun7","gun7",Kit.GUN[7],Kit.DETAILS[7],"Cần sáu người để nạp, một người để châm ngòi, và cả tàu để xin lỗi hàng xóm."],
+	[3,"unique15","unique15",Kit.UNIQUE[15],Kit.DESC[15],"Nó chỉ về phía ba giây trước. Người thợ làm ra nó chưa bao giờ trễ hẹn, cũng chưa bao giờ nói vì sao."],
+	[3,"unique16","unique16",Kit.UNIQUE[16],Kit.DESC[16],"Thổi một hơi, cá voi nghe thấy từ ba vùng biển. Nó tới vì tò mò, và vì có người từng cứu con nó."],
+	[3,"unique17","unique17",Kit.UNIQUE[17],Kit.DESC[17],"Kẻ Nuốt Sao ho ra nó lúc ngã xuống. Mẩu sao này vẫn nhớ bầu trời, nên cứ gọi bạn bè xuống chơi."],
+	[3,"bow0","bow0",Kit.BOW[0],"Tầm bắn và nhịp bắn đều vừa phải","Cây cung mà mọi cung thủ đều bắt đầu, và nhiều người không bao giờ muốn đổi."],
+	[3,"bow1","bow1",Kit.BOW[1],"Tầm ngắn, bắn nhanh hơn","Gỗ, sừng và gân, uốn ngược để nằm gọn dưới áo choàng. Dân cướp boong gọi nó là lời chào."],
+	[3,"bow2","bow2",Kit.BOW[2],"Tầm xa, bắn chậm hơn","Cao hơn người cầm nó. Muốn kéo hết dây phải ăn hai bữa sáng và không được cãi nhau với gió."],
 	[4,"sea_ev0","sea0+ic_sunk",Coral.EVENTS[0],"Cứu người để hồi thân tàu","Người được cứu luôn kể lại chuyện to hơn một chút. Cứ để họ kể."],
 	[4,"sea_ev1","sea0+chest1",Coral.EVENTS[1],"Hạ trong 30 giây","Vàng nặng làm tàu chậm, nhưng lòng tham làm nó chạy nhanh. Hai thứ thường hòa nhau."],
 	[4,"sea_ev2","sea1+ic_crate",Coral.EVENTS[2],"Hạ tàu buôn để lấy bản vẽ","Đoàn buôn nào cũng thuê hộ tống và cầu nguyện. Năm nay lời cầu nguyện đắt hơn."],

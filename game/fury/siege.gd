@@ -590,7 +590,8 @@ func settle_up(g,story,won):
         r.gifts.append("Phá %d trên %d phần"%[lost_parts(g),PARTS.size()])
         return
     r.gold+=SPOILS[id]
-    for i in 4:r.blue[i]+=2+id
+    for i in r.blue.size():
+        if i<4 or g.dock.available(0,i):r.blue[i]+=2+id
     if story.fort_best[id]==0:
         story.diamonds+=GEMS[id]
         r.gifts.append("+%d kim cương"%GEMS[id])

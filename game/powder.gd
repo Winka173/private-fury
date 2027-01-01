@@ -84,16 +84,19 @@ func report(g,fx):
     var pitch=clampf(1.14-.17*g.player.size-.04*(power-1.),.84,1.12)
     if strong:
         var gun=0
-        for j in 4:
-            if absf(HEFT[j]-power)<absf(HEFT[gun]-power):gun=j
+        if fx.has("gun"):gun=fx.gun
+        else:
+            for j in 4:
+                if absf(HEFT[j]-power)<absf(HEFT[gun]-power):gun=j
         var grade=int(g.dock.grade[gun]) if g.get("dock")!=null else 0
         # The first gun of a volley carries the weight, the rest rattle after it.
         var leading=ready_at(g,"front",.30)
-        at(g,"gun%d"%gun,p,0. if leading else -5.,pitch)
+        # The heaviest gun is never lost in a volley.
+        at(g,"gun%d"%gun,p,0. if leading or gun==7 else -5.,pitch)
         if leading:
             if grade>0:at(g,"gem%d"%mini(grade,3),p,0.)
-            at(g,"thump",p,-3. if gun!=1 else -8.,pitch)
-            dip=maxf(dip,.35 if gun!=1 else .2)
+            at(g,"thump",p,-3. if gun in [0,2,3,4] else (1. if gun==7 else -8.),pitch*(.8 if gun==7 else 1.))
+            dip=maxf(dip,.55 if gun==7 else (.35 if gun in [0,2,3,4] else .2))
             var coast=22.
             for island in g.islands:
                 var offset=Vector2(island[0],island[1])-p

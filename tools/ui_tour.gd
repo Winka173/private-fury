@@ -71,8 +71,8 @@ func fresh(cleared=46,selected=-1):
     ui.signs.learned=0
     story.depth=7 if cleared>=80 else 0
     port.gold=5200
-    port.prints=[70,9,31,4]
-    port.grade=[1,2,0,1] if cleared>20 else [0,0,0,0]
+    port.prints=[70,9,31,4,0,0,0,0]
+    port.grade=[1,2,0,1,0,0,0,0] if cleared>20 else [0,0,0,0,0,0,0,0]
     port.records=[1,0,0,0] if cleared>5 else [0,0,0,0]
     port.fork=[0,0,0,0]
     port.arrow_grade=1 if cleared>20 else 0
@@ -88,7 +88,7 @@ func fresh(cleared=46,selected=-1):
     port.journal.entries.clear()
     if cleared==0:
         port.gold=0
-        port.prints=[0,0,0,0]
+        port.prints=[0,0,0,0,0,0,0,0]
         story.diamonds=0
         story.feats=[0,0,0]
         story.medals.fill(0)
@@ -146,7 +146,7 @@ func deeds_all():
     port.captains=31
     port.records=[1,1,1,1]
     port.shop.ships=(1<<25)-1
-    port.grade=[3,3,3,3]
+    port.grade=[3,3,3,3,0,0,0,0]
     port.arrow_grade=3
     for h in port.HULLS.size():rank(h,5)
     for p in book.lore().PAGES:book.see(p[1])
@@ -206,7 +206,7 @@ func end_run(won,kind="story",stop=24,guns=6):
     g.r.grazes=7
     g.r.salvos=4
     g.r.gold=214
-    g.r.blue=[9,4,3,0]
+    g.r.blue=[9,4,3,0,0,0,0,0]
     g.finish(won)
     ui.stage.close()
 
@@ -239,7 +239,7 @@ func end_tier(stop,kind,won,hull,rescued):
     story.selected=stop
     g.sail(false,stop,kind)
     for i in 6:g.fight(.05)
-    g.r.merge({"time":172.,"kills":23,"boxes":11,"loops":3,"grazes":7,"salvos":4,"gold":214,"blue":[9,4,3,0],"revived":rescued},true)
+    g.r.merge({"time":172.,"kills":23,"boxes":11,"loops":3,"grazes":7,"salvos":4,"gold":214,"blue":[9,4,3,0,0,0,0,0],"revived":rescued},true)
     g.player.hp=roundi(g.player.max*hull)
     if kind=="story":
         story.stars[0][stop]=1
@@ -321,7 +321,7 @@ func scenes():
             port.kits[5][1]=3,30],
         ["port-lure",func():
             fresh(4)
-            port.prints=[0,0,0,0]
+            port.prints=[0,0,0,0,0,0,0,0]
             port.gold=0
             port.kits[0][2]=-1,24],
         ["gun-tune",func():
@@ -1077,7 +1077,7 @@ func scenes():
             for i in 6:g.fight(.05)
             g.r.time=172.
             g.r.gold=80
-            g.r.blue=[3,2,0,0]
+            g.r.blue=[3,2,0,0,0,0,0,0]
             g.finish(true),20],
         ["m-gun",func():
             fresh()

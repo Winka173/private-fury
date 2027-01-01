@@ -988,11 +988,11 @@ func shelf(story):
     var one=left+172.
     var two=left+366.
     var won=at_hand==2
-    ui.paint_art("gun"+str(info[4]),Vector2(one+22,row),58)
+    ui.paint_art("gun"+str(Coral.focus(i)),Vector2(one+22,row),58)
     ui.paint_art("gem" if grade else ("chest1" if won else "chest0"),Vector2(two+22,row),48 if grade else 52)
     hourglass(Vector2(left+18,row))
     fact("Thời gian","5–6 phút" if Coral.is_boss(i) else "3 phút",left+46,row,112.)
-    fact("Bản vẽ",ui.Kit.GUN[info[4]],one+58,row,126.)
+    fact("Bản vẽ",ui.Kit.GUN[Coral.focus(i)],one+58,row,126.)
     var gift=story.gift(i).split("  ·  ") if grade==0 else PackedStringArray(["+%d kim cương"%Coral.grade_gems(grade,i)])
     var pay=GOLD if not won else Color("b3a283")
     if gift.size()>1:

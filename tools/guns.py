@@ -159,3 +159,147 @@ def u14():
             for z in zs:curve([v(s*.080,y+.05,z-.045),v(s*.088,y-.02,z-.02),v(s*.088,y-.02,z+.02),v(s*.080,y+.05,z+.045)],.010,'ff9af4',4)
     stuff(BRASS);rod((0,-.0,0),(0,.05,0),.10,'d8a53c',8,.07)
 for i in range(15):globals()['u%d'%i]();save('unique_%d'%i)
+# ---- the four guns of 2027: kinds 4 to 7. Each keeps the quality colours of the first four and has a shape of its own.
+def flatbore(rows,c,sy,sz,n=14,y=.25):
+    """A bore wider than it is high."""
+    P=[[v(x,y+r*sy*cos(i*tau/n),r*sz*sin(i*tau/n)) for i in range(n)] for x,r in rows]
+    for a,b in zip(P,P[1:]):
+        for i in range(n):tagged(rgb(c)*(1.05 if i%2 else .95),a[i-1],b[i-1],b[i],a[i])
+    return P
+def puck(p,r,c,tilt=0.,n=9):
+    """A flat skipping stone."""
+    x,y,z=p;A=[v(x+r*cos(i*tau/n),y+r*cos(i*tau/n)*tilt,z+r*sin(i*tau/n)) for i in range(n)]
+    for s,k in((1,1.06),(-1,.8)):
+        for i in range(n):t=v(x,y+s*r*.30,z);tagged(rgb(c)*(k*(1.04 if i%2 else .96)),*((A[i-1],A[i],t) if s<0 else (A[i],A[i-1],t)))
+def swordfish(at_,s=1.,bend=0.,back='2f5f9e',belly='dfe8ee',fin='244a7c'):
+    """Nose toward +x. bend swings the tail sideways."""
+    o=np.array(at_,float);n=8
+    rows=[(.30,.016,.012),(.22,.050,.040),(.08,.082,.062),(-.08,.078,.056),(-.22,.046,.032),(-.33,.016,.012)]
+    off=lambda x:bend*max(0.,-x+.05)**2*6.;P=[]
+    for x,h,w in rows:P.append([o+s*v(x,h*cos(i*tau/n),w*sin(i*tau/n)+off(x)) for i in range(n)])
+    for a,b in zip(P,P[1:]):
+        for i in range(n):up=cos((i-.5)*tau/n);tagged(rgb(back if up>-.1 else belly)*(1.05 if i%2 else .95),a[i-1],a[i],b[i],b[i-1])
+    q=lambda x,y,z:o+s*v(x,y,z+off(x))
+    stuff(BONE);rod(q(.28,.0,0),q(.62,.02,0),.014*s,'e9edf0',5,.003);stuff(SOFT)
+    for A in((q(.14,.07,0),q(.02,.235,0),q(-.05,.07,0)),(q(-.31,.01,0),q(-.47,.19,0),q(-.36,0,0)),(q(-.31,-.01,0),q(-.47,-.17,0),q(-.36,0,0)),(q(.08,-.03,.05),q(-.06,-.10,.20),q(-.02,-.03,.05)),(q(.08,-.03,-.05),q(-.06,-.10,-.20),q(-.02,-.03,-.05))):tagged(fin,*A);tagged(fin,*A[::-1])
+    stuff(IRON);[ball(q(.235,.018,z*.040),.013*s,'0e0f16',5) for z in(-1,1)];stuff(SOFT)
+def glass(p,r,c='bfeaf6',n=12):
+    stuff(ICE);ball(p,r,c,n);stuff(BRASS)
+def newgun(kind,q):
+    bar,band,wood,acc=LOOK[q];M=BRASS if q==3 else (ENAMEL if q else IRON)
+    if kind==4:
+        # A wide, flat mouth close to the rail, and a stack of stones to hand.
+        carriage(q,w=.135,h=.16);stuff(M);flatbore([(-.235,.03),(-.225,.115),(-.08,.120),(.12,.118),(.26,.135),(.40,.150)],bar,.66,1.25);stuff(BRASS)
+        for x,r in((-.19,.128),(-.02,.130),(.17,.132)):flatbore([(x-.016,r-.010),(x-.012,r),(x+.012,r),(x+.016,r-.010)],band,.66,1.25)
+        L=flatbore([(.38,.148),(.405,.178),(.450,.180),(.456,.138)],band,.66,1.25);stuff(IRON);disc(L[-1],'0e0f16');stuff(BRASS);ball((-.262,.25,0),.034,band,8)
+        stuff(BONE);[puck((-.05+.006*i,.352+.034*i,.012*(-1)**i),.072-.006*i,('c9d2da','aebac6','dfe6ea')[i]) for i in range(3)];puck((.43,.25,0),.085,'dfe6ea')
+        if q:
+            stuff(ENAMEL if q<3 else GLOW)
+            for s in(-1,1):curve([v(-.14+.06*k,.25+.018*(-1)**k,s*(.158+.004*k)) for k in range(7)],.012,acc,4)
+        if q>1:stuff(GLOW if q==3 else BRASS);[rod((.40,.25+.118*cos(a),.225*sin(a)),(.40-(.10 if q==3 else 0),.25+.165*cos(a),.305*sin(a)),.024,('f0b83c','ffb03a')[q-2],4,.003) for a in np.arange(8)*tau/8]
+    elif kind==5:
+        # A tub on a cradle with a live swordfish in it, nose over the rail.
+        carriage(q,w=.125,h=.17);n=7
+        arc=lambda x,r:[v(x,.27-r*sin(a),r*1.05*cos(a)) for a in np.linspace(0,pi,n)]
+        for (x0,x1,r0,r1) in((-.24,.00,.128,.138),(.00,.24,.138,.124)):
+            stuff(WOOD);A,B=arc(x0,r0),arc(x1,r1)
+            for i in range(n-1):tagged(rgb(wood)*(1.16 if i%2 else 1.),A[i],B[i],B[i+1],A[i+1]);tagged(rgb(wood)*.7,A[i+1],B[i+1],B[i],A[i])
+        stuff(WOOD);E=arc(-.24,.128);tagged(rgb(wood)*.9,*E);tagged(rgb(wood)*.9,*E[::-1])
+        for x,r in((-.22,.136),(.0,.146),(.22,.134)):stuff(M);A=arc(x,r);[rod(A[i],A[i+1],.016,bar if q else band,5) for i in range(n-1)];stuff(BRASS);[ball((x,.275,s*r*1.05),.022,band,6) for s in(-1,1)]
+        stuff(ICE);tagged('8fd4ee',v(-.235,.245,-.12),v(-.235,.245,.12),v(.235,.245,.12),v(.235,.245,-.12))
+        stuff(SOFT);swordfish((.04,.285,0),.92,.35,*(('2f5f9e','e6eef2','244a7c'),('2a7fd0','f2f8ff','1a5a9c'),('6a3aa8','f0e2ff','4a2080'),('f0a020','fff4d0','d85a14'))[q])
+        stuff(BRASS);[rod((-.12,.27,s*.135),(-.12,.35,s*.075),.014,band,5) for s in(-1,1)];rod((-.12,.35,-.075),(-.12,.35,.075),.014,band,5)
+        if q>1:stuff(GLOW if q==3 else BRASS);[rod((-.235,.27-.128*sin(a),.134*cos(a)),(-.325,.27-.205*sin(a),.215*cos(a)),.024,('f0b83c','ffb03a')[q-2],4,.003) for a in np.linspace(.2,pi-.2,6)]
+    elif kind==6:
+        # A round brass kettle with a horn, a bubble growing in its mouth.
+        carriage(q,w=.13,h=.17);stuff(M);ball((-.08,.285,0),(.165,.160,.160),bar,16);stuff(BRASS)
+        for x,r in((-.16,.142),(-.01,.150)):lathe([(x-.014,r-.010),(x-.010,r+.006),(x+.010,r+.006),(x+.014,r-.010)],band,14,.285)
+        rod((-.08,.43,0),(-.08,.485,0),.055,band,8,.040);ball((-.08,.505,0),.034,acc,8)
+        lathe([(.05,.060),(.14,.054),(.24,.070),(.32,.118),(.375,.172)],band,14,.285);L=lathe([(.375,.172),(.392,.178),(.398,.160),(.330,.095)],bar if q else 'e9c05a',14,.285);stuff(IRON);disc(L[-1],'1a3a4a')
+        glass((.44,.285,0),.125);glass((.30,.50,.07),.048,'e2f8ff',9);glass((.43,.47,-.10),.034,'e2f8ff',8)
+        stuff(BRASS);curve([v(-.22,.285,0),v(-.30,.30,.02),v(-.31,.38,.04),v(-.24,.42,.03)],.018,band,6)
+        runes(((.19,.060),),.285,q);crown(.36,.285,.155,q,n=9)
+    else:
+        # The heaviest piece on any deck: a hooped bombard on a sledge, its studded shell seen in the mouth.
+        stuff(WOOD)
+        for s in(-1,1):box((0,-.03,s*.17),(.62,.10,.075),wood);box((-.02,.085,s*.17),(.44,.13,.060),rgb(wood)*1.12)
+        stuff(IRON);[box((x,-.055,0),(.075,.055,.44),'33343f') for x in(-.22,.05,.27)]
+        o=(0.,.22);t=.20;stuff(M);lathe([(-.27,.04),(-.255,.140),(-.14,.168),(.05,.172),(.26,.178)],bar,16,.24,0,t,o);stuff(BRASS)
+        for x,r in((-.20,.172),(-.09,.184),(.03,.186),(.15,.190)):stuff(IRON if q<3 else BRASS);lathe([(x-.024,r-.014),(x-.018,r),(x+.018,r),(x+.024,r-.014)],'2b2d37' if q<3 else band,16,.24,0,t,o)
+        stuff(BRASS);L=lathe([(.245,.178),(.270,.214),(.335,.218),(.345,.166),(.300,.158)],band,16,.24,0,t,o);stuff(IRON);disc(L[-1],'0b0c12')
+        c=v(.325*cos(t),.24+.325*sin(t),0);ball(c,.135,'3b3e4b',13);stuff(GLOW if q else BRASS)
+        for i in range(9):h=1-2*(i+.5)/9;a=i*2.4;d=v(cos(a)*sqrt(1-h*h),h,sin(a)*sqrt(1-h*h));rod(c+d*.120,c+d*.168,.024,('ffcf6a','6fd0ff','e08cff','ff8a2a')[q],5,.010)
+        stuff(SOFT);curve([c+v(.09,.08,0),c+v(.15,.15,.02),c+v(.13,.21,.05)],.014,'e8d6a8',5);flame(*(c+v(.12,.20,.05)),.36)
+        stuff(BRASS);ball((-.30,.18,0),.045,band,8);[rod((.0,.22,s*.165),(.0,.22,s*.235),.050,band,8) for s in(-1,1)]
+        runes(((-.145,.170),(.090,.176)),.24,q,t,o);crown(.30,.24,.212,q,t,o,n=10)
+    save('gun_%d_%d'%(kind,q))
+R.seed(41)
+for k in range(4,8):
+    for q in range(4):newgun(k,q)
+def u15():
+    stuff(WOOD);rod((0,0,0),(0,.10,0),.20,'6b4226',10,.17);stuff(BRASS);rod((0,.10,0),(0,.20,0),.05,'d8a53c',7)
+    t=lambda x,y,z:v(x*.82-y*.57,.36+x*.57+y*.82,z);C=lambda r,y,n=14:[t(r*cos(i*tau/n),y,r*sin(i*tau/n)) for i in range(n)]
+    for (r0,y0,r1,y1,c) in((.10,-.10,.25,-.02,'c08a30'),(.25,-.02,.27,.05,'e0a93a'),(.27,.05,.225,.06,'f0c04e')):
+        A,B=C(r0,y0),C(r1,y1);[tagged(rgb(c)*(1.05 if i%2 else .95),A[i-1],B[i-1],B[i],A[i]) for i in range(14)]
+    tagged('c08a30',*C(.10,-.10));stuff(BONE);tagged('f4ead0',*C(.226,.050)[::-1])
+    stuff(ENAMEL);[tagged(c,t(s*.20,.066,0),t(0,.066,.045),t(0,.066,-.045)) or tagged(c,t(s*.20,.066,0),t(0,.066,-.045),t(0,.066,.045)) for s,c in((1,'e2382c'),(-1,'2b3350'))]
+    stuff(BRASS);ball(t(0,.07,0),.030,'f0c04e',7);stuff(GLOW);P=[t(.245*cos(a),.095,.245*sin(a)) for a in np.linspace(.5,5.2,15)];curve(P,.014,'8ffcff',4);d=P[0]-P[1];rod(P[0],P[0]+d*1.5,.050,'8ffcff',5,.003)
+def u16():
+    stuff(WOOD);rod((0,0,0),(0,.08,0),.17,'6b4226',9,.14);[rod((0,.07,s*.06),(.02,.24,s*.12),.020,'6b4226',5) for s in(-1,1)]
+    stuff(BONE);n=9;P=[]
+    for k in range(17):
+        q_=k/16;a=q_*tau*1.9;r=.012+.155*q_**1.25;cx=-.34+.50*q_**.9;cen=v(cx,.36+.05*cos(a)*q_,.05*sin(a)*q_);P.append([cen+v(.0,r*cos(i*tau/n)*(1.+.13*(i%3==0)),r*sin(i*tau/n)*(1.+.13*(i%3==0))) for i in range(n)])
+    for k,(a,b) in enumerate(zip(P,P[1:])):
+        for i in range(n):tagged(rgb(('f6d9b0','e9a878','fff0d8')[(k+i)%3])*(1.04 if i%2 else .96),a[i-1],b[i-1],b[i],a[i])
+    stuff(SOFT);lip=[v(.16+.10*abs(sin(a)),.37+.235*cos(a),.195*sin(a)) for a in np.arange(n)*tau/n]
+    for i in range(n):tagged('ff9a8a',P[-1][i-1],lip[i-1],lip[i],P[-1][i]);tagged('e9705f',P[-1][i],lip[i],lip[i-1],P[-1][i-1])
+    stuff(BRASS);rod((-.42,.36,0),(-.33,.36,0),.040,'f0c04e',8,.026);curve([v(-.36,.34,0),v(-.20,.17,.10),v(.05,.18,.12),v(.17,.28,.08)],.014,'c0392b',5)
+def u17():
+    stuff(BRASS);rod((0,0,0),(0,.07,0),.17,'d8a53c',9,.13);[rod((.10*cos(a),.06,.10*sin(a)),(.13*cos(a),.24,.13*sin(a)),.018,'d8a53c',5,.010) for a in np.arange(4)*tau/4+.4]
+    stuff(GLOW);c=v(0,.47,0)
+    for i in range(5):
+        a=i*tau/5+.18;L=(.34,.30,.33,.27,.31)[i];p=c+v(0,L*cos(a),L*sin(a));l=c+v(0,.125*cos(a-.63),.125*sin(a-.63));r_=c+v(0,.125*cos(a+.63),.125*sin(a+.63))
+        for s in(-1,1):f=c+X*s*.10;A=(p,l,f);B=(p,f,r_);tagged('fff0a8',*(A if s>0 else A[::-1]));tagged('ffc23a',*(B if s>0 else B[::-1]))
+    for a,h in((.5,.20),(2.6,.28),(4.4,.18)):p=v(.20*cos(a),h,.20*sin(a));rod(p-Y*.04,p+Y*.03,.020,'fff3c0',4,.002);rod(p-Y*.04,p-Y*.08,.020,'ffd060',4,.002)
+# The dial and the star are turned to face whoever stands abeam.
+for i,turn_ in((15,-pi/2),(16,0),(17,pi/2)):
+    with at(np.zeros(3),turn_):globals()['u%d'%i]()
+    save('unique_%d'%i)
+# ---- what flies and swims: the fish, the stone, the shell, its fragments, the star, the whale in five poses
+STUFF[0]=0
+def swim(name,bend):swordfish((0,0,0),1.9,bend,'3f93e0','f4fbff','2a6cc0');paintless(name)
+def paintless(name):
+    """Pieces for the sea's own paint: no stuff in alpha."""
+    geo.colors[:]=[c[:3]+b'\0' for c in geo.colors];save(name)
+for i,b in enumerate((-.9,-.45,0,.45,.9)):swim('arms_fish%d'%i,b)
+puck((0,0,0),.34,'e6ecef');paintless('arms_stone')
+ball((0,0,0),.34,'30323d',15)
+for i in range(12):h=1-2*(i+.5)/12;a=i*2.4;d=v(cos(a)*sqrt(1-h*h),h,sin(a)*sqrt(1-h*h));rod(d*.30,d*.45,.07,'e0a63a',5,.02)
+lathe([(-.05,.345),(.05,.345)],'c8362a',12,0);curve([v(.0,.33,0),v(-.08,.50,.04),v(-.20,.56,.02)],.035,'f2dfae',5);paintless('arms_shell')
+lump(v(0,0,0),(.17,.12,.14),'4a4d5c',7);rod((.05,0,0),(.20,.05,.02),.06,'ff9a3a',4,.01);paintless('arms_shard')
+def star():
+    for i in range(5):
+        a=i*tau/5;L=.95;p=v(0,L*cos(a),L*sin(a));l=v(0,.38*cos(a-.63),.38*sin(a-.63));r_=v(0,.38*cos(a+.63),.38*sin(a+.63))
+        for s in(-1,1):f=X*s*.34;A=(p,l,f);B=(p,f,r_);tagged('fffbe0',*(A if s>0 else A[::-1]));tagged('ffd35a',*(B if s>0 else B[::-1]))
+with at(np.zeros(3),pi/2):star()
+paintless('arms_star')
+def whale(name,bend,jaw=0.,flip=0.):
+    """Nose to +x. bend curves the back: above zero the head and tail drop, below zero they rise."""
+    n=12;rows=[(2.35,.10,.16,-.10),(2.15,.34,.46,-.08),(1.6,.56,.66,-.02),(.9,.70,.78,.0),(.1,.72,.76,.02),(-.8,.56,.58,.06),(-1.6,.34,.32,.10),(-2.3,.17,.14,.12),(-2.75,.11,.08,.12)]
+    spine=lambda x:-bend*(x-.1)**2*.20
+    P=[]
+    for x,h,w,c in rows:P.append([v(x,c+spine(x)+h*cos(i*tau/n)-(jaw*.5*max(0,x-1.0) if cos(i*tau/n)<-.2 else 0),w*sin(i*tau/n)) for i in range(n)])
+    for k,(a,b) in enumerate(zip(P,P[1:])):
+        for i in range(n):
+            up=cos((i-.5)*tau/n);c='44799f' if up>.2 else ('5590b4' if up>-.35 else ('f1f4f2' if i%2 else 'c4d2d6'))
+            if k>5 and up<=-.35:c='5590b4'
+            tagged(rgb(c)*(1.04 if i%2 else .97),a[i-1],a[i],b[i],b[i-1])
+    tagged('44799f',*P[0]);tagged('44799f',*P[0][::-1])
+    o=v(-2.7,.12+spine(-2.7),0)
+    for s in(-1,1):
+        T=[o+v(.12,0,0),o+v(-.30,.12-bend*.25,s*.55),o+v(-.72,.16-bend*.35,s*1.05),o+v(-.42,.02,s*.30),o+v(-.30,0,0)];tagged('27506d',*T);tagged('27506d',*T[::-1])
+        F=[v(1.25,-.34+spine(1.2),s*.66),v(.75,-.40+spine(.8),s*.70),v(-.05,-.55+flip*1.1,s*1.75),v(.30,-.50+flip*1.2,s*1.85)]
+        tagged('e4ecec',*F);tagged('27506d',*F[::-1])
+        ball((1.72,-.06+spine(1.72),s*.655),.055,'10141c',6);[ball((2.02-.16*k,.30+spine(2.0)-.05*k,s*.20),.045,'dfe8e6',5) for k in range(3)]
+    f=v(-1.15,.50+spine(-1.15),0);A=[f+v(.30,0,0),f+v(-.18,.26,0),f+v(-.22,-.04,0)];tagged('27506d',*A);tagged('27506d',*A[::-1]);paintless(name)
+for i,(b,j,f) in enumerate(((-.75,.5,-.3),(-.35,.35,.5),(.15,.1,.9),(.65,0,.5),(.95,0,-.1))):whale('arms_whale%d'%i,b,j,f)

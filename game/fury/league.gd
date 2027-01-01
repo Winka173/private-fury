@@ -11,6 +11,7 @@ const BADGES={
 	"chains":"CgkI9KTTxY4JEAIQKw","intact":"CgkI9KTTxY4JEAIQLA","rough":"CgkI9KTTxY4JEAIQLQ","daily":"CgkI9KTTxY4JEAIQLg","day_score":"CgkI9KTTxY4JEAIQLw","deep":"CgkI9KTTxY4JEAIQMA","orders":"CgkI9KTTxY4JEAIQMQ","weekly":"CgkI9KTTxY4JEAIQMg","tickets":"CgkI9KTTxY4JEAIQMw","gifts":"CgkI9KTTxY4JEAIQNA",
 	"jobs":"CgkI9KTTxY4JEAIQNQ","album":"CgkI9KTTxY4JEAIQNg",
 	"stars":"","perfect":"","night":"","chimes":"","wares":"",
+	"skips":"","fished":"","lifted":"","burst3":"","rewinds":"",
 	# Not created on the Play Console yet.
 	"rush":"","rush_full":"","forts":"","siege":"","siege_fast":"","armada":"","rescues":""}
 const BOARDS={"daily":"CgkI9KTTxY4JEAIQNw","deep":"CgkI9KTTxY4JEAIQOA"}

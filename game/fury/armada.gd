@@ -613,6 +613,7 @@ func settle_up(g,story,won):
         return
     var first=story.fleet_best[id]==0
     if first:
+        if not story.owns(16):r.gifts.append(g.Dock.UNIQUE[16])
         story.diamonds+=GEMS[id]
         g.dock.cycle.shards+=SHARDS[id]
         r.gifts.append("+%d kim cương"%GEMS[id])
@@ -620,7 +621,8 @@ func settle_up(g,story,won):
     if fresh(story,id):
         story.fleet_day[id]=story.today()
         r.gold+=SPOILS[id]
-        for i in 4:r.blue[i]+=int(PLANS[id]/2.)
+        for i in r.blue.size():
+            if g.dock.available(0,i):r.blue[i]+=int(PLANS[id]/2.)
         r.gifts.append("Thưởng ngày +%d vàng"%SPOILS[id])
     else:r.gold+=AGAIN
     if first or spent<story.fleet_best[id]:

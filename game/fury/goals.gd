@@ -68,7 +68,12 @@ const DEEDS=[
 	["perfect","medal8+star","Không chê vào đâu được","Lấy đủ ba sao ở %s ải, tính mọi độ khó","perfect",[10, 50, 150],[2, 5, 8],0],
 	["night","boss7","Ngủ không cần đèn","Thắng %s ải Ác mộng","night",[5, 25, 60],[3, 5, 10],0],
 	["chimes","hull23","Đúng từng giây","Để tàu Đồng Hồ điểm chuông %s lần","chimes",[20, 150, 600],[1, 2, 3],0],
-	["wares","hull24","Khách không mời","Cho %s tàu địch vướng hàng của Chợ Nổi","wares",[20, 150, 600],[1, 2, 3],0]
+	["wares","hull24","Khách không mời","Cho %s tàu địch vướng hàng của Chợ Nổi","wares",[20, 150, 600],[1, 2, 3],0],
+	["skips","gun4","Thia lia","Cho đạn Pháo nảy trúng thêm một tàu, %s lần","skips",[20, 200, 1000],[2, 4, 6],0],
+	["fished","gun5","Cá cắn câu","Hạ %s tàu bằng cá kiếm","fished",[10, 100, 400],[2, 4, 6],0],
+	["lifted","gun6","Ngày giặt giũ","Nhốt %s tàu vào bong bóng","lifted",[20, 200, 800],[2, 4, 6],0],
+	["burst3","gun7","Xin lỗi hàng xóm","Hạ ba tàu bằng một viên tạc đạn, %s lần","burst3",[1, 10, 50],[2, 4, 6],0],
+	["rewinds","unique15","Cho tôi làm lại","Thoát chìm nhờ La Bàn Ngược %s lần","rewinds",[1, 10],[3, 6],0]
 ]
 # What the black sail is worth to a captain who already bought it.
 const SAIL_GEMS=20
@@ -115,7 +120,7 @@ func value(port,key):
 			return best
 		"grades":return port.grade.reduce(func(a,b):return a+b,0)
 		"arrows":return port.arrow_grade
-		"uniques":return range(15).filter(func(i):return story.owns(i)).size()
+		"uniques":return range(18).filter(func(i):return story.owns(i)).size()
 		"awake":return bits(port.cycle.awoken)
 		"crew":return bits(port.captains)
 		"sails":return 1+int(story.depth>=5)+int(port.cycle.sail)+bits(port.skins)
@@ -193,6 +198,8 @@ func count_voyage(g,won):
 	var r=g.r
 	for pair in [["kills",r.kills],["grazes",r.grazes],["loops",r.loops],["salvos",r.salvos],["boxes",r.boxes],["boarded",r.get("boarded",0)],["rams",r.rams],
 			["calls",r.get("calls_done",0)],["treasures",r.treasures],["chains",r.chains_won],["gold",r.paid],["trips",1],["wins",int(won)],["rough",r.chosen.count(1)]]:add(pair[0],pair[1])
+	if r.has("arms"):
+		for key in r.arms.tally:add(key,r.arms.tally[key])
 	best("loop_max",r.get("loop_max",0))
 	best("graze_max",r.grazes)
 	best("rich",g.dock.gold)
@@ -229,6 +236,7 @@ func opens(port,key):
 	var n=key.to_int()
 	if key.begins_with("ship"):return port.owned(n)
 	if key.begins_with("gun"):return port.available(0,n)
+	if key.begins_with("bow"):return port.has_bow(n)
 	if key.begins_with("unique"):return port.available(2,n)
 	if key.begins_with("water"):return port.coral.cleared>=10*n
 	if key=="end0":return port.coral.cleared>=port.coral.STAGES

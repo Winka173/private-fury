@@ -4,6 +4,11 @@ const Crew=preload("res://crew.gd")
 const SPEED=17.5
 const PERIOD=.46
 const RANGE=14.
+# The bow: reach, seconds between flights, weight of an arrow and its speed. Bow 0 is the one every ship starts with.
+# A flight is as much lighter as it comes sooner, so all three do the same work at their own best distance.
+const REACH=[14.,10.,18.]
+const RHYTHM=[1.,.68,1.55]
+const FLIGHT=[17.5,17.5,21.5]
 var batch
 var slipstream
 var count=0
@@ -22,6 +27,12 @@ func crew(g,b,total):
             actor.name=name
             b.node.add_child(actor)
         var loc=station(j,total,b.get("fore_archers",false))
+        if b.id==g.player.id and "dock" in g:
+            # The captain's archers hold the bow he chose.
+            var hold=g.dock.bow if g.mode=="home" else g.r.get("bow",0)
+            if actor.get_meta("bow",0)!=hold:
+                actor.set_meta("bow",hold)
+                actor.mesh=g.models.make_mesh("crew_archer"+["","1","2"][hold])
         var age=g.r.get("time",0.)-b.get("draw"+str(j),-10.)
         if b.has("armament"):actor.scale=Vector3.ONE*(.82/b.size)
         actor.position=Vector3(loc.x,.91+.057*absf(loc.x),loc.y)
@@ -38,9 +49,11 @@ func volley(g,b,target,dt):
     var level=g.level(0) if main else (g.level(7) if friendly else 1)
     var count=g.battery.complement(g,b).y
     if not count or (main and level<=0):return
-    var reach=RANGE if main else (10. if friendly else 8.6)
+    var bow=g.r.get("bow",0) if main else 0
+    var reach=REACH[bow] if main else (10. if friendly else 8.6)
     var cadence=PERIOD/(1.+.022*level)+.049*(count-1) if main else (1.31 if friendly else 2.49)
     if main and g.r.get("arrow",0):cadence*=1.36
+    cadence*=RHYTHM[bow]
     timer.bow_cd=maxf(0.,timer.get("bow_cd",.38 if main else 1.07+.15*(absi(b.id)%5))-dt)
     if not target or target.hp<=0 or target.p.distance_squared_to(b.p)>reach*reach:return
     if timer.bow_cd>0.:return
@@ -62,7 +75,7 @@ func volley(g,b,target,dt):
     var port=station(index,count,b.get("fore_archers",false)).rotated(b.dir)*b.size
     b["draw"+str(index)]=g.r.time
     var start=b.p+port
-    var speed=SPEED if friendly else 8.8
+    var speed=FLIGHT[bow] if friendly else 8.8
     var offset=g.battery.aim_offset(start,target,lane)*(.82 if friendly else .49)
     var axis=g.lead(start,target,speed,offset)
     b.bow_dir=axis.angle()-b.dir
@@ -77,9 +90,18 @@ func volley(g,b,target,dt):
         g.shots[-1].damage*=[1.,2.,3.5,5.][g.r.arrow_grade]
         g.shots[-1].hook=g.r.arrow==1
         g.shots[-1].double=g.r.arrow==2
+        if bow:
+            # Blows are whole numbers, so what a lighter or heavier arrow is owed is carried to the next one.
+            var due=ceili(g.shots[-1].damage)*RHYTHM[bow]+g.r.get("bow_owed",0.)
+            g.shots[-1].damage=floorf(due)
+            g.r.bow_owed=due-floorf(due)
+            if due<1.:
+                # Less than one point is owed: this archer holds his arrow for the next flight.
+                g.shots.pop_back()
+                return
         if g.r.arrow==2:
-            g.shots[-1].life=17./speed
-            g.shots[-1].flight=17.
+            g.shots[-1].life=(REACH[bow]+3.)/speed
+            g.shots[-1].flight=REACH[bow]+3.
     g.effect(start,"pluck")
 
 func land(g,e,point,axis):

@@ -142,7 +142,7 @@ func paint(g,node):
         # Each kind has its own mesh in four qualities, the same piece as on its icon.
         var length=bore if selected else [1.,1.19,.83][barrel]
         gun.scale=Vector3(.90*length,.90,.90)
-        var grade=clampi(g.ui.seen_grade(kind) if home else g.r.get("grades",[0,0,0,0])[kind],0,3)
+        var grade=clampi(g.ui.seen_grade(kind) if home else g.r.get("grades",[0,0,0,0,0,0,0,0])[kind],0,3)
         var piece=kind*4+grade
         if gun.get_meta("piece",-1)!=piece:
             gun.set_meta("piece",piece)
@@ -186,7 +186,7 @@ func paint(g,node):
     for i in 2:
         var spot=Deck.UNIQUE[id][tier-1][i]
         var prop=node.get_node_or_null("Unique%d"%i)
-        var shown=int(carried[i]) in range(15) and spot.y>0. and (i==0 or carried[1]!=carried[0])
+        var shown=int(carried[i]) in range(18) and spot.y>0. and (i==0 or carried[1]!=carried[0])
         if not shown:
             if prop:prop.visible=false
             continue

@@ -40,7 +40,7 @@ func run():
     var port=g.dock
     port.path=""
     port.coral.cleared=80
-    port.grade=[1,1,1,1]
+    port.grade=[1,1,1,1,0,0,0,0]
     for part in [[2,11,14.,18.],[9,13,40.,12.],[5,9,239.,16.]]:
         port.hull=part[0]
         port.tiers[part[0]]=3

@@ -37,8 +37,8 @@ func run():
     port.coral.cleared=46
     port.coral.selected=45
     port.gold=5200
-    port.prints=[70,9,31,4]
-    port.grade=[1,2,0,1]
+    port.prints=[70,9,31,4,0,0,0,0]
+    port.grade=[1,2,0,1,0,0,0,0]
     port.tiers[5]=3
     port.hull=5
     port.kits[5]=[0,3,10]
@@ -94,7 +94,7 @@ func run():
     g.action("back")
     check(ui.sheet=="","back returns to port")
     port.coral.cleared=5
-    port.grade=[0,0,0,0]
+    port.grade=[0,0,0,0,0,0,0,0]
     port.hull=0
     g.home()
     ui.select_item("slot0")
@@ -174,13 +174,13 @@ func quay_checks(port,ui):
     port.tiers[5]=3
     port.kits[5]=[0,3,10]
     g.home()
-    port.prints=[70,0,0,0]
-    port.grade=[1,2,0,1]
+    port.prints=[70,0,0,0,0,0,0,0]
+    port.grade=[1,2,0,1,0,0,0,0]
     check(ui.goal().key=="slot0" and ui.goal().hot,"goal points at the ready gun")
     await tap(ui,"goal")
     check(ui.sheet=="gear" and g.studio.aim==0,"goal opens that gun")
     ui.select_item("back")
-    port.prints=[0,0,0,0]
+    port.prints=[0,0,0,0,0,0,0,0]
     port.gold=0
     check(ui.goal().key=="chart" and "Cá Đao" in ui.goal().text,"goal names the next ship")
     for row in [["shop_goals","goals"],["shop_album","album"],["shop_tale0","tale"],["back","album"],["back","goals"],["feats","feats"],["shop_records","records"],["shop_crowns","crowns"]]:

@@ -193,6 +193,7 @@ func draw(g):
             if z.has("track"):put(z.p,Vector2.RIGHT,Vector2.ONE*z.radius*1.5,Color(9.,0.,z.born,.75*minf(1.,(r.time-z.born)*2.)),Color("06222e"))
         g.craft.marks(g,self)
         g.foes.marks(g,self)
+        g.arms.marks(g,self)
         g.siege.marks(g,self)
         g.kings.sky.marks(g,self)
         g.sides.marks(g,self)

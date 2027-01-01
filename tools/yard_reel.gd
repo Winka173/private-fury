@@ -18,8 +18,8 @@ func run():
     port.coral.selected=65
     port.coral.diamonds=16
     port.gold=5200
-    port.prints=[140,9,31,4]
-    port.grade=[1,2,0,1]
+    port.prints=[140,9,31,4,0,0,0,0]
+    port.grade=[1,2,0,1,0,0,0,0]
     port.hull=5
     port.tiers[5]=3
     port.kits[5]=[0,3,10]

@@ -59,7 +59,7 @@ func allowed(contract):
     return contract==4 or not (claims & (1<<contract))
 
 func enhance(id):
-    if id<0 or id>=15 or shards<3 or awoken & (1<<id):return false
+    if id<0 or id>=18 or shards<3 or awoken & (1<<id):return false
     awoken|=1<<id
     shards-=3
     return true

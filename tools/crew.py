@@ -87,3 +87,19 @@ as_(0);rod((-.105,.27,.045),(-.120,.47,-.045),.040,'7a4426',6,.046);[rod((-.120,
 legs('4a4a52');torso('apron');arms(False);head('8a3a1c');as_(5,3);ring(.612,.655,.090,.055,HAT,8);as_(6);rod((.066,.16,.142),(.066,.40,.142),.013,'9b683d',5);box((.066,.41,.142),(.12,.062,.062),'5a5c68');done('smith')
 legs('5a4a3a');torso('stripes');arms(True);head(None,'2e2420');bandana();as_(0);box((.195,.335,0),(.20,.17,.25),'b98149');[box((.195,.335,z),(.21,.18,.022),'e0ac62') for z in(-.10,.10)];done('porter')
 legs('8a5a4a','5a3426');torso('dress');arms(True);head(None,'8a4a22');as_(5);lump((-.085,.62,0),(.050,.048,.048),'8a4a22',9);as_(5,3);ring(.628,.650,.150,.146,HAT,10);ring(.650,.692,.080,.062,'d4d4d4',8);as_(6);rod((.066,.150,.142),(.066,.215,.142),.055,'c08a50',8,.075);[lump((.066+.03*cos(q),.226,.142+.03*sin(q)),(.026,.024,.026),c,6) for q,c in((0,'e2453a'),(2,'f0c04e'),(4,'7fb53c'))];done('woman')
+# The two other bows. Short: a thick horn recurve. Long: taller than the archer, held at its lower third.
+def bowman(name,kind):
+    legs('3f4a3a','4a3426');torso('shirt');arms(True,'6b4226');head(None,'4a3020');as_(5,3);ring(.515,.625,.104,.100,HAT,8,.90,1.,-.018,cap=False);ring(.625,.690,.100,.022,'d4d4d4',8,.90,1.,-.022)
+    as_(3);g=.243
+    if kind==1:
+        pts=[v(.080+.105*(1-(j/3.)**2)+.060*max(0,abs(j)-2),g+.058*j,-.142) for j in range(-3,4)];curve(pts,.024,'7a3a20',5)
+        for s in(-1,1):rod((pts[3+3*s]),pts[3+3*s]+v(.045,.030*s,0),.020,'f4ead0',5,.006)
+        rod(pts[2],pts[4],.030,'e0a93a',6)
+    else:
+        q=np.linspace(-.20,.50,10);top=.50;low=-.20;pts=[v(.070+.120*(1-((y-.15)/.35)**2),g+y,-.142) for y in q];curve(pts,.016,'e0b060',5)
+        for k in(1,3,6,8):rod(pts[k]-Y*.010,pts[k]+Y*.010,.024,'8a2a20',5)
+        rod(v(pts[3][0],g-.035,-.142),v(pts[3][0],g+.035,-.142),.026,'5a2a18',6)
+    string=(.080,g,-.142) if kind==1 else (.062,g+.04,-.142);[rod(p,string,.004,'fff3d8',3,caps=False) for p in(pts[0],pts[-1])]
+    as_(0);rod((-.105,.27,.045),(-.120,.47 if kind==1 else .54,-.045),.040,'7a4426' if kind==1 else '3a5a4a',6,.046);[rod((-.120,.45,-.045),(-.128+.02*i,.545+.07*(kind==2),-.075+.03*i),.008,('e2453a','fff3d8','f0c04e')[i],4,.015) for i in range(3)];done(name)
+R.seed(78)
+bowman('archer1',1);bowman('archer2',2)

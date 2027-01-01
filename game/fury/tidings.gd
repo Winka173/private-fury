@@ -119,7 +119,7 @@ func pay(g,c,gold,plans=0,life=0.):
     var r=g.r
     var amount=roundi(gold*(1.+.22*r.zone))
     r.gold+=amount
-    if plans:r.blue[g.Coral.ROUTES[r.stop][4]]+=plans
+    if plans:r.blue[g.Coral.focus(r.stop)]+=plans
     if life>0.:g.heal(roundi(g.player.max*life))
     g.gain_charge(20.,"loop")
     r.calls_done+=1
@@ -259,7 +259,7 @@ func do_fireship(g,c,_dt):
         c.empty=true
         c.p_paid=true
         g.r.gold+=20+5*g.r.zone
-        g.r.blue[g.Coral.ROUTES[g.r.stop][4]]+=3
+        g.r.blue[g.Coral.focus(g.r.stop)]+=3
         g.r.calls_done+=1
         g.dock.goals.see("sea_fireship")
         g.effect(c.p,"heal","+3 bản vẽ")

@@ -299,7 +299,7 @@ func abilities(g,dt,target):
                 break
     for id in r.uniques:
         if id==2:g.anchor_sweep(dt,target)
-        if id in [-1,2,4,5,8,12,14] or r.time<r.ready.get(id,3.):continue
+        if id>14 or id in [-1,2,4,5,8,12,14] or r.time<r.ready.get(id,3.):continue
         if id==3:
             r.ready[id]=r.time+9.
             r.mines.append([p,r.time+3.,22.,true])
@@ -338,7 +338,7 @@ func depth_tick(g):
     if r.time<r.floor*45.:return
     r.floor+=1
     r.gold+=50
-    r.blue[(r.floor-2)%4]+=6
+    r.blue[g.Coral.turn(g.dock,r.floor-2)]+=6
     if r.floor%5==1:
         r.curses+=1
         r.rough=true

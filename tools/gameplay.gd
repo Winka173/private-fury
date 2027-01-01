@@ -24,8 +24,8 @@ func run():
     var port=g.dock
     port.path=""
     port.gold=5200
-    port.prints=[70,60,70,60]
-    port.grade=[2,1,2,1]
+    port.prints=[70,60,70,60,0,0,0,0]
+    port.grade=[2,1,2,1,0,0,0,0]
     port.coral.diamonds=16
     if OS.get_environment("SEG")=="V":
         # A short fight for judging gunfire frame by frame.

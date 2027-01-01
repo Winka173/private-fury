@@ -86,7 +86,7 @@ func read_crate(s):
     catch={"side":0 if s.begins_with("Trái") else 1,"at":g.clock,"step":part[0].get_slice("+",1).to_int() if "+" in part[0] else 0,"plans":0,"gun":-1}
     if part.size()>1:
         catch.plans=part[1].to_int()
-        for k in 4:
+        for k in ui.Kit.GUN.size():
             if part[1].ends_with(ui.Kit.GUN[k]):catch.gun=k
 
 func haul(diagram,under=false):

@@ -77,7 +77,7 @@ func run():
     g.finish(false)
     ui.select_item("home")
     check(ui.sheet=="gear" and ui.candidate==3 and ui.focus_slot==1,"return to gun")
-    check(world.cleared==0 and port.wins==0 and port.gold==0 and port.prints==[0,0,0,0] and port.journal.entries.is_empty() and port.voyages==0 and not port.owned(16),"sandbox does not pay")
+    check(world.cleared==0 and port.wins==0 and port.gold==0 and port.prints.max()==0 and port.journal.entries.is_empty() and port.voyages==0 and not port.owned(16),"sandbox does not pay")
     ui.select_item("back")
     world.cleared=80
     port.kits[0][2]=0

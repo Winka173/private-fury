@@ -109,15 +109,24 @@ const ROUTES=[
 ]
 const GIFTS=["Liên thanh","Hải Ưng","Vòi dầu cháy","+4 bản vẽ Liên thanh","+4 bản vẽ Đại bác","Bình sương giá","+6 bản vẽ Đại bác","+6 bản vẽ Liên thanh","+8 bản vẽ Đại bác","Neo Vua Hải Tặc",
     "Pháo chùm","Tê Giác","Phao mồi","Pháo mũi","Cột điện","Tên móc","Căng gió","+6 bản vẽ Liên thanh","+6 bản vẽ Pháo chùm","Hàm Cá Mập",
-    "Súng cối","+7 bản vẽ Đại bác","Ong Chúa","Song Kình","Thùng độc","+7 bản vẽ Đại bác","Pháo Đài","+7 bản vẽ Pháo chùm","+7 bản vẽ Súng cối","Vòi Mực Kraken",
-    "Tinh chỉnh súng","+8 bản vẽ Súng cối","+8 bản vẽ Đại bác","+8 bản vẽ Liên thanh","+8 bản vẽ Pháo chùm","+8 bản vẽ Súng cối","+8 bản vẽ Đại bác","+8 bản vẽ Liên thanh","+8 bản vẽ Pháo chùm","Pháo sương Hải Long",
-    "+9 bản vẽ Liên thanh","+9 bản vẽ Pháo chùm","Tên xuyên","+9 bản vẽ Đại bác","+9 bản vẽ Liên thanh","+9 bản vẽ Pháo chùm","+9 bản vẽ Súng cối","+9 bản vẽ Đại bác","+9 bản vẽ Liên thanh","Súng phun lửa Phượng Hoàng",
-    "+10 bản vẽ Đại bác","+10 bản vẽ Liên thanh","+10 bản vẽ Pháo chùm","+10 bản vẽ Súng cối","+10 bản vẽ Đại bác","+10 bản vẽ Liên thanh","+10 bản vẽ Pháo chùm","+10 bản vẽ Súng cối","+10 bản vẽ Đại bác","Đèn U Linh",
-    "Phẩm Cam và nhánh súng","+11 bản vẽ Đại bác","+11 bản vẽ Liên thanh","+11 bản vẽ Pháo chùm","+11 bản vẽ Súng cối","+11 bản vẽ Đại bác","+11 bản vẽ Liên thanh","+11 bản vẽ Pháo chùm","+11 bản vẽ Súng cối","Đinh Ba Sấm",
-    "+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Đại bác","+12 bản vẽ Liên thanh","+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Đại bác","+12 bản vẽ Liên thanh","+12 bản vẽ Pháo chùm","Vảy Leviathan và Biển Vô Tận",
-    "+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo chùm","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo chùm","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh",
-    "+14 bản vẽ Pháo chùm","+14 bản vẽ Súng cối","+14 bản vẽ Đại bác","+14 bản vẽ Liên thanh","+14 bản vẽ Pháo chùm","+14 bản vẽ Súng cối","+14 bản vẽ Đại bác","+14 bản vẽ Liên thanh","+14 bản vẽ Pháo chùm","Buồm Sao Mẹ"
+    "Súng cối","+7 bản vẽ Đại bác","Ong Chúa","Song Kình","Thùng độc","Pháo nảy","Pháo Đài","+7 bản vẽ Pháo chùm","+7 bản vẽ Pháo nảy","Vòi Mực Kraken",
+    "Tinh chỉnh súng","+8 bản vẽ Súng cối","+8 bản vẽ Đại bác","+8 bản vẽ Pháo nảy","+8 bản vẽ Pháo chùm","Pháo cá kiếm","+8 bản vẽ Đại bác","+8 bản vẽ Pháo nảy","+8 bản vẽ Pháo cá kiếm","Pháo sương Hải Long",
+    "+9 bản vẽ Liên thanh","+9 bản vẽ Pháo chùm","Tên xuyên","+9 bản vẽ Pháo cá kiếm","+9 bản vẽ Pháo nảy","Pháo bong bóng","+9 bản vẽ Súng cối","+9 bản vẽ Pháo cá kiếm","+9 bản vẽ Pháo bong bóng","Súng phun lửa Phượng Hoàng",
+    "+10 bản vẽ Đại bác","+10 bản vẽ Liên thanh","+10 bản vẽ Pháo nảy","+10 bản vẽ Pháo bong bóng","+10 bản vẽ Đại bác","Pháo tạc đạn","+10 bản vẽ Pháo cá kiếm","+10 bản vẽ Pháo bong bóng","+10 bản vẽ Pháo tạc đạn","Đèn U Linh",
+    "Phẩm Cam và nhánh súng","+11 bản vẽ Pháo tạc đạn","+11 bản vẽ Pháo nảy","+11 bản vẽ Pháo bong bóng","+11 bản vẽ Súng cối","+11 bản vẽ Đại bác","+11 bản vẽ Pháo tạc đạn","+11 bản vẽ Pháo cá kiếm","+11 bản vẽ Súng cối","Đinh Ba Sấm",
+    "+12 bản vẽ Pháo chùm","+12 bản vẽ Pháo tạc đạn","+12 bản vẽ Pháo nảy","+12 bản vẽ Pháo bong bóng","+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Pháo cá kiếm","+12 bản vẽ Pháo tạc đạn","+12 bản vẽ Pháo chùm","Vảy Leviathan và Biển Vô Tận",
+    "+13 bản vẽ Đại bác","+13 bản vẽ Pháo bong bóng","+13 bản vẽ Pháo nảy","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo tạc đạn","+13 bản vẽ Pháo cá kiếm","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh",
+    "+14 bản vẽ Pháo nảy","+14 bản vẽ Pháo bong bóng","+14 bản vẽ Pháo cá kiếm","+14 bản vẽ Súng cối","+14 bản vẽ Đại bác","+14 bản vẽ Liên thanh","+14 bản vẽ Pháo chùm","+14 bản vẽ Pháo tạc đạn","+14 bản vẽ Đại bác","Mảnh Sao và Buồm Sao Mẹ"
 ]
+# Stages whose crates hold plans for one of the four later guns instead of the gun in ROUTES. The voyage itself is the same.
+const SEAM={28:4,33:4,37:4,44:4,52:4,62:4,72:4,82:4,90:4,38:5,43:5,47:5,56:5,67:5,76:5,87:5,92:5,48:6,53:6,57:6,63:6,73:6,81:6,91:6,58:7,61:7,66:7,71:7,77:7,86:7,97:7}
+static func focus(stop):return SEAM.get(stop,ROUTES[stop][4])
+# What a crate with this gun in it pays in plans.
+static func plan(stop,gun):return focus(stop) if stop>=0 and gun==ROUTES[stop][4] else gun
+# One gun after another, of those the captain has.
+static func turn(port,n):
+    var have=range(port.GUN.size()).filter(func(i):return i<4 or port.available(0,i))
+    return have[n%have.size()]
 # The kinds of fury/foes.gd each sea brings besides its own fleet, in turn. Every sea shows
 # one or two for the first time. The first stage of a sea starts with the first in its row; "from" in foes.gd holds back the other.
 const FOES=[["flyer"],["croc","flyer"],["miner","volt","croc"],["whaler","breaker","miner"],["mortar","spitter","whaler"],["lantern","volt","whaler","miner"],["ray","siren","mortar"],["eel","angler","ray","breaker"],["comet","spitter","eel","whaler","ray"],
@@ -318,6 +327,10 @@ func owns(item):
     if item<0:return true
     if item<3:return cleared>=[3,6,10][item]
     if item<6:return feats[item-3]>=GOALS[item-3]
+    # The first star chest opened on Nightmare, and the first sea battle won.
+    if item==15:return chests[2].any(func(bits):return bits>0)
+    if item==16:return fleet_best.any(func(t):return t>0)
+    if item==17:return cleared>=STAGES
     return item<15 and cleared>=[15,25,20,30,40,50,60,70,80][item-6]
 
 func crown(zone,hull):
@@ -362,9 +375,12 @@ func gift(level):
     var text=GIFTS[level]
     if level+1 in [18,20,34,45,48,55,60,70,75,80]:
         text+="  ·  "+{18:"Thiết Giáp",20:"Hải Tặc",34:"Lôi Điểu",45:"Hỏa Long",48:"Cá Đao",55:"Lốc Xoáy",60:"U Linh",70:"Hải Thần",75:"Đô Đốc",80:"Long Vương"}[level+1]
+    if level+1 in [5,12]:text+="  ·  "+{5:"Cung ngắn",12:"Trường cung"}[level+1]
     return text
 
+const TIPS={28:"Pháo nảy trúng cả hàng tàu  ·  Săn ở ải 29",38:"Cá kiếm tự tìm tàu nhanh  ·  Săn ở ải 39",48:"Bong bóng nhấc tàu nhỏ đang áp sát  ·  Săn ở ải 49",58:"Tạc đạn quét hạm đội dàn rộng  ·  Săn ở ải 59",12:"Trường cung bắn trước khi địch tới gần  ·  Đổi ở ô Cung"}
 func tip(level):
+    if TIPS.has(level):return TIPS[level]
     if level>=10:
         return ["Pháo chùm chặn tàu đâm  ·  Săn ở ải 12","Súng cối phá hộ vệ  ·  Săn ở ải 21","Nòng dài để giữ khoảng cách  ·  Tinh chỉnh ở cảng","Tên xuyên đội hình  ·  Nhận ở ải 43","Liên thanh hạ phục binh  ·  Săn ở ải 2","Diệt tàu sửa trước  ·  Dùng Đèn U Linh từ ải 60","Đinh Ba Sấm trị cụm tàu  ·  Nhận ở ải 70","Rời vệt sáng trước khi sao chạm nước","Vòng qua bóng tối, đừng chạy ngang giữa"][int(level/10)-1]
     if level==0:return "Lái ngang mục tiêu để cả hai Đại bác luân phiên bắn"
@@ -414,8 +430,10 @@ func settle(g,won):
         cleared+=1
         selected=mini(STAGES-1,cleared)
         r.gifts.append(GIFTS[level])
+        for i in [1,2]:
+            if cleared==g.Dock.BOW_AT[i]:r.gifts.append(g.Dock.BOW[i])
         if level in [3,4,6,7,8]:r.blue[ROUTES[level][4]]+=[0,0,0,4,4,0,6,6,8,0][level]
-        if level>=10 and GIFTS[level].begins_with("+"):r.blue[ROUTES[level][4]]+=5+r.zone
+        if level>=10 and GIFTS[level].begins_with("+"):r.blue[focus(level)]+=5+r.zone
         for i in range(1,20):
             if cleared==g.Dock.OPEN[i]:
                 inherit_kit(g.dock,i)

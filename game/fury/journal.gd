@@ -71,7 +71,7 @@ func record(g,outcome):
     for i in r.chosen.size():
         branches.append(PATHS[2 if i in r.skipped else r.chosen[i]])
     var reward=[]
-    for i in 4:
+    for i in r.blue.size():
         if r.blue[i]:reward.append("%s ×%d"%[g.Dock.GUN[i],r.blue[i]])
     var now=Time.get_datetime_dict_from_system()
     var stamp="%02d/%02d %02d:%02d"%[now.day,now.month,now.hour,now.minute]

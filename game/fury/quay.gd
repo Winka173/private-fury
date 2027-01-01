@@ -82,7 +82,7 @@ func goal():
 func prize_of(stop):
     for h in Kit.OPEN.size():
         if Kit.OPEN[h]==stop+1 and not Kit.GOLDEN.has(h):return {"hull":h,"rank":1,"name":Kit.HULLS[h]}
-    var text=Coral.GIFTS[stop].replace(" và Biển Vô Tận","")
+    var text=Coral.GIFTS[stop].replace(" và Biển Vô Tận","").replace(" và Buồm Sao Mẹ","")
     var art=spoil_art(text)
     if text.begins_with("+") or art[0]=="chest1":return {}
     return {"art":art[0],"name":text}
@@ -227,13 +227,13 @@ func slot_card(port,i,box):
     draw_texture_rect(tex("glow"),Rect2(mid-Vector2(80,84),Vector2(160,150)),false,Color(col,.30))
     if i<2:paint_art("gun"+str(item),mid+Vector2(0,1),96)
     elif item>=0:paint_art("unique"+str(item),mid-Vector2(0,6),100)
-    elif g.dock.available(2,0) or g.dock.coral and range(15).any(func(k):return g.dock.available(2,k)):
+    elif g.dock.available(2,0) or g.dock.coral and range(Kit.UNIQUE.size()).any(func(k):return g.dock.available(2,k)):
         turn_to(mid-Vector2(0,6),0.,Vector2.ONE*1.5)
         gun_mark(Vector2.ZERO,-1,true)
         turn_to(Vector2.ZERO)
     else:paint_art("lock",mid-Vector2(0,6),56,Color(.8,.86,.88))
     text_at(["Mạn trái","Mạn phải","Độc nhất"][i],box.position+Vector2(20,19),18,Color("d6c8ab"),-1,3)
-    fit((Kit.UNIQUE[item] if i==2 else Kit.GUN[item]) if item>=0 else ("Trống" if range(15).any(func(k):return g.dock.available(2,k)) else "Qua ải 3"),Vector2(mid.x,box.end.y-19),box.size.x-18,20,PAPER)
+    fit((Kit.UNIQUE[item] if i==2 else Kit.GUN[item]) if item>=0 else ("Trống" if range(Kit.UNIQUE.size()).any(func(k):return g.dock.available(2,k)) else "Qua ải 3"),Vector2(mid.x,box.end.y-19),box.size.x-18,20,PAPER)
     if i<2:
         for k in rank:gem_dot(Vector2(box.end.x-(42 if can_raise(item) else 18)-19*k,box.position.y+18),7.,TIERCOL[rank].lightened(.3))
         if can_raise(item):up_mark(Vector2(box.end.x-16,box.position.y+16),.9)
@@ -1122,7 +1122,7 @@ func stat_line(y,t=9.):
 func gun_goal():
     var best={}
     var port=g.dock
-    for k in 4:
+    for k in Kit.GUN.size():
         if not port.available(0,k) or port.grade[k]>=port.grade_cap():continue
         var need=Kit.COST[port.grade[k]]
         var have=port.prints[k]
@@ -1139,7 +1139,7 @@ func finds():
     if r.kind=="demo" or not g.dock.coral:return list
     for gift in r.gifts:
         for part in str(gift).split("  ·  "):
-            var text=part.replace(" và Biển Vô Tận","")
+            var text=part.replace(" và Biển Vô Tận","").replace(" và Buồm Sao Mẹ","")
             var id=Kit.HULLS.find(text)
             if id>=0:list.append({"type":"hull","id":id})
             id=Kit.UNIQUE.find(text)
@@ -1148,7 +1148,7 @@ func finds():
             if id>=0:list.append({"type":"gun","id":id})
     if r.kind=="story" and r.won and r.stop%10==9 and r.stop<Coral.STAGES-1 and Coral.GIFTS[r.stop] in r.gifts:list.append({"type":"sea","id":int(r.stop/10)+1})
     # The last stage of all closes the story, and only then shows its gift.
-    if r.kind=="story" and r.won and r.stop==Coral.STAGES-1 and Coral.GIFTS[r.stop] in r.gifts:list=[{"type":"ending"},{"type":"trim","kind":Trim.SAIL,"id":10}]
+    if r.kind=="story" and r.won and r.stop==Coral.STAGES-1 and Coral.GIFTS[r.stop] in r.gifts:list=[{"type":"ending"},{"type":"trim","kind":Trim.SAIL,"id":10},{"type":"unique","id":17}]
     return list
 
 func star_time(k):return .55+.28*k
@@ -1204,7 +1204,7 @@ func report_panel(done):
     if r.has("star_now") and r.won and tier<2 and r.star_was&1==0 and story.grade_open(tier+1,int(r.stop/10)):news.append(["Đã mở Tinh anh ở vùng biển này","Đã mở Ác mộng ở vùng biển này"][tier])
     for gift in r.gifts:
         for part in str(gift).split("  ·  "):
-            for piece in (part.split(" và ") if "kim cương" in part else [part.replace(" và Biển Vô Tận","")]):
+            for piece in (part.split(" và ") if "kim cương" in part else [part.replace(" và Biển Vô Tận","").replace(" và Buồm Sao Mẹ","")]):
                 var text=piece.strip_edges()
                 # A score or a miss is news, not a gift.
                 if ["Điểm","Kỷ lục","Vượt","Chưa","Phá ","Tàu địch còn lại","Thân kỳ hạm địch"].any(func(w):return text.begins_with(w)):news.append(text)
@@ -1224,7 +1224,7 @@ func report_panel(done):
     if not demo:
         # Gold rolls, plans land one gun at a time.
         var items=[["coin",r.paid]]
-        for k in 4:
+        for k in r.blue.size():
             if r.blue[k]:items.append(["gun"+str(k),r.blue[k]])
         var w=minf(150.,(R-L)/items.size())
         for k in items.size():
@@ -1232,6 +1232,11 @@ func report_panel(done):
             if u<=0.:continue
             var at=Vector2(c.x+(k-(items.size()-1)*.5)*w,row+30)
             var hop=1.+.25*sin(u*PI)
+            if items.size()>5:
+                # Plans for many guns at once: each picture with its number below.
+                paint_art(items[k][0],at-Vector2(0,16),(46. if k==0 else 56.)*hop,Color(1,1,1,u))
+                bold("+"+coins_text(roundi(items[k][1]*(1. if g.test else smoothstep(0.,.8,t-.7-.16*k)))),at+Vector2(0,22),w-4,22,Color("ffd76a") if k==0 else PAPER,Color(0,0,0,0))
+                continue
             if k:paint_art("scroll",at-Vector2(34,-2),44,Color(1,1,1,u))
             paint_art(items[k][0],at-Vector2(30 if k==0 else 26,2 if k else 0),(50. if k==0 else 58.)*hop,Color(1,1,1,u))
             var amount=roundi(items[k][1]*(1. if g.test else smoothstep(0.,.8,t-.7-.16*k)))
@@ -1468,8 +1473,10 @@ func workshop(action_id,n):
         star_page=not star_page
         return
     if action_id=="unlock":
+        var fresh=not g.dock.coral.owns(15)
         var got=g.dock.coral.open_chests(g.dock,grade,sea_index)
         if got==[0,0]:return
+        if fresh and g.dock.coral.owns(15):stage.play("item",{"art":"unique15","name":Kit.UNIQUE[15],"title":"VŨ KHÍ ĐỘC NHẤT","note":Kit.DESC[15],"col":Color("5fe0cf")})
         g.persist()
         sound("gem" if got[1] else "coin")
         if got[0] and got[1]:feedback("+%d vàng  ·  +%d kim cương"%got)
