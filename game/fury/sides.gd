@@ -357,6 +357,7 @@ static func wreck_of(look):
 
 func dress(g,b,view):
     view.dressed=true
+    g.craft.still(g,view.node,b.look)
     b.faction=wreck_of(b.look)
     var node=view.node
     node.mesh=light(g.models,b.look)

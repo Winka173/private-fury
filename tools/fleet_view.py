@@ -8,7 +8,7 @@ from fleet20 import SHIPS
 A=pathlib.Path(sys.argv[1]);OUT=sys.argv[2];MODE=sys.argv[3]
 def load(n):
     d=(A/(n+'.geo')).read_bytes();k=struct.unpack('<I',d[:4])[0];return np.frombuffer(d,'<f4',k*3,4).reshape(-1,3,3).copy(),np.frombuffer(d,np.uint8,k*4,4+12*k).reshape(-1,3,4)[:,0,:3].astype(float)
-N=len(SHIPS);SC=[.74,.80,.87,.935,1.];LEN=[22,28,29,27,31,36,23,32,31,29,32,29,28,34,32,37,38,25,26,30,30,31,32]
+N=len(SHIPS);SC=[.74,.80,.87,.935,1.];LEN=[22,28,29,27,31,36,23,32,31,29,32,29,28,34,32,37,38,25,26,30,30,31,32,31,30]
 def view(tri,col,px,yaw,span=9.6,pitch=48,cy=1.6):
     c,s=np.cos(yaw),np.sin(yaw);R=np.array([[c,0,s],[0,1,0],[-s,0,c]]);t=(tri@R.T).astype('f');sc=EmbreeScene();TriangleMesh(sc,t)
     p=np.radians(pitch);f=np.array([0,-np.sin(p),-np.cos(p)]);u=np.array([0,np.cos(p),-np.sin(p)]);r=np.array([1,0,0.]);g=(np.arange(px)+.5)/px-.5;gx,gy=np.meshgrid(g*span,-g*span)

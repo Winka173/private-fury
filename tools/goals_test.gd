@@ -59,7 +59,7 @@ func tables():
         check(has_art(d[1]),"%s has a picture"%d[0])
     check(ids.size()>=40 and ids.size()<=65 and g.league.BADGES.size()==ids.size(),"%d achievements"%ids.size())
     check(points<=1000,"%d points"%points)
-    check(gems>=400 and gems<=740,"%d diamonds in all"%gems)
+    check(gems>=400 and gems<=750,"%d diamonds in all"%gems)
     var Lore=Goals.lore()
     var keys=[]
     for p in Lore.PAGES:
@@ -272,7 +272,7 @@ func pay():
     for p in Goals.lore().PAGES:book.see(p[1])
     port.coral.feats=[5,20,3]
     port.records=[1,1,1,1]
-    port.shop.ships=(1<<23)-1
+    port.shop.ships=(1<<25)-1
     for had in [false,true]:
         book.paid.album=2
         port.skins=16 if had else 0

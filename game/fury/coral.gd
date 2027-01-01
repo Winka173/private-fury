@@ -420,6 +420,8 @@ func settle(g,won):
             if cleared==g.Dock.OPEN[i]:
                 inherit_kit(g.dock,i)
                 if g.Dock.HULLS[i] not in r.gifts:r.gifts.append(g.Dock.HULLS[i])
+        for i in g.Dock.GOLDEN:
+            if cleared==g.Dock.OPEN[i]:r.gifts.append("Mở bán "+g.Dock.HULLS[i])
         if level==2:
             for kit in g.dock.kits:
                 if kit[2]<0:kit[2]=0

@@ -107,7 +107,7 @@ func move_on(g):
     g.kings.drop_body()
     g.stop_index=g.Coral.lair(h.list[h.at])
     r.stop=g.stop_index
-    for key in ["sea","way_out","beacon","mines_laid","shafts","extra","stream","sweep","blaze","surge","shades","pieces","eclipse"]:r.erase(key)
+    for key in ["sea","way_out","beacon","mines_laid","shafts","extra","stream","sweep","blaze","wares","surge","shades","pieces","eclipse"]:r.erase(key)
     for key in ["zones","hazards","mines","loot","links","barrage","signals"]:r[key].clear()
     r.extra_vortex=null
     r.boats=r.boats.filter(func(b):return b.get("behavior","")=="wing")

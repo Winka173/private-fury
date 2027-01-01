@@ -23,8 +23,12 @@ func run():
     # BOSSES=21,26 redraws just those.
     # SHIP=4 redraws the five tiers of that one ship.
     # PRIZE=1 redraws the ships sold for diamonds, on their own sheet: a ship a column, a tier a row.
-    var prize=OS.get_environment("PRIZE")!=""
-    var shelf=Image.create(384*3,312*5,false,Image.FORMAT_RGBA8)
+    # TRADE=1 does the same for the two that gold buys.
+    var trade=OS.get_environment("TRADE")!=""
+    var prize=OS.get_environment("PRIZE")!="" or trade
+    var first=23 if trade else 20
+    var wide=2 if trade else 3
+    var shelf=Image.create(384*wide,312*5,false,Image.FORMAT_RGBA8)
     var ship=OS.get_environment("SHIP")
     var only=OS.get_environment("BOSSES")!="" or ship!=""
     var from=101 if ship!="" else (maxi(20,OS.get_environment("BOSSES").get_slice(",",0).to_int())+80 if only else 0)
@@ -54,13 +58,13 @@ func run():
         root.add_child(grid)
         board=Sheet.new()
         grid.add_child(board)
-    for index in (15 if prize else (100 if gallery else 112)):
+    for index in (5*wide if prize else (100 if gallery else 112)):
         if ship!="":
             if index>=100 or index%20!=ship.to_int():continue
         elif only and index<from:continue
         elif "," in OS.get_environment("BOSSES") and not str(index-80) in OS.get_environment("BOSSES").split(","):continue
-        var i=20+index%3 if prize else (int(index/5) if gallery else (index%20 if index<100 else index-80))
-        var rank=1+int(index/3) if prize else (index%5+1 if gallery else 1+int(index/20))
+        var i=first+index%wide if prize else (int(index/5) if gallery else (index%20 if index<100 else index-80))
+        var rank=1+int(index/wide) if prize else (index%5+1 if gallery else 1+int(index/20))
         var ours=i<20 or prize
         var craft
         if ours:
@@ -126,12 +130,12 @@ func run():
             var area=icon.get_used_rect()
             var offset=Vector2i(192,156)-area.size/2
             if prize:
-                shelf.blit_rect(icon,area,Vector2i(384*(index%3),312*int(index/3))+offset)
+                shelf.blit_rect(icon,area,Vector2i(384*(index%wide),312*int(index/wide))+offset)
                 continue
             atlas.fill_rect(Rect2i(384*(index%9),312*int(index/9),384,312),Color(0,0,0,0))
             atlas.fill_rect(Rect2i(384*(index%9),312*int(index/9),384,312),Color(0,0,0,0))
             atlas.blit_rect(icon,area,Vector2i(384*(index%9),312*int(index/9))+offset)
-    var status=OK if gallery else (shelf.save_png(ProjectSettings.globalize_path("res://art/fury_prize.png")) if prize else atlas.save_png(ProjectSettings.globalize_path("res://art/fury_fleet.png")))
+    var status=OK if gallery else (shelf.save_png(ProjectSettings.globalize_path("res://art/fury_%s.png"%("trade" if trade else "prize"))) if prize else atlas.save_png(ProjectSettings.globalize_path("res://art/fury_fleet.png")))
     if not gallery and not prize:bosses.save_png(ProjectSettings.globalize_path("res://art/fury_bosses.png"))
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
     await create_timer(.32).timeout

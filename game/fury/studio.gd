@@ -203,6 +203,7 @@ func paint(g,node):
         prop.position=spot
         prop.scale=Vector3.ONE*1.05
     Trim.show(g,g.views[g.player.id],id,tier,home)
+    g.craft.pose(g,node,id,tier,home)
     var glad=(g.clock if home else g.r.get("time",0.))-g.views[g.player.id].get("cheer_at",-9.)
     var hurt=g.r.get("time",0.)-g.views[g.player.id].get("impact_at",-50.)
     Crew.act(g,watch,"cheer" if glad>=0. and glad<2.2 else ("brace" if not home and hurt>=0. and hurt<.5 else "spy"),g.get_process_delta_time())

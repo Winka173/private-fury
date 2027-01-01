@@ -8,8 +8,8 @@ from geometry import box,rod,post,face,cable,curve,rgb
 X,Y,Z=np.eye(3)
 v=lambda *a:np.array(a,float)
 IRON='30363d';ROPE='c9a873';SHOT='23282e';CANVAS='e9dfc6'
-NAMES=['wood','eagle','rhino','hive','twins','fort','fish','iron','corsair','thunder','fire','ghost','demon','tide','turtle','admiral','emperor','saw','decoy','storm','tiger','qilin','phoenix']
-PAIRS=[1,1,1,1,1,3,1,2,2,1,2,1,2,2,3,2,3,1,2,2,2,2,2]   # same table as fury/loadout.gd
+NAMES=['wood','eagle','rhino','hive','twins','fort','fish','iron','corsair','thunder','fire','ghost','demon','tide','turtle','admiral','emperor','saw','decoy','storm','tiger','qilin','phoenix','clock','market']
+PAIRS=[1,1,1,1,1,3,1,2,2,1,2,1,2,2,3,2,3,1,2,2,2,2,2,2,1]   # same table as fury/loadout.gd
 BASE={1:[-.35],2:[-.85,.75],3:[-.05,1.2,-1.3]}
 OWN={'eagle':{1:[-.35],2:[-.55,1.0]},'fish':{1:[-1.2],2:[-1.2,1.3]},'iron':{1:[-.1],2:[-.25,1.15]},'decoy':{1:[-.1],2:[-.25,1.1]},'hive':{1:[-.35],2:[-.75,.8]}}
 def table(name):return {**BASE,**OWN.get(name,{})}
@@ -17,7 +17,7 @@ def pairs(name,t):
     n=PAIRS[NAMES.index(name)];first=[5,3,2][n-1];return 1+int(t>=first)+int(n==3 and t>=4)
 def stations(name,t):return table(name)[pairs(name,t)]
 NOW=[-.35];MASTS=[]
-BLOCK={'decoy':[(-2.1,-.9)],'hive':[(-3,-1.45)],'twins':[(-1.95,-1.1)],'turtle':[(-3,3)],'iron':[(-.05,.90)]}
+BLOCK={'decoy':[(-2.1,-.9)],'hive':[(-3,-1.45)],'twins':[(-1.95,-1.1)],'turtle':[(-3,3)],'iron':[(-.05,.90)],'clock':[(-3,1.9)],'market':[(-3,3)]}
 def begin(name,t):
     global NOW
     NOW=stations(name,t);MASTS.clear()
@@ -132,6 +132,10 @@ def band(name,t,pts,P):
                 poly(pts,s,'f6be3c',[(x+.21+.07*cos(a),y-.12+.07*sin(a)) for a in np.arange(6)*tau/6])
             elif name=='phoenix':                                              # licking flames, red over the gold
                 poly(pts,s,'c4141f',[(x-.21,y+.15),(x+.21,y+.15),(x+.02,y+.02),(x-.20,y-.17)]);poly(pts,s,'ffe9a8',[(x-.13,y+.15),(x+.13,y+.15),(x-.11,y-.05)],.028)
+            elif name=='clock':                                                # a row of little gears
+                poly(pts,s,'f2c25a',[(x+r*cos(a),y+r*sin(a)) for a,r in [(tau*(j+d)/8,.155 if d in(.15,.35) else .115) for j in range(8) for d in(0.,.15,.35,.5)]]);disc(pts,s,'3a2420',x,y,.055,8,.03)
+            elif name=='market':                                               # bunting: pennants in every colour
+                poly(pts,s,['e8402c','ffc22e','19a89f','f0468a','fff1cf'][i%5],[(x-.19,y+.12),(x+.19,y+.12),(x,y-.13)])
             elif name=='admiral':
                 # Painted ports on a white band, the look of a ship of the line.
                 poly(pts,s,'151d2b',[(x-.09,y-.075),(x+.09,y-.075),(x+.09,y+.075),(x-.09,y+.075)],.045)

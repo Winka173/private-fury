@@ -5,6 +5,8 @@ const Coral=preload("res://fury/coral.gd")
 const FLEET_ATLAS=preload("res://art/fury_fleet.png")
 # The ships sold for diamonds have their own small sheet: a ship a column, a tier a row.
 const PRIZE_ATLAS=preload("res://art/fury_prize.png")
+# And so do the ones sold for gold.
+const TRADE_ATLAS=preload("res://art/fury_trade.png")
 # fleet_icon draws a ship by its number and a king by KING + his.
 const KING=100
 var english=preload("res://fury/english.gd").new()
@@ -627,6 +629,10 @@ func stamp_icon(node,i,mid,w,tint,rank=1):
     if i>=KING and w>200.:
         # Large boss portraits have their own sheet.
         node.draw_texture_rect_region(preload("res://art/fury_bosses.png"),Rect2(mid-area*.5,area),Rect2(768*((i-KING)%4),624*int((i-KING)/4),768,624),tint)
+        return
+    if i>=23 and i<KING:
+        var part=TRADE_ATLAS.get_size()/Vector2(2.,5.)
+        node.draw_texture_rect_region(TRADE_ATLAS,Rect2(mid-area*.5,area),Rect2(part*Vector2(i-23,rank-1),part),tint)
         return
     if i>=20 and i<KING:
         var part=PRIZE_ATLAS.get_size()/Vector2(3.,5.)

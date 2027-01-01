@@ -38,6 +38,8 @@ const PAGES=[
 	[0,"ship20","hull20",Kit.HULLS[20],Kit.TRAITS[20],"Hổ trắng gác cổng phía tây bầu trời, nơi Sao Mẹ từng treo. Nó xuống biển để đòi lại chỗ sáng ấy."],
 	[0,"ship21","hull21",Kit.HULLS[21],Kit.TRAITS[21],"Nơi kỳ lân đi qua, lưới nặng cá và túi nặng vàng. Nó chỉ dừng ở bến của người biết giữ lời."],
 	[0,"ship22","hull22",Kit.HULLS[22],Kit.TRAITS[22],"Chị em với Phượng Hoàng Lửa, nhưng chưa từng chạm vào mảnh sao nào. Vì thế lửa của nó ấm chứ không điên."],
+	[0,"ship23","hull23",Kit.HULLS[23],Kit.TRAITS[23],"Người thợ đồng hồ thua cược một giây và lên đường tìm lại nó. Chìa khóa sau đuôi phải vặn mỗi sáng, kẻo cả tàu ngủ quên."],
+	[0,"ship24","hull24",Kit.HULLS[24],Kit.TRAITS[24],"Mỗi sớm nó họp chợ ở một khúc sóng khác. Bà chủ bán chịu cho mọi thuyền trưởng, chỉ riêng cướp biển phải trả ngay."],
 	[1,"foe_gun","hull8.1","Tàu pháo","Bắn cả loạt từ mạn tàu","Lính đánh thuê của bất cứ ai trả tiền trước. Họ bắn đúng giờ và về đúng giờ."],
 	[1,"foe_raid","hull0.2","Tàu cướp nhanh","Nhanh, bám sau đuôi","Nhỏ, nhẹ và luôn ở chỗ ta không nhìn. Chúng ăn trộm cả neo nếu ta ngủ quên."],
 	[1,"foe_ram","hull17.2","Tàu đâm","Rúc còi rồi lao thẳng","Thuyền trưởng của chúng tin rằng phanh là thứ dành cho kẻ nhát. Hãy bước sang bên và chào họ."],

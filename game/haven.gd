@@ -105,6 +105,7 @@ func moor(g,dock):
         node.material_override.set_shader_parameter("vessel",true)
         var tint=Color(dock.COLORS[i])
         node.material_override.set_shader_parameter("livery",Vector4(tint.r,tint.g,tint.b,99.))
+        if "craft" in g:g.craft.still(g,node,"tier_%s_%d"%[HULLS.NAME[i],clampi(dock.tiers[i],1,5)])
         g.add_child(node)
         g.props.append(node)
         fleet.append({"node":node,"at":g.home_center+berth[fleet.size()],"yaw":[-.5,.35,2.7,.9][fleet.size()]})

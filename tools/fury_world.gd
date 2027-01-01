@@ -94,6 +94,10 @@ func run():
             check(not port.owned(h),"ninety stages and every feat do not give hull "+str(h))
             port.coral.diamonds=port.gem_price(h)
             check(port.buy_ship(h),"buy hull "+str(h))
+        if port.GOLDEN.has(h):
+            check(not port.owned(h) and port.on_sale(h),"stages only put hull "+str(h)+" up for sale")
+            port.gold=maxi(port.gold,port.GOLDEN[h])
+            check(port.buy_ship(h),"buy hull "+str(h))
         check(port.owned(h),"hull "+str(h))
         port.hull=h
         g.home()

@@ -590,6 +590,7 @@ func sail(dt):
     if id!=ship_name:
         ship_name=id
         ship.mesh=mesh_of(id)
+        g.craft.still(g,ship,id)
         var b=ship.mesh.get_aabb()
         ship.scale=Vector3.ONE*4.2/maxf(6.,b.size.x)
         var cloth=ui.Trim.color_of(0,port.skin)

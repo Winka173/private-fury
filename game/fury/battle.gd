@@ -166,6 +166,7 @@ func signature(g):
             for e in g.enemies:
                 if e.hp>0 and e.p.distance_to(p)<10.:g.chill(e,2.)
         22:r.fan_until=r.time+3.
+        23,24:g.craft.salvo(g)
         19:
             for i in 24:g.fire(p,Vector2.from_angle(i*TAU/24.),true,18.)
 

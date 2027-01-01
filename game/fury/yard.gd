@@ -480,8 +480,15 @@ func workshop(action_id,n):
     elif action_id=="hire":
         var id=g.studio.display
         if not story or port.owned(id):return
-        var fee=port.gem_price(id)
-        if story.diamonds<fee:
+        var golden=Kit.GOLDEN.has(id)
+        if golden and not port.on_sale(id):
+            poor(port.requirement(id))
+            return
+        var fee=Kit.GOLDEN[id] if golden else port.gem_price(id)
+        if golden and port.gold<fee:
+            poor("Thiếu %d vàng"%(fee-port.gold))
+            return
+        if not golden and story.diamonds<fee:
             poor("Thiếu %d kim cương"%(fee-story.diamonds))
             return
         if hire_for!=id or g.clock-hire_at>3.:
@@ -491,7 +498,7 @@ func workshop(action_id,n):
         hire_for=-1
         port.buy_ship(id)
         pop("t2")
-        sound("gem")
+        sound("purse" if golden else "gem")
         g.persist()
         feedback("Đã mua tàu  ·  "+Kit.HULLS[id])
     elif action_id=="train":
@@ -815,6 +822,7 @@ func stage_poster():
     var hull=g.models.make(g.studio.hull_name(g.pilot,g.r.get("tier",1)),1.,true)
     hull.name="hull"
     poster.add_child(hull)
+    g.craft.still(g,hull,g.studio.hull_name(g.pilot,g.r.get("tier",1)))
     if g.boss_trip:
         var foe=g.models.make(["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5","titan7","titan6","titan8","titan9"][g.king_id()],1.,true)
         foe.name="foe"
@@ -1607,19 +1615,26 @@ func fleet(port):
         if compare and own and compare!=tier+1:why="Tàu đang ở bậc "+Kit.ROMAN[tier-1]
         fit(why,refit.get_center(),refit.size.x-20,22,Color("d6c8ab"))
     if not own:
-        if Kit.PREMIUM.has(h):fit(port.requirement(h),refit.get_center(),refit.size.x-20,23,Color("ffd88e"))
+        if Kit.PREMIUM.has(h) or Kit.GOLDEN.has(h):fit("Mua bằng vàng" if port.on_sale(h) else port.requirement(h),refit.get_center(),refit.size.x-20,23,Color("ffd88e"))
         elif Kit.OPEN[h]>0:fit("Nhận khi "+port.requirement(h).to_lower(),refit.get_center(),refit.size.x-20,23,Color("ffd88e"))
         else:quiet_button(refit,port.requirement(h)+"  ›","shop_records",22)
         if port.coral:
             # Or now, for diamonds. A second tap confirms.
-            var fee=port.gem_price(h)
-            var rich=port.coral.diamonds>=fee
-            var mid=solid_button(act,"gold","shop_hire")
+            var golden=Kit.GOLDEN.has(h)
+            var fee=Kit.GOLDEN[h] if golden else port.gem_price(h)
+            var rich=port.gold>=fee if golden else port.coral.diamonds>=fee
+            var mid=act.get_center()
+            if golden and not port.on_sale(h):
+                # Not for sale yet: the key is there, but it lies flat.
+                board(act,.7)
+                buttons.append([act,"shop_hire"])
+            else:mid=solid_button(act,"gold","shop_hire")
+            var ink=Color("4a2505") if not golden or port.on_sale(h) else Color("d6c8ab")
             if hire_for==h and g.clock-hire_at<3.:bold("Chạm lần nữa để mua",mid,500,30,Color("4a2505"))
             else:
-                bold("Mua tàu",mid-Vector2(84,0),220,32,Color("4a2505"))
-                paint_art("gem",mid+Vector2(38,0),46)
-                bold(str(fee),mid+Vector2(66,0),140,32,Color("4a2505") if rich else Color("a3200f"),Color(0,0,0,0),-1)
+                bold("Mua tàu",mid-Vector2(84,0),220,32,ink)
+                paint_art("coin" if golden else "gem",mid+Vector2(38,0),46)
+                bold(coins_text(fee) if golden else str(fee),mid+Vector2(66,0),140,32,ink if rich or ink!=Color("4a2505") else Color("a3200f"),Color(0,0,0,0),-1)
     elif spare:bold("Chọn tàu này",solid_button(act,"gold","shop_choose"),500,32,Color("4a2505"))
 
 # --- market -----------------------------------------------------------------
@@ -1725,7 +1740,7 @@ func buy_button(act,art,cost,have,key):
 # --- spoils -----------------------------------------------------------------
 func spoil_art(text):
     for i in Kit.HULLS.size():
-        if text==Kit.HULLS[i]:return ["hull",i]
+        if text==Kit.HULLS[i] or text=="Mở bán "+Kit.HULLS[i]:return ["hull",i]
     for i in Kit.UNIQUE.size():
         if text.begins_with(Kit.UNIQUE[i]):return ["unique"+str(i),0]
     if "Lên cấp" in text or "kinh nghiệm" in text:return ["level",0]

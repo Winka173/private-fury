@@ -1,5 +1,5 @@
 extends SceneTree
-# The salvo button on each of the twenty-three hulls: nine shells fly and the hull adds its own answer.
+# The salvo button on each of the twenty-five hulls: nine shells fly and the hull adds its own answer.
 var g
 var failed=0
 func _initialize():call_deferred("run")
@@ -85,6 +85,8 @@ func run():
                 r.time+=.6
                 g.rules.wing_fire(g)
                 own=side.min()<-1. and side.max()>1. and foes[1].hp<weak and foes[1].burn>0.
+            23:own=g.craft.swift(r) and is_equal_approx(g.craft.pace(g,.1),.03)
+            24:own=r.wares.size()==g.craft.SPILL and r.wares.all(func(w):return w.p.distance_to(p)>2.)
         check(own,name_of+" adds its own answer")
         g.finish(false)
         g.home()

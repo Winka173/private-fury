@@ -81,7 +81,7 @@ func goal():
 # What a stage gives for good, as a picture and a name. Plain plans do not count.
 func prize_of(stop):
     for h in Kit.OPEN.size():
-        if Kit.OPEN[h]==stop+1:return {"hull":h,"rank":1,"name":Kit.HULLS[h]}
+        if Kit.OPEN[h]==stop+1 and not Kit.GOLDEN.has(h):return {"hull":h,"rank":1,"name":Kit.HULLS[h]}
     var text=Coral.GIFTS[stop].replace(" và Biển Vô Tận","")
     var art=spoil_art(text)
     if text.begins_with("+") or art[0]=="chest1":return {}
@@ -274,10 +274,13 @@ func roster(port):
         var note="Bậc "+Kit.ROMAN[rank-1]
         if roster_rank:note="%.0f m  ·  %d ô"%[Kit.meters(i,rank),Kit.slot_count(i,rank)]
         elif not own and Kit.PREMIUM.has(i):note=str(Kit.PREMIUM[i])
+        elif not own and port.on_sale(i):note=coins_text(Kit.GOLDEN[i])
         elif not own:note="Ải %d"%Kit.OPEN[i] if Kit.OPEN[i]>0 else "Chiến tích"
         text_at(note,mid+Vector2(0,56),18,Color("ffd88e") if here else Color("b3a283"),0,0)
         # A small gem marks the ships that only diamonds buy.
         if Kit.PREMIUM.has(i):paint_art("gem",box.position+Vector2(26,24) if own or roster_rank else mid+Vector2(-34,55),22)
+        # So does a coin the ones that gold buys, once they are for sale.
+        elif not own and port.on_sale(i):paint_art("coin",box.position+Vector2(26,24) if roster_rank else mid+Vector2(-40,55),24)
         if own and can_refit(i) and not roster_rank:up_mark(box.position+Vector2(w-24,22),.8)
         buttons.append([box,"shop_view"+str(i)])
     var foot=y+lines*tall+66.

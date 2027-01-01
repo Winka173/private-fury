@@ -294,6 +294,7 @@ func sieges():
 
 class Later:
     var cleared=100
+    const KINGS=12
     var BOOK={"BOSSES":range(12)}
     func lair(k):return [9,19,29,39,49,59,69,79,89,84,94,99][k]
 

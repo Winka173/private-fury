@@ -27,7 +27,7 @@ func restore(f):
         for key in ["kit","path","stamp","reward"]:
             if entry.get(key) is not String:valid=false
         if entry.get("left") is not bool:valid=false
-        if valid and entry.hull>=0 and entry.hull<23 and entry.next in [0,1,2] and entry.result in [0,1,2]:
+        if valid and entry.hull>=0 and entry.hull<25 and entry.next in [0,1,2] and entry.result in [0,1,2]:
             entries.append(entry)
     pending=false
 

@@ -144,10 +144,10 @@ func deeds_all():
     port.skins=127
     port.captains=31
     port.records=[1,1,1,1]
-    port.shop.ships=(1<<23)-1
+    port.shop.ships=(1<<25)-1
     port.grade=[3,3,3,3]
     port.arrow_grade=3
-    for h in 23:rank(h,5)
+    for h in port.HULLS.size():rank(h,5)
     for p in book.lore().PAGES:book.see(p[1])
     for d in book.DEEDS:
         book.paid[d[0]]=d[5].size()
@@ -391,6 +391,30 @@ func scenes():
             fresh(12)
             port.coral.diamonds=40
             press(["shop_view22"]),24],
+        # The two that gold buys: before their stage, on sale, asked to confirm, and owned.
+        ["trade-locked",func():
+            fresh(30)
+            press(["shop_view23"]),24],
+        ["trade-sale",func():
+            fresh(46)
+            press(["shop_view23"]),24],
+        ["trade-confirm",func():
+            fresh(46)
+            press(["shop_view24","shop_hire"]),24],
+        ["trade-poor",func():
+            fresh(46)
+            port.gold=300
+            ui.hire_for=-1
+            press(["shop_view24"]),24],
+        ["trade-owned",func():
+            fresh(46)
+            press(["shop_view24","shop_hire","shop_hire"])
+            rank(24,3),24],
+        ["trade-port",func():
+            fresh(80)
+            port.gold=9000
+            press(["shop_fleet","shop_view23","shop_hire","shop_hire","shop_choose"])
+            rank(23,5),24],
         ["roster",func():
             fresh()
             press(["shop_roster"]),16],
@@ -450,6 +474,14 @@ func scenes():
         ["tale-ship-shut",func():
             deeds_mid()
             tale("ship16"),16],
+        ["tale-clock",func():
+            fresh(46)
+            port.shop.ships=3<<23
+            tale("ship23"),16],
+        ["tale-market",func():
+            fresh(46)
+            port.shop.ships=3<<23
+            tale("ship24"),16],
         ["tale-foe",func():
             deeds_mid()
             tale("foe_powder"),16],

@@ -66,7 +66,9 @@ const DEEDS=[
 	# Play Games allows 1000 points in all and the rows above use every one. These, and the Sky Sea, stay in the game: no points, no id.
 	["stars","star","Trời đầy sao","Gom %s sao trên hải đồ","stars",[30, 150, 400],[2, 5, 8],0],
 	["perfect","medal8+star","Không chê vào đâu được","Lấy đủ ba sao ở %s ải, tính mọi độ khó","perfect",[10, 50, 150],[2, 5, 8],0],
-	["night","boss7","Ngủ không cần đèn","Thắng %s ải Ác mộng","night",[5, 25, 60],[3, 5, 10],0]
+	["night","boss7","Ngủ không cần đèn","Thắng %s ải Ác mộng","night",[5, 25, 60],[3, 5, 10],0],
+	["chimes","hull23","Đúng từng giây","Để tàu Đồng Hồ điểm chuông %s lần","chimes",[20, 150, 600],[1, 2, 3],0],
+	["wares","hull24","Khách không mời","Cho %s tàu địch vướng hàng của Chợ Nổi","wares",[20, 150, 600],[1, 2, 3],0]
 ]
 # What the black sail is worth to a captain who already bought it.
 const SAIL_GEMS=20

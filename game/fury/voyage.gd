@@ -27,6 +27,8 @@ var league=preload("res://fury/league.gd").new()
 var chain_slow=0.
 var boss_trip=false
 var sea_test={}
+# The two ships bought with gold: fury/craft.gd.
+var craft=preload("res://fury/craft.gd").new()
 var primer=preload("res://fury/prime.gd").new()
 
 func prime_mobile():
@@ -277,6 +279,7 @@ func visuals(dt):
     kings.draw(self)
     tidings.draw(self)
     foes.draw(self)
+    craft.draw(self)
     if bastions==siege:siege.draw(self)
     sides.draw(self)
     if r.has("armada"):armada.draw(self)
@@ -983,6 +986,9 @@ func fight(dt):
     helm(dt)
     if not turning and buff("turn"):rules.hard_turn(self)
     if not r.start:return
+    # While the Clockwork holds the hour the step is short for all but the player.
+    var full=dt
+    dt=craft.pace(self,dt)
     r.time+=dt
     sample_track()
     if r.has("fury"):roll_horizon()
@@ -997,7 +1003,8 @@ func fight(dt):
     tidings.tick(self,dt)
     foes.sea_tick(self,dt)
     if not sides.on:rules.pulse(self,dt)
-    guns(dt)
+    guns(full)
+    craft.tick(self)
     for e in enemies.duplicate():
         if e.hp>0:hostile(e,dt)
     hulls.wrecks(self,dt)
@@ -1005,6 +1012,7 @@ func fight(dt):
     feel.show_crashes(self)
     if sides.on:sides.shells(self,dt)
     projectiles(dt)
+    craft.hasten(self,full-dt)
     bombard(dt)
     salvage(dt)
     var alive=false
@@ -1067,6 +1075,7 @@ func finish(won):
     r.paid=r.gold if won or r.kind=="deep" or r.has("rulers") else int(r.gold*.5)
     if r.get("mate",-1)==1:r.paid=roundi(r.paid*1.2)
     if pilot==21:r.paid=roundi(r.paid*1.25)
+    r.paid=craft.gold(self,r.paid)
     dock.gold+=r.paid
     for i in r.blue.size():dock.prints[i]+=r.blue[i]
     if r.has("level_me") and r.kind!="day":

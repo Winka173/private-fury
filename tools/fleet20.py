@@ -1,4 +1,4 @@
-"""Twenty-three ships, five hulls each. Every ship owns one hull shape, one sail shape and one
+"""Twenty-five ships, five hulls each. Every ship owns one hull shape, one sail shape and one
 colour block, present from tier 1. Detail comes second. fleet_view.py measures the result."""
 import sys
 from math import sin,cos,pi,tau,sqrt
@@ -35,7 +35,10 @@ SHIPS=[('wood',  '9c6233','5d3519','c08a52','2f7f86','d9c79a','f7e3b2','c99746',
  # The three below are sold for diamonds only. See fury/loadout.gd, PREMIUM.
  ('tiger',       'f3f0e8','1b1a20','cfc6b4','3b3944','ffffff','fbf8ef','2a2830', 1.06,1.0,.95,.62,.62,.28),
  ('qilin',       '17a673','0b4f3c','e3bf74','ffcf4a','ffe08a','fff4dc','f6be3c', 1.04,1.05,1.0,.54,.40,.52),
- ('phoenix',     'f0b030','7d1018','d9a466','d31a24','ffe08a','d81c28','c4141f',  .90,1.1,1.2,.34,.22,.50)]
+ ('phoenix',     'f0b030','7d1018','d9a466','d31a24','ffe08a','d81c28','c4141f',  .90,1.1,1.2,.34,.22,.50),
+ # The two below are bought with gold. Their shapes are in ships25.py.
+ ('clock',       'c47a3e','3a2420','6f4a34','2f8f80','f2c25a','fff1cf','f2c25a', 1.08,.95,.95,.70,.44,.30),
+ ('market',      '8f5c36','43291a','d9b27c','18a39b','ffd166','fff1cf','ffd166', 1.24,.95,.85,.66,.48,.46)]
 def outline(s,t):
     """Hull plan with per-ship ends. Mid stations are fixed for the gun deck."""
     b,la,lf,tr,bw,sh=s[8:]
@@ -54,7 +57,7 @@ def hull(s,t,pts):
     finally:T.plan=old
     e=pts[-1]
     if e[1]>.12: # blunt bow
-        low=(.87,.50) if s[0] in('tiger','qilin','phoenix') else (1.,.75)
+        low=(.87,.50) if s[0] in('tiger','qilin','phoenix','clock','market') else (1.,.75)
         q=[v(e[0]*low[0],-.05,-e[1]*low[1]),v(e[0]*low[0],-.05,e[1]*low[1]),v(e[0]+.02,e[2],e[1]),v(e[0]+.02,e[2],-e[1])];face(P[0],*q);face(P[0],*q[::-1])
 def cloth(f,col,nu=10,nv=8,edge=None):
     g=[[f(i/nu,j/nv) for i in range(nu+1)] for j in range(nv+1)]
@@ -577,6 +580,8 @@ def ship(i,t):
             a=v(tail+.25,ty+.02,.10*j);e=v(tail-(1.55+.55*g-.20*abs(j)),ty+.66*g-.10*abs(j),.56*j*g);mid=v(tail-.55,ty+.95*g,.22*j);plume(a,mid,e,.22,[R2,'cf1426','e62a2a',Y2],8)
             blob(e+v(-.05,.05,0),(.33*g,.07,.25*g),Y2,None,8,5);blob(e+v(-.05,.10,0),(.20*g,.07,.15*g),'12b5b0',None,7,4)
         fl(-.35,hm-.25)
+    elif n in('clock','market'):
+        import ships25;ships25.dress(n,t,g,pts,P,b,nose,ny,tail,ty,y1,fl)
     if n=='iron':F.MASTS.append(-.95)
     if n not in('wood','fort'):F.stow(n,t,P)
     assert np.isfinite(geo.points).all(),n
