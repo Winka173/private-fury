@@ -19,19 +19,19 @@ Theo `C:\Users\Winka\Projects\Handy-Suite\docs\RELEASE_PLAYBOOK_FOR_AGENTS.md`, 
 
 ## Tiến độ
 
-- [x] Đọc playbook, cài plugin, khóa tải lên, preset
-- [x] Build Gradle chạy được (APK thử 372 MB, gói và quyền đúng)
-- [x] Code cửa hàng + quảng cáo + đồng ý quyền riêng tư (UMP): `game/fury/market.gd`, trang Cửa hàng, nút ×2 vàng, kim cương miễn phí. Test `tools/market_test.gd`.
-- [x] Văn bản cửa hàng (vi, en-US), icon 512, ảnh bìa 1024×500: `store/metadata/android/`
-- [x] Trang web: nhánh `pirate-fury-pages` (commit 5a03e85) đã push ở `winka-studio`. CHƯA merge.
-  - URL sau khi merge: `https://winka.top/<en|vi>/games/pirate-fury/<privacy|terms|data-deletion>/`
-  - Nhánh có sửa mã chung: `src/content/routes.ts` và `src/components/kit-pages.tsx` (trang pháp lý của game nằm dưới `/games/`).
-- [ ] AAB bản phát hành + thử trên trình giả lập
-- [ ] Ảnh chụp cửa hàng 1080×1920 (6 ảnh mỗi ngôn ngữ)
-- [ ] Play Console: tạo app, tải AAB, sản phẩm, nội dung ứng dụng, nhóm thử, gửi duyệt
+- [x] Plugin, khóa tải lên, preset, build Gradle
+- [x] Code cửa hàng + quảng cáo + UMP (`game/fury/market.gd`), test `tools/market_test.gd`
+- [x] Thử bản release trên trình giả lập (GPU máy chủ): chạy, không crash, quảng cáo và UMP khởi động. Lỗi crash "MobileAds.initialize must be called" đã sửa (chờ SDK báo sẵn sàng rồi mới tải quảng cáo).
+- [x] Trang web: merge `pirate-fury-pages` vào `main` của `winka-studio` (0b29003). 6 URL trả 200: `https://winka.top/<en|vi>/games/pirate-fury/<privacy|terms|data-deletion>/`
+- [x] Play Console: app đã tạo, appId `4975607852079715750`, Trò chơi · Miễn phí · thể loại Hành động
+- [x] Nội dung ứng dụng: 11/11 mục đã xử lý (có quảng cáo; 18+; mã quảng cáo: quảng cáo, phân tích, chống gian lận; IARC game: ESRB 10+; an toàn dữ liệu: vị trí ước chừng, tương tác, nhật ký sự cố, chẩn đoán, mã thiết bị, thu thập + chia sẻ)
+- [x] Trang cửa hàng vi + en-US qua `tools/play.py listing --images` (icon, ảnh bìa, 6 ảnh)
+- [ ] AAB 1.0.0 (1) lên kênh alpha (bản nháp)
+- [ ] 5 sản phẩm (`F:\ship-work\release\products\make.py`)
+- [ ] Nhóm thử, quốc gia, gửi duyệt
 
 ## Chờ chủ app
 
-- Duyệt merge nhánh `pirate-fury-pages` vào `main` của `winka-studio` (xuất bản winka.top). Play từ chối app nếu URL quyền riêng tư chưa sống.
-- ID AdMob thật (ID ứng dụng + 2 đơn vị: thưởng, xen kẽ). Đang dùng ID thử của Google.
-- Duyệt bảng giá: gỡ quảng cáo 2,99 USD · gói khởi đầu 1,99 · kim cương 0,99 / 4,99 / 9,99.
+- ID AdMob thật trước bản công khai (bản khép kín dùng ID thử, chủ app đã duyệt).
+- 12 người thử trong 14 ngày trước khi xin phát hành công khai.
+- Thử trên điện thoại thật: trình giả lập phần mềm báo shader vượt giới hạn uniform (261); máy thật yếu có thể gặp tương tự.
