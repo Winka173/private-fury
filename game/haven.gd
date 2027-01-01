@@ -53,7 +53,7 @@ func build(g):
     person(g,"gunner",8,Vector2(-.6,8.),0.,"idle",0.)
     person(g,"captain",15,Vector2(7.6,1.98),1.9,"cheer")
     person(g,"hand",9,Vector2(8.15,1.8),2.2,"idle")
-    person(g,"lookout",5,Vector2(8.55,5.05),1.1,"spy",.86-GROUND)
+    person(g,"lookout",5,Vector2(8.30,5.42),1.1,"spy",.86-GROUND)
     if level>=1:
         person(g,"woman",3,Vector2(2.6,-.02),2.6,"idle")
         person(g,"porter",14,Vector2(3.6,.1),0.,"walk").path=[Vector2(1.9,.12),Vector2(4.4,.12)]

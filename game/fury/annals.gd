@@ -273,7 +273,7 @@ func album_page(port):
         var box=Rect2(Vector2(L+(k%4)*CELL.x,window.position.y+PAD+int(k/4)*CELL.y-roll),CELL)
         in_window(box,album_cell.bind(port,list[k],box))
     close_window(y)
-    heading("Sổ sưu tầm","Chuyện của mười vùng biển",y,"%d / %d"%[port.goals.opened(port),Lore.PAGES.size()])
+    heading("Sổ sưu tầm","Chuyện của mười một vùng biển",y,"%d / %d"%[port.goals.opened(port),Lore.PAGES.size()])
     var w=(R-L)/Lore.SECTIONS.size()
     for i in Lore.SECTIONS.size():
         var box=Rect2(L+w*i,y+82,w,88)
@@ -323,14 +323,14 @@ func tale_page(port):
     purse(port)
     slab(y)
     # The page of the ending keeps room for its key.
-    var last=entry[1]=="end0"
+    var last=entry[1].begins_with("end")
     var box=Rect2(L,y-10,R-L,310 if last else 430)
     var mid=box.get_center()
     var scene="sea%d"%tale_sea(entry)
     var dim=Color(.30,.38,.43) if known else Color(.13,.19,.23)
     var number=entry[1].to_int()
     if entry[0]==2:framed("boss%d"%number,box,Color.WHITE if known else Color(.12,.18,.22),.30,Color("d1ab6c") if known else Color("5b4026"))
-    elif entry[0]==5:framed("story10" if last else ("story%d" if entry[1].begins_with("water") else "fort%d")%number,box,Color.WHITE if known else Color(.12,.18,.22),.35,Color("d1ab6c") if known else Color("5b4026"))
+    elif entry[0]==5:framed(Tales.ENDINGS[number].cards[0][0] if last else (Tales.sea_page(number) if entry[1].begins_with("water") else "fort%d"%number),box,Color.WHITE if known else Color(.12,.18,.22),.35,Color("d1ab6c") if known else Color("5b4026"))
     else:
         framed(scene,box,Color(.72,.78,.82) if known and entry[0]!=3 else dim,.56,Color("d1ab6c") if known else Color("5b4026"))
         draw_texture_rect(tex("glow"),Rect2(mid-Vector2.ONE*260,Vector2.ONE*520),false,Color(1.,.84,.5,.34 if known else .06))
@@ -343,11 +343,11 @@ func tale_page(port):
         fit(tale_fact(entry),Vector2(L,row+44),R-L,21,Color("ffd88e"),-1)
         thread(row+74)
         story_lines(entry[5],Vector2(L,row+110),R-L,24,Color("eadfc6"),38)
-        if last:bold("Xem lại đoạn kết",solid_button(Rect2(L,B-234,R-L,92),"gold","shop_ending"),R-L-40,30,Color("4a2505"))
+        if last:bold("Xem lại đoạn kết",solid_button(Rect2(L,B-234,R-L,92),"gold","shop_ending%d"%number),R-L-40,30,Color("4a2505"))
     else:
         fit("Trang này còn trống",Vector2(L,row+44),R-L,21,Color("b3a283"),-1)
         thread(row+74)
-        var hint=port.requirement(number) if entry[0]==0 else ("Qua ải 100 để ghi vào sổ" if last else Lore.HINTS[entry[0]])
+        var hint=port.requirement(number) if entry[0]==0 else ("Qua ải %d để ghi vào sổ"%(Tales.ENDINGS[number].stop+1) if last else Lore.HINTS[entry[0]])
         story_lines(hint,Vector2(L,row+110),R-L,24,Color("d6c8ab"),38)
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
@@ -368,8 +368,8 @@ func tale_fact(entry):
 # The water behind the picture.
 func tale_sea(entry):
     if entry[0]==4:return entry[2].get_slice("+",0).to_int()
-    if entry[0]==1:return {"foe_ram":1,"foe_big":2,"foe_guard":2,"foe_twin":4,"foe_ambush":5,"foe_mend":6,"foe_elite":7,"foe_owl":9,"foe_chime":9}.get(entry[1],0)
-    return entry[1].to_int()%10 if entry[0]==0 else 7
+    if entry[0]==1:return {"foe_ram":1,"foe_big":2,"foe_guard":2,"foe_twin":4,"foe_ambush":5,"foe_mend":6,"foe_elite":7,"foe_owl":9,"foe_chime":9,"foe_paper":10,"foe_tin":10}.get(entry[1],0)
+    return entry[1].to_int()%11 if entry[0]==0 else 7
 
 # --- the toast -------------------------------------------------------------------------
 # Shown over the result screen and the open port, never over a fight or a page.
@@ -494,7 +494,7 @@ func workshop(action_id,n):
         "tale":
             tale_id=clampi(n,0,Goals.lore().PAGES.size()-1)
             sheet="tale"
-        "ending":ending()
+        "ending":ending(clampi(n,0,Tales.ENDINGS.size()-1))
         "turn":
             var pages=Goals.lore().PAGES
             var mates=range(pages.size()).filter(func(i):return pages[i][0]==pages[tale_id][0])

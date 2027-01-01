@@ -34,14 +34,14 @@ func run():
             var body=g.foes.rig(g,node,"beast_"+kind)
             g.foes.pose(g,body,{"beat":.9,"lift":.6,"open":.6,"sway":1.})
         else:
-            node=g.models.make(kind if kind.begins_with("foe_") or kind.begins_with("deep") else "tier_%s_1"%kind,1.,true)
-            if not "_" in kind:
+            node=g.models.make(kind if ResourceLoader.exists("res://art/%s.res"%kind) else "tier_%s_1"%kind,1.,true)
+            if not "_" in kind or kind.begins_with("tier_"):
                 node.material_override.set_shader_parameter("vessel",true)
                 node.material_override.set_shader_parameter("livery",Vector4(1.,1.,1.,99.))
             stage.add_child(node)
         for k in 2:
             node.rotation.y=[-.6,.9][k]
-            cam.size=(9.5 if kind in ["eel","comet","croc","siren"] else 8.) if not "_" in kind else 2.6
+            cam.size=(9.5 if kind in ["eel","comet","croc","siren"] else 8.) if not "_" in kind or kind.begins_with("tier_") else float(OS.get_environment("WIDE") if OS.get_environment("WIDE") else "4.6")
             cam.rotation_degrees=Vector3([-48,-18][k],0,0)
             cam.position=Vector3(0.,1.,0.)+cam.basis.z*30.
             for q in 2:await process_frame

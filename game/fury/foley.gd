@@ -193,7 +193,7 @@ func voyage(g,dt):
     next_spot-=dt
     if next_spot<=0.:
         next_spot=randf_range(10.,19.)
-        bank.play("sea%d"%clampi(int(r.zone),0,9),-3.)
+        bank.play("sea%d"%clampi(int(r.zone),0,10),-3.)
 
 func fresh(r,key):
     var v=r.timer.get(key,0.) if r.has("timer") else 0.

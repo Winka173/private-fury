@@ -37,7 +37,9 @@ const OLD={"stick36":"tap","iron36":"seat","rope36":"rope","timber33":"thud","lo
     # The Starfall Sea and its rulers speak with voices already recorded.
     "sea8":"sea6","boss8":"boss7","boss9":"boss6",
     # So do those of the Sky Sea.
-    "sea9":"sea3","boss10":"boss1","boss11":"boss7"}
+    "sea9":"sea3","boss10":"boss1","boss11":"boss7",
+    # And those of the Sea in a Bottle.
+    "sea10":"sea0","boss12":"boss0","boss13":"boss6"}
 const BEDS={"sea_open":-3.,"sea_port":-3.,"hull":-7.,"rain":-6.}
 const VOICES=18
 

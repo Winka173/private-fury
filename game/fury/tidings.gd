@@ -7,12 +7,12 @@ const MINT=Color("8dffc9")
 const FROST=Color("bfefff")
 const PALE=Color("d3b8ff")
 # Two for every sea.
-const OFFERS=[["drift","bottle"],["pod","rafts"],["storm","save"],["icelock","narwhal"],["vent","fireship"],["wisp","bells"],["gates","pearl"],["rival","spiral"],["fallen","shoal"],["stray","stars"]]
+const OFFERS=[["drift","bottle"],["pod","rafts"],["storm","save"],["icelock","narwhal"],["vent","fireship"],["wisp","bells"],["gates","pearl"],["rival","spiral"],["fallen","shoal"],["stray","stars"],["moth","buttons"]]
 const WORDS={"drift":"Rương trôi theo dòng","bottle":"Chai thư giữa biển","pod":"Đàn cá voi bị săn","rafts":"Người trôi dạt","storm":"Ô bão có kho báu","save":"Tàu buôn sắp chìm",
     "icelock":"Thùng hàng kẹt băng","narwhal":"Kỳ lân biển dẫn đường","vent":"Miệng lửa phun vàng","fireship":"Tàu cháy sắp nổ","wisp":"Đèn ma dẫn lối","bells":"Ba chuông sương",
     "gates":"Ba cổng đền","pearl":"Ngọc biển","rival":"Kẻ cướp thùng hàng","spiral":"Miệng vực đầy vàng",
-    "fallen":"Ngôi sao còn ấm","shoal":"Đàn sứa dẫn lối","stray":"Sao chổi lạc đường","stars":"Nối ba vì sao"}
-const LIFE={"drift":26.,"bottle":26.,"pod":30.,"rafts":30.,"storm":28.,"save":17.,"icelock":28.,"narwhal":28.,"vent":26.,"fireship":17.,"wisp":28.,"bells":28.,"gates":26.,"pearl":28.,"rival":26.,"spiral":26.,"fallen":26.,"shoal":28.,"stray":28.,"stars":26.}
+    "fallen":"Ngôi sao còn ấm","shoal":"Đàn sứa dẫn lối","stray":"Sao chổi lạc đường","stars":"Nối ba vì sao","moth":"Bướm giấy dẫn đường","buttons":"Ba chiếc cúc áo"}
+const LIFE={"drift":26.,"bottle":26.,"pod":30.,"rafts":30.,"storm":28.,"save":17.,"icelock":28.,"narwhal":28.,"vent":26.,"fireship":17.,"wisp":28.,"bells":28.,"gates":26.,"pearl":28.,"rival":26.,"spiral":26.,"fallen":26.,"shoal":28.,"stray":28.,"stars":26.,"moth":28.,"buttons":26.}
 # Where the tusk leaves the narwhal's head.
 const HORN=Vector3(.9,.05,0.)
 var dice=RandomNumberGenerator.new()
@@ -65,7 +65,7 @@ func offer(g,only=""):
     else:g.say(WORDS[list[0]]+"  ·  "+WORDS[list[1]])
 
 func launch(g,id,p):
-    var act={"narwhal":"follow","wisp":"follow","bells":"gates","fallen":"drift","shoal":"follow","stray":"follow","stars":"gates"}.get(id,id)
+    var act={"narwhal":"follow","wisp":"follow","bells":"gates","fallen":"drift","shoal":"follow","stray":"follow","stars":"gates","moth":"follow","buttons":"gates"}.get(id,id)
     var c={"id":id,"act":act,"p":p,"born":g.r.time,"until":g.r.time+LIFE[id],"got":0.,"tone":GOLD,"dir":g.player.p.direction_to(p).angle(),"items":[]}
     var course=Vector2.from_angle(c.dir)
     match act:
@@ -85,7 +85,7 @@ func launch(g,id,p):
         "icelock":
             c.tone=FROST
             for i in 6:g.kings.field(g,p+Vector2.from_angle(i*TAU/6.)*2.7,.95,"floe",LIFE[id])
-        "follow":c.tone=FROST if id=="narwhal" else (MINT if id=="shoal" else (GOLD if id=="stray" else PALE))
+        "follow":c.tone=FROST if id=="narwhal" else (MINT if id=="shoal" else (GOLD if id in ["stray","moth"] else PALE))
         "vent":c.next=g.r.time+3.
         "gates":
             c.tone=PALE if id=="bells" else (GOLD if id=="stars" else MINT)
@@ -406,6 +406,15 @@ func draw(g):
                 node.material_override=k.living(g,"jelly")
                 if int(g.clock*9.)!=int(c.get("foam",0.)*9.):g.effect(c.p-Vector2.from_angle(c.dir)*.9,"hit")
                 c.foam=g.clock
+            "moth":
+                # Folded out of a page that had a map on it.
+                var node=k.stand(g,n,"jar_moth",c.p,1.,1.5+.30*sin(g.clock*3.)+fade_drop,c.dir)
+                node.scale=Vector3(1.,1.,.35+.75*absf(sin(g.clock*8.)))*1.15
+                node.rotation.x=.18*sin(g.clock*2.2)
+            "buttons":
+                for i in c.items.size():
+                    var node=k.stand(g,n+str(i),"jar_button",c.items[i],1.2,.12+bob+fade_drop,g.clock*.3+i*2.)
+                    node.rotation.x=.10*sin(g.clock*1.7+i)
             "stars":
                 for i in c.items.size():
                     var node=k.stand(g,n+str(i),"sky_mother",c.items[i],.55+.08*sin(g.clock*3.+i),1.1+bob,0.)

@@ -92,10 +92,10 @@ vec3 puffs(vec2 p){
 void vertex(){
     pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
 }
-// Water of the harbour, then one body, shoal and foam colour for each of the ten seas.
-const vec3 DEEP[11]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.100,.200,.360),vec3(.110,.390,.560),vec3(.060,.125,.200),vec3(.100,.245,.255),vec3(.025,.260,.520),vec3(.140,.070,.330),vec3(.016,.075,.165),vec3(.085,.215,.500)};
-const vec3 SHOAL[11]={vec3(.25,.84,.78),vec3(.28,.88,.80),vec3(.31,.76,.60),vec3(.23,.48,.63),vec3(.60,.92,.96),vec3(.30,.38,.40),vec3(.29,.52,.44),vec3(.17,.84,.90),vec3(.37,.20,.68),vec3(.05,.66,.68),vec3(.62,.52,.74)};
-const vec3 FOAM[11]={vec3(1.),vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.84,.66),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.68,1.,.95),vec3(1.,.95,.90)};
+// Water of the harbour, then one body, shoal and foam colour for each of the eleven seas.
+const vec3 DEEP[12]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.100,.200,.360),vec3(.110,.390,.560),vec3(.060,.125,.200),vec3(.100,.245,.255),vec3(.025,.260,.520),vec3(.140,.070,.330),vec3(.016,.075,.165),vec3(.085,.215,.500),vec3(.020,.315,.345)};
+const vec3 SHOAL[12]={vec3(.25,.84,.78),vec3(.28,.88,.80),vec3(.31,.76,.60),vec3(.23,.48,.63),vec3(.60,.92,.96),vec3(.30,.38,.40),vec3(.29,.52,.44),vec3(.17,.84,.90),vec3(.37,.20,.68),vec3(.05,.66,.68),vec3(.62,.52,.74),vec3(.44,.88,.68)};
+const vec3 FOAM[12]={vec3(1.),vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.84,.66),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.68,1.,.95),vec3(1.,.95,.90),vec3(.94,1.,.96)};
 void fragment(){
     float t=clock;
     vec4 n=texture(grain,pos*.083+vec2(t*.013,-t*.017));
@@ -254,6 +254,22 @@ void fragment(){
         float seed=fract(sin(dot(floor(cell),vec2(3.17,57.3)))*413.7);
         float point=length(fract(cell)-.5-.3*vec2(sin(seed*61.),cos(seed*97.)));
         col+=vec3(1.,.95,.84)*step(.74,seed)*(.45+.55*pow(.5+.5*sin(t*1.1+seed*310.),3.))*exp(-point*point*260.)*open_water*(1.-bank)*(.55+.6*darkness);
+    }
+    if(region==10){
+        // Water in a bottle: candle light falls in through thick glass and lies on it in long bent bands that hardly move.
+        float bend=pos.y+2.4*sin(pos.x*.085+.4)+.5*sin(pos.x*.31+t*.05);
+        float band=fract(bend*.071);
+        float glassy=smoothstep(.30,.36,band)*(1.-smoothstep(.43,.52,band))+.6*smoothstep(.60,.62,band)*(1.-smoothstep(.635,.66,band));
+        glassy*=.55+.45*sin(pos.x*.21+2.*sin(pos.y*.07));
+        float warm=max(0.,glassy)*open_water*(.94+.06*sin(t*7.3));
+        col+=vec3(1.,.74,.34)*warm*(.10+.34*net*net+.16*cap)+vec3(.05,.10,.06)*warm;
+        // Glitter of the glass in the shallows, and small bubbles that come up and burst.
+        col+=vec3(.60,1.,.84)*near*.10*net;
+        vec2 cell=pos*1.05;
+        float seed=fract(sin(dot(floor(cell),vec2(3.17,57.3)))*413.7);
+        float life=fract(t*.23+seed*7.);
+        float ring=abs(length(fract(cell)-.5-.3*vec2(sin(seed*61.),cos(seed*97.)))-.10*life);
+        col+=vec3(.75,1.,.92)*step(.84,seed)*smoothstep(.028,.0,ring)*(1.-life)*.6*open_water;
     }
     col+=vec3(.68,.9,1.)*rim*(.38+n.b*.5+net*.4);
     // Lightning catches crests and foam, never the net of light on the sea bed.

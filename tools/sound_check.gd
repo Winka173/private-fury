@@ -38,7 +38,7 @@ func run():
     for bus in ["Music","Effects","Far","Interface","Ambience"]:check(AudioServer.get_bus_index(bus)>0,"bus "+bus)
     check(AudioServer.get_bus_effect(0,0) is AudioEffectHardLimiter,"limiter on the master")
     var table=load("res://art/score/beats.json").data
-    for k in 10:
+    for k in load("res://fury/coral.gd").STAGES/10:
         var a=[]
         for name_of in load("res://score.gd").SEAS[k]:a.append(load("res://art/score/%s.ogg"%name_of).get_length())
         check(a.size()==3 and a.min()>100.,"three full pieces for sea %d"%k)

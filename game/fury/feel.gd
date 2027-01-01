@@ -196,6 +196,7 @@ func draw(g):
         g.arms.marks(g,self)
         g.siege.marks(g,self)
         g.kings.sky.marks(g,self)
+        g.kings.jar.marks(g,self)
         g.sides.marks(g,self)
         sea(g)
         guide(g)

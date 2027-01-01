@@ -30,7 +30,9 @@ const LESSON=[
     ["angler","foe12","Kiện đồ màu xanh phát sáng là mồi của cá mồi câu. Đừng lại gần!"],
     ["comet","foe13","Sao chổi con: thoát khỏi vòng tròn trước khi nó vẽ kín"],
     ["owl","foe14","Cú trời: khi nó mở mắt, buông tay cho tàu nằm yên, hoặc ra khỏi vòng đỏ"],
-    ["chime","foe15","Tàu chuông mây: lái vào khe xanh để tiếng chuông lướt qua"]]
+    ["chime","foe15","Tàu chuông mây: lái vào khe xanh để tiếng chuông lướt qua"],
+    ["paper","foe16","Thuyền giấy: khi que diêm bùng cháy, rời khỏi vệt đỏ. Bắn trúng là nó cháy"],
+    ["tin","foe17","Pháo hạm lên dây: rẽ khỏi hàng đạn, rồi bắn lúc nó đứng lên dây cót"]]
 const STORE="user://fury-ui.cfg"
 const Lang=preload("res://fury/lang.gd")
 const GOOD=Color("9dffb0")

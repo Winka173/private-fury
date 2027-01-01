@@ -48,7 +48,7 @@ func run():
     g.switch_port()
     var port=g.dock
     port.path=""
-    port.coral.cleared=100
+    port.coral.cleared=g.Coral.STAGES
     var worst=0.
     var where=""
     var frames=0
@@ -64,10 +64,12 @@ func run():
     # Every hull on two ordinary routes, then the kings at a coarse step.
     var plan=[]
     for h in port.HULLS.size():
-        plan.append([h,(h*7+3)%100/10*10+(h%9),1/60.,45.])
+        plan.append([h,(h*7+3)%g.Coral.STAGES/10*10+(h%9),1/60.,45.])
         plan.append([h,(h*3+1)%8*10+9 if h%7!=6 else [84,89][int(h/7)%2],.05 if h%2 else 1/30.,45.])
     plan.append([7,94,.05,45.])
     plan.append([12,99,1/30.,45.])
+    plan.append([7,104,.05,45.])
+    plan.append([12,109,1/30.,45.])
     # Level 1 against the ghost ship: nobody sinks, and in this fight he turns solid on top of four escorts.
     plan.append([4,59,1/30.,45.,1,1117])
     # HULLS_ONLY=hull:stage runs one fight.

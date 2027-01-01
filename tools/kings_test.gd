@@ -13,7 +13,7 @@ func check(ok,label):
 
 func set_out(zone):
     g.home()
-    g.dock.hull=[0,1,2,3,4,10,7,15,17,16,18,15][zone]
+    g.dock.hull=[0,1,2,3,4,10,7,15,17,16,18,15,15,15][zone]
     g.dock.tiers[g.dock.hull]=mini(5,1+int(zone/1.7))
     # The ship meets the ruler at the level of his stage, or at the cap its tier allows.
     g.dock.levels[g.dock.hull]=mini(g.dock.level_cap(g.dock.hull),g.Coral.lair(zone)+1)
@@ -69,7 +69,8 @@ func survives(e,act,name_of,heading,gap,choice):
         i+=1
         e.king.next=INF
         if e.king.has("left"):pass
-        if g.player.hp<g.player.max:return false
+        if g.player.hp<g.player.max:
+            return false
         if g.mode!="play":return false
     return true
 
@@ -135,6 +136,7 @@ func threat(p,t,e):
             if absf(q.y-s.gap)>s.open-.3 and q.x<8. and q.x>-1.:bad+=1.2 if absf(q.x)>.9 or t<s.go else 10.
         for f in r.sea.fields:
             if f.kind in ["fire","floe"] and p.distance_to(f.p)<f.radius+.4:bad+=3.
+    if r.has("beam") and t<r.beam.until and p.distance_to(r.beam.p)<4.:bad+=3.
     for e2 in g.enemies:
         if e2.has("shock_at") or e2.rush>0.:
             var axis=Vector2.from_angle(e2.strike_dir if e2.has("strike_dir") else e2.dir)
@@ -157,6 +159,8 @@ func helm(e,side):
         var p=g.player.p
         var a=g.player.dir
         var cost=absf(angle_difference(goal,want))*.55
+        # A bottle that tips: the bow belongs to the coming crest.
+        if g.r.has("tilt") and not g.r.tilt.seen.has(0) and g.r.tilt.hit-g.r.time<1.9:cost+=maxf(0.,absf(angle_difference(goal,g.r.tilt.dir+PI))-.7)*9.
         for j in 9:
             a=rotate_toward(a,goal,2.3*.18)
             p+=Vector2.from_angle(a)*5.4*.18
@@ -211,10 +215,10 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=100
+    g.dock.coral.cleared=g.Coral.STAGES
     g.dock.grade.fill(2)
     var args=OS.get_cmdline_user_args()
-    var zones=range(12) if OS.get_environment("ZONE")=="" else [int(OS.get_environment("ZONE"))]
+    var zones=range(g.Coral.KINGS) if OS.get_environment("ZONE")=="" else [int(OS.get_environment("ZONE"))]
     if not "fight" in args:fairness(zones)
     if not "fair" in args:
         for z in zones:duel(z)

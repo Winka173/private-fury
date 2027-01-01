@@ -812,7 +812,7 @@ func gun_tile(p,side,item,rank,share,hot,boost,slots):
 # sky top, sky bottom, sun, sea
 const SKIES=[["2b9fc4","ffe3a6","fff3c4","117a86"],["2f8f9c","ffd08a","ffe9b0","0f6a63"],["1a2340","6d6b9a","c9b8ff","14304f"],["5f9fc9","eaf6ff","ffffff","2a6f9a"],
     ["3a0f16","ff7a2f","ffd25c","4a1414"],["0c1a2c","3f7f86","b9ffe2","0d2b38"],["0f5f86","9ff0e0","f4ffd8","0b5a72"],["0b0820","5a2f86","e6b0ff","140d33"],
-    ["050b1e","1b4f74","ffe3a0","07304a"],["1a2050","c98aa8","ffe2b0","1c3a78"]]
+    ["050b1e","1b4f74","ffe3a0","07304a"],["1a2050","c98aa8","ffe2b0","1c3a78"],["2a1a12","c98a4a","ffe0a0","0f5f62"]]
 var poster
 var poster_key=""
 func stage_poster():
@@ -835,7 +835,7 @@ func stage_poster():
     poster.add_child(hull)
     g.craft.still(g,hull,g.studio.hull_name(g.pilot,g.r.get("tier",1)))
     if g.boss_trip:
-        var foe=g.models.make(["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5","titan7","titan6","titan8","titan9"][g.king_id()],1.,true)
+        var foe=g.models.make(g.Coral.FIGURES[g.king_id()],1.,true)
         foe.name="foe"
         var lamp=ShaderMaterial.new()
         lamp.shader=load("res://loom.gdshader")

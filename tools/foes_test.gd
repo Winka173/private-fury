@@ -186,7 +186,7 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=100
+    g.dock.coral.cleared=g.Coral.STAGES
     for h in g.dock.tiers.size():
         g.dock.tiers[h]=3
         g.dock.levels[h]=60
@@ -194,7 +194,7 @@ func run():
     # --- where
     var first={}
     var shown=[]
-    for stop in 100:
+    for stop in g.Coral.STAGES:
         g.r.zone=int(stop/10)
         g.r.stop=stop
         g.r.kind="story"
@@ -211,9 +211,9 @@ func run():
             check(kind in g.Coral.FOES[int(stop/10)],[stop,kind])
         check(met.is_empty()==(stop<3),["stage",stop+1,met])
         if stop<10:check(met.values().reduce(func(a,b):return a+b,0)<=6,["first sea",stop+1,met])
-    check(first=={"flyer":3,"croc":10,"miner":20,"volt":23,"whaler":30,"breaker":33,"mortar":40,"spitter":43,"lantern":50,"ray":60,"siren":63,"eel":70,"angler":74,"comet":80,"owl":90,"chime":92},first)
+    check(first=={"flyer":3,"croc":10,"miner":20,"volt":23,"whaler":30,"breaker":33,"mortar":40,"spitter":43,"lantern":50,"ray":60,"siren":63,"eel":70,"angler":74,"comet":80,"owl":90,"chime":92,"paper":100,"tin":102},first)
     check(shown.size()==foes.KINDS.size(),["a kind opens the stage that shows it first",shown])
-    for zone in 10:check(first.values().any(func(s):return int(s/10)==zone),["a debut in sea",zone+1])
+    for zone in g.Coral.STAGES/10:check(first.values().any(func(s):return int(s/10)==zone),["a debut in sea",zone+1])
     for kind in foes.KINDS:
         check(g.models.make_mesh("titan_"+kind if foes.KIND[kind].hull=="" else "tier_"+foes.KIND[kind].hull)!=null,kind)
         check(g.ui.loc(foes.NAME[kind])==foes.NAME[kind],"vi")
@@ -224,7 +224,7 @@ func run():
     var census=[]
     var most=0
     var only=OS.get_environment("KIND").split(",",false)
-    for stop in [1,4,10,14,20,24,30,35,40,45,50,60,66,70,76,80,88,90,93,98] if only.is_empty() else []:
+    for stop in [1,4,10,14,20,24,30,35,40,45,50,60,66,70,76,80,88,90,93,98,100,103,108] if only.is_empty() else []:
         depart(stop)
         g.r.time=12.
         var kinds={}

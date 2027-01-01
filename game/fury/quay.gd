@@ -43,7 +43,7 @@ func star_gift(story):
     # Looked up once a second: it reads every stage.
     if absf(g.clock-gift_at)>1.:
         gift_at=g.clock
-        gift_seen=range(30).any(func(i):return story.chests_waiting(int(i/10),i%10)>0)
+        gift_seen=range(3*Coral.BOOK.SEAS.size()).any(func(i):return story.chests_waiting(i%3,int(i/3))>0)
     return gift_seen
 
 # --- the next thing worth doing --------------------------------------------------
@@ -107,6 +107,7 @@ func goal_bar(aim,box,key,from=-1.):
     buttons.append([box,key])
 
 # --- port ----------------------------------------------------------------------
+const Tales=preload("res://fury/tales.gd")
 const NAV=["shop_outfit","chart","shop_voyages","shop_depot"]
 func nav_open(i):
     # Systems arrive one at a time during the first voyages.
@@ -1146,9 +1147,12 @@ func finds():
             if id>=0:list.append({"type":"unique","id":id})
             id=Kit.GUN.find(text)
             if id>=0:list.append({"type":"gun","id":id})
-    if r.kind=="story" and r.won and r.stop%10==9 and r.stop<Coral.STAGES-1 and Coral.GIFTS[r.stop] in r.gifts:list.append({"type":"sea","id":int(r.stop/10)+1})
-    # The last stage of all closes the story, and only then shows its gift.
-    if r.kind=="story" and r.won and r.stop==Coral.STAGES-1 and Coral.GIFTS[r.stop] in r.gifts:list=[{"type":"ending"},{"type":"trim","kind":Trim.SAIL,"id":10},{"type":"unique","id":17}]
+    if r.kind=="story" and r.won and Coral.GIFTS[r.stop] in r.gifts:
+        # The stages that close a story tell it, and only then show their gift.
+        for i in Tales.ENDINGS.size():
+            if Tales.ENDINGS[i].stop==r.stop:list=[{"type":"ending","id":i},{"type":"trim","kind":Tales.ENDINGS[i].gift[0],"id":Tales.ENDINGS[i].gift[1]}]
+        if r.stop==99:list.append({"type":"unique","id":17})
+        if r.stop%10==9 and r.stop<Coral.STAGES-1:list.append({"type":"sea","id":int(r.stop/10)+1})
     return list
 
 func star_time(k):return .55+.28*k
@@ -1355,6 +1359,7 @@ func select_item(key):
     if key.begins_with("set_"):
         set_option(key)
         return
+    if key in ["short","king"] and grade==0 and g.dock.coral and prelude(g.dock.coral.selected):return
     if key.begins_with("stop"):
         # A stage at the edge of the picture may belong to the next sea: its name and tiers come along.
         star_page=false
@@ -1426,25 +1431,36 @@ func next_reveal():
             star_page=false
             stage.play("sea",{"zone":what.id,"name":Coral.BOOK.SEAS[what.id],"title":"VÙNG BIỂN MỚI","note":Coral.WATER[what.id],"col":Color(SKIES[what.id][2])})
         "ending":
-            # It ends on the chart, where the next tier of the sky now stands open.
+            # It ends on the chart, where the next tier of that sea now stands open.
             super.select_item("chart")
             star_page=false
-            sea_index=9
-            preview_stop=90
+            sea_index=int(Tales.ENDINGS[what.id].stop/10)
+            preview_stop=sea_index*10
             grade=1
-            ending()
+            ending(what.id)
         "trim":
-            stage.play("item",{"art":Trim.picture(what.kind,what.id),"dye":Trim.color_of(what.kind,what.id),"name":Trim.name_of(what.kind,what.id),"title":"BUỒM MỚI","note":"Treo nó ở trang Ngoại trang trên bến","col":Color("ffe6a0")})
+            stage.play("item",{"art":Trim.picture(what.kind,what.id),"dye":Trim.color_of(what.kind,what.id),"name":Trim.name_of(what.kind,what.id),"title":"BUỒM MỚI" if what.kind==Trim.SAIL else "MŨI TÀU MỚI","note":"Treo nó ở trang Ngoại trang trên bến","col":Color("ffe6a0")})
     reveals=rest
 
-# The three pages that close the story. Played once after the last stage, and again from the collection.
-func ending():
-    stage.play("ending",{"cards":[
-        ["story10","Mười mảnh sao gặp lại nhau","Chúng khít lại trên boong tàu vá","như chưa từng rời",.02,.85],
-        ["story11","Sao Mẹ về trời","Các vua biển buông tay và ngủ","giấc đầu tiên sau trăm năm",.10,.62],
-        ["story12","Lão Bạch tắt ngọn đèn","Biển đã đủ sáng để ai cũng về được nhà","Bậc Tinh anh đang chờ bạn ra khơi lần nữa",.06,.50]]})
+# The pages that close a story (fury/tales.gd). Played once after the last stage, and again from the collection.
+func ending(n=0):stage.play("ending",{"cards":Tales.ENDINGS[n].cards})
+
+# The pages before the first stage of a sea. Told once a session until that stage is won, then the ship sails.
+var preluded=-1
+func prelude(stop):
+    var sea=int(stop/10)
+    if g.test or stop%10 or not Tales.PRELUDES.has(sea) or preluded==sea or g.dock.coral.cleared!=stop or stage.busy():return false
+    preluded=sea
+    sailing_after=true
+    stage.play("ending",{"cards":Tales.PRELUDES[sea]})
+    return true
+var sailing_after=false
 
 func moment_over():
+    if sailing_after:
+        sailing_after=false
+        g.sail(false)
+        return
     if g.mode=="home" and not reveals.is_empty():next_reveal()
 
 # The tier the chart shows, the stage last sailed on it, and whether the star chests lie open.

@@ -20,12 +20,16 @@ extends RefCounted
 #            moves is struck                             out of its sight
 #   chime    rings its great bell: the sound runs out    steer for one of the two gaps
 #            as a ring
+#   paper    strikes the match it has for a mast and     cross its path, or let it pass; any hit sets it alight
+#            runs down a line, burning
+#   tin      fires a row of shells, one behind the       turn out of the row; then it stands still while its key
+#            other, each a step nearer                   is wound
 # They only have hull. Which sea has which: FOES in fury/coral.gd. Models: tools/foes.py and tools/foes_sea.py.
 # A new kind is an ordinary enemy of role 0 with "foe" set. combat.gd moves it, steer() says where to.
 # New kinds go to the end: the place in the list is the place in both picture sheets and in the lessons.
-const KINDS=["miner","whaler","mortar","ray","flyer","croc","volt","breaker","spitter","lantern","siren","eel","angler","comet","owl","chime"]
+const KINDS=["miner","whaler","mortar","ray","flyer","croc","volt","breaker","spitter","lantern","siren","eel","angler","comet","owl","chime","paper","tin"]
 const NAME={"miner":"Tàu rải mìn","whaler":"Tàu săn cá voi","mortar":"Tàu súng cối","ray":"Cá đuối sét","flyer":"Đàn cá chuồn","croc":"Cá sấu hoang đảo",
-    "volt":"Tàu cầu sét","breaker":"Tàu phá băng","spitter":"Cua núi lửa","lantern":"Thuyền đèn ma","siren":"Tiên cá hát","eel":"Lươn vực thẳm","angler":"Cá mồi câu","comet":"Sao chổi con","owl":"Cú trời","chime":"Tàu chuông mây"}
+    "volt":"Tàu cầu sét","breaker":"Tàu phá băng","spitter":"Cua núi lửa","lantern":"Thuyền đèn ma","siren":"Tiên cá hát","eel":"Lươn vực thẳm","angler":"Cá mồi câu","comet":"Sao chổi con","owl":"Cú trời","chime":"Tàu chuông mây","paper":"Thuyền giấy","tin":"Pháo hạm lên dây"}
 # hp is a share of the hull of an ordinary gun ship of the same stage: between a raider (.75) and a large ship (1.55).
 # No hull: a creature, drawn by rig() from art/titan_<kind>. from: the first stage it comes in, counted from 0, if that is not
 # the first of its sea. wide: its attack takes a lot of water, so only one of these is about at a time.
@@ -45,9 +49,11 @@ const KIND={
     "angler":{"hull":"","size":.78,"hp":1.2,"pace":3.2,"helm":1.8,"like":"","from":74},
     "comet":{"hull":"","size":.74,"hp":.9,"pace":6.4,"helm":3.,"like":"","wide":true},
     "owl":{"hull":"","size":.98,"hp":1.1,"pace":4.6,"helm":2.4,"like":"","wide":true},
-    "chime":{"hull":"chime_1","size":.68,"hp":1.2,"pace":3.4,"helm":1.4,"like":"fort_2","from":92,"wide":true}}
+    "chime":{"hull":"chime_1","size":.68,"hp":1.2,"pace":3.4,"helm":1.4,"like":"fort_2","from":92,"wide":true},
+    "paper":{"hull":"paper_1","size":.72,"hp":.74,"pace":6.,"helm":2.6,"like":"wood_1"},
+    "tin":{"hull":"tin_1","size":.68,"hp":1.25,"pace":5.2,"helm":1.6,"like":"fort_1","from":102}}
 # Stern, bow and beam for fury/hulls.gd.
-const FORM={"miner":[2.9,2.7,1.34],"whaler":[3.15,3.35,.92],"mortar":[2.68,2.66,1.48],"volt":[2.9,3.1,1.14],"breaker":[2.8,3.4,1.38],"lantern":[3.1,3.1,.86],"chime":[2.85,2.98,1.24]}
+const FORM={"miner":[2.9,2.7,1.34],"whaler":[3.15,3.35,.92],"mortar":[2.68,2.66,1.48],"volt":[2.9,3.1,1.14],"breaker":[2.8,3.4,1.38],"lantern":[3.1,3.1,.86],"chime":[2.85,2.98,1.24],"paper":[2.6,2.6,1.15],"tin":[2.7,2.8,1.26]}
 const MINE_LIFE=11.
 const MINE_ARM=1.1
 const MINE_REACH=1.5
@@ -97,12 +103,19 @@ const STARE=1.25
 const SIGHT=7.6
 const STIR=2.5        # slower than this counts as lying still; half a second after the helm is let go
 const TOLL=1.65
+const STRIKE_ON=1.25    # the match flares, then it runs
+const BURN_PACE=10.5
+const BURN_HALF=1.05
+const ROW=5            # shells in a row, a beat apart
+const ROW_WARN=1.40
+const ROW_BEAT=.30
+const REWIND=2.9
 
 # --- who comes ----------------------------------------------------------------
 # Two waves in five bring one of these, one in five in the first sea. Everything else keeps its old order.
 func pick(g):
     var r=g.r
-    var zone=clampi(int(r.zone),0,9)
+    var zone=clampi(int(r.zone),0,g.Coral.FOES.size()-1)
     var list=g.Coral.FOES[zone].filter(func(k):return r.stop<0 or r.stop>=KIND[k].get("from",0)) if r.kind!="demo" else []
     var beat=r.wave_index%5
     if list.is_empty() or beat!=4 and (beat!=2 or zone==0):return ""
@@ -206,6 +219,12 @@ func steer(g,e,dir,distance,side,_wish):
         "chime":
             if e.has("toll_at"):return Vector2.from_angle(e.dir)
             return ahead(g,e,5.,7.4)
+        "paper":
+            if e.get("leap_until",0.)>g.r.time:return Vector2.from_angle(e.lane_dir)
+            return ahead(g,e,5.,6.4)
+        "tin":
+            if e.get("rewind",0.)>g.r.time or e.get("row_until",0.)>g.r.time:return Vector2.from_angle(e.dir)
+            return ahead(g,e,6.5,6.8)
     return dir
 
 # The ship is faster than most of them. Whoever has dropped this far back may use everything it has.
@@ -532,6 +551,87 @@ func tick(g,e):
                 ring.owner=e.id
                 ring.until=ring.go+2.
                 g.powder.at(g,"rope",e.p,2.,.7)
+        "paper":
+            # Paper burns. The first hit sets it alight, and then it has seconds.
+            if e.hp<e.max and not e.has("alight"):
+                e.alight=r.time
+                e.lick=r.time
+                g.powder.at(g,"sail",e.p,0.,1.7)
+            if e.has("alight") and r.time>=e.lick:
+                e.lick=r.time+.35
+                flame(g,e,1.)
+                g.hit(e,maxf(1.,e.max*.045))
+                if e.hp<=0:return
+            if e.get("leap_until",0.)>r.time:
+                if r.time<e.aim_until:return
+                if not e.leaping:
+                    e.leaping=true
+                    e.pace=BURN_PACE
+                    e.v=Vector2.from_angle(e.lane_dir)*BURN_PACE
+                    # It goes through, not against: the fire is the blow, its paper hull is none.
+                    e.hull_at=e.leap_until+.2
+                    g.powder.at(g,"sail",e.p,1.,1.5)
+                var axis=Vector2.from_angle(e.lane_dir)
+                var run=(r.time-e.aim_until)*BURN_PACE
+                e.p=g.constrain(e.lane_from+axis*run,.6)
+                e.dir=e.lane_dir
+                if r.time>=e.get("trail_at",0.):
+                    e.trail_at=r.time+.16
+                    flame(g,e,1.4)
+                var local=(g.player.p-e.lane_from).rotated(-e.lane_dir)
+                if not e.leapt and local.x>0. and local.x<e.lane_span and absf(local.x-run)<1.9 and absf(local.y)<BURN_HALF+.25:
+                    e.leapt=true
+                    g.damage(22.,g.player.p,axis)
+                    g.effect(g.player.p,"burst")
+            elif e.get("leaping",false):
+                e.leaping=false
+                e.next=r.time+3.8
+                e.pace=KIND.paper.pace
+                e.alight=e.get("alight",r.time)
+                e.lick=e.get("lick",r.time)
+            elif r.time>=e.next and away<11. and away>3.6:
+                var goal=meet(g,e.p,STRIKE_ON,BURN_PACE)
+                var reach=goal.distance_to(e.p)
+                if reach>10.5:return
+                aim(g,e,goal,STRIKE_ON,reach+4.5,BURN_HALF)
+                e.leap_until=e.aim_until+(reach+4.5)/BURN_PACE
+                e.leapt=false
+                e.leaping=false
+                g.powder.at(g,"scrape",e.p,2.,1.9)
+        "tin":
+            if e.get("rewind",0.)>r.time:
+                if r.time>=e.get("click_at",0.):
+                    e.click_at=r.time+.24
+                    g.powder.at(g,"metal",e.p,-9.,1.9)
+                return
+            if e.get("row_until",0.)>r.time:
+                while e.shot<ROW and r.time>=e.row_at+ROW_BEAT*e.shot:
+                    g.effect(e.p+Vector2.from_angle(e.dir)*e.size*2.1,"gun")
+                    g.effects[-1].merge({"axis":Vector2.from_angle(e.dir),"enemy":true,"pitch":1.3})
+                    e.shot+=1
+                return
+            if e.has("row_at"):
+                # The spring has run down.
+                e.erase("row_at")
+                e.rewind=r.time+REWIND
+                e.still_until=e.rewind
+                e.next=e.rewind+1.6
+                g.effect(e.p,"heal","Hết cót")
+                return
+            if r.time>=e.next and away<12. and away>4.5 and in_view(gap):
+                var goal=later(g,ROW_WARN+.15+ROW_BEAT*(ROW/2))
+                var axis=e.p.direction_to(goal)
+                var far=e.p.distance_to(goal)
+                e.row_at=r.time+.15
+                e.row_until=r.time+.15+ROW_BEAT*ROW+.2
+                e.still_until=e.row_until
+                e.wind_up=e.row_at
+                e.shot=0
+                for i in ROW:
+                    var wait=ROW_WARN+.15+ROW_BEAT*i
+                    g.danger(e.p+axis*(far-5.4+2.7*i),1.55,wait,22)
+                    r.zones[-1].merge({"shell":"tin%d_%d"%[e.id,i],"from":e.p+axis*1.4,"owner":e.id})
+                g.powder.at(g,"thump",e.p,0.,1.3)
         "comet":
             if e.has("loop"):
                 var l=e.loop
@@ -753,11 +853,11 @@ func marks(g,feel):
     for e in g.enemies:
         if e.hp<=0 or not e.has("foe") or e.p.distance_squared_to(g.player.p)>900.:continue
         match e.foe:
-            "whaler","flyer":
+            "whaler","flyer","paper":
                 # The lane of a shoal stays until the last fish is through.
                 if maxf(e.get("aim_until",0.),e.get("leap_until",0.))<=r.time:continue
                 var span=e.get("lane_span",LANE)
-                var t=clampf(1.-(e.aim_until-r.time)/(LEAP_AIM if e.foe=="flyer" else AIM),0.,1.)
+                var t=clampf(1.-(e.aim_until-r.time)/({"flyer":LEAP_AIM,"paper":STRIKE_ON}.get(e.foe,AIM)),0.,1.)
                 var axis=Vector2.from_angle(e.lane_dir)
                 feel.put(e.lane_from+axis*span*.5,axis,Vector2(span,e.get("lane_half",LANE_HALF)*2.1),Color(2.,t,span*.45,minf(1.,t*5.)),feel.RED)
             "croc":
@@ -864,6 +964,20 @@ func draw(g):
                     if u<=0. or u>=1.:continue
                     var goal=e.spot+Vector2.from_angle(TAU*i/7.+e.id)*lerpf(SPIT_IN+1.,SPIT_OUT-.9,fposmod(i*.618,1.))
                     g.visual_extra("lava%d_%d"%[e.id,i],"foe_lava",e.spot.lerp(goal,u),.9,1.9*(1.-u)+14.*u*(1.-u),g.clock*4.)
+            "tin":
+                # The key turns while it sails, races while it shoots, and is wound back while it stands.
+                if not g.views.has(e.id):continue
+                var wind=e.get("rewind",0.)>r.time
+                e.key_turn=e.get("key_turn",0.)+g.get_process_delta_time()*(-7.5*(.5+.5*signf(sin(g.clock*13.))) if wind else (9. if e.get("row_until",0.)>r.time else 1.6))
+                var at=e.p-Vector2.from_angle(e.dir)*2.1*e.size
+                g.visual_extra("key%d"%e.id,"jar_key",at,e.size*1.05,1.34*e.size+g.views[e.id].node.position.y,e.dir)
+                g.extras["key%d"%e.id].rotation.x=e.key_turn
+            "paper":
+                # The head of the match burns through the whole warning.
+                if e.get("aim_until",0.)>r.time and r.time>=e.get("spark_at",0.) and g.views.has(e.id):
+                    e.spark_at=r.time+.12
+                    g.effect(e.p,"hit")
+                    g.effects[-1].merge({"contact":true,"surface":g.battery.OAK,"axis":Vector2.from_angle(randf()*TAU),"h":4.3*e.size})
             "comet":
                 if not e.has("loop"):continue
                 # The circle as far as it is drawn. What is still open is the way out, though the line itself does no harm.
@@ -1063,8 +1177,19 @@ static func founder(body,a):
     body.node.position=body.origin+Vector3.UP*size*(1.5*sin(PI*minf(1.,a*3.))+.5*roll+minf(body.deep,2.)*roll)+Vector3.DOWN*size*6.*pow(smoothstep(.45,1.,a),1.4)
     body.node.rotation=Vector3(roll*(2.7 if body.foe not in ["siren","comet","owl"] else .5),body.yaw+(.5 if body.foe!="comet" else 7.)*a,-.5*smoothstep(.45,1.,a))
 
+func flame(g,e,much):
+    for k in 2:
+        g.effect(e.p+Vector2.from_angle(e.dir)*(k*1.6-.8)*e.size,"hit")
+        g.effects[-1].merge({"contact":true,"surface":g.battery.OAK,"axis":Vector2.from_angle(randf()*TAU),"h":(.8+.5*k)*e.size*much})
+
 func fell(g,e):
     match e.foe:
+        "paper":
+            g.signal_wave(e.p,3.4,"ffb45a")
+            g.effect(e.p,"burst")
+        "tin":
+            g.signal_wave(e.p,4.,"ffe27a")
+            g.powder.at(g,"metal",e.p,4.,1.5)
         "flyer":
             for i in 5:g.effect(e.p+Vector2.from_angle(TAU*i/5.)*1.3,"splash")
         "volt":

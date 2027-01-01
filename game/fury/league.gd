@@ -4,7 +4,7 @@ extends Node
 const Goals=preload("res://fury/goals.gd")
 # Play Console ids (the "CgkI..." strings). Empty means not created yet. The list to create: tools/play_games.gd writes it.
 const BADGES={
-	"sea0":"CgkI9KTTxY4JEAIQAw","sea1":"CgkI9KTTxY4JEAIQBA","sea2":"CgkI9KTTxY4JEAIQBQ","sea3":"CgkI9KTTxY4JEAIQBg","sea4":"CgkI9KTTxY4JEAIQBw","sea5":"CgkI9KTTxY4JEAIQCA","sea6":"CgkI9KTTxY4JEAIQCQ","sea7":"CgkI9KTTxY4JEAIQCg","sea8":"CgkI9KTTxY4JEAIQCw","sea9":"","elite":"CgkI9KTTxY4JEAIQDA",
+	"sea0":"CgkI9KTTxY4JEAIQAw","sea1":"CgkI9KTTxY4JEAIQBA","sea2":"CgkI9KTTxY4JEAIQBQ","sea3":"CgkI9KTTxY4JEAIQBg","sea4":"CgkI9KTTxY4JEAIQBw","sea5":"CgkI9KTTxY4JEAIQCA","sea6":"CgkI9KTTxY4JEAIQCQ","sea7":"CgkI9KTTxY4JEAIQCg","sea8":"CgkI9KTTxY4JEAIQCw","sea9":"","sea10":"","elite":"CgkI9KTTxY4JEAIQDA",
 	"trips":"CgkI9KTTxY4JEAIQDQ","wins":"CgkI9KTTxY4JEAIQDg","kills":"CgkI9KTTxY4JEAIQDw","gold":"CgkI9KTTxY4JEAIQEA","rich":"CgkI9KTTxY4JEAIQEQ","kings":"CgkI9KTTxY4JEAIQEg","crowns":"CgkI9KTTxY4JEAIQEw","swift":"CgkI9KTTxY4JEAIQFA","hale":"CgkI9KTTxY4JEAIQFQ","fleet":"CgkI9KTTxY4JEAIQFg",
 	"prize":"CgkI9KTTxY4JEAIQFw","tier":"CgkI9KTTxY4JEAIQGA","heavy":"CgkI9KTTxY4JEAIQGQ","level":"CgkI9KTTxY4JEAIQGg","grades":"CgkI9KTTxY4JEAIQGw","arrows":"CgkI9KTTxY4JEAIQHA","uniques":"CgkI9KTTxY4JEAIQHQ","awake":"CgkI9KTTxY4JEAIQHg","crew":"CgkI9KTTxY4JEAIQHw","sails":"CgkI9KTTxY4JEAIQIA",
 	"graze":"CgkI9KTTxY4JEAIQIQ","graze_run":"CgkI9KTTxY4JEAIQIg","loops":"CgkI9KTTxY4JEAIQIw","loop_run":"CgkI9KTTxY4JEAIQJA","salvos":"CgkI9KTTxY4JEAIQJQ","boards":"CgkI9KTTxY4JEAIQJg","rams":"CgkI9KTTxY4JEAIQJw","boxes":"CgkI9KTTxY4JEAIQKA","calls":"CgkI9KTTxY4JEAIQKQ","treasures":"CgkI9KTTxY4JEAIQKg",

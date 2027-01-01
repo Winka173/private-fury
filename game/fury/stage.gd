@@ -259,7 +259,7 @@ func bounce(u):
 
 func quad(p,s,name_of,col=Color.WHITE,rot=0.):
     draw_set_transform(p,rot)
-    draw_texture_rect(ui.tex(name_of),Rect2(-s*.5,s),false,col)
+    draw_texture_rect((ui.painting(name_of) if not ResourceLoader.exists("res://art/ui/%s.png"%name_of) else ui.tex(name_of)),Rect2(-s*.5,s),false,col)
     draw_set_transform(Vector2.ZERO)
 
 # What the layout audit reads while a moment covers the screen.
@@ -624,7 +624,7 @@ func frontier():
         draw_colored_polygon(pts,Color(sky[3].lerp(sky[1],.34-.11*k),a))
     if t>REVEAL.sea:
         var foe=Vector2(size.x*.5,line_y-20.)
-        ui.stamp_icon(self,ui.KING+data.zone,foe,430,Color(sky[3].darkened(.55),.9*ease_out((t-.8)/.6)))
+        ui.stamp_icon(self,ui.KING+ui.Coral.king_of(data.zone*10+9),foe,430,Color(sky[3].darkened(.55),.9*ease_out((t-.8)/.6)))
         words(data.title,Vector2(size.x*.5,size.y*.16),27,Color("ffe08a"),7)
         words(data.name,Vector2(size.x*.5,size.y*.23),78*minf(1.1,bounce((t-REVEAL.sea)/.35)),Color("fff6e2"),12)
         caption(data.note,size.y*.83,t-1.)

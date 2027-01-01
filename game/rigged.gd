@@ -1,7 +1,7 @@
 extends RefCounted
 # Sea beasts on a real skeleton: Giant Shark (beast0), Kraken (beast1), Ice Sea Dragon (beast2), Phoenix (beast3),
 # Hai Than (beast4), Leviathan (beast5), Jellyfish Queen (beast6), Island Turtle (beast7), Star Scorpion (beast8),
-# Star Eater (beast9).
+# Star Eater (beast9), the Collector (beast10).
 # Models: tools/beast_*.py, in the style of the ships. Clips: F:/RigLibrary, fitted by tools/rigkit.py and packed
 # by tools/rig_bake.gd into art/rig_*.scn. Nothing here knows damage or hits.
 #
@@ -16,7 +16,7 @@ extends RefCounted
 # Each frame: drives -> springs -> which clip, where in it, how strong -> one pose -> late parts (tail, beard, cape).
 # A blow clip has three marks: `up` (all the way back), `hit` (the blow lands), 1 (at rest again).
 const SKIN=preload("res://rigged.gdshader")
-const KIND={"beast0":"shark","beast1":"kraken","beast2":"dragon","beast3":"phoenix","beast4":"seagod","beast5":"leviathan","beast6":"jelly","beast7":"turtle","beast8":"scorpion","beast9":"eater"}
+const KIND={"beast0":"shark","beast1":"kraken","beast2":"dragon","beast3":"phoenix","beast4":"seagod","beast5":"leviathan","beast6":"jelly","beast7":"turtle","beast8":"scorpion","beast9":"eater","beast10":"collector"}
 const SPEC={
 "shark":{"file":"rig_shark","base":"","add":"swim","rate":.58,"blow":"blow","up":.42,"hit":.55,"spell":"blow","spell_up":.42,"spell_hit":.55,"flinch":.42,"deep":4.6,"float":.0,"bob":.05,"size":1.,
     "seam":Color(.95,.20,.14),"rim":Color(.36,.62,.80),
@@ -63,13 +63,17 @@ const SPEC={
     "late":{"Head":14.,"HighL_1":20.,"HighR_1":20.,"HighL_2":13.,"HighR_2":13.,"HighL_3":10.,"HighR_3":10.,"LowL_1":18.,"LowR_1":18.,"LowL_2":12.,"LowR_2":12.,"LowL_3":9.,"LowR_3":9.},
     "hang":{"RagL0_0":[.30,8.,.06],"RagL0_1":[.45,5.5,.11],"RagL0_2":[.55,4.,.17],"RagR0_0":[.30,8.,.06],"RagR0_1":[.45,5.5,.11],"RagR0_2":[.55,4.,.17],
         "RagL1_0":[.30,7.,.06],"RagL1_1":[.45,5.,.12],"RagL1_2":[.55,3.6,.18],"RagR1_0":[.30,7.,.06],"RagR1_1":[.45,5.,.12],"RagR1_2":[.55,3.6,.18]},
-    "broken":[[],[],[]],"wide":1.15}}
+    "broken":[[],[],[]],"wide":1.15},
+# hands: two arms from above the picture. One that is away on an errand (boat.away) is drawn up and out.
+"collector":{"soft":true,"clean":true,"file":"rig_collector","base":"idle","add":"","rate":.17,"blow":"blow","up":.42,"hit":.55,"spell":"cast","spell_up":.42,"spell_hit":.53,"flinch":.45,"deep":9.,"float":.0,"bob":.05,"size":1.05,
+    "seam":Color(1.,.80,.50),"rim":Color(.62,.80,.74),"hands":true,"late":{"HandR":18.,"HandL":18.,"F0_1R":14.,"F1_1R":13.,"F2_1R":12.,"F3_1R":11.,"F0_2R":10.,"F1_2R":9.,"F2_2R":9.,"F3_2R":8.},"hang":{},
+    "broken":[[],[],[]],"wide":1.1}}
 # The long ones: every joint of the trunk follows the pose a little later than the one before it.
 const TRUNK=[24.,7.5]
 # The ones with eight arms, and the joint near the tip of an arm.
 const EIGHT={"kraken":6,"jelly":4}
 # Blows that only raise the sea take the other clip: a spell, a breath, a roar, instead of a stab or a bite.
-const SPELLS=["tidal","twin_tides","pillars","ink","whirl","breath","hail","spikes","pulse","coils","abyss","fire_ring","fire_rings","embers","boulders","landslide","brood","bloom","weave","crown","tide","deep","swallow","hunt","parade","ten"]
+const SPELLS=["tidal","twin_tides","pillars","ink","whirl","breath","hail","spikes","pulse","coils","abyss","fire_ring","fire_rings","embers","boulders","landslide","brood","bloom","weave","crown","tide","deep","swallow","hunt","parade","ten","press","shake","sweep","clutter"]
 # Speed (radians a second) and damping (1 = no overshoot) of each drive.
 const FEEL={"windup":[8.5,.95],"attack":[13.,.9],"hurt":[18.,.6],"submerge":[13.,1.],"coil":[6.,.9],"rage":[4.,1.],"breath":[9.,.9],"lean":[6.,.85]}
 static var kept={}
@@ -93,7 +97,7 @@ static func rig(g,head,model):
     skin.material_override=mat
     skin.layers=head.layers
     skin.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    skin.custom_aabb=AABB(Vector3(-9,-6,-8),Vector3(18,17,16))
+    skin.custom_aabb=AABB(Vector3(-9,-6,-8),Vector3(18,17,16)) if not spec.has("hands") else AABB(Vector3(-32,-6,-10),Vector3(46,44,20))
     var body={"node":head,"rig":bones,"beast":kind,"big":true,"coats":[mat],"arms":[],"age":0.,"yaw":head.rotation.y,"stage":0,"last":{},"parts":[1.,1.,1.],"gone":Vector3.ZERO,"now":{},
         "names":bones.get_meta("bones"),"up":bones.get_meta("parents"),"clips":bones.get_meta("clips"),"beat":0.,"late":[],"world":[],"state":[]}
     for i in body.names.size():
@@ -317,6 +321,7 @@ static func pose(g,body,t:float,act:Dictionary,light:float,dying:float,intro:boo
     if spec.has("tuck"):shell(body,spec,eased.coil,heads,way,dt)
     if spec.has("fly"):egg(body,t,heads,way,dt)
     if spec.has("ring"):eclipse(body,spec,t,eased,intro,dt)
+    if spec.has("hands"):hands(g,body,heads,intro,dt)
     if intro:body.node.position.y=(3.4 if spec.has("fly") else -5.5)*(1.-smoothstep(.15,1.35,t))*body.node.scale.y
     dress(g,body,t,eased,light,dying,intro)
     if not intro:mark(g,body,eased,dying,dt)
@@ -365,6 +370,22 @@ static func eclipse(body,spec,t:float,now,intro:bool,dt:float)->void:
     body.full_now=lerpf(body.get("full_now",1.),1.34 if act==3 else 1.,1.-exp(-dt*1.6))
     bones.set_bone_pose_scale(bones.find_bone("Halo"),Vector3.ONE*(body.full_now+.025*sin(t*2.1)+.07*now.windup))
     bones.set_bone_pose_scale(bones.find_bone("Maw"),Vector3.ONE*(1.+.07*sin(t*3.3)+.42*now.breath+.16*now.windup))
+
+# The Collector: an arm whose hand is busy elsewhere is not here. It leaves the way it came, up its own sleeve.
+static func hands(g,body,heads,intro:bool,dt:float)->void:
+    var bones:Skeleton3D=body.rig
+    var away:Array=body.get("busy",[0.,0.])
+    # On a shelf, a card or a poster there is no battle clock: both hands are simply there.
+    var still:bool=not g.r.has("time")
+    intro=intro and not still
+    if not body.has("out"):body.out=[1.,1.] if intro else [0.,0.]
+    for i in 2:
+        var goal:float=0. if still or not intro and g.r.time>=away[i] else (1. if not intro else 0.)
+        body.out[i]=move_toward(body.out[i],goal,dt*(1.7 if not intro else .9))
+        var k:float=smoothstep(0.,1.,body.out[i])
+        var b:int=bones.find_bone("ArmR" if i==0 else "ArmL")
+        bones.set_bone_pose_position(b,heads[b]-heads[0]+Vector3(-11.,12.,.8 if i==0 else -.8)*k)
+    g.kings.jar.dress(g,body)
 
 # The Phoenix and her egg: it closes round her as she shrinks, rocks harder as the hour comes near, and bursts open.
 static func egg(body,t:float,heads,way:Vector3,dt:float)->void:
@@ -451,6 +472,13 @@ static func mark(g,body,now,dying,dt):
         for s in ["L","R"]:
             pairs.append([spot(body,"High%s_0"%s),spot(body,"High%s_3"%s)])
             pairs.append([spot(body,"Low%s_0"%s),spot(body,"Low%s_3"%s)])
+    elif body.beast=="collector":
+        body.mouth=spot(body,"HandR",Vector3(1.,0.,0.))
+        for i in [0,7]:body["elbow"+str(i)]=spot(body,"TipA",Vector3(3.6,0.,0.)) if i==0 else spot(body,"F1_2R",Vector3(.5,0.,0.))
+        for s in ["L","R"]:
+            pairs.append([spot(body,"Hand"+s,Vector3(-3.,0.,0.)),spot(body,"Hand"+s)])
+            pairs.append([spot(body,"Hand"+s),spot(body,"Hand"+s,Vector3(2.2,0.,0.))])
+            for k in 2:pairs.append([spot(body,"F%d_0%s"%[k*3,s]),spot(body,"F%d_2%s"%[k*3,s])])
     elif SPEC[body.beast].has("trail"):
         body.mouth=spot(body,"Head",Vector3(2.5,-.1,0.))
         for i in [0,7]:body["elbow"+str(i)]=spot(body,"Head",Vector3(1.6,-.5,-.7 if i==0 else .7))

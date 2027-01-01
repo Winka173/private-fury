@@ -327,7 +327,7 @@ func approach_point(p,scale_factor):
     return best
 
 func deploy(role,p,boss=false):
-    var ocean_creature=(r.zone not in [0,5] and r.block<10) if boss else role in [7,9]
+    var ocean_creature=(king_id() not in [0,5,12] and r.block<10) if boss else role in [7,9]
     if ocean_creature:
         var creature=spawn(role,p,boss)
         creature.surfaced_at=r.time
@@ -358,11 +358,11 @@ func spawn(role,p,boss=false):
     if role==8:size=.8
     if boss:
         hp=(950+min(5500,r.limit*6))*(1.4 if r.hunt else 1.)
-        model=["admiral","beast0","beast1","beast2","beast3","admiral","beast4","beast5","beast7","beast6","beast8","beast9"][king_id()]
+        model=["admiral","beast0","beast1","beast2","beast3","admiral","beast4","beast5","beast7","beast6","beast8","beast9","admiral","beast10"][king_id()]
         if r.block>=10:model=player.model
         # A ruler stands far larger than anything else afloat. The ghost ship charges twice in a breath and stays at the size
         # that can still be dodged. The beasts grew from 1.08: kings.girth() moves their attacks out by the extra body.
-        size=1.4 if model.begins_with("beast") else (1.6 if r.zone==0 else 1.3)
+        size=1.4 if model.begins_with("beast") else (1.85 if king_id()==12 else (1.6 if r.zone==0 else 1.3))
     var scale_hp=(1.+.046*r.n+.55*r.diff)*(1.+.28*r.block)*(1. if boss else .84+1.15*min(1.,r.time/max(180.,r.limit)))
     var buildup=clamp((r.time-75.)/350.,0.,1.)
     scale_hp*=1.+buildup*(.32+.54*r.diff+.09*r.zone)
@@ -1715,9 +1715,9 @@ const PATH_DESC=[
     ["Đánh thêm lần hai","Xóa đạn gần tàu","Đẩy xa và tăng lực"],["Thêm một tàu","Hồi máu mỗi loạt","Đạn xuyên mạnh"]]
 const RECIPES=["Dầu lửa","Lôi vũ","Phá băng","Mìn xoáy","Sóng băng","Bão lửa","Vòng sấm","Đội cứu nạn"]
 const CONDITIONS=[[13,2],[14,1],[4,0],[3,5],[6,4],[2,5],[1,5],[7,12]]
-const SIGNS=["Đánh chéo mạn","Đánh hơi máu","Xúc tu trồi lên","Băng vỡ","Vòng lửa","Màn sương","Nghịch lưu","Nuốt chửng","Mai đảo","Lưới gai","Đuôi sao","Nhật thực"]
+const SIGNS=["Đánh chéo mạn","Đánh hơi máu","Xúc tu trồi lên","Băng vỡ","Vòng lửa","Màn sương","Nghịch lưu","Nuốt chửng","Mai đảo","Lưới gai","Đuôi sao","Nhật thực","Hàng pháo đều","Chiếc nhíp"]
 # Rulers that lie broad on the water and keep further off the land.
-const WIDE=["beast1","beast4","beast6","beast7","beast8","beast9"]
+const WIDE=["beast1","beast4","beast6","beast7","beast8","beast9","beast10"]
 const CHAPTERS=["Pháo đài ven bờ","Đàn cá mập","Giông sét","Băng trôi","Mưa dung nham","Sương ma","Xoáy ngầm","Vết nứt"]
 const CURSES=["Nước xiết","Bầy săn mồi","Sương ăn mòn","Lời nguyền máu","Tàn lửa","Băng đen"]
 const LINKS=["Tín hiệu cầu cứu","Hải đồ thất lạc","Mảnh ấn","Cờ tiền đồn","Đoàn di tản","Lời thề","Phiên chợ"]

@@ -58,9 +58,9 @@ func tables():
         check(d[3].count("%s")==int(d[5].size()>1),"%s says its number"%d[0])
         for s in [d[3],English.new().label(d[3])]:check(s.count("%")==int(d[5].size()>1) and s.count("%s")==s.count("%"),"%s can be filled in: %s"%[d[0],s])
         check(has_art(d[1]),"%s has a picture"%d[0])
-    check(ids.size()>=40 and ids.size()<=70 and g.league.BADGES.size()==ids.size(),"%d achievements"%ids.size())
+    check(ids.size()>=40 and ids.size()<=62+g.Coral.STAGES/10 and g.league.BADGES.size()==ids.size(),"%d achievements"%ids.size())
     check(points<=1000,"%d points"%points)
-    check(gems>=400 and gems<=820,"%d diamonds in all"%gems)
+    check(gems>=400 and gems<=520+3*g.Coral.STAGES,"%d diamonds in all"%gems)
     var Lore=Goals.lore()
     var keys=[]
     for p in Lore.PAGES:
@@ -148,7 +148,7 @@ func old_save():
     DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 func counters():
-    port.coral.cleared=100
+    port.coral.cleared=g.Coral.STAGES
     port.cycle.claims=0
     port.cycle.awarded=-1
     reset()
@@ -252,7 +252,7 @@ func pages_open():
     # Ships, weapons and seas follow the port.
     port.coral.cleared=11
     check(book.opens(port,"ship1") and not book.opens(port,"ship2") and book.opens(port,"gun2") and not book.opens(port,"gun3") and book.opens(port,"water1") and not book.opens(port,"water2"),"ships, guns and seas open with the stages")
-    port.coral.cleared=100
+    port.coral.cleared=g.Coral.STAGES
 
 func pay():
     reset()
@@ -300,7 +300,7 @@ func ladders():
     check(net.calls.is_empty() and net.queue.is_empty(),"nothing is sent without it")
     net.fake=true
     port.goals.tally={"kills":1600,"gold":123456,"wins":12}
-    port.coral.cleared=100
+    port.coral.cleared=g.Coral.STAGES
     net.show_all()
     check(net.calls.has(["setAchievementSteps","fake_kills",1600]),"kills are sent")
     check(net.calls.has(["setAchievementSteps","fake_gold",12345]) or net.calls.has(["setAchievementSteps","fake_gold",1234]),"gold is sent in larger coins")

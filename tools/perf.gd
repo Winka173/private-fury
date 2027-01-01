@@ -21,7 +21,7 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=80
+    g.dock.coral.cleared=g.Coral.STAGES
     g.dock.hull=16
     g.dock.tiers[16]=5
     g.home()

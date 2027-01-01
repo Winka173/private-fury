@@ -1,4 +1,4 @@
-"""The living chart: ten dioramas, each merged and lit into one mesh, plus the sea map and
+"""The living chart: eleven dioramas, each merged and lit into one mesh, plus the sea map and
 the palette that every chart shader shares.  python tools/atlas_world.py [sea ...|props|maps|extend]
 Alpha byte: 0 solid, 1-80 sways, 128 falling water, 160 running lava, 200 light of its own."""
 import sys,pathlib
@@ -28,7 +28,8 @@ STOPS=[
  [(1.4,D[0]),(-4.4,D[1]),(-6.6,D[2]),(-.8,D[3]),(5,D[4]),(6.4,D[5]),(.6,D[6]),(-5.4,D[7]),(-4.6,D[8]),(1.4,D[9])],
  [(-1,3.4),(4.6,6.6),(6.4,10),(.8,13),(-5.2,15.6),(-6.6,19.2),(-1,21.8),(5,24.2),(7.6,27.8),(1,28.6)],
  [(-4.8,4.6),(1.2,7.8),(6.4,11.2),(3.2,15),(-3.2,18.4),(-6.6,22.2),(-1.6,25.8),(4.8,29.2),(5.4,33),(-1.2,37)],
- [(4.2,3.4),(-1.8,7),(-6.4,10.6),(-3.4,14.4),(3.4,17.8),(6.8,21.8),(2.2,25.6),(-4.4,28.8),(-5.6,32.6),(.6,37)]]
+ [(4.2,3.4),(-1.8,7),(-6.4,10.6),(-3.4,14.4),(3.4,17.8),(6.8,21.8),(2.2,25.6),(-4.4,28.8),(-5.6,32.6),(.6,37)],
+ [(-1.4,3.6),(3.6,7.2),(5.6,11),(.4,14.2),(-5.2,17.2),(-5.8,21.2),(-.4,24.2),(5.2,27.2),(5.4,31.2),(0,35.4)]]
 # Past the Leviathan the lane swings round the hole in the sea. Distances count from the harbour.
 ROUND=80;BYPASS=[(-5.4,352.2),(-10.2,356.8),(-10.9,362.4),(-7.6,367.6)]
 WHIRL=(2.4,28.6,6.4);CHASM=(0.,38.6,8.6,5.4)
@@ -80,7 +81,8 @@ SKIN={ # beach, bank, ground, ground 2, cliff
  2:('6d7480','565f70','5a7463','46604f','434a60'),3:('dff4ff','c6e8fa','f7fcff','e6f3fb','83bfe0'),
  4:('4a3a3c','3a2c31','3e3136','2f262c','2b2229'),5:('8a8671','6c6d5f','66765a','55644f','4d5257'),
  6:('fff0c8','ecd9ab','74c5a0','58ad8d','d9cdb4'),7:('5a4a86','44366e','3d3068','31265a','2a1f4d'),
- 8:('b9d3cf','7ea3ab','3f8f80','30766f','45607a'),9:('fff0dc','f2cdbb','c6aeea','a88fd6','d8cbbf')}
+ 8:('b9d3cf','7ea3ab','3f8f80','30766f','45607a'),9:('fff0dc','f2cdbb','c6aeea','a88fd6','d8cbbf'),
+ 10:('fbe9bd','f0d193','f4dba2','e6c484','d2a96a')}
 def isle(x,d,r,h=.5,cliff=False,kind=None,seed=None,sx=1.,n=None):
     """Land with a soft beach, or a rock table when cliff. Returns its ground height."""
     sk=SKIN[sea if kind is None else kind];seed=rng.uniform(0,9) if seed is None else seed
@@ -500,10 +502,64 @@ def sea9():
     eclipse(.6,44.2,6.6,4.6)
     for x,d in((-3.4,3.8),(7.2,13.2),(-7.6,20.),(5.8,31.2),(-1.2,31.8),(7.,23.8),(-3.,41.4),(4.4,41.2)):puff(x,d,rng.uniform(.8,1.2),0.)
     scatter(9,lambda x,d:(isle(x,d,rng.uniform(1.,1.6),.4),T((x,d,.35,.9)),puff(x+1.,d-.8,.8,0.)) if d<31 else spire(x,d,.8,rng.uniform(1.6,3.),'5a4a86',5))
-SEAS=[sea0,sea1,sea2,sea3,sea4,sea5,sea6,sea7,sea8,sea9]
+def jar(half=10.9,neck=8.2):
+    """The bottle itself: its glass where it meets the water, the lights along it, and the shelf it lies on."""
+    out=lambda d:neck+(half-neck)*np.clip((d-4.)/6.,0,1)**2*(3-2*np.clip((d-4.)/6.,0,1));D_=np.arange(-.6,40.6,1.0);L_=[[(s*out(d),d) for d in D_]+[(s*(half-3.2*(1-cos(a))*1.15),40.4+3.6*sin(a)) for a in np.linspace(.25,pi/2,5)] for s in(-1,1)]
+    for s,P in zip((-1,1),L_):
+        for i,((x0,d0),(x1,d1)) in enumerate(zip(P,P[1:])):
+            a,b=v(x0,0,-d0),v(x1,0,-d1);o=v(s*.34,0,0)
+            for lo,hi,c,k in((-.1,.30,'5fb8b4',0),(.30,.62,'8fd8d0',.5),(.62,1.25,'b8f0e6',1.5)):q=[a+o*k+Y*lo,b+o*k+Y*lo,b+o*(k+.9)+Y*hi,a+o*(k+.9)+Y*hi];face(shade(c,.04),*q);face(shade(c,.04),*q[::-1])
+            k=len(geo.colors)
+            if i%9 not in(6,7):q=[a+o*1.9+Y*.80,b+o*1.9+Y*.80,b+o*2.3+Y*1.06,a+o*2.3+Y*1.06];face('f4fffa',*q);face('f4fffa',*q[::-1])
+            own_light(k)
+            # The shelf: boards on both sides, under the curve of the glass
+            e=s*24.;h=-.02;w=1.15
+            for r0,r1,c in((0,.30,'6b3f26'),(.30,.64,'7a4a2c'),(.64,1.,'64381f')):q=[v(x0+s*w+(e-x0-s*w)*r0,h,-d0),v(x1+s*w+(e-x1-s*w)*r0,h,-d1),v(x1+s*w+(e-x1-s*w)*r1,h+.06,-d1),v(x0+s*w+(e-x0-s*w)*r1,h+.06,-d0)];face(shade(c,.07),*(q if s>0 else q[::-1]))
+        shore(0,0,[(x+s*.9,d) for x,d in P]+[(s*24.,46.),(s*24.,-1.)])
+def rings(d,x0,x1,h,c='cffcf2'):
+    """A light that runs over the glass from side to side, high above the sea."""
+    k=len(geo.colors);n=14
+    for i in range(n):
+        if i%5==3:continue
+        a,b=pi*i/n,pi*(i+1)/n;p=lambda t,q:v((x0+x1)/2-(x1-x0)/2*cos(t),h*sin(t)*q,-d);rod(p(a,1),p(b,1),.07,c,4,caps=False)
+    own_light(k)
+def sea10():
+    import trinkets as T
+    T.rng=np.random.default_rng(110);jar()
+    # The cork was drawn and lies on the shelf. Behind it the candle that lights the whole sea.
+    with at(-12.6,2.6,1.35,.5):
+        for a,b,q,p,c in((-1.7,-.6,1.28,1.34,'c8935a'),(-.6,.6,1.34,1.40,'d9a866'),(.6,1.7,1.40,1.46,'cf9c60')):rod((a,0,0),(b,0,0),q,shade(c,.05),14,p,caps=True)
+        for i in range(14):a=i*2.4;h=-1.5+3.*((i*.618)%1);lump(v(h,1.34*cos(a),1.34*sin(a)),(.16,.10,.10),'8f5f35',7)
+    isle(-7.4,6.2,1.7,.45,seed=3);T.paperpalm(-7.7,6.4,.42,1.0);T.paperpalm(-6.8,5.6,.40,.75)
+    isle(8.4,13.8,2.0,.42,seed=6);T.castle(8.5,13.9,.40,.72)
+    isle(-8.9,13.,1.5,.4,seed=2);T.thimble(-8.9,13.1,.36,.85)
+    isle(8.9,19.9,1.5,.34,seed=8);T.coins(9.0,19.9,.32,6,.85);T.coins(7.9,19.,.05,2,.6)
+    T.watch(-8.1,26.8,.10,.52);shore(-8.1,26.8,[(1.9*cos(a),1.9*sin(a)) for a in np.arange(14)*tau/14])
+    isle(.8,19.,1.25,.34,seed=9);T.matches(.8,19.1,.30,.85)
+    isle(8.8,35.6,1.6,.4,seed=4);T.knight(8.8,35.7,.36,.82,.5)
+    isle(-8.6,33.6,1.5,.34,seed=5);T.bigkey(-8.7,33.7,.30,.85,.35)
+    for x,d,s,c in((5.2,2.6,.62,'e2604a'),(-3.6,10.4,.6,'f0b53a'),(1.,29.4,.66,'3fa7c8'),(-3.,38.2,.55,'8fc46a')):T.button_(x,d,.02,s,c);shore(x,d,[(s*cos(a),s*sin(a)) for a in np.arange(9)*tau/9])
+    for x,d,r,c in((8.3,24.6,.55,('4fc8d8','f6f2e4','e2604a')),(-4.9,30.4,.48,('8f7ae0','f6f2e4','f0b53a'))):T.marble(x,d,-.1,r,c);shore(x,d,[(r*cos(a),r*sin(a)) for a in np.arange(9)*tau/9])
+    T.die(-3.6,23.8,-.25,.62,.5);shore(-3.6,23.8,[(.5,.5),(-.5,.5),(-.5,-.5),(.5,-.5)])
+    # On the shelf: books, a candle in a dish, other bottles with seas of their own
+    def book(x,d,w,l,h,c,y=0.,yaw=0.):
+        with at(x,d,y,yaw):geo.box(v(0,h*.5,0),(w,h,l),shade(c,.04));geo.box(v(w*.03,h*.5,.03),(w*.97,h*.72,l*1.01),'f0e2c0')
+    for x,d,w,l,h,c,y,a in((14.6,5.2,3.6,5.2,.9,'a8403a',.05,.12),(14.4,5.4,3.2,4.6,.7,'2f6a86',.95,-.10),(14.4,24.,3.4,4.8,.8,'5a8a4a',.05,-.15),(-15.2,20.,3.6,5.4,1.0,'7a3f86',.05,.10),(-15.,20.4,3.0,4.4,.7,'d99a3c',1.05,-.2)):book(x,d,w,l,h,c,y,a)
+    for x,d,s in((-14.,11.4,1.),(14.2,15.4,1.15),(-14.4,31.,1.1)):
+        with at(x,d,.05,0,s):
+            rod((0,0,0),(0,.16,0),1.25,'c98d3c',14,1.4);rod((0,.16,0),(0,2.4,0),.52,'fff2d8',9,.48);rod((0,2.4,0),(0,2.6,0),.05,'3a2a24',4);rod((0,2.5,0),(0,3.6,0),.24,'ffb23c',7,.01,wind=GLOW);rod((0,2.5,0),(0,3.2,0),.15,'fff6cc',6,.01,wind=GLOW)
+            for a in(.5,2.2,4.):rod((.5*cos(a),2.3,.5*sin(a)),(.54*cos(a),1.2+.3*a,.54*sin(a)),.09,'fff2d8',5,.13)
+    for x,d,c,w in((14.4,31.5,'3a78c8','8fd0ff'),(-14.4,38.5,'c84a7a','ffb0c8'),(14.6,40.,'3a9a6a','a8f0c0')):
+        with at(x,d,.9,1.3):
+            for a,b,q,p,k in((-1.9,1.1,.95,.95,c),(1.1,1.9,.95,.42,w),(1.9,2.7,.42,.42,w)):rod((a,0,0),(b,0,0),q,shade(k,.05),10,p)
+            rod((2.7,0,0),(3.1,0,0),.34,'c8935a',8);lump(v(-.4,.75,0),(.8,.22,.45),w,10)
+    for d,h in((11.5,11.),(23.,12.5),(34.5,12.5)):rings(d,-10.9,10.9,h)
+    # At the far end: the hands of the one who owns the shelf. atlas.gd moves them.
+    for x,d in((-6.2,37.6),(6.4,38.2)):isle(x,d,1.1,.3);T.paperpalm(x,d,.28,.7)
+SEAS=[sea0,sea1,sea2,sea3,sea4,sea5,sea6,sea7,sea8,sea9,sea10]
 #            sun colour          sky fill            bounce from the water
 LIGHT=[((1.02,.90,.66),(.50,.60,.74),(.10,.20,.20)),((.98,.90,.62),(.42,.56,.58),(.06,.18,.12)),((.46,.52,.70),(.40,.46,.66),(.05,.08,.14)),((.84,.80,.74),(.60,.72,.90),(.10,.18,.24)),
-       ((.86,.50,.36),(.44,.34,.42),(.40,.12,.04)),((.50,.62,.54),(.42,.52,.50),(.06,.14,.10)),((1.04,.94,.70),(.46,.60,.78),(.06,.24,.30)),((.60,.50,.92),(.44,.38,.76),(.16,.08,.34)),((.58,.72,.86),(.36,.48,.66),(.08,.44,.42)),((1.02,.84,.72),(.56,.54,.80),(.22,.14,.26))]
+       ((.86,.50,.36),(.44,.34,.42),(.40,.12,.04)),((.50,.62,.54),(.42,.52,.50),(.06,.14,.10)),((1.04,.94,.70),(.46,.60,.78),(.06,.24,.30)),((.60,.50,.92),(.44,.38,.76),(.16,.08,.34)),((.58,.72,.86),(.36,.48,.66),(.08,.44,.42)),((1.02,.84,.72),(.56,.54,.80),(.22,.14,.26)),((1.06,.88,.62),(.46,.50,.58),(.10,.26,.24))]
 def unit(x):return x/np.maximum(np.linalg.norm(x,axis=-1,keepdims=True),1e-8)
 def hemi(n,off=0.):
     t=(np.arange(n)+.5)/n;a=np.arange(n)*2.4+off
@@ -712,7 +768,7 @@ def noise_tile(n=512):
 TONE=[('0f86c4','4fe6d2','ffffff','c8f0f6','fff0c8','7f9cc0','ffe9a0'),('0c7484','58d4a4','f4fff0','b4dfc4','fff2c0','6f9a98','ffe9a0'),
       ('1a2c55','3c7ea6','cfe4ff','46527e','8fa0cc','4d5a8c','9fd0ff'),('2a86bd','9ff0f8','ffffff','e4f6fc','fff6e6','93b8e0','a8f4ff'),
       ('35141f','8f2f22','ffab66','8a3a28','ffb27c','744a58','ff6a1c'),('1b3b3f','4d8a74','cfeedd','7f9d90','b9d8bc','5d7a78','7dffb0'),
-      ('0a56a6','2fdcea','f2ffff','ffe6b0','fff0c4','6f98cc','6ff4ff'),('170b3a','6233b4','d9b8ff','3a1c68','b9a2f4','5b46a2','c070ff'),('06182e','16b8b4','b8fff0','12304e','8fc4d8','3c5a86','237f78'),('173a8e','c9a6dc','fff4ea','c79ac0','ffe0c0','7f86d0','ffcf8a')]
+      ('0a56a6','2fdcea','f2ffff','ffe6b0','fff0c4','6f98cc','6ff4ff'),('170b3a','6233b4','d9b8ff','3a1c68','b9a2f4','5b46a2','c070ff'),('06182e','16b8b4','b8fff0','12304e','8fc4d8','3c5a86','237f78'),('173a8e','c9a6dc','fff4ea','c79ac0','ffe0c0','7f86d0','ffcf8a'),('0e6f7c','58d8c0','f4fff6','6a4a34','ffe6b0','7a6a58','ffc46a')]
 def tones():
     n=len(TONE);W=512;u=(np.arange(W)+.5)/W*n-.5
     base=np.floor(u);t=u-base;t=np.clip((t-.30)/.40,0,1);t=t*t*(3-2*t);lo=np.clip(base,0,n-1).astype(int);hi=np.clip(base+1,0,n-1).astype(int)
@@ -738,7 +794,7 @@ def weld(keep=0):
     yy,xx=np.mgrid[:tot,:W];wx=(xx+.5)/PX-HALF;wd=(yy+.5-pad)/PX
     for i in range(len(STOPS)):
         for j,(x,d) in enumerate(STOPS[i]):
-            r=1.15 if j==9 or i*10+j in(84,94) else .72;sd=np.minimum(sd,np.hypot(wx-x,wd-d-i*L)-r)
+            r=1.15 if j==9 or i*10+j in(84,94,104) else .72;sd=np.minimum(sd,np.hypot(wx-x,wd-d-i*L)-r)
             sun=sun*(1-.8*np.clip(1.5-np.hypot((wx-x-.75)/(r*1.25),(wd-d-i*L-.35)/(r*.8)),0,1))
     g=np.random.default_rng(9);bed=sum(zoom(g.normal(size=(int(tot/s)+2,int(W/s)+2)),s,order=3)[:tot,:W]*w for s,w in((26,1.),(11,.7),(5,.4)));bed=np.clip(.5+bed*.28,0,1)
     out=np.stack([np.clip((sd+1.5)/9.5,0,1),sun,glow,np.maximum(bed,.02)],-1)[pad:-pad]

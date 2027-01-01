@@ -15,7 +15,7 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=100
+    g.dock.coral.cleared=g.Coral.STAGES
     var z=int(OS.get_environment("ZONE"))
     g.sail(true,g.Coral.lair(z))
     g.r.start=true

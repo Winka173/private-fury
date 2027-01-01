@@ -4,6 +4,8 @@ extends RefCounted
 # becomes a ruler of his sea and never rests again. Old Whitebeard sends a patched sloop to bring the pieces home.
 # With all ten aboard the way to the sky opens. In the Mother Star's empty place sits the Star Eater, who has been swallowing
 # her children ever since: that is why stars still fall. Past him the pieces join, she goes home, and the rulers sleep at last.
+# Then the sea is lifted off the world and corked: an old Collector keeps the waters nobody remembers. Beaten, he pulls the
+# cork, and the sea runs out over his desk on to an unfinished chart, whose ink begins to move. That is where the next sea starts.
 # Keys: shipN, gunN, uniqueN, bowN, waterN and end0 open by themselves (see goals.gd, opens); the others open when goals.see(key) is called.
 # Pictures: hullN or hullN.rank, bossN, seaN, medalN, ic_*, or a name in art/ui. "+name" puts a small picture on top.
 const Kit=preload("res://fury/loadout.gd")
@@ -68,6 +70,8 @@ const PAGES=[
 	[1,"foe_comet","foe13","Sao chổi con","Vẽ một vòng tròn quanh tàu, khép lại là nổ","Nó rơi xuống biển lúc đang tập bay và chưa ai tới đón. Nó vẽ vòng tròn để mẹ dễ nhìn thấy, và không hiểu sao tàu nào cũng bỏ chạy."],
 	[1,"foe_owl","foe14","Cú trời","Mở mắt là đánh mọi thứ đang chạy quanh nó","Ngày trước nó canh cho các vì sao ngủ và chỉ dọa những ai chạy ồn ào. Giờ sao đã đi hết, nó vẫn giữ nội quy."],
 	[1,"foe_chime","foe15","Tàu chuông mây","Rung chuông, tiếng vang lan thành vòng có hai khe hở","Cứ mỗi giờ nó rung chuông báo bình minh cho cả bầu trời. Đồng hồ của nó hỏng từ lâu, nên lúc nào cũng là bình minh."],
+	[1,"foe_paper","foe16","Thuyền giấy","Lấy que diêm làm cột buồm, bén lửa là lao thẳng","Ai đó gấp nó từ trang cuối của một cuốn sổ hải trình. Trang ấy viết: đừng bao giờ để lửa gần giấy. Nó chưa đọc tới."],
+	[1,"foe_tin","foe17","Pháo hạm lên dây","Bắn một hàng đạn rồi đứng yên chờ lên dây cót","Đồ chơi của một cậu bé đã lớn từ lâu. Mỗi lần hết cót nó lại đợi bàn tay ấy, rồi tự xoay chìa khóa một mình."],
 	[2,"king0","boss0",Book.BOSSES[0],"","Hắn vớt được mảnh sao đầu tiên trong một mẻ lưới và tự phong vua ngay sáng hôm sau. Từ đó hắn chưa ngủ đêm nào."],
 	[2,"king1","boss1",Book.BOSSES[1],"","Nó nuốt một mảnh sao vì tưởng là cá. Mảnh sao lớn lên trong bụng, và con cá mập lớn theo."],
 	[2,"king2","boss2",Book.BOSSES[2],"","Mắt Bão không phải là bão. Đó là giấc mơ xấu của Kraken, kẻ đang ôm mảnh sao trong tám cánh tay."],
@@ -80,6 +84,8 @@ const PAGES=[
 	[2,"king8","boss8",Book.BOSSES[8],"","Sao Mẹ chạm nước đầu tiên ngay trên lưng nó. Trăm năm nay nó cõng vết bỏng thành đảo, chờ người đủ tốt để trao lại."],
 	[2,"king10","boss10",Book.BOSSES[10],"","Cả chòm sao của nó đã rơi, chỉ mình nó ở lại giữ cổng trời. Nó không tin ai mang sao đi lên, vì trăm năm nay sao chỉ đi xuống."],
 	[2,"king11","boss11",Book.BOSSES[11],"","Chỗ trống Sao Mẹ để lại biết đói. Nó nuốt dần các con của bà, và đêm nào không kịp nuốt, sao lại rơi xuống biển."],
+	[2,"king12","boss12",Book.BOSSES[12],"","Nó chưa từng ra khơi, nên không có vết xước nào. Nó tin đó là bằng chứng mình là con tàu giỏi nhất."],
+	[2,"king13","boss13",Book.BOSSES[13],"","Ông gom những vùng biển bị người đời quên, đóng nút từng cái để chúng khỏi cạn. Chỉ có điều ông chưa hỏi biển bao giờ."],
 	[3,"gun0","gun0",Kit.GUN[0],Kit.DETAILS[0],"Khẩu súng mà ông nội của ai cũng từng dùng. Nó không khéo, nhưng chưa bao giờ nói dối."],
 	[3,"gun1","gun1",Kit.GUN[1],Kit.DETAILS[1],"Người chế ra nó bị mất ngủ và muốn hàng xóm cũng vậy."],
 	[3,"gun2","gun2",Kit.GUN[2],Kit.DETAILS[2],"Đổ vào đó đinh, xích, thìa và một ít tức giận. Chĩa vào đám đông."],
@@ -134,6 +140,8 @@ const PAGES=[
 	[4,"sea_shoal","sea8+medal9",Tidings.WORDS.shoal,"Bám theo đàn sứa 6 giây","Lũ sứa nhỏ bơi về nơi chúng nghe thấy tiếng hát. Chúng rất vui khi có khách."],
 	[4,"sea_stray","sea9+foe13",Tidings.WORDS.stray,"Bám theo sao chổi 6 giây","Nó bay lạc từ lúc mới học bay và cứ tưởng ta mới là người lạc. Cứ để nó dẫn đường."],
 	[4,"sea_stars","sea9+star",Tidings.WORDS.stars,"Chạy qua ba vì sao theo thứ tự","Nối đủ ba ngôi là thành một chòm sao mới. Thủy thủ đặt tên nó là Cái Chảo, không ai phản đối."],
+	[4,"sea_moth","sea10+star",Tidings.WORDS.moth,"Bám theo bướm giấy 6 giây","Trên cánh nó còn nửa tấm bản đồ. Nửa kia nằm ở cánh bên kia, nên nó cứ bay vòng để tự đọc mình."],
+	[4,"sea_buttons","sea10+coin",Tidings.WORDS.buttons,"Chạy qua ba chiếc cúc theo thứ tự","Áo khoác của ông lão thiếu ba chiếc cúc đã nhiều năm. Không ai dám nói với ông chúng đang ở đâu."],
 	[4,"sea_rush","sea0+ic_wanted","Săn vua liên tiếp","Hạ trùm nối trùm, thân tàu giữ nguyên","Lão Bạch cá một thùng rượu rằng không ai hạ được mười vua trong một chuyến. Thùng rượu vẫn còn nguyên, nhưng lão bắt đầu lo."],
 	[4,"sea_siege","sea1+mine","Công phá pháo đài","Phá từng phần cho tới kho thuốc súng","Người ta xây tường để ngăn biển, rồi để ngăn nhau. Biển thì không cần thang, còn ta thì có đại bác."],
 	[4,"sea_armada","sea2+hull15","Đại hải chiến","Cả hạm đội ra trận, hạ kỳ hạm địch","Đêm trước trận, hai bên cùng thắp đèn và cùng hát một bài. Sáng ra chẳng ai nhớ ai hát sai nhịp trước."],
@@ -147,7 +155,9 @@ const PAGES=[
 	[5,"water7","sea7",Book.SEAS[7],Coral.WATER[7],"Đây là cái lỗ Sao Mẹ để lại. Cả đại dương vẫn đang chảy xuống đó, từng chút một."],
 	[5,"water8","sea8",Book.SEAS[8],Coral.WATER[8],"Nơi tận cùng mặt biển, và cũng là nơi đầu tiên: chỗ Sao Mẹ chạm mặt nước. Đêm nào cũng có vài ngôi sao xuống tìm mẹ."],
 	[5,"water9","sea9",Book.SEAS[9],Coral.WATER[9],"Mười mảnh sao cùng sáng lên trong khoang, và mặt nước dựng thành một con đường. Lão Bạch nhìn lên rồi nói: giữ thẳng lái, về nhà bà ấy thôi."],
+	[5,"water10","sea10",Book.SEAS[10],Coral.WATER[10],"Sáng ra chân trời cong lên và có mùi gỗ cũ. Lão Bạch gõ vào không khí, không khí kêu keng một tiếng. Ta đang ở trong chai."],
 	[5,"end0","medal11","Sao Mẹ về trời","Hồi kết của chuyến đi","Mười mảnh sao khít lại như chưa từng rời nhau. Các vua biển ngủ giấc đầu tiên sau trăm năm, còn Lão Bạch tắt ngọn đèn, vì biển đã đủ sáng để ai cũng tìm được đường về."],
+	[5,"end1","medal13","Nút chai bật ra","Hồi kết của Biển Trong Chai","Ông lão mở nút từng chiếc chai một. Biển chảy ra bàn, tràn lên tấm hải đồ chưa vẽ xong, và những nét mực cũ bắt đầu gợn sóng."],
 	[5,"fort0","fort0",Siege.NAMES[0],Siege.STORY[0],"Ông chủ đầu tiên của thành là một người bán muối sợ mất trộm. Mỗi năm ông xây thêm một bức tường, cho tới khi không còn nhớ mình cất muối ở đâu."],
 	[5,"fort1","fort1",Siege.NAMES[1],Siege.STORY[1],"Lính ở đây tưới nước lên tường mỗi tối và để sương giá làm phần còn lại. Họ bảo vệ tòa thành rất giỏi, chỉ không ai dám mở cửa sổ."],
 	[5,"fort2","fort2",Siege.NAMES[2],Siege.STORY[2],"Dưới nền thành có một dòng lửa chảy qua lò rèn. Pháo đúc buổi sáng thì buổi chiều đã bắn, và chưa khẩu nào kịp nguội."]

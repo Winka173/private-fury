@@ -1,7 +1,7 @@
 extends "res://combat.gd"
 const Models=preload("res://models.gd")
 const Hud=preload("res://hud.gd")
-const TINT=["ffffff","96ffdb","9acce8","a3e5ff","ff9872","cc99ff","72ffef","ab91dc","7fc4ff","ffc9b8"]
+const TINT=["ffffff","96ffdb","9acce8","a3e5ff","ff9872","cc99ff","72ffef","ab91dc","7fc4ff","ffc9b8","a8f0dc"]
 const TABS=["Hải trình","Xưởng tàu","Công trình","Lò rèn","Thủy thủ","Cổ vật","Nhật ký","Thiết lập"]
 const DYES=["ffffff","ef9255","62d9ff","cc8dff","93fba3"]
 var network=null
@@ -1216,11 +1216,11 @@ func arrive(enemy):
     horizon.material_override.set_shader_parameter("cloud",preload("res://art/Storm.png"))
     var hue=Color(TINT[r.zone])
     horizon.material_override.set_shader_parameter("tint",Vector3(hue.r,hue.g,hue.b))
-    rival=models.make(enemy.model.replace("beast","titan"),1.,true)
+    rival=models.make("tier_model_5" if enemy.get("zone",0)==12 else enemy.model.replace("beast","titan"),1.,true)
     rival.layers=2
     reveal.add_child(rival)
     var mat=rival.material_override
-    mat.set_shader_parameter("beast",1 if r.zone in [1,2,6] else (0 if r.zone in [0,5] else 2))
+    mat.set_shader_parameter("beast",1 if r.zone in [1,2,6] else (0 if r.zone in [0,5] or not enemy.model.begins_with("beast") else 2))
     mat.set_shader_parameter("spectral",r.zone==5)
     mat.set_shader_parameter("dramatic",true)
     if enemy.model.begins_with("beast"):
@@ -1231,7 +1231,7 @@ func arrive(enemy):
         rival.add_child(crest)
     var span=rival.get_aabb().size
     reveal_distance=max(8.7,span.x*.92,span.y*2.07,span.z*.8)
-    if abyss.entry:reveal_distance={"beast0":12.6,"beast1":16.,"beast2":15.5,"beast3":11.6,"beast4":17.5,"beast5":15.8,"beast6":14.,"beast7":14.,"beast8":16.5,"beast9":19.}.get(enemy.model,9.75)
+    if abyss.entry:reveal_distance={"beast0":12.6,"beast1":16.,"beast2":15.5,"beast3":11.6,"beast4":17.5,"beast5":15.8,"beast6":14.,"beast7":14.,"beast8":16.5,"beast9":19.,"beast10":20.}.get(enemy.model,9.75)
     if r.zone==4:reveal_distance*=1.33
     cam.cull_mask=2
     cam.projection=Camera3D.PROJECTION_PERSPECTIVE

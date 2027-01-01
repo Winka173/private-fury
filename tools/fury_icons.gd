@@ -19,7 +19,7 @@ func run():
     stage.add_child(camera)
     camera.projection=Camera3D.PROJECTION_ORTHOGONAL
     camera.rotation_degrees.x=-24.
-    # BOSSES=1 redraws the twelve bosses and keeps the ships as they are. BOSSES=28 draws from that number on and keeps the rest.
+    # BOSSES=1 redraws all bosses and keeps the ships as they are. BOSSES=28 draws from that number on and keeps the rest.
     # BOSSES=21,26 redraws just those.
     # SHIP=4 redraws the five tiers of that one ship.
     # PRIZE=1 redraws the ships sold for diamonds, on their own sheet: a ship a column, a tier a row.
@@ -38,7 +38,7 @@ func run():
         atlas.decompress()
         atlas.convert(Image.FORMAT_RGBA8)
         atlas.crop(384*9,312*13)
-    var bosses=Image.create(768*4,624*3,false,Image.FORMAT_RGBA8)
+    var bosses=Image.create(768*4,624*4,false,Image.FORMAT_RGBA8)
     if from>100:
         # The source file, not the texture the game packs: cells that stay must not lose anything.
         for pair in [[atlas,"fury_fleet"],[bosses,"fury_bosses"]]:
@@ -58,7 +58,7 @@ func run():
         root.add_child(grid)
         board=Sheet.new()
         grid.add_child(board)
-    for index in (5*wide if prize else (100 if gallery else 112)):
+    for index in (5*wide if prize else (100 if gallery else 114)):
         if ship!="":
             if index>=100 or index%20!=ship.to_int():continue
         elif only and index<from:continue
@@ -73,17 +73,17 @@ func run():
             g.visuals(.04)
             craft=g.views[g.player.id].node.duplicate()
         else:
-            craft=g.models.make(["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5","titan7","titan6","titan8","titan9"][i-20],1.,true)
+            craft=g.models.make(["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5","titan7","titan6","titan8","titan9","tier_model_5","titan10"][i-20],1.,true)
             craft.material_override.set_shader_parameter("vessel",true)
             if i==25:craft.material_override.set_shader_parameter("spectral",true)
         stage.add_child(craft)
         craft.position=Vector3.ZERO
         craft.scale=Vector3.ONE*(g.player.size if ours else 1.)
-        craft.rotation=Vector3(.04,.39 if ours or i in [20,25] else [0,-.98,-1.25,-1.12,-1.02,0,-2.0,-1.12,-.95,-1.35,-1.05,-1.35][i-20],.03)
-        if not ours and i in [21,22,23,24,26,27,28,29,30,31]:
-            var rig=g.abyss.beast(g,craft,"beast"+str([0,0,1,2,3,0,4,5,7,6,8,9][i-20]),true)
+        craft.rotation=Vector3(.04,.39 if ours or i in [20,25,32] else [0,-.98,-1.25,-1.12,-1.02,0,-2.0,-1.12,-.95,-1.35,-1.05,-1.35,0,0.][i-20],.03)
+        if not ours and i in [21,22,23,24,26,27,28,29,30,31,33]:
+            var rig=g.abyss.beast(g,craft,"beast"+str([0,0,1,2,3,0,4,5,7,6,8,9,0,10][i-20]),true)
             if rig.has("rig"):rig.act={"breath":.55} if i==21 else ({"breath":.4} if i in [23,27] else {})
-            elif rig.has("beast"):rig.act={"windup":[0,.55,0,.35,.55,0,0,.75,.15,-.3,0,0][i-20],"breath":.25}
+            elif rig.has("beast"):rig.act={"windup":[0,.55,0,.35,.55,0,0,.75,.15,-.3,0,0,0,0][i-20],"breath":.25}
             rig.dt=0.
             g.tides.night=0.
             g.abyss.pose(g,rig,1. if i!=24 else .3,.5 if i==22 else -3.,.2,0.)
@@ -93,9 +93,10 @@ func run():
         var bounds=craft.mesh.get_aabb() if craft.mesh else AABB()
         camera.size=7.8
         camera.position=Vector3(.13,2.49 if ours else bounds.get_center().y,0)+camera.basis.z*22.
-        if not ours and i>20 and i!=25:
-            camera.size=[0,7.6,9.2,8.0,9.6,0,12.6,7.8,8.6,9.0,11.2,15.][i-20]
-            camera.position=Vector3([0,.0,.13,-.3,-.2,0,.13,.2,.3,.1,0.,0.][i-20],[0,1.15,2.2,2.6,2.2,0,4.3,1.7,1.6,1.4,2.1,4.6][i-20],0)+camera.basis.z*22.
+        if not ours and i>20 and not i in [25,32]:
+            camera.size=[0,7.6,9.2,8.0,9.6,0,12.6,7.8,8.6,9.0,11.2,15.,0,15.][i-20]
+            camera.position=Vector3([0,.0,.13,-.3,-.2,0,.13,.2,.3,.1,0.,0.,0.,-1.6][i-20],[0,1.15,2.2,2.6,2.2,0,4.3,1.7,1.6,1.4,2.1,4.6,0.,4.2][i-20],0)+camera.basis.z*22.
+        if i==32:camera.size=10.5
         if ours:
             # One orthographic projection for every ship. The waterline is fixed.
             camera.size=9.25
@@ -104,6 +105,13 @@ func run():
         await RenderingServer.frame_post_draw
         var icon=stage.get_texture().get_image()
         icon.convert(Image.FORMAT_RGBA8)
+        if i==33:
+            # The sleeves come from far above: they fade out toward the corner they enter by.
+            for y in icon.get_height():
+                for x in icon.get_width():
+                    var c=icon.get_pixel(x,y)
+                    c.a*=smoothstep(.04,.42,(float(x)/icon.get_width()*.8+float(y)/icon.get_height())*.62)
+                    icon.set_pixel(x,y,c)
         if ours:
             var bounds2d=icon.get_used_rect()
             if bounds2d.position.x==0 or bounds2d.position.y==0 or bounds2d.end.x>=icon.get_width() or bounds2d.end.y>=icon.get_height()-(15 if gallery else 0):

@@ -127,6 +127,7 @@ func prowl(g,boat,body,t,phase,target,dt,light):
     var node=body.node
     if dt>0. or not body.has("act"):body.act=Rigged.drive(boat,body,Rigged.foresee(g,boat,body,phase))
     body.dt=dt
+    body.busy=boat.get("away",[0.,0.])
     body.stage=anger_of(boat)
     if not boat.get("act",{}).has("rage"):body.act.rage=clampf(body.stage/3.,0.,1.)
     body.parts=boat.get("parts",[1.,1.,1.])
@@ -142,7 +143,7 @@ func prowl(g,boat,body,t,phase,target,dt,light):
     var now=body.now
     if dt>0 and g.clock>=body.get("foam",0.) and now.submerge<.6:
         body.foam=g.clock+.18
-        var width=5.4 if body.beast in ["seagod","kraken","turtle","eater","scorpion"] else 3.6
+        var width=5.4 if body.beast in ["seagod","kraken","turtle","eater","scorpion","collector"] else 3.6
         if not spec.has("fly"):g.surface.stamp(boat.p,Vector2.from_angle(target),width*boat.size,width*boat.size,6.,.36)
         if now.attack>.55:
             for i in [0,7]:
@@ -162,7 +163,7 @@ func sink(g,foe):
     body.start=g.clock
     body.origin=body.node.position
     # The Star Eater takes its time: it is pulled apart by the light, not by the sea.
-    body.span=(5.2 if body.get("beast","")=="eater" else 3.9) if foe.boss else 2.15
+    body.span=(5.2 if body.get("beast","") in ["eater","collector"] else 3.9) if foe.boss else 2.15
     lost.append(body)
 
 # A separate submerged strike emerges beside the point of impact, swings
@@ -221,9 +222,13 @@ func update(g):
                 body.node.position=body.origin+Vector3.DOWN*(1.2*smoothstep(.1,.5,a))*body.node.scale.x
                 body.home=body.get("home",body.node.scale)
                 body.node.scale=body.home*maxf(.001,1.-smoothstep(.48,.68,a))
+            elif body.beast=="collector":
+                # He lets go and takes his hands home, slowly.
+                var up=pow(smoothstep(.30,1.,a),1.6)
+                body.node.position=body.origin+Vector3(0.,17.*up,-15.*up)*body.node.scale.x
             elif body.beast=="phoenix":body.node.position=body.origin+Vector3.DOWN*(6.2*pow(smoothstep(.10,1.,a),1.5))*body.node.scale.x
             else:body.node.position=body.origin+Vector3.DOWN*(4.4*smoothstep(.34,1.,a))*body.node.scale.x
-        body.node.rotation=Vector3(.34*a,body.yaw+.84*a,-.42*a)
+        body.node.rotation=Vector3(.34*a,body.yaw+.84*a,-.42*a) if body.get("beast","")!="collector" else Vector3(0.,body.yaw,0.)
         if body.has("foe"):Foes.founder(body,a)
         pose(g,body,body.age+elapsed,-3.,body.stage,0.,a)
         if g.clock>=body.get("foam",0.):

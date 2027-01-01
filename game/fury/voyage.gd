@@ -171,11 +171,11 @@ func home():
 
 # Every sea has its own fleet: two small hulls and one large.
 const FACTION=[["corsair_1","wood_2","corsair_3"],["decoy_2","saw_2","rhino_3"],["thunder_2","storm_2","thunder_4"],["eagle_2","tide_2","iron_3"],
-    ["fire_2","demon_1","fire_4"],["ghost_1","ghost_2","ghost_4"],["fish_3","twins_2","tide_4"],["demon_3","hive_2","emperor_4"],["storm_2","eagle_2","tide_4"],["iron_2","tide_2","emperor_4"]]
+    ["fire_2","demon_1","fire_4"],["ghost_1","ghost_2","ghost_4"],["fish_3","twins_2","tide_4"],["demon_3","hive_2","emperor_4"],["storm_2","eagle_2","tide_4"],["iron_2","tide_2","emperor_4"],["corsair_2","wood_2","fort_4"]]
 func hull_of(e):
     if e.has("hull"):return e.hull
     if e.has("foe"):return foes.KIND[e.foe].hull
-    if e.boss:return "corsair_5" if e.get("zone",r.zone)==0 else "ghost_5"
+    if e.boss:return {0:"corsair_5",12:"model_5"}.get(int(e.get("zone",r.zone)),"ghost_5")
     if e.has("merchant"):return "wood_3"
     if e.role==8 or e.has("bullion"):return "emperor_2"
     return FACTION[r.zone][2 if e.role==4 else (0 if e.role in [0,3,6] else 1)]
@@ -189,9 +189,9 @@ func enlist(e):
     node.mesh=models.make_mesh(("lod_" if not ui.desktop and tiers.level<2 and not e.boss and not e.has("foe") else "")+e.faction)
     models.throw_shade(node,e.faction)
     node.material_override.set_shader_parameter("rig_mask",7)
-    node.material_override.set_shader_parameter("foe",1.)
+    node.material_override.set_shader_parameter("foe",1. if e.faction!="tier_model_5" else .15)
     node.material_override.set_shader_parameter("livery",Vector4(1.,1.,1.,99.))
-    view.mirror.material_override.set_shader_parameter("atlas",load("res://art/mirror_%s.png"%(e.faction if not e.has("foe") else "tier_"+foes.KIND[e.foe].like)))
+    view.mirror.material_override.set_shader_parameter("atlas",load("res://art/mirror_%s.png"%(e.faction if not e.has("foe") and hull_of(e)!="model_5" else "tier_"+(foes.KIND[e.foe].like if e.has("foe") else "fort_5"))))
     var spare=[models.make_mesh("rank3"),models.make_mesh("blue_deck0"),models.make_mesh("craft_trim")]
     for child in node.get_children():
         if child is MeshInstance3D and child.mesh in spare:child.hide()
@@ -226,7 +226,7 @@ func direct(dt):
             var age=r.time-r.fall.born
             var pull=smoothstep(0.,.5,age)*(1.-smoothstep(r.fall.until-r.fall.born-.5,r.fall.until-r.fall.born,age))
             # The last fall of all is the whole picture, however far away the ship has run.
-            var all=r.fall.zone==11
+            var all=r.fall.zone in [11,13]
             cam.position+=to3((r.fall.p-player.p).limit_length(26. if all else 11.)*(.84 if all else .62)*pull)
             cam.size*=1.-.16*pull
     if bastions==siege:siege.lens(self)
@@ -273,6 +273,7 @@ func direct(dt):
         views[player.id].wake.hide()
 
 func visuals(dt):
+    kings.jar.roll(self,dt)
     if mode=="home":studio.pose(self,dt)
     super.visuals(dt)
     if views.has(player.id):studio.paint(self,views[player.id].node)
@@ -480,7 +481,7 @@ func sail(challenge,level_index=-1,kind="story"):
 
 func king_id():return Coral.king_of(stop_index) if stop_index>=0 and int(r.zone)==int(stop_index/10) else int(r.zone)
 
-func spared(e):return kings.sky.spared(self,e)
+func spared(e):return kings.sky.spared(self,e) or kings.jar.spared(self,e)
 
 func chart():
     if stop_index>=0:
@@ -499,8 +500,8 @@ func chart():
 # Islands left far astern are set down again beyond the horizon ahead.
 const SPAN=99999.
 const RING=64.
-const GAP=[15.,11.5,20.,17.,16.,15.,17.,22.,17.,18.]
-const COUNT=[8,11,5,7,8,9,7,5,7,6]
+const GAP=[15.,11.5,20.,17.,16.,15.,17.,22.,17.,18.,16.]
+const COUNT=[8,11,5,7,8,9,7,5,7,6,8]
 const REACH={"port":6.35,"village":5.9,"lagoon":5.1,"arch":3.25,"palm":2.45}
 const KINDS=["palm","arch","village","palm","lagoon","palm","arch","palm","village","palm","lagoon"]
 var landfall=RandomNumberGenerator.new()
@@ -636,7 +637,7 @@ func spawn(role,p,boss=false):
             # A king has one hull. The three marks only tell the old code that he fights by acts.
             e.parts=[1.,1.,1.]
             # The two rulers that are ships carry half as much hull again as they did.
-            e.max=roundi([975,780,890,760,650,915,600,650,680,600,660,700][king_id()]*multiplier)
+            e.max=roundi([975,780,890,760,650,915,600,650,680,600,660,700,760,610][king_id()]*multiplier)
         else:
             if role==4:e.max=42
             elif role!=8:e.max=roundi(e.max*(.8+.052*(stop_index%10)+(.26 if stop_index in range(3,10) else 0.)))
@@ -791,8 +792,12 @@ func rank_me():
     return (r.level_me-5.)/10. if r.has("level_me") else float(r.get("zone",0))
 
 func rank_foe():
-    # No ship goes past level 80: on the Nightmare of the last sea the climb beyond level 110 is nearly flat.
-    if r.get("kind","")=="night" and r.get("zone",0)==9:return (minf(level_foe(),110.)+.1*maxf(0.,level_foe()-110.)-5.)/10.
+    # No ship goes past level 80: on the Nightmare of the last seas the climb beyond level 110 is nearly flat.
+    if r.get("kind","")=="night" and r.get("zone",0)>=9:return (minf(level_foe(),110.)+.1*maxf(0.,level_foe()-110.)-5.)/10.
+    # The same on the lower two tiers from the eleventh sea on: past the last stage of the tenth the numbers climb on, the blows much less.
+    if r.has("level_foe") and r.get("zone",0)>=10 and r.get("kind","") in ["story","elite"]:
+        var top=115. if r.kind=="elite" else 100.
+        return (minf(level_foe(),top)+.4*maxf(0.,level_foe()-top)-5.)/10.
     return (level_foe()-5.)/10. if r.has("level_foe") else float(r.get("zone",0))
 
 func strength():
@@ -1272,7 +1277,8 @@ func meet(e,n,point,closing,graze):
         return
     if r.time<e.get("hull_at",0.):return
     # A great beast is as wide as the water you fight in. Brushing its body costs nothing: only its charge hurts.
-    var beast=e.boss and e.model.begins_with("beast")
+    # The Model Ship is as long as they are and follows the same rule.
+    var beast=e.boss and (e.model.begins_with("beast") or e.get("zone",0)==12)
     if closing<1.7:
         if absf(graze)<2.4:return
         e.hull_at=r.time+.8

@@ -78,7 +78,7 @@ func icons(metal):
     var cam=Camera3D.new()
     view.add_child(cam)
     cam.projection=Camera3D.PROJECTION_ORTHOGONAL
-    for row in [["flag_",8,-12.,1.95,Vector3(.84,-.72,0)],["prow_",6,-26.,1.5,Vector3(.38,.10,0)]]:
+    for row in [["flag_",8,-12.,1.95,Vector3(.84,-.72,0)],["prow_",7,-26.,1.5,Vector3(.38,.10,0)]]:
         cam.size=row[3]
         cam.rotation_degrees.x=row[2]
         for n in range(1,row[1]+1):

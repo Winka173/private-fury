@@ -1,4 +1,4 @@
-"""Islands met in battle, six for each of the ten seas.  python tools/isles.py [sea ...]
+"""Islands met in battle, six for each of the eleven seas.  python tools/isles.py [sea ...]
 Then  godot --headless --path game --script res://bake.gd -- isle
 Every island is a few circles (x, d, radius; d is away from the reader). tools/shore.py turns them into land, and
 game/art/shores.json hands the same circles to the fight, so hulls and surf meet the drawn shore. The first circle
@@ -14,6 +14,7 @@ W.ROUGH=.055;W.DEPTH=1.0
 # A little more from the front than on the chart: here people look at doors and windows.
 W.SUN=np.array([-.62,1.,.60],"f");W.SUN/=np.linalg.norm(W.SUN)
 W.room=lambda x,d:9.
+import trinkets as T
 from coast import lighthouse,treasure,crate,windmill,skiff
 KINDS=('port','village','lagoon','arch','palma','palmb')
 C=['b45cff','5de0ff','ff5fc4']
@@ -188,6 +189,8 @@ def beacon(x,d):
         for h in(.34,2.2):rod(v(x,y+h,-d),v(x,y+h+.12,-d),.40,'e2b04e',10)
         for i in range(14):a,b=i*tau/14,(i+1)*tau/14;rod(v(x+.66*cos(a),y+3.0+.66*sin(a),-d),v(x+.66*cos(b),y+3.0+.66*sin(b),-d),.07,'f0c050',5,caps=False)
         burn(y+2.72,.28,'ffe7a0');top=y+3.0
+    elif z==10: # a match, burning from top to bottom for as long as anyone remembers
+        T.match((x,y-.2,-d),(x+.14,y+3.1,-d),.15,True);[T.match((x+q,y-.2,-d+.25*abs(q)),(x+.08+q*.3,y+1.3,-d),.07) for q in(-.7,.6)];top=y+3.4;t=.14
     elif z==8:part(lambda:dome(0,0,0,.92),x,d);top=y+2.2;glowing(x+.1,d-1.3,y+2.1,1.8)
     else: # abyss: a floating shard held by a ring of claws
         for a in np.arange(3)*tau/3+.5:rod(v(x+.55*cos(a),y-.1,-d+.55*sin(a)),v(x+.62*cos(a),y+1.3,-d+.62*sin(a)),.19,'4a3a86',5,.14,caps=False);rod(v(x+.62*cos(a),y+1.3,-d+.62*sin(a)),v(x+.18*cos(a),y+2.2,-d+.18*sin(a)),.14,'5a48a0',5,.02,caps=False)
@@ -541,10 +544,38 @@ def sky(k):
         base([(0,0,1.75),(-1.7,.7,.85)],.35,seed=1);part(blossom,.1,.2,0,1.,0,0,-.05,1.75);T([(-1.7,.8)],.8);C_([(1.1,-1.,.8),(-1.,-1.1,.9)]);F(0,0,1.3,8);foot(4,.30,S,1.1)
     else: # two trees and a piece of fallen light
         base([(0,0,1.65),(1.8,.4,.9)],.38,seed=6);T([(-.5,.6),(1.8,.5)],1.05);lit(.5,.0,.75);C_([(-1.,-.9,.9),(1.9,-.7,.8)]);F(.3,.2,1.2,7);foot(4,.30,S,1.1)
-SETS=[coral,jungle,storm,ice,fire,ghost,temple_sea,abyss,starfall,sky]
-DRESS=[4,18,9,6,10,11,17,19,9,17]
+def bottle(k):
+    """Things dropped into the bottle, and the small people who live on them."""
+    T.rng=np.random.default_rng(1100+KINDS.index(k));S='d2a96a';L='ffc46a';N=('5fc46a','3fa355');P=lambda ps,s=1.:[T.paperpalm(x,d,G(x,d)-.04,s*r(.85,1.15)) for x,d in ps]
+    def bits(ps):[lump(v(x,.04,-d),(q,q*.7,q),shade(c,.08),9) for x,d,q,c in ps]
+    if k=='port': # a heap of sand with somebody's castle, and a street of match boxes
+        base([(0,0,3.5),(4.1,1.2,1.7),(-4.1,.9,1.8)],.5,seed=4,paths=[[(0,-3.2),(0,-.6),(-1.9,-.2)],[(0,-.6),(3.6,.7)]],track='dcbc84')
+        T.castle(0,1.75,G(0,1.75)-.04,1.06);beacon(4.3,1.5)
+        T.matchbox(-2.2,-.2,G(-2.2,-.2)-.03,.84,.25);T.matchbox(2.1,-.5,G(2.1,-.5)-.03,.78,-.2,('d8573f','ffe6b0'));T.spool(-4.3,.9,G(-4.3,.9)-.03,.80,'4f9fd8',.35);T.matchbox(3.5,.2,G(3.5,.2)-.03,.62,-.35,('5aa35c','ffe6b0'))
+        P([(-3.1,1.9),(2.9,2.1),(-5.2,1.5)]);T.button_(-1.2,-1.7,G(-1.2,-1.7)-.05,.46,'e2604a');T.coins(1.5,-2.0,G(1.5,-2.)-.05,3,.34)
+        pier('boats',L);lampost(-.8,-2.5,1.1,L);lampost(1.,-2.7,1.1,L);who('captain',[(-2.,-.9),(0,-1.),(0,-2.9)],dress=7);who('woman',[(1.9,-1.2),(.2,-1.1)],dress=3);who('lookout',[(3.5,1.1)],'spy',6,face=.6);foot(6,.34,S,1.)
+    elif k=='village': # a thimble for a church, reels of thread round the green
+        base([(0,0,3.5),(3.4,-.9,1.5),(-3.4,-.8,1.6)],.48,seed=2,paths=[[(0,-3.2),(0,-1.2)],[(-3.,-.9),(3.,-1.)]],track='dcbc84')
+        T.thimble(0,1.3,G(0,1.3)-.05,1.05);B(0,G(0,.2)+.42,-.05-.0,.62,.84,.16,'6a4028');face('ffcf70',*[v(.15*cos(-tau*j/9),G(0,.2)+1.75+.15*sin(tau*j/9)*-1,-.33) for j in range(9)][::-1],wind=GLOW)
+        T.spool(-2.3,-.1,G(-2.3,-.1)-.03,.88,'e0524a',.3);T.spool(2.35,-.15,G(2.35,-.15)-.03,.88,'5aa35c',-.3);T.spool(-3.9,-1.2,G(-3.9,-1.2)-.03,.66,'f0b53a',.5);T.matchbox(3.8,-1.1,G(3.8,-1.1)-.03,.62,-.4,('8f5ab0','ffe6b0'));T.button_(0,-.75,G(0,-.75)-.02,.72,'3fa7c8')
+        garland((-2.3,G(-2.3,-.1)+1.5,.1),(2.35,G(2.35,-.15)+1.5,.15),10,.16);P([(-1.9,2.4),(2.2,2.2),(-4.8,-.3)]);pier('deck',L);lampost(-.8,-2.4,1.1,L);lampost(.9,-2.4,1.1,L)
+        who('woman',[(-1.9,-1.2),(0,-1.7),(0,-2.8)],dress=3);who('hand',[(1.9,-1.2),(0,-1.7)],dress=7);who('captain',[(-.9,-1.4)],'cheer',16,face=1.3);foot(5,.34,S,1.)
+    elif k=='lagoon': # a pocket watch on its back. People have moved in between the hours
+        base([(0,0,3.35)],.30,seed=5,wob=.03);T.watch(0,.15,.16,1.0);skerry(-.2,5.3,.9,.2)
+        T.links(1.2,5.0,[(0,0),(.55,.1),(1.05,-.15),(1.6,-.3),(2.15,-.2),(2.7,-.45),(3.2,-.8)]);also(3.2,4.7,.7);P([(-2.4,-2.1),(-2.9,1.1)],.62)
+        T.matchbox(1.55,1.35,.62,.50,-.3,('d8573f','ffe6b0'));T.spool(-1.5,1.5,.62,.52,'f0b53a',.3)
+        pier('bar');who('woman',[(-.9,-1.4),(.9,-1.3)],dress=3,lift=.32);who('hand',[(1.6,.5)],'idle',7,face=2.2,lift=.32);foot(5,.28,S,.9);perch((0,-4.6,.9))
+    elif k=='arch': # a key that opens nothing here
+        base([(0,0,1.9),(2.7,.6,1.2)],.4,seed=3);T.bigkey(.35,.15,G(.35,.15)-.15,1.12,.18);T.coins(2.9,.6,G(2.9,.6)-.05,4,.62);T.nib(-1.15,.75,G(-1.15,.75)-.1,.62,.6);P([(-1.,-.7)],.72)
+        bits([(3.9,-.3,.16,'f0b53a'),(-1.9,-1.3,.14,'e2604a')]);foot(5,.30,S,1.);perch((1.9,.15,4.9))
+    elif k=='palma': # a chess knight on watch
+        base([(0,0,1.75),(-1.7,.7,.85)],.35,seed=1);T.knight(.15,.25,G(.15,.25)-.06,1.12,.45);T.rook(-1.75,.75,G(-1.75,.75)-.05,.78);T.button_(1.25,-.95,G(1.25,-.95)-.03,.36,'8fc46a');foot(4,.28,S,1.);perch((.15,.25,4.1))
+    else: # coins and matches under a paper palm
+        base([(0,0,1.65),(1.8,.4,.9)],.38,seed=6);T.coins(-.45,.35,G(-.45,.35)-.05,7,.74);T.matches(1.85,.45,G(1.85,.45),.72);P([(.75,.75)],.95);T.die(.45,-.85,G(.45,-.85)-.06,.42,.5);glowing(1.85,.45,2.2,1.8);foot(4,.28,S,1.)
+SETS=[coral,jungle,storm,ice,fire,ghost,temple_sea,abyss,starfall,sky,bottle]
+DRESS=[4,18,9,6,10,11,17,19,9,17,7]
 # Dim seas are lifted: in battle an island must still read against dark water.
-LIFT=[1.,1.06,1.22,1.,1.45,1.3,1.,1.2,1.15,1.]
+LIFT=[1.,1.06,1.22,1.,1.45,1.3,1.,1.2,1.15,1.,1.16]
 def refine(tri,col,most=1.15):
     """Corner light needs corners: cut every long edge of the ground."""
     for _ in range(6):
@@ -586,9 +617,13 @@ def reef9():
     """Off the islands of the Sky Sea lie small banks of cloud round a white stone."""
     W.sea=9;W.rng=np.random.default_rng(23);chunks.clear();rock(-.2,.1,.44,'e6dccb',tall=1.3);puff(.25,-.15,.62);puff(-.35,-.25,.45);take()
     tri=np.concatenate([c[0] for c in chunks]).astype('f');col=np.concatenate([c[1] for c in chunks]);chunks.clear();col=col.copy();col[...,3]=0;write('craft_reef9',tri,col)
+def reef10():
+    """What lies in the shallows of the bottle: a bead, a button and a lump of sand."""
+    W.sea=10;W.rng=np.random.default_rng(29);T.rng=np.random.default_rng(31);chunks.clear();rock(-.1,.2,.40,'d2a96a');T.button_(.42,-.18,.06,.34,'e2604a');T.marble(-.42,-.25,-.02,.26);take()
+    tri=np.concatenate([c[0] for c in chunks]).astype('f');col=np.concatenate([c[1] for c in chunks]);chunks.clear();col=col.copy();col[...,3]=0;write('craft_reef10',tri,col)
 if __name__=='__main__':
     if not sys.argv[1:]:afloat()
-    if sys.argv[1:]==['reef']:reef();reef9();sys.exit()
+    if sys.argv[1:]==['reef']:reef();reef9();reef10();sys.exit()
     path=ART/'shores.json';book=json.loads(path.read_text()) if path.exists() else {}
     for q in sys.argv[1:] or range(len(SETS)):book.update(make(int(q)))
     path.write_text(json.dumps(dict(sorted(book.items())),separators=(',',':')))

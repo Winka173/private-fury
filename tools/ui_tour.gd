@@ -59,12 +59,13 @@ func fresh(cleared=46,selected=-1):
     ui.grade=0
     ui.grade_stop=-1
     ui.star_page=false
-    story.selected=mini(99,cleared) if selected<0 else selected
+    story.selected=mini(g.Coral.STAGES-1,cleared) if selected<0 else selected
     story.diamonds=16
     port.shop.ships=0
     story.losses=0
     story.feats=[1,20,1]
-    story.medals=[33,1,32,0,0,0,0,0,0,0]
+    story.medals=g.Coral.per_sea()
+    for i in 3:story.medals[i]=[33,1,32][i]
     story.daily_day=story.today()
     story.daily_best=2140
     story.daily_wins=8
@@ -170,7 +171,7 @@ func log_rows(n):
             "reward":"Đại bác ×9  ·  Súng cối ×4","path":"Êm  ›  Dữ","fps":60,"p95":18,"peak":34,"slow":0,"next":1})
 
 func fight_setup(guns,boss=false,zone=2):
-    fresh((100 if zone>8 else 90) if zone>7 else 80,zone*10+(9 if boss else 4))
+    fresh(10*zone+10 if zone>7 else 80,zone*10+(9 if boss else 4))
     var h={2:0,4:7,6:5}[guns]
     port.hull=h
     rank(h,{2:1,4:3,6:5}[guns])
@@ -1034,6 +1035,57 @@ func scenes():
             for i in 3:
                 ui.stage.t+=2.
                 ui.stage.tap(),70],
+        ["win-bottle",func():end_run(true,"story",109),70],
+        ["ending-bottle",func():
+            end_run(true,"story",109)
+            press(["continue"])
+            ui.stage.t+=2.
+            ui.stage.tap(),70],
+        ["ending-bottle-sail",func():
+            end_run(true,"story",109)
+            press(["continue"])
+            for i in 3:
+                ui.stage.t+=2.
+                ui.stage.tap(),70],
+        ["prelude-bottle",func():
+            fresh(100,100)
+            # The pages are switched off in tests. This one press is made as a player makes it; the port has no file to save to.
+            var kept=port.path
+            port.path=""
+            ui.preluded=-1
+            g.test=false
+            press(["short"])
+            g.test=true
+            port.path=kept
+            if not ui.stage.busy() or ui.stage.kind!="ending":
+                failed+=1
+                print("TOUR the pages before stage 101 do not open")
+            ui.stage.t+=2.,70],
+        ["chart-bottle",func():
+            fresh(105)
+            press(["chart"]),150],
+        ["tale-collector",func():
+            deeds_all()
+            tale("king13"),16],
+        ["tale-paper",func():
+            deeds_all()
+            tale("foe_paper"),16],
+        ["tale-moth",func():
+            deeds_all()
+            tale("sea_moth"),16],
+        ["tale-bottle-end",func():
+            fresh(g.Coral.STAGES)
+            tale("end1"),16],
+        ["crowns-bottle",func():
+            fresh(g.Coral.STAGES)
+            press(["shop_crowns"]),16],
+        ["port-bottle",func():
+            fresh(g.Coral.STAGES),16],
+        ["boss-card-collector",func():
+            fight_setup(6,true,10)
+            g.r.boss=true
+            g.spawn(8,g.player.p+Vector2(5,-6),true),22],
+        ["hud-bottle",func():fight_setup(6,false,10),4],
         ["chart-sky",func():
             fresh(95)
             press(["chart"]),150],

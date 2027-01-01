@@ -53,8 +53,8 @@ func older_saves(port):
     var story=g.Coral.new()
     story.restore(old)
     check(story.cleared==80 and story.selected==79 and story.diamonds==77 and story.depth==12,"an old save keeps its progress")
-    check(story.medals==[5,1,2,3,4,5,6,7,0,0],"an old save keeps its medals: %s"%[story.medals])
-    check(story.elite.size()==100 and story.elite.slice(0,80)==flags and story.elite.slice(80).max()==0,"an old save keeps its elite wins")
+    check(story.medals.slice(0,8)==[5,1,2,3,4,5,6,7] and story.medals.size()==g.Coral.STAGES/10 and story.medals.slice(8).max()==0,"an old save keeps its medals: %s"%[story.medals])
+    check(story.elite.size()==g.Coral.STAGES and story.elite.slice(0,80)==flags and story.elite.slice(80).max()==0,"an old save keeps its elite wins")
     check(story.owns(14) and story.owns(3),"an old save keeps its weapons")
     # One from the days of nine seas, its last stage won, finds the tenth sea open and nothing of it done.
     var ninety=ConfigFile.new()
@@ -64,14 +64,23 @@ func older_saves(port):
     var nine=g.Coral.new()
     nine.restore(ninety)
     check(nine.cleared==90 and nine.selected==89 and nine.can_sail(0,90) and not nine.can_sail(0,91),"a save at 90 finds stage 91 open")
-    check(nine.medals==[1,2,3,4,5,6,7,8,9,0] and nine.chests[0]==[7,7,7,7,7,7,7,7,7,0] and nine.sea_stars(0,8)==30 and nine.sea_stars(0,9)==0,"with every star, chest and medal it had")
+    check(nine.medals.slice(0,9)==[1,2,3,4,5,6,7,8,9] and nine.medals.slice(9).max()==0 and nine.chests[0].slice(0,9)==[7,7,7,7,7,7,7,7,7] and nine.chests[0].slice(9).max()==0 and nine.sea_stars(0,8)==30 and nine.sea_stars(0,9)==0,"with every star, chest and medal it had")
     check(nine.grade_open(1,8) and not nine.grade_open(1,9) and nine.elite.slice(0,90)==wins,"and its tiers")
+    # One from the days of ten seas: the Star Eater has fallen, and the bottle opens.
+    var hundred=ConfigFile.new()
+    for i in 10:wins.append(1)
+    for pair in [["cleared",100],["selected",99],["diamonds",31],["crowns",1],["depth",4],["medals",[1,2,3,4,5,6,7,8,9,9]],["elite",wins],["feats",[1,2,3]],["stars",[range(100).map(func(_i):return 7),wins,wins]],["chests",[range(10).map(func(_i):return 7),range(10).map(func(_i):return 1),range(10).map(func(_i):return 0)]]]:hundred.set_value("coral",pair[0],pair[1])
+    var ten=g.Coral.new()
+    ten.restore(hundred)
+    check(ten.cleared==100 and ten.can_sail(0,100) and not ten.can_sail(0,101) and ten.sea_stars(0,9)==30 and ten.sea_stars(0,10)==0 and ten.medals[9]==9 and ten.medals[10]==0 and ten.chests[1].slice(0,10).min()==1 and ten.chests[0][10]==0,"a save at 100 keeps everything and finds stage 101 open")
+    check(ten.grade_open(1,9) and not ten.grade_open(1,10),"and the tiers of the bottle wait")
     # And back again at full length.
-    story.cleared=100
-    story.selected=99
-    story.medals[9]=9
-    story.stars[0][99]=7
-    story.elite[99]=1
+    var top:int=g.Coral.STAGES-1
+    story.cleared=top+1
+    story.selected=top
+    story.medals[-1]=9
+    story.stars[0][top]=7
+    story.elite[top]=1
     var file=ConfigFile.new()
     story.store_state(file)
     file.save(path)
@@ -80,7 +89,7 @@ func older_saves(port):
     DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
     var again=g.Coral.new()
     again.restore(file)
-    check(again.cleared==100 and again.selected==99 and again.stars==story.stars and again.medals==story.medals and again.elite==story.elite,"a full save comes back the same")
+    check(again.cleared==top+1 and again.selected==top and again.stars==story.stars and again.medals==story.medals and again.elite==story.elite,"a full save comes back the same")
     # Eighty stages open the Endless Sea and the weekly hunt, as they always did. Nobody sails past the next stage.
     var was=[port.coral.cleared,port.coral.selected]
     port.coral.cleared=79
@@ -103,11 +112,17 @@ func older_saves(port):
     g.sail(false,90)
     check(g.mode=="play" and g.r.zone==9 and g.r.level_foe==91,"stage 91 opens the tenth sea")
     port.coral.cleared=100
-    for pair in [[84,"beast6",9],[89,"beast7",8],[94,"beast8",10],[99,"beast9",11]]:
+    g.home()
+    g.sail(false,101)
+    check(g.mode=="home","stage 102 waits for stage 101")
+    g.sail(false,100)
+    check(g.mode=="play" and g.r.zone==10 and g.r.level_foe==101,"stage 101 opens the eleventh sea")
+    port.coral.cleared=g.Coral.STAGES
+    for pair in [[84,"beast6",9],[89,"beast7",8],[94,"beast8",10],[99,"beast9",11],[104,"admiral",12],[109,"beast10",13]]:
         g.home()
         g.sail(false,pair[0])
         var e=g.spawn(8,g.player.p+Vector2(8,0),true)
-        check(g.boss_trip and e.model==pair[1] and e.zone==pair[2] and e.level==pair[0]+1 and is_equal_approx(e.size,1.4),"stage %d has its ruler, got %s"%[pair[0]+1,e.model])
+        check(g.boss_trip and e.model==pair[1] and e.zone==pair[2] and e.level==pair[0]+1 and is_equal_approx(e.size,1.85 if pair[0]==104 else 1.4),"stage %d has its ruler, got %s"%[pair[0]+1,e.model])
     g.home()
     port.coral.cleared=was[0]
     port.coral.selected=was[1]

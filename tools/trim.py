@@ -89,7 +89,7 @@ for x,c in((88,'e8413a'),(116,'4ad0e8'),(144,'e8413a')):f.dot(x,98,7,c)
 f.done()
 if ONE<0:sheet.quantize(160,method=Image.Quantize.FASTOCTREE).save(ART/'flags.png',optimize=True)
 
-# ---- six prow ornaments, each no more than about 150 triangles
+# ---- seven prow ornaments, each no more than about 150 triangles
 def lathe(rows,c,n,o,axis=X):
     """Rings along an axis: (distance, radius)."""
     a=np.array(axis,float);a=a/np.linalg.norm(a);e=np.cross(a,Z if abs(a[2])<.9 else Y);e=e/np.linalg.norm(e);g=np.cross(a,e);P=[[np.array(o)+a*x+r*(cos(i*tau/n)*e+sin(i*tau/n)*g) for i in range(n)] for x,r in rows]
@@ -147,7 +147,17 @@ def p5():   # anchor carried like a figurehead: crown and flukes lead
     stuff(SOFT);curl([m+v(.02,.085,.08),m+d*.12+v(0,-.09,-.07),m+d*.24+v(0,.09,.07),m+d*.34+v(0,-.07,-.08)],[.034]*4,'f2dfb0',3)
 def p6():   # guiding star
     stuff(BRASS);curl([v(-.16,-.10,0),v(.22,.10,0)],[.06,.05],'b9781f',5);solid_star((.42,.20,0),.40,.10,'f2b52e','c9801c',(.55,.84,0));stuff(GLOW);solid_star((.42+.55*.05,.20+.84*.05,0),.19,.085,'fff4b8','ffe27a',(.55,.84,0))
-for i in range(1,7):globals()['p%d'%i]();geo.points[:]=[p*1.2 for p in geo.points];save('prow_%d'%i)
+def p7():   # a cork on its stem, wired down with gold, a glass bead where the eye would be
+    stuff(WOOD);curl([v(-.16,-.10,0),v(.12,.05,0)],[.07,.10],'6b3d20',5);d=v(.90,.44,0);d=d/np.linalg.norm(d);o=v(.10,.05,0);lathe([(0,.0),(.0,.215),(.12,.225),(.14,.20),(.40,.235),(.58,.30),(.66,.285),(.66,.0)],'d9a866',9,o,d)
+    e=np.cross(d,Z);stuff(SOFT)
+    for k in range(4):a=k*2.4;r=.235;q=o+d*(.18+.06*k%.36)+(e*cos(a)+Z*sin(a))*r;lump(q,(.035,.035,.035),'8f5f35',4)
+    stuff(BRASS);n=6
+    for h,r in((.16,.235),(.63,.300)):
+        R_=[o+d*h+(e*cos(k*tau/n)+Z*sin(k*tau/n))*r for k in range(n)]
+        for k in range(n):rod(R_[k-1],R_[k],.022,'f0b43c',3,caps=False)
+    for k in range(4):a=k*tau/4+.4;u=e*cos(a)+Z*sin(a);rod(o+d*.16+u*.24,o+d*.66+u*.295,.02,'f0b43c',3,caps=False);rod(o+d*.66+u*.295,o+d*.70,.02,'f0b43c',3,caps=False)
+    stuff(GLOW);lump(o+d*.75,(.085,.085,.085),'9ff0e0',7)
+for i in range(1,8):globals()['p%d'%i]();geo.points[:]=[p*1.2 for p in geo.points];save('prow_%d'%i)
 stuff(WOOD);rod((0,0,0),(0,2,0),.036,'6b4426',5,.026,caps=False);stuff(BRASS);lathe([(0,.0),(.045,.062),(.10,.0)],'f0b43c',5,(0,1.99,0),Y);save('flagstaff')
 # ---- shelf pictures drawn flat: the six wakes, and the two plain ones. The rest are photographed by trim_shots.gd, ICONS=1.
 def wash(i,low,top):

@@ -1,5 +1,5 @@
 extends SceneTree
-# The end of the story as one strip: the Star Eater spared once, the last act, his fall, the result, the three closing pages and the sail.
+# The end of a story as one strip: the last ruler (STOP=99 the Star Eater, 109 the Collector) spared once, the last act, his fall, the result, the three closing pages and the sail.
 # EN=1 in English. S/godot --path game --script ../tools/finale.gd  -> tmp/look/finale.jpg
 var g
 var cells=[]
@@ -32,6 +32,7 @@ func tap(key):
     print("FINALE no button ",key)
 
 func run():
+    var stop:int=int(OS.get_environment("STOP")) if OS.get_environment("STOP")!="" else 109
     seed(3)
     root.borderless=true
     root.size=Vector2i(1080,1920)
@@ -45,11 +46,11 @@ func run():
     g.switch_port()
     g.dock.path=""
     g.dock.english=OS.get_environment("EN")!=""
-    g.dock.coral.cleared=99
-    g.dock.coral.selected=99
+    g.dock.coral.cleared=stop
+    g.dock.coral.selected=stop
     g.dock.hull=15
     g.dock.tiers[15]=3
-    g.sail(true,99)
+    g.sail(true,stop)
     g.r.start=true
     g.r.time=238.
     g.r.boss_at=238.

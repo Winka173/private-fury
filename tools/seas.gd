@@ -11,11 +11,11 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=100
+    g.dock.coral.cleared=g.Coral.STAGES
     g.dock.hull=5
     g.dock.tiers[5]=3
     var sheet=Image.create(480*4,560*3,false,Image.FORMAT_RGB8)
-    for z in 10:
+    for z in g.Coral.STAGES/10:
         g.ui.select_item("chart")
         g.ui.select_item("stop"+str(z*10+3))
         g.ui.select_item("route")

@@ -375,6 +375,7 @@ func play(g):
     trophies(g)
     if gilt:gilt.set_shader_parameter("night",g.tides.night)
 
+const ISLET=[Vector2(7.58,4.98),Vector2(8.98,4.98)]
 # One gilded statue on the lawn for every boss that has fallen.
 func trophies(g):
     var beaten=range(8).filter(func(k):return g.dock.coral.cleared>g.Coral.lair(k)) if g.dock.coral else []
@@ -387,16 +388,16 @@ func trophies(g):
     statues.clear()
     if g.mode!="home":return
     for i in beaten.size():
-        # Two rows of four on the lawn. The rulers of the last seas stand before them on the quay, between the lamps.
+        # Two rows of four on the lawn. The rulers of the last seas stand before them on the quay, between the lamps. After four of those the lighthouse islet takes the next: one place in ISLET for each.
         var front=i>7
-        var at=g.home_center+(Vector2(3.02+.84*(i-8),3.16) if front else Vector2(2.02+.84*(i%4),2.30-1.36*int(i/4)))
+        var at=g.home_center+(ISLET[mini(i-12,ISLET.size()-1)] if i>11 else Vector2(3.02+.84*(i-8),3.16) if front else Vector2(2.02+.84*(i%4),2.30-1.36*int(i/4)))
         var base=g.models.make("post_stone",1.,false)
         g.add_child(base)
-        var step=.94+.30*int(i/4) if not front else .74
+        var step=.94+.30*int(i/4) if not front else (.74 if i<12 else .70)
         base.position=g.to3(at,step)
         base.scale=Vector3.ONE*.62
         statues.append(base)
-        var node=g.models.make(["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5","titan7","titan6","titan8","titan9"][beaten[i]],1.,true)
+        var node=g.models.make(g.Coral.FIGURES[beaten[i]],1.,true)
         g.add_child(node)
         var box=node.mesh.get_aabb()
         var fit=1.0/maxf(box.size.x,box.size.y*1.2)
