@@ -106,26 +106,8 @@ def save(name,m,floor=None,plain=False,tris=0):
     if floor is not None:keep=t[:,:,1].max(1)>floor;t,c=t[keep],c[keep]
     c=c.copy();c[:,3]*=not plain
     n=len(t)*3;q=np.repeat(np.clip(np.round(c),0,255).astype('u1')[:,None],3,1);(out/(name+'.geo')).write_bytes(struct.pack('<I',n)+t[:,::-1].astype('<f4').tobytes()+q.tobytes());print('SCULPT',name,len(t),'triangles',np.round(t.reshape(-1,3).min(0),2),np.round(t.reshape(-1,3).max(0),2))
-# --- creatures on a spine --------------------------------------------------
-def poses():
-    """Control points live in titan.gd, so the chart, the statue and the battle share one posture."""
-    import re,json
-    return json.loads(re.search(r'const POSES=(\{.*?\n\})',(out.parent/'titan.gd').read_text(),re.S)[1])
 def spline(P,n=97):
     P=np.array(P,float);P=np.concatenate([[2*P[0]-P[1]],P,[2*P[-1]-P[-2]]]);q=[]
     for u in np.linspace(0,len(P)-3-1e-6,n):
         i=int(u);t=u-i;a,b,c,d=P[i:i+4];q.append(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
     q=np.array(q);s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]);return np.stack([np.interp(np.linspace(0,s[-1],25),s,q[:,k]) for k in range(3)],1)
-def frames(S):
-    side=[]
-    for i in range(25):
-        # Level where the body lies flat, carried over where the neck stands up.
-        f=unit(S[min(24,i+1)]-S[max(0,i-1)]);h=(f[0]**2+f[2]**2)**.5;b=A(-f[2],0,f[0])*h+(side[-1]*.45 if side else 0.);side.append(unit(b-f*(b@f)))
-    return np.array(side)
-def bend(m,S,L):
-    B=frames(S);t=m[0].reshape(-1,3);s=np.clip(t[:,0]/L*24,0,23.999);i=s.astype(int);u=(s-i)[:,None];p=S[i]*(1-u)+S[i+1]*u
-    f=(S[i+1]-S[np.maximum(0,i-1)])*(1-u)+(S[np.minimum(24,i+2)]-S[i])*u;f/=np.linalg.norm(f,axis=1,keepdims=True);b=B[i]*(1-u)+B[i+1]*u;b-=f*(b*f).sum(1,keepdims=True);b/=np.linalg.norm(b,axis=1,keepdims=True);up=np.cross(b,f)
-    return (p+up*t[:,1:2]+b*t[:,2:3]).reshape(-1,3,3),m[1].copy()
-def seat(m,S,scale=1.):
-    """Put a head on the end of the spine."""
-    f=unit(S[24]-S[22]);b=frames(S)[24];b=unit(b-f*(b@f));up=np.cross(b,f);return (m[0]*scale)@np.stack([f,up,b])+S[24],m[1].copy()

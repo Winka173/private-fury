@@ -107,6 +107,7 @@ func run():
             g.r.zones.clear()
             g.r.erase("sea")
             g.r.erase("fall")
+            b.cast47=g.r.time
             g.kings.perform(g,b,a[0],b.p.direction_to(g.player.p))
             b.king.next=INF
             var way=Vector2(.8,-.3).normalized()

@@ -1,5 +1,5 @@
 extends SceneTree
-# The cinematic entrance of every sea beast at four moments, one row per sea. ZONES=1,2,3,4,7 -> tmp/look/entrance.png
+# The cinematic entrance of every sea beast at four moments, one row per sea. ZONES=1,2,3,4,6,7,8,9 -> tmp/look/entrance.png
 var g
 func _initialize():call_deferred("run")
 func run():
@@ -14,12 +14,12 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    g.dock.coral.cleared=80
+    g.dock.coral.cleared=90
     var zones=(OS.get_environment("ZONES") if OS.get_environment("ZONES") else "1,2,3,4,7").split(",")
     var sheet=Image.create(360*4,640*zones.size(),false,Image.FORMAT_RGB8)
     for row in zones.size():
         g.ui.select_item("chart")
-        g.ui.select_item("stop"+str(int(zones[row])*10+9))
+        g.ui.select_item("stop"+str(g.Coral.lair(int(zones[row]))))
         g.ui.select_item("route")
         g.ui.select_item("short")
         for i in 6:g.fight(.05)

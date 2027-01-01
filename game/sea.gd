@@ -1,7 +1,7 @@
 extends "res://combat.gd"
 const Models=preload("res://models.gd")
 const Hud=preload("res://hud.gd")
-const TINT=["ffffff","96ffdb","9acce8","a3e5ff","ff9872","cc99ff","72ffef","ab91dc"]
+const TINT=["ffffff","96ffdb","9acce8","a3e5ff","ff9872","cc99ff","72ffef","ab91dc","7fc4ff","7fc4ff"]
 const TABS=["Hải trình","Xưởng tàu","Công trình","Lò rèn","Thủy thủ","Cổ vật","Nhật ký","Thiết lập"]
 const DYES=["ffffff","ef9255","62d9ff","cc8dff","93fba3"]
 var network=null
@@ -549,7 +549,7 @@ func visual_extra(key,model,p,s,h,angle=0.):
     node.position=to3(p,h)
     if model=="beast1":
         if not node.has_meta("deep"):
-            var body=abyss.rig(self,node,false,false)
+            var body=abyss.feeler(node)
             body.erase("node")
             node.set_meta("deep",body)
         var body=node.get_meta("deep")
@@ -1229,7 +1229,7 @@ func arrive(enemy):
         rival.add_child(crest)
     var span=rival.get_aabb().size
     reveal_distance=max(8.7,span.x*.92,span.y*2.07,span.z*.8)
-    if abyss.entry:reveal_distance={"beast0":12.6,"beast1":13.2,"beast2":15.5,"beast3":9.6,"beast5":15.8}.get(enemy.model,9.75)
+    if abyss.entry:reveal_distance={"beast0":12.6,"beast1":16.,"beast2":15.5,"beast3":11.6,"beast4":17.5,"beast5":15.8,"beast6":14.,"beast7":14.}.get(enemy.model,9.75)
     if r.zone==4:reveal_distance*=1.33
     cam.cull_mask=2
     cam.projection=Camera3D.PROJECTION_PERSPECTIVE

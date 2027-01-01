@@ -267,16 +267,16 @@ func enter_sea(i):
             cast.fins=flock("atlas_fin",skin("fin","actor"),home)
             cast.whale=actor(home,"atlas_whale",skin("whale","actor",{"gait":3,"vigor":.25}),Vector3(-1.4,0,o+15.4),.8,.5)
         2:
-            cast.boss=actor(home,"titan1",skin("kraken","actor",{"gait":3,"vigor":.35,"dye":Color(1.6,1.5,1.7,0)}),Vector3(Map.WHIRL.x,0,o+Map.WHIRL.y),.68,-1.2)
+            cast.boss=actor(home,"titan1",skin("kraken","actor",{"gait":3,"vigor":.35,"dye":Color(1.62,1.28,1.0,0)}),Vector3(Map.WHIRL.x,.5,o+Map.WHIRL.y),.80,-1.35)
             cast.arms=[]
             for j in 7:
-                var a=j*TAU/7.+.35
+                var a=-PI*.5+.75+j*(TAU-1.5)/6. # open toward the eye, so his face shows
                 var q=Vector2(Map.WHIRL.x,o+Map.WHIRL.y)+Vector2(cos(a),sin(a)*.92)*4.7
-                cast.arms.append(actor(home,"atlas_arm",skin("arm"+str(j%3),"actor",{"gait":1,"phase":j%3*2.1,"dye":Color(.95,.80,1.1,0)}),Vector3(q.x,-.9,q.y),.92+.16*sin(j*2.),a+PI if j%2 else a+2.5))
+                cast.arms.append(actor(home,"atlas_arm",skin("arm"+str(j%3),"actor",{"gait":1,"phase":j%3*2.1,"dye":Color(.84,.86,1.3,0)}),Vector3(q.x,-.9,q.y),.92+.16*sin(j*2.),a+PI if j%2 else a+2.5))
         3:
             cast.boss=actor(home,"titan2",skin("drake","actor",{"gait":3,"vigor":.35}),Vector3(1.8,0,o+41.4),.88,-.7)
             cast.coils=[]
-            for j in 2:cast.coils.append(actor(home,"atlas_coil",skin("drakeback","actor",{"dye":Color(.42,.78,.95,0),"crest":Color(.93,.98,1.,.3)}),Vector3([-1.9,-5.4][j],0,o+[43.2,43.9][j]),[.80,.62][j],[.35,.1][j]))
+            for j in 2:cast.coils.append(actor(home,"atlas_coil",skin("drakeback","actor",{"dye":Color(.34,.84,.86,0),"crest":Color(.93,.98,1.,.3)}),Vector3([-1.9,-5.4][j],0,o+[43.2,43.9][j]),[.80,.62][j],[.35,.1][j]))
         4:
             cast.boss=actor(home,"titan3",skin("phoenix","actor",{"gait":2,"fill_up":1.}),Vector3(0,8,o+36),.72)
         5:
@@ -292,7 +292,7 @@ func enter_sea(i):
             for j in 3:cast.coils.append(actor(home,"atlas_coil",skin("levback","actor",{"dye":Color(.50,.30,.86,0),"crest":Color(1.,.70,.25,.3)}),Vector3(c.x+[-4.,-1.6,4.6][j],-.6,o+c.y+[.6,2.5,1.9][j]),[1.05,.9,.8][j],[.5,-.2,-.7][j]))
         8:
             cast.boss=actor(home,"titan7",skin("turtle","actor",{"gait":3,"vigor":.2}),Vector3(3.6,0,o+41.6),.74,-2.5)
-            cast.queen=actor(home,"titan6",skin("queen","actor",{"gait":3,"vigor":.5}),Vector3(-7.6,0,o+19.6),.62,-1.1)
+            cast.queen=actor(home,"titan6",skin("queen","actor",{"gait":3,"vigor":.5,"dye":Color(1.45,1.05,.84,0)}),Vector3(-7.6,0,o+19.6),.62,-1.1)
             # A star falls somewhere in view every few seconds.
             cast.star=actor(home,"titan_star",load("res://titan.gd").skin("jelly"),Vector3.ZERO,.5)
     seas[i]=cast
