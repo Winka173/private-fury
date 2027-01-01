@@ -4,7 +4,7 @@ Theo `C:\Users\Winka\Projects\Handy-Suite\docs\RELEASE_PLAYBOOK_FOR_AGENTS.md`, 
 
 ## Cố định
 
-- Tên: Pirate Fury: Ship Battle · gói `com.apps.winka.piratefury` · bản 1.0.1 (mã 2) đã tải lên; 1.0.0 (mã 1) đang được duyệt
+- Tên: Pirate Fury: Ship Battle · gói `com.apps.winka.piratefury` · 1.0.0 (mã 1) đang được duyệt; 1.0.1 (mã 2) đã tải lên chưa gửi; 1.0.2 (mã 3) trên main
 - Không tài khoản, không máy chủ: bỏ mục 2 (Supabase) và 4 (Google Cloud) của playbook.
 - Khóa tải lên: `~/.secrets/piratefury-upload.jks`, mật khẩu trong `~/.secrets/piratefury-upload.properties` (bí danh `upload`).
 - Build: preset `Play` (AAB, Gradle, arm64 + armv7) và `Android test` (APK, thêm x86_64). Script `aab.sh` trong scratchpad đọc khóa qua biến môi trường.
@@ -17,6 +17,19 @@ Theo `C:\Users\Winka\Projects\Handy-Suite\docs\RELEASE_PLAYBOOK_FOR_AGENTS.md`, 
 - Quảng cáo xen kẽ: sau mỗi 3 chuyến, không hiện trước ải 5, cách nhau ít nhất 150 giây. Mua "Gỡ quảng cáo" thì tắt.
 - Mua trong ứng dụng: `piratefury_noads`, `piratefury_starter`, `piratefury_gems_s`, `piratefury_gems_m`, `piratefury_gems_l`; thêm ở 1.0.1: `piratefury_ship_pack` (tàu Hỏa Long + 100 kim cương), `piratefury_captain_pack` (300 kim cương + 10.000 vàng), `piratefury_gems_xl` (900 kim cương).
 - ID AdMob: đang dùng ID thử của Google. Cần ID thật từ tài khoản AdMob của chủ app.
+
+## Nội dung 1.0.2 (trên main, chưa lên Play)
+
+- Điểm danh 7 ngày, nhiệm vụ ngày và tuần (`game/fury/duties.gd`), ải tinh anh (ải đã qua, địch +15 cấp, 2 hoặc 6 kim cương một lần), 5 thuyền trưởng (`loadout.gd` CAPTAINS; chân dung `art/paint/cap0..4.png` do Codex vẽ), 5 buồm mới mua bằng kim cương.
+- Hải vực 9 "Biển Sao Rơi": ải 81–90, trùm Sứa Chúa (ải 85) và Rùa Đảo (ải 90). Mốc mở Biển Vô Tận và truy nã vẫn là ải 80. Cấp tàu người chơi vẫn tối đa 80.
+- Test: `tools/content_test.gd` (CONTENT), `tools/market_test.gd` (MARKET). Mô tả cửa hàng trong `store/metadata` đã sửa thành 9 hải vực, 90 ải, 10 trùm (chưa đẩy lên Play).
+
+## Tài khoản và lưu đám mây (mã xong, chưa bật)
+
+- Client `game/fury/cloud.gd`: đăng nhập Google qua Supabase (PKCE trong trình duyệt), liên kết quay về `com.apps.winka.piratefury://login-callback` (plugin `game/addons/deeplink` thêm intent-filter; đã thử trên emulator). Ẩn khi `project.godot` chưa có `[cloud] general/url` và `general/key`.
+- Backend: `backend/supabase` (bảng `saves` có RLS, hàm `delete-account`), hướng dẫn `backend/README.md`, test `tools/cloud_test.gd` (cần CLOUD_URL, CLOUD_KEY, CLOUD_EMAIL, CLOUD_PASSWORD).
+- Chủ app chọn: tài khoản Supabase thứ hai bằng email studio; token đặt ở `~/.secrets/supabase-piratefury-token.txt`. Agent được làm hết Supabase, Google Cloud, Play, winka.top.
+- Còn lại: tạo dự án Supabase (Singapore), chạy migration, deploy hàm, Google Cloud project + OAuth Web client (redirect `https://<ref>.supabase.co/auth/v1/callback`), bật Google provider, thêm redirect URL, điền `[cloud]`, chạy cloud_test, keep-alive, cập nhật trang riêng tư (bản nháp `F:\ship-work\release\legal\privacy.*.v2.md`) và trang xoá dữ liệu trên winka.top, sửa An toàn dữ liệu trên Play (email, mã người dùng, có tài khoản, URL xoá).
 
 ## Tiến độ
 
