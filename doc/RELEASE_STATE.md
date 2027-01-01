@@ -4,7 +4,7 @@ Theo `C:\Users\Winka\Projects\Handy-Suite\docs\RELEASE_PLAYBOOK_FOR_AGENTS.md`, 
 
 ## Cố định
 
-- Tên: Pirate Fury: Ship Battle · gói `com.apps.winka.piratefury` · bản 1.0.0 (mã 1)
+- Tên: Pirate Fury: Ship Battle · gói `com.apps.winka.piratefury` · bản 1.0.1 (mã 2) đã tải lên; 1.0.0 (mã 1) đang được duyệt
 - Không tài khoản, không máy chủ: bỏ mục 2 (Supabase) và 4 (Google Cloud) của playbook.
 - Khóa tải lên: `~/.secrets/piratefury-upload.jks`, mật khẩu trong `~/.secrets/piratefury-upload.properties` (bí danh `upload`).
 - Build: preset `Play` (AAB, Gradle, arm64 + armv7) và `Android test` (APK, thêm x86_64). Script `aab.sh` trong scratchpad đọc khóa qua biến môi trường.
@@ -12,9 +12,10 @@ Theo `C:\Users\Winka\Projects\Handy-Suite\docs\RELEASE_PLAYBOOK_FOR_AGENTS.md`, 
 
 ## Kiếm tiền (thiết kế)
 
-- Quảng cáo thưởng: nhân đôi vàng sau chuyến; kim cương miễn phí mỗi ngày ở Kho báu.
+- Quảng cáo thưởng (1.0.1): nhân đôi vàng sau chuyến; kim cương miễn phí 5 lượt × 3 mỗi ngày; vàng miễn phí 3 lượt mỗi ngày (300 + 20 × số ải); hồi sinh một lần mỗi chuyến (nửa thân tàu + khiên 4 giây). Đã mua "Gỡ quảng cáo" thì nhận ngay không cần xem.
+- Tàu mua bằng kim cương (1.0.1): mọi tàu chưa mở, giá 40 + 2 × số ải (làm tròn 10), tàu chiến công 150; bấm hai lần để xác nhận. Lưu trong `dock.shop.ships` (bit theo số tàu).
 - Quảng cáo xen kẽ: sau mỗi 3 chuyến, không hiện trước ải 5, cách nhau ít nhất 150 giây. Mua "Gỡ quảng cáo" thì tắt.
-- Mua trong ứng dụng: `piratefury_noads`, `piratefury_starter`, `piratefury_gems_s`, `piratefury_gems_m`, `piratefury_gems_l`.
+- Mua trong ứng dụng: `piratefury_noads`, `piratefury_starter`, `piratefury_gems_s`, `piratefury_gems_m`, `piratefury_gems_l`; thêm ở 1.0.1: `piratefury_ship_pack` (tàu Hỏa Long + 100 kim cương), `piratefury_captain_pack` (300 kim cương + 10.000 vàng), `piratefury_gems_xl` (900 kim cương).
 - ID AdMob: đang dùng ID thử của Google. Cần ID thật từ tài khoản AdMob của chủ app.
 
 ## Tiến độ
@@ -30,6 +31,7 @@ Theo `C:\Users\Winka\Projects\Handy-Suite\docs\RELEASE_PLAYBOOK_FOR_AGENTS.md`, 
 - [x] 5 sản phẩm ACTIVE (`F:\ship-work\release\products\make.py`): gỡ quảng cáo 2,99 USD (78.000đ) · khởi đầu 1,99 (52.000đ) · kim cương 0,99 / 4,99 / 9,99 (26.000 / 130.000 / 260.000đ)
 - [x] Kênh Alpha: 178 quốc gia, nhóm `testers-community@googlegroups.com` và `winka-tester@googlegroups.com`, phản hồi về apps.winka.studio@gmail.com
 - [x] Đã bấm "Gửi 18 nội dung thay đổi để được xem xét" (01/01/2027). Trạng thái: "Các thay đổi đang được xem xét"; Play chạy kiểm tra nhanh tối đa 14 phút rồi mới chuyển cho người duyệt.
+- [x] 1.0.1 (2): 3 sản phẩm mới ACTIVE (4,99 / 9,99 / 19,99 USD = 130.000 / 260.000 / 520.000đ). AAB `F:\ship-work\build\PirateFury-1.0.1.aab` đã tải lên alpha và đã "Lưu" trong Console, nhưng CHƯA gửi duyệt: gửi lúc này sẽ hủy lượt duyệt 1.0.0 đang chạy. Khi 1.0.0 được duyệt, vào Tổng quan về việc xuất bản bấm "Gửi 1 nội dung thay đổi để được xem xét" (hoặc thay bằng bản mới hơn).
 - Link tham gia thử (sống sau khi được duyệt): https://play.google.com/apps/testing/com.apps.winka.piratefury
 
 ## Chờ chủ app
