@@ -26,9 +26,11 @@ Theo `C:\Users\Winka\Projects\Handy-Suite\docs\RELEASE_PLAYBOOK_FOR_AGENTS.md`, 
 - [x] Play Console: app đã tạo, appId `4975607852079715750`, Trò chơi · Miễn phí · thể loại Hành động
 - [x] Nội dung ứng dụng: 11/11 mục đã xử lý (có quảng cáo; 18+; mã quảng cáo: quảng cáo, phân tích, chống gian lận; IARC game: ESRB 10+; an toàn dữ liệu: vị trí ước chừng, tương tác, nhật ký sự cố, chẩn đoán, mã thiết bị, thu thập + chia sẻ)
 - [x] Trang cửa hàng vi + en-US qua `tools/play.py listing --images` (icon, ảnh bìa, 6 ảnh)
-- [ ] AAB 1.0.0 (1) lên kênh alpha (bản nháp)
-- [ ] 5 sản phẩm (`F:\ship-work\release\products\make.py`)
-- [ ] Nhóm thử, quốc gia, gửi duyệt
+- [x] AAB 1.0.0 (1) lên kênh alpha qua `tools/play.py upload` (176 MB; cài mới 149 MB). Hai cảnh báo không chặn: thiếu tệp gỡ rối và biểu tượng gỡ lỗi mã gốc.
+- [x] 5 sản phẩm ACTIVE (`F:\ship-work\release\products\make.py`): gỡ quảng cáo 2,99 USD (78.000đ) · khởi đầu 1,99 (52.000đ) · kim cương 0,99 / 4,99 / 9,99 (26.000 / 130.000 / 260.000đ)
+- [x] Kênh Alpha: 178 quốc gia, nhóm `testers-community@googlegroups.com` và `winka-tester@googlegroups.com`, phản hồi về apps.winka.studio@gmail.com
+- [x] Đã bấm "Gửi 18 nội dung thay đổi để được xem xét" (01/01/2027). Trạng thái: "Các thay đổi đang được xem xét"; Play chạy kiểm tra nhanh tối đa 14 phút rồi mới chuyển cho người duyệt.
+- Link tham gia thử (sống sau khi được duyệt): https://play.google.com/apps/testing/com.apps.winka.piratefury
 
 ## Chờ chủ app
 
