@@ -43,6 +43,22 @@ func run():
             await process_frame
         skip_to(float(OS.get_environment("AT")) if OS.get_environment("AT")!="" else 40.,int(OS.get_environment("CROWD")) if OS.get_environment("CROWD")!="" else 3)
         await sail(7. if OS.get_environment("PROBE")!="" else 8.)
+        if OS.get_environment("STREAM")!="":
+            # A current, caught once it has faded in.
+            for wait in 200:
+                if g.r.has("stream") and g.r.time-g.r.stream.born>1.6:break
+                await sail(.2)
+        if OS.get_environment("SALVO")!="":
+            # The hull's own salvo, caught a moment after the button.
+            for wait in 80:
+                if g.near(g.player.p,15.):break
+                await sail(.2)
+            g.r.charge=100.
+            g.unleash()
+            await sail(.35)
+            await RenderingServer.frame_post_draw
+            root.get_texture().get_image().save_png("res://../tmp/probe_%s_a.png"%OS.get_environment("PROBE"))
+            await sail(float(OS.get_environment("SALVO")))
         if OS.get_environment("PROBE")!="":
             var m=g.models.ocean
             print("PROBE zone ",g.r.zone," time ",g.r.time," limit ",g.r.limit," rough ",g.r.get("rough")," storm ",g.storm," night ",g.tides.night," amber ",g.tides.amber)

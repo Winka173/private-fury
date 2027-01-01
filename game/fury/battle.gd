@@ -98,6 +98,65 @@ func helpers(g,dt):
             if fireboat or decoy:g.area(a.p,3.7,(22.+r.zone*5.) if fireboat else 18.,0)
             r.boats.erase(a)
 
+func signature(g):
+    var r=g.r
+    var p=g.player.p
+    var aim=r.barrage[-5][1]
+    g.say(g.Dock.SALVO_NAMES[g.pilot])
+    match g.pilot:
+        0:g.heal(roundi(g.player.max*.15))
+        1:
+            for key in ["aloft","dodge","dash"]:g.grant(key,2.6)
+        2,17:
+            for key in ["stampede","dodge","dash"]:g.grant(key,2.2 if g.pilot==2 else 2.5)
+        3:
+            for i in 6:launch(g,"bee",p+Vector2.from_angle(g.player.dir+i*TAU/6.)*3.2,6.)
+        4:g.grant("wing_burst",4.)
+        5,12:
+            r.cool.fill(0.)
+            g.grant("rapid",4. if g.pilot==5 else 6.)
+        6:
+            g.signal_wave(p,9.,"8ff8ff")
+            for e in g.enemies:
+                if e.hp<=0 or e.boss or e.p.distance_to(p)>9.:continue
+                g.hit(e,54.)
+                e.v=p.direction_to(e.p)*15.
+                g.chill(e,2.5)
+        7:g.grant("shield",4.)
+        8:
+            for e in g.enemies.duplicate():
+                if e.hp<=0 or e.boss or e.hp>=e.max*.6 or e.p.distance_to(p)>14.:continue
+                g.hit(e,e.hp*3)
+                if r.loot:r.loot.back().p=p
+        9:
+            var struck=g.enemies.filter(func(e):return e.hp>0 and e.p.distance_to(p)<19.)
+            struck.sort_custom(func(a,b):return a.p.distance_squared_to(p)<b.p.distance_squared_to(p))
+            for e in struck.slice(0,6):
+                r.links.append([p,e.p,r.time+.42])
+                g.hit(e,2.*(38.+r.zone*6),1)
+        11:
+            g.grant("dodge",2.5)
+            g.grant("phantom",2.5)
+            for i in 3:launch(g,"ghost",p+Vector2.from_angle(g.player.dir+i*TAU/3.)*2.4,5.)
+        13:r.extra_vortex=[aim,r.time+5.,false,r.time]
+        14:
+            g.grant("shield",3.)
+            for shot in g.shots.duplicate():
+                if shot.good or shot.life<=0 or shot.p.distance_to(p)>9.:continue
+                g.fire(shot.p,-shot.v.normalized(),true,shot.damage,-1,13.)
+                shot.life=0.
+        15:
+            var dir=p.direction_to(aim)
+            for j in 9:
+                var lane=(j%3)-1
+                var land=aim+dir.orthogonal()*lane*2.2+dir*(int(j/3)-1)*1.7+Vector2.from_angle(TAU*g.battery.random_unit(g))*.4
+                r.barrage.append([p+dir*1.15+dir.orthogonal()*lane*.61,land,r.time+1.7+int(j/3)*.53+(j%3)*.11])
+        16:g.grant("freeze",2.5)
+        18:
+            for i in 3:launch(g,"bait",p+Vector2.from_angle(g.player.dir+i*TAU/3.)*4.,4.)
+        19:
+            for i in 24:g.fire(p,Vector2.from_angle(i*TAU/24.),true,18.)
+
 func hard_turn(g):
     var p=g.player.p
     match g.pilot:
@@ -167,9 +226,9 @@ func environment(g,dt):
         for e in g.enemies:
             var pos=(e.p-g.player.p).rotated(-g.player.dir)
             if e.hp<=0 or e.get("ram_at",0.)>r.time:continue
-            if pos.length()>8.5 or not (g.pilot==17 or r.straight>1.4) or not g.hulls.close_to(g,g.player,e,.62):continue
+            if pos.length()>8.5 or not (g.pilot==17 or r.straight>1.4 or g.buff("stampede")) or not g.hulls.close_to(g,g.player,e,.62):continue
             var blade=g.pilot==17 and absf(pos.y)>absf(pos.x)*.55
-            var rush=r.straight>(1.4 if g.pilot==2 else 2.) and pos.x>g.player.size and absf(pos.y)<pos.x
+            var rush=(r.straight>(1.4 if g.pilot==2 else 2.) or g.buff("stampede")) and pos.x>g.player.size and absf(pos.y)<pos.x
             if not blade and not rush:continue
             g.grant("dodge",.48)
             e.ram_at=r.time+1.6

@@ -11,7 +11,7 @@ const LESSON=[
     ["salvo","gun2","Bão pháo đã đầy: chạm nút để bắn cả hai mạn"],
     ["graze","sail1","Lướt sát đạn mà không trúng sẽ nạp Bão pháo"],
     ["stream","buoy","Dòng chảy xiết: lái vào để lao nhanh và nhặt vàng"],
-    ["sail","sail0","Chạm hai lần lên biển để dùng buồm"],
+    ["sail","sail0","Buồm tự bung khi cần, không phải bấm gì"],
     ["fork","scroll","Lái qua cờ để chọn luồng: Dữ khó hơn, gấp đôi bản vẽ"]]
 const STORE="user://fury-ui.cfg"
 const GOOD=Color("9dffb0")
@@ -438,7 +438,7 @@ func situation():
         if not known(2) and away<8.5 and away>3. and head.dot(way/away)>.93 and absf(head.dot(Vector2.from_angle(e.dir)))<.7:return 2
         if not known(3) and away<9. and absf(head.dot(way/away))<.4 and absf(Vector2.from_angle(e.dir).dot(way/away))>.94:return 3
     if not known(8) and r.has("stream") and r.stream.p.distance_to(me)<16.:return 8
-    if not known(9) and "S" in r.sockets and not g.buff("sail_cd") and r.time>22.:return 9
+    if not known(9) and "S" in r.sockets and g.buff("sail_cd"):return 9
     if not known(5) and r.time>35. and not r.loops and cluster()!=null:return 5
     if not known(7) and r.grazes>0:return 7
     return -1

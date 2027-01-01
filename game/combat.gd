@@ -848,6 +848,7 @@ func bombard(dt):
         if age<SALVO_FLIGHT:continue
         r.barrage.erase(shell)
         var impact=shell[1]
+        salvo_landed(impact)
         var connected=bastions.target(self,impact,3.82)!=null
         bastions.splash(self,impact,2.8,(42.+r.zone*6)*strength())
         for e in enemies:
@@ -866,6 +867,7 @@ func bombard(dt):
     if r.streak>0 and r.time-r.last_sink>2.8:r.streak=0
 
 func retire_guard(_foe):pass
+func salvo_landed(_impact):pass
 
 func record_sink(foe,element):
     if foe.boss:r.track.boss=foe.p

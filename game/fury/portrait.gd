@@ -8,9 +8,6 @@ var sheet=""
 var preview_stop=0
 var drag_id=-1
 var anchor=Vector2.ZERO
-var stamp=-1000
-var tapped=Vector2.ZERO
-var contact_time=0
 var moved=false
 var blast_id=-1
 var blast_point=Vector2.ZERO
@@ -74,7 +71,6 @@ func reset_touch():
     orbit_id=-1
     drag_id=-1
     blast_id=-1
-    stamp=-1000
     g.steer=Vector2.ZERO
 
 func _input(event):
@@ -82,7 +78,6 @@ func _input(event):
     if event is InputEventKey and event.pressed and not event.echo:
         if event.keycode==KEY_ESCAPE:g.action("back")
         if event.keycode==KEY_SPACE and g.mode=="play":g.unleash()
-        if event.keycode==KEY_SHIFT:g.sail_skill()
     if event is InputEventScreenTouch:
         if event.canceled:
             if event.index==orbit_id:orbit_id=-1
@@ -99,7 +94,6 @@ func _input(event):
         queue_redraw()
 
 func contact(idx,p,pressed):
-    var now=Time.get_ticks_msec()
     if not pressed:
         if idx==orbit_id:orbit_id=-1
         if idx==blast_id:
@@ -109,13 +103,6 @@ func contact(idx,p,pressed):
         if idx==drag_id:
             drag_id=-1
             g.steer=Vector2.ZERO
-            if not moved and now-contact_time<230:
-                if now-stamp<320 and tapped.distance_to(p)<90.:
-                    g.sail_skill()
-                    stamp=-1000
-                else:
-                    stamp=now
-                    tapped=p
         return
     for item in buttons:
         if item[0].has_point(p):
@@ -136,7 +123,6 @@ func contact(idx,p,pressed):
     if g.mode=="play" and p.y>=bounds.y*.5 and drag_id==-1:
         drag_id=idx
         anchor=p
-        contact_time=now
         moved=false
 
 func motion(idx,p):
@@ -157,7 +143,6 @@ func motion(idx,p):
     if drag_id!=idx:return
     if p.distance_to(anchor)>13.:
         moved=true
-        stamp=-1000
     if not moved:return
     g.steer=((p-anchor)/85.).limit_length()
     if p.distance_to(anchor)>85.:anchor=p-g.steer*85.
@@ -427,20 +412,12 @@ func sea_ui(port):
     blast_orb(blast,r.charge,g.can_salvo())
     if g.can_salvo():buttons.append([Rect2(blast-Vector2.ONE*78,Vector2.ONE*156),"blast"])
     signs.haul(diagram,true)
-    var rows=int(r.units.size()/2)-1
-    var pad=rows*54
     for j in r.units.size():
         var small=j>1
         var pos=diagram+Vector2(-52 if j%2==0 else 52,16 if not small else -66-54*int((j-2)/2))
         var reload=clampf(1.-r.cool[j]/maxf(.01,r.period[j]),0.,1.)
         gun_tile(pos,94. if not small else 58.,r.units[j],r.grades[r.units[j]],reload,g.buff("slot"+str(j)),r.boost[j],4 if 14 in r.uniques else 3)
     signs.haul(diagram)
-    if "S" in r.sockets:
-        var cd=ceili(r.timer.get("sail_cd",0.)-r.time)
-        var at=diagram-Vector2(0,60+pad)
-        draw_style_box(flat(Color(.01,.07,.10,.78),20),Rect2(at-Vector2(80,20),Vector2(160,40)))
-        paint_art("sail1",at-Vector2(56,0),40,Color.WHITE if cd<=0 else Color(.5,.57,.62))
-        text_at("%ds"%cd if cd>0 else "Chạm ×2",at+Vector2(18,0),20,Color("d3e2e2") if cd>0 else Color("ffd88e"),0,0)
 
 func gun_mark(pt,kind,unique):
     if unique:

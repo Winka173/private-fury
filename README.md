@@ -1,16 +1,16 @@
 # Pirate Fury: Ship Battle
 
-Game hải chiến màn hình dọc cho điện thoại, chơi ngoại tuyến · bản 0.5.0 · Godot 4.7.2 (GDScript, gl_compatibility).
+Game hải chiến màn hình dọc cho điện thoại, chơi ngoại tuyến · bản 0.5.1 · Godot 4.7.2 (GDScript, gl_compatibility).
 
 Bạn lái một con tàu nhìn từ trên xuống. Pháo hai mạn tự bắn khi địch nằm ngang thân tàu, nên việc của người chơi là lái: xoay mạn về phía địch, lách đạn, khép vòng quanh cụm địch và dùng Bão pháo đúng lúc.
 
 [Thiết kế gốc](<doc/Pirate Fury Ship Battle – hướng thiết kế bản mobile.md>) · [Danh sách polish giao diện](doc/POLISH-UI-UX.md) · [Brief tranh vẽ](doc/ART-BRIEF-CODEX.md)
 
-## Có gì trong bản 0.5.0
+## Có gì trong bản 0.5.1
 
 - **Chiến dịch 80 ải** qua tám hải vực: Vịnh San Hô, Quần Đảo Hoang, Mắt Bão, Biển Băng, Hỏa Ngục, Biển Ma, Atlantis và Vực Thẳm. Mỗi hải vực có nước, thời tiết, nhạc và bộ sáu hòn đảo riêng.
 - **Tám trùm**, mỗi con một cách đánh: Vua Hải Tặc, Cá Mập, Kraken, Hải Long Băng, Phượng Hoàng Lửa, U Linh, Hải Thần, Leviathan. Đòn nào cũng báo trước bằng hình vẽ trên mặt nước và có đường né.
-- **20 tàu, mỗi tàu 5 bậc**, nhìn khác nhau từ xa. Bốn loại pháo mạn (Đại bác, Liên thanh, Pháo chùm, Súng cối) với bốn phẩm, cùng các vũ khí độc nhất, công cụ mũi, đuôi và buồm.
+- **20 tàu, mỗi tàu 5 bậc**, nhìn khác nhau từ xa, mỗi tàu một nội tại và một kiểu Bão pháo riêng. Bốn loại pháo mạn (Đại bác, Liên thanh, Pháo chùm, Súng cối) với bốn phẩm, cùng các vũ khí độc nhất, công cụ mũi, đuôi và buồm.
 - **Biến cố trên biển**: mỗi hải vực có hai lời mời xuất hiện cùng lúc ở hai bên mũi tàu, nhận cái này thì cái kia rời đi.
 - **Cảng nhà** lớn dần theo số hải vực đã thắng: xưởng đóng tàu, lò rèn, quán rượu, chợ, hải đăng, tượng trùm.
 - **Sau ải 80**: thử thách ngày, Biển Vô Tận, truy nã và mùa.
@@ -20,10 +20,10 @@ Bạn lái một con tàu nhìn từ trên xuống. Pháo hai mạn tự bắn k
 
 - Kéo ở nửa dưới màn hình để lái. Tàu có quán tính: cần chỗ để quay đầu.
 - Pháo tự bắn về mạn đang hướng vào địch. Vòng quanh mỗi khẩu cho biết thời gian nạp.
-- Lướt sát đạn hoặc khép vòng quanh địch để nạp **Bão pháo**, rồi chạm nút để bắn cả hai mạn.
-- Chạm hai lần lên biển để dùng công cụ buồm (lướt né hoặc căng gió).
+- Lướt sát đạn hoặc khép vòng quanh địch để nạp **Bão pháo**, rồi chạm nút: chín quả đạn rơi xuống địch gần nhất, kèm một đòn riêng của từng tàu (ghi trên thẻ tàu trong xưởng).
+- Công cụ buồm tự hoạt động: Lướt né lách đi ngay sau khi trúng đạn, Căng gió tăng tốc khi lướt sát đạn.
 - Lái qua kiện đồ để nâng pháo ở mạn đó trong chuyến. Áp sát tàu địch đã kiệt sức để cướp.
-- Trên Windows: chuột hoặc WASD, Shift, Space, Esc để tạm dừng.
+- Trên Windows: chuột hoặc WASD, Space, Esc để tạm dừng.
 
 ## Chạy và kiểm tra
 
@@ -34,6 +34,7 @@ godot --headless --path game --import
 godot --headless --path game --script ../tools/fury_extras.gd     # luật và dữ liệu
 godot --headless --path game --script ../tools/fury_world.gd      # đi hết 80 ải
 godot --headless --path game --script ../tools/hulls_apart.gd     # tàu không xuyên nhau
+godot --headless --path game --script ../tools/salvo_test.gd      # Bão pháo riêng của 20 tàu
 godot --headless --path game --script ../tools/kings_test.gd      # mọi đòn của trùm đều né được
 godot --headless --path game --script ../tools/pace_test.gd       # biến cố trên biển
 godot --headless --path game --script ../tools/shores_sail.gd     # đâm vào cả 48 đảo

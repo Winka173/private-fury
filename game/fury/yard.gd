@@ -5,7 +5,7 @@ const LEAF=Color("8fe06a")
 const RUST=Color("ff9983")
 const ROLE=["Tàu to ở xa  ·  Một viên thẳng","Tàu nhỏ, nhanh  ·  Bắn liên tục","Cụm địch áp sát  ·  Năm viên tỏa quạt","Đội hình chậm, đông  ·  Rơi cầu vồng, nổ lan"]
 const TOOLS=[["Mũi đâm","Pháo mũi"],["Mìn","Phao mồi"],["Lướt né","Căng gió"]]
-const TOOLTIP=[["Lao thẳng qua đội hình","Bắn phía trước khi rượt đuổi"],["Gài kẻ bám theo","Kéo đạn địch đi chỗ khác"],["Lách qua đạn","Tăng tốc để khép vòng"]]
+const TOOLTIP=[["Lao thẳng qua đội hình","Bắn phía trước khi rượt đuổi"],["Gài kẻ bám theo","Kéo đạn địch đi chỗ khác"],["Vừa trúng đạn là tự lách đi","Lướt sát đạn thì tự tăng tốc"]]
 const ARROWTIP=["Bắn nhanh","Làm chậm","Xuyên hai tàu"]
 const TOOLGATE=[14,13,17]
 var from_yard=false
@@ -1486,7 +1486,8 @@ func fleet(port):
     quiet_button(Rect2(R-320,y-34,154,84),"Thử lái","shop_test",22)
     quiet_button(Rect2(R-156,y-34,156,84),"Đội tàu","shop_roster",22)
     bold(Kit.HULLS[h],Vector2(L,y+12),320,44,PAPER,Color("04141b"),-1)
-    fit(Kit.TRAITS[h],Vector2(L,y+72),648,21,Color("ffd88e"),-1)
+    fit(Kit.TRAITS[h],Vector2(L,y+62),648,20,Color("ffd88e"),-1)
+    fit(Kit.SALVOS[h],Vector2(L,y+87),648,20,ICE,-1)
     # Five berths on one rope. Each names what it adds.
     var from=Vector2(L+44,y+140)
     draw_line(from,from+Vector2(560,0),Color(1,1,1,.12),8.,true)

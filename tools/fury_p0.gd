@@ -140,7 +140,11 @@ func run():
     for i in 2:
         g.ui.contact(1,Vector2(307,885),true)
         g.ui.contact(1,Vector2(307,885),false)
-    check(g.buff("sail_cd"),"sail dodge by double tap")
+    check(not g.buff("sail_cd"),"double tap no longer works the sails")
+    for key in ["dodge","hurt","shield"]:g.r.timer.erase(key)
+    var before=g.player.hp
+    g.damage(5.)
+    check(g.buff("sail_cd") and g.buff("dodge") and g.player.hp<before,"sails slip away after a hit")
     g.gain_charge(100.,"loop")
     var center=Vector2(g.ui.bounds.x-112,g.ui.bounds.y-137)
     g.ui.buttons=[[Rect2(center-Vector2.ONE*78,Vector2.ONE*156),"blast"]]

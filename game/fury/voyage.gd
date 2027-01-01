@@ -617,6 +617,7 @@ func gain_charge(amount,source=""):
     if source not in ["loop","graze"]:return
     if source=="graze":
         r.grazes+=1
+        sail_skill(true)
         r.burst=Dock.ARCHERS[pilot]
         if pilot==4:grant("wing_burst",.24)
         if pilot==12:grant("rapid",2.6)
@@ -632,15 +633,25 @@ func gain_charge(amount,source=""):
         signal_wave(player.p,4.5,"9ffff4")
     super.gain_charge(amount*(1.5 if pilot==15 else 1.),source)
 
-func sail_skill():
-    if mode!="play" or not r.start or not "S" in r.sockets or buff("sail_cd"):return
+# Every hull answers the salvo button in its own way, once the shells are on their way.
+func unleash(point=null):
+    if not super.unleash(point):return false
+    rules.signature(self)
+    return true
+
+func salvo_landed(impact):
+    if pilot==10 and r.barrage.size()%3==0:area(impact,5.,36.,0)
+
+# The sails work by themselves: the dodge slips the rest of a volley after a hit, full sail answers a near miss.
+func sail_skill(full):
+    if mode!="play" or not r.start or not "S" in r.sockets or buff("sail_cd") or (r.slots[6]>0)!=full:return
     grant("sail_cd",6.)
-    if r.slots[6]:
+    if full:
         grant("dash",2.3)
         say("Căng gió")
         return
-    grant("dodge",.72)
-    grant("dash",.88)
+    grant("dodge",1.2)
+    grant("dash",1.2)
     say("Lướt né")
 
 func strength():
@@ -974,7 +985,9 @@ func hostile(e,dt):
 
 func damage(amount,point=null,axis=Vector2.ZERO,arrow=false):
     if pilot==7 and point!=null and (point-player.p).rotated(-player.dir).x>.5:amount*=.5
+    var before=player.hp
     super.damage(amount*pow(1.2,r.zone)*(1.+.1*r.curses)/(1.+.03*r.zone),point,axis,arrow)
+    if player.hp<before:sail_skill(false)
 
 func closed_loop(poly):
     rules.encircle(self,poly)

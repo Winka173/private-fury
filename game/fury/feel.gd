@@ -4,7 +4,7 @@ extends RefCounted
 const RED=Color("ff4a2e")
 const COLD=Color("7fe6ff")
 const GOLD=Color("ffd25e")
-const STREAM=Color("9dfff0")
+const STREAM=Color("d2fff6")
 const MINT=Color("8dffc9")
 const AMOUNT=150
 const CODE="""
@@ -93,12 +93,19 @@ void fragment(){
         a=(1.-smoothstep(.08,.30,abs(bend)))*smoothstep(0.,.35,along)*(1.-smoothstep(.55,1.,along))*.55;
         a+=(1.-smoothstep(.05,.2,abs(bend-.48)))*smoothstep(.2,.45,along)*(1.-smoothstep(.5,.8,along))*.25;
     }else{
-        // A fast current.
-        float side=abs(p.y);
-        float run=fract(UV.x*data.z-clock*1.1+side*.55);
-        a=smoothstep(.70,.98,run)*(1.-smoothstep(.45,.95,side))*.50;
-        a+=(1.-smoothstep(.2,1.,side))*.10;
-        a*=smoothstep(0.,.14,UV.x)*(1.-smoothstep(.84,1.,UV.x));
+        // A fast current: threads of foam that run down a winding lane, each brightest at its head.
+        float bend=p.y+.07*sin(UV.x*data.z*1.7-clock*1.4)+.04*sin(UV.x*data.z*4.1+clock*.9);
+        float side=abs(bend);
+        float v=bend*3.1;
+        float lane=floor(v+.5);
+        float across=abs(v-lane);
+        float h=fract(sin(lane*12.9898+4.1)*43758.5453);
+        float run=fract(UV.x*data.z*.36-clock*(.55+.35*h)+h*5.);
+        float head=smoothstep(.10,.96,run)*(1.-smoothstep(.96,1.,run));
+        a=(1.-smoothstep(.02+.07*head,.05+.17*head,across))*head*head*.9*(1.-smoothstep(.62,.98,side));
+        a+=(1.-smoothstep(.30,1.,side))*(.15+.05*sin(UV.x*data.z*1.3-clock*1.8));
+        a+=band(side,.86,.09)*.16*(.6+.4*sin(UV.x*data.z*2.3-clock*2.1));
+        a*=smoothstep(0.,.16,UV.x)*(1.-smoothstep(.82,1.,UV.x));
     }
     ALBEDO=mix(tone.rgb,vec3(1.,.88,.42),hot);
     ALPHA=clamp(a,0.,.92)*data.w;
