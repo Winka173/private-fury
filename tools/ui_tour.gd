@@ -833,6 +833,10 @@ func scenes():
             press(["shop_fleet","shop_test"]),4],
         ["hud-2",func():fight_setup(2),4],
         ["hud-4",func():fight_setup(4),4],
+        ["hud-charge",func():
+            fight_setup(4)
+            g.r.charge=62.
+            for j in g.r.cool.size():g.r.cool[j]=g.r.period[j]*[.7,.3,.5,.1][j%4],4],
         ["hud-6",func():
             fight_setup(6)
             g.r.charge=100.,4],

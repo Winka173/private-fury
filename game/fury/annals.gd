@@ -78,10 +78,8 @@ func reset_touch():
     slide_id=-1
 
 # A shelf nothing shines through, because the list passes under its head and its foot.
-const SLAB=Color(.008,.075,.105)
 func slab(y):
-    shade_on(self,Rect2(0,y-96,bounds.x,141),SLAB,true)
-    draw_rect(Rect2(0,y+44,bounds.x,bounds.y-y+80),SLAB)
+    shelf(y)
 
 const PAD=12.        # room above the first row and below the last
 func open_window(y):
@@ -89,15 +87,15 @@ func open_window(y):
     slab(y)
 
 func close_window(y):
-    draw_rect(Rect2(0,y+44,bounds.x,window.position.y-y-44),SLAB)
-    draw_rect(Rect2(0,window.end.y,bounds.x,bounds.y-window.end.y+80),SLAB)
-    shade_on(self,Rect2(0,window.position.y,bounds.x,16),SLAB,false)
-    shade_on(self,Rect2(0,window.end.y-26,bounds.x,26),SLAB,true)
+    deck_part(Rect2(0,y+44,bounds.x,window.position.y-y-44))
+    deck_part(Rect2(0,window.end.y,bounds.x,bounds.y-window.end.y+80))
+    shade_on(self,Rect2(0,window.position.y,bounds.x,16),DECK_INK,false)
+    shade_on(self,Rect2(0,window.end.y-26,bounds.x,26),DECK_INK,true)
     roll=minf(roll,slide_to)
     if slide_to>4.:
         var full=window.size.y
         var long=maxf(60.,full*full/(full+slide_to))
-        draw_style_box(flat(Color(1,1,1,.20),3),Rect2(col_r()+10,window.position.y+(full-long)*roll/slide_to,6,long))
+        draw_rect(Rect2(col_r()+10,window.position.y+(full-long)*roll/slide_to,6,long),Color("c9924a"))
 
 # Draws one row of the list. Words on a row cut by the edge are not shown to the layout audit, its keys are not live.
 func in_window(box,painter):
@@ -111,8 +109,9 @@ func in_window(box,painter):
     if not whole:buttons.resize(keys)
 
 # --- pictures ---------------------------------------------------------------------
-func framed(name_of,box,tint=Color.WHITE,anchor=.4,rim=Color("3b5a63")):
-    draw_style_box(flat(rim,12),box.grow(3))
+func framed(name_of,box,tint=Color.WHITE,anchor=.4,rim=Color("5b4026")):
+    draw_rect(box.grow(4),Color(.05,.03,.02,.9))
+    draw_rect(box.grow(3),rim)
     fill_with(self,painting(name_of),box,tint,anchor)
 
 func picture(art,p,side,known=true):
@@ -212,15 +211,14 @@ func deed_row(port,i,box):
     var full=n==last and not hot
     # The step on show: the last one reached while there is something to collect, else the one being worked on.
     var at=n-1 if hot else mini(n,last-1)
-    draw_style_box(flat(Color(1.,.83,.5,.20) if hot else Color(1,1,1,.06 if not full else .035),18),box)
+    board(box,(.06 if not full else .035)*6.,hot)
     medallion(box.position+Vector2(56,53),45,d[1],metal_of(n,d))
     var x=box.position.x+114
     bold(d[2],Vector2(x,box.position.y+27),350,24,Color("ffd88e") if n else PAPER,Color(0,0,0,0),-1)
-    fit(deed_words(d,d[5][at]),Vector2(x,box.position.y+59),350,19,Color("b9d0d0"),-1)
+    fit(deed_words(d,d[5][at]),Vector2(x,box.position.y+59),350,19,Color("d6c8ab"),-1)
     var bar=Rect2(x,box.position.y+86,350,7)
-    draw_style_box(flat(Color(0,0,0,.45),3),bar)
     var part=clampf(float(have)/d[5][at],0.,1.)
-    if part>0.:draw_style_box(flat(Color("ffd27a") if full else (LEAF if hot else Color("7fd4ff")),3),Rect2(bar.position,Vector2(maxf(7.,bar.size.x*part),7)))
+    groove(bar,part,Color("ffd27a") if full else (LEAF if hot else Color("7fd4ff")))
     var act=Rect2(box.end.x-158,box.position.y+9,148,88)
     var prize=d[6][at]
     if hot:
@@ -233,12 +231,12 @@ func deed_row(port,i,box):
         else:paint_art("unique5",mid,66)
     elif full:
         tick_mark(act.get_center()-Vector2(0,13))
-        text_at("Đã xong",act.get_center()+Vector2(0,24),18,Color("8fabad"),0,0)
+        text_at("Đã xong",act.get_center()+Vector2(0,24),18,Color("b3a283"),0,0)
     else:
         bold("%s / %s"%[short_count(mini(have,d[5][at])),short_count(d[5][at])],act.get_center()-Vector2(0,17),150,21,PAPER)
         if prize is int:
             paint_art("gem",act.get_center()+Vector2(-18,20),27)
-            bold("+%d"%prize,act.get_center()+Vector2(0,20),60,20,Color("b9d0d0"),Color(0,0,0,0),-1)
+            bold("+%d"%prize,act.get_center()+Vector2(0,20),60,20,Color("d6c8ab"),Color(0,0,0,0),-1)
         else:paint_art("unique5",act.get_center()+Vector2(0,20),38)
 
 func claim_deeds(list):
@@ -278,20 +276,20 @@ func album_page(port):
     for i in Lore.SECTIONS.size():
         var box=Rect2(L+w*i,y+82,w,88)
         var on=i==leaf_id
-        if on:draw_style_box(flat(Color(1.,.83,.5,.20),18),box.grow_individual(-3,-4,-3,-4))
-        bold(Lore.SECTIONS[i],box.get_center()-Vector2(0,13),w-12,20,Color("ffd88e") if on else Color("b9d0d0"))
-        text_at("%d/%d"%[port.goals.opened(port,i),Lore.PAGES.filter(func(p):return p[0]==i).size()],box.get_center()+Vector2(0,17),18,Color("ffd88e") if on else Color("8fabad"),0,0)
+        if on:slip_for(box.grow_individual(1,-4,1,-4),Lore.SECTIONS[i])
+        bold(Lore.SECTIONS[i],box.get_center()-Vector2(0,13),w-20,20,tab_ink(on))
+        text_at("%d/%d"%[port.goals.opened(port,i),Lore.PAGES.filter(func(p):return p[0]==i).size()],box.get_center()+Vector2(0,17),18,QUILL_SOFT if on else Color("b8a98c"),0,0)
         buttons.append([box,"shop_leaf%d"%i])
     chevron(Rect2(L,B-122.,92,92))
 
 func album_cell(port,i,box):
     var entry=Goals.lore().PAGES[i]
     var known=port.goals.opens(port,entry[1])
-    if press_of(box):draw_style_box(flat(Color(1,1,1,.08),20),box.grow(-3))
+    if press_of(box):board(box.grow(-3),(.08)*6.)
     var mid=box.get_center()-Vector2(0,20)
     picture(entry[2],mid,92,known)
     if not known:bold("?",mid,80,44,Color(.72,.84,.88,.85),Color("04141b"))
-    fit(entry[3] if known else "Chưa gặp",mid+Vector2(0,69),CELL.x-12,19,PAPER if known else Color("7f989c"))
+    fit(entry[3] if known else "Chưa gặp",mid+Vector2(0,69),CELL.x-12,19,PAPER if known else Color("a39272"))
     buttons.append([box,"shop_tale%d"%i])
 
 # Words in lines no wider than w. Returns how many lines it took.
@@ -326,10 +324,10 @@ func tale_page(port):
     var scene="sea%d"%tale_sea(entry)
     var dim=Color(.30,.38,.43) if known else Color(.13,.19,.23)
     var number=entry[1].to_int()
-    if entry[0]==2:framed("boss%d"%number,box,Color.WHITE if known else Color(.12,.18,.22),.30,Color("d1ab6c") if known else Color("3b5a63"))
-    elif entry[0]==5:framed(("story%d" if entry[1].begins_with("water") else "fort%d")%number,box,Color.WHITE if known else Color(.12,.18,.22),.35,Color("d1ab6c") if known else Color("3b5a63"))
+    if entry[0]==2:framed("boss%d"%number,box,Color.WHITE if known else Color(.12,.18,.22),.30,Color("d1ab6c") if known else Color("5b4026"))
+    elif entry[0]==5:framed(("story%d" if entry[1].begins_with("water") else "fort%d")%number,box,Color.WHITE if known else Color(.12,.18,.22),.35,Color("d1ab6c") if known else Color("5b4026"))
     else:
-        framed(scene,box,Color(.72,.78,.82) if known and entry[0]!=3 else dim,.56,Color("d1ab6c") if known else Color("3b5a63"))
+        framed(scene,box,Color(.72,.78,.82) if known and entry[0]!=3 else dim,.56,Color("d1ab6c") if known else Color("5b4026"))
         draw_texture_rect(tex("glow"),Rect2(mid-Vector2.ONE*260,Vector2.ONE*520),false,Color(1.,.84,.5,.34 if known else .06))
         if entry[0]==4:picture(art.get_slice("+",1),mid,220,known)
         else:picture(art,mid,300 if art.begins_with("hull") else 260,known)
@@ -339,19 +337,19 @@ func tale_page(port):
     if known:
         fit(tale_fact(entry),Vector2(L,row+44),R-L,21,Color("ffd88e"),-1)
         thread(row+74)
-        story_lines(entry[5],Vector2(L,row+110),R-L,24,Color("dbe7e4"),38)
+        story_lines(entry[5],Vector2(L,row+110),R-L,24,Color("eadfc6"),38)
     else:
-        fit("Trang này còn trống",Vector2(L,row+44),R-L,21,Color("8fabad"),-1)
+        fit("Trang này còn trống",Vector2(L,row+44),R-L,21,Color("b3a283"),-1)
         thread(row+74)
         var hint=port.requirement(number) if entry[0]==0 else (Lore.HINTS[entry[0]])
-        story_lines(hint,Vector2(L,row+110),R-L,24,Color("b9d0d0"),38)
+        story_lines(hint,Vector2(L,row+110),R-L,24,Color("d6c8ab"),38)
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
     var mates=range(Lore.PAGES.size()).filter(func(i):return Lore.PAGES[i][0]==entry[0])
-    text_at("%d / %d"%[mates.find(tale_id)+1,mates.size()],Vector2(c.x,foot+46),22,Color("b9d0d0"),0,0)
+    text_at("%d / %d"%[mates.find(tale_id)+1,mates.size()],Vector2(c.x,foot+46),22,Color("d6c8ab"),0,0)
     for i in 2:
         var key=Rect2(R-194+102*i,foot,92,92)
-        draw_style_box(flat(Color(1,1,1,.17 if press_of(key) else .09),18),key)
+        plank_key(key,press_of(key))
         var s=1. if i else -1.
         draw_polyline(PackedVector2Array([key.get_center()+Vector2(-7*s,-15),key.get_center()+Vector2(8*s,0),key.get_center()+Vector2(-7*s,15)]),Color("ffd88e"),6.,true)
         buttons.append([key,"shop_turn%d"%i])
@@ -394,12 +392,11 @@ func toast_draw():
     var wide=clampf(serif.get_string_size(loc(name_of),HORIZONTAL_ALIGNMENT_LEFT,-1,24).x+124.,300.,520.)
     var box=Rect2(c.x-wide*.5,y,wide,68)
     draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
-    draw_style_box(flat(Color(1.,.82,.45,.9*show),22),box.grow(2))
-    draw_style_box(flat(Color(.01,.09,.13,show),20),box)
+    strip_of("scroll",box.grow_individual(18,7,18,7),Color(1,1,1,show))
     if show<.6:return
     medallion(box.position+Vector2(40,34),28,d[1] if d else "ic_crown",metal_of(g.dock.goals.reached(g.dock,d),d) if d else 3)
-    text_at("Thành tựu mới" if d else "Sổ chiến tích",box.position+Vector2(82,19),18,Color("ffd88e"),-1,0)
-    bold(name_of,box.position+Vector2(82,46),wide-100,24,PAPER,Color(0,0,0,0),-1)
+    text_at("Thành tựu mới" if d else "Sổ chiến tích",box.position+Vector2(82,19),18,QUILL_SOFT,-1,0)
+    bold(name_of,box.position+Vector2(82,46),wide-100,24,QUILL,Color(0,0,0,0),-1)
 
 # --- Play Games -----------------------------------------------------------------------------
 # The two strips that have a ladder give up their right end to it.
@@ -410,7 +407,7 @@ func voyages(port):
         if k<0 or not g.league.has_board(LADDERS[k]):continue
         var key=Rect2(item[0].end.x-132,item[0].position.y+5,124,item[0].size.y-10)
         item[0].size.x-=136
-        draw_style_box(flat(Color(.01,.07,.11,1. if not press_of(key) else .8),16),key)
+        plank_key(key,press_of(key))
         podium(key.get_center()-Vector2(0,16))
         fit("Xếp hạng",Vector2(key.get_center().x,key.end.y-22),114,18,Color("ffd88e"))
         buttons.append([key,"shop_ladder%d"%k])

@@ -1,0 +1,27 @@
+extends RefCounted
+# Written by tools/skin.py: where a piece lies on art/skin.png, then its ends (left, right) or its corner.
+const PART={
+	"ball":[Rect2(727,245,60,61)],
+	"chart":[Rect2(3,315,272,150),51,51],
+	"gauge":[Rect2(615,733,236,104),67,67,19,19],
+	"gold":[Rect2(3,487,332,150),111,111],
+	"gold_s":[Rect2(3,643,198,150),54,54],
+	"green":[Rect2(341,577,332,150),111,111],
+	"green_s":[Rect2(207,733,198,150),54,54],
+	"hatch":[Rect2(551,3,236,236),20],
+	"hatch_lit":[Rect2(309,245,236,236),20],
+	"hole":[Rect2(793,3,190,190),0.36],
+	"knob":[Rect2(857,733,84,86)],
+	"muzzle":[Rect2(3,3,300,306),0.272],
+	"nail":[Rect2(727,312,44,44)],
+	"port":[Rect2(309,3,236,236),66],
+	"rail":[Rect2(3,953,620,58)],
+	"ribbon":[Rect2(615,843,228,104),54,54],
+	"rope":[Rect2(341,487,83,40)],
+	"scroll":[Rect2(551,421,340,150),75,75],
+	"seal":[Rect2(897,385,120,122)],
+	"sign":[Rect2(793,199,180,180)],
+	"tar":[Rect2(679,577,332,150),111,111],
+	"tar_s":[Rect2(411,733,198,150),54,54],
+	"wheel":[Rect2(551,245,170,170)],
+}

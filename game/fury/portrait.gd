@@ -249,6 +249,7 @@ func button_box(rect,label,key,hot=false,fs=26):
 
 func _draw():
     buttons.clear()
+    key_rect=Rect2()
     if not g or not g.player:return
     r=g.r
     d=g.d
@@ -278,7 +279,7 @@ func _draw():
         if g.clock<msg_until and sheet not in ["chart","roster"]:
             var at=Vector2(c.x,roof+(182 if sheet in ["","outfit"] else 190))
             var span=minf(640.,font.get_string_size(loc(msg),HORIZONTAL_ALIGNMENT_LEFT,-1,23).x+56.)
-            bevel(Rect2(at-Vector2(span*.5,31),Vector2(span,62)),12,Color("041924f2"),Color.TRANSPARENT)
+            cloth(Rect2(at-Vector2(span*.5,30),Vector2(span,60)))
             fit(msg,at,span-40,23,PAPER)
     elif g.mode=="play":sea_ui(g.dock)
     elif g.mode in ["pause","result"]:report_panel(g.mode=="result")
@@ -287,17 +288,14 @@ func _draw():
         # Below the part chips while a king is in the water.
         var pos=Vector2(c.x,roof+(300 if bar_up() else 236))
         var span=minf(648.,font.get_string_size(loc(g.notice),HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+52.)
-        bevel(Rect2(pos-Vector2(span*.5,27),Vector2(span,54)),10,Color("031724c8"),Color.TRANSPARENT)
+        cloth(Rect2(pos-Vector2(span*.5,26),Vector2(span,52)))
         fit(g.notice,pos,span-36,22,PAPER)
 
 func purse(_port):
     pass
 
 func crate_mark(p):
-    draw_style_box(flat(Color("6b3d1b"),4),Rect2(p-Vector2(15,14),Vector2(30,28)))
-    draw_style_box(flat(Color("c98a4a"),3),Rect2(p-Vector2(12,11),Vector2(24,22)))
-    line(p+Vector2(-11,9),p+Vector2(11,-9),Color("7a4520"),4.)
-    for k in [-1,1]:line(p+Vector2(-12,10*k),p+Vector2(12,10*k),Color("7a4520"),3.)
+    draw_texture_rect(painting("ic_crate"),Rect2(p-Vector2(21,22),Vector2(42,42)),false)
 
 # A finger drawing the first turn, until the player does it.
 func steer_ghost(p):
@@ -306,7 +304,7 @@ func steer_ghost(p):
     var a=-PI*.5+1.2*sin(smoothstep(.45,.95,t)*PI)
     var at=p+Vector2.from_angle(a)*62.*pull
     var fade=smoothstep(0.,.12,t)*(1.-smoothstep(.9,1.,t))
-    draw_arc(p,74,0,TAU,56,Color(1,1,1,.42*fade),3.,true)
+    stamp("wheel",p,180,Color(1,1,1,.62*fade))
     draw_line(p,at,Color(1.,.85,.5,.6*fade),5.,true)
     draw_circle(at,27,Color(1.,.85,.5,.32*fade),true,-1,true)
     draw_circle(at,17,Color(1.,.95,.84,.95*fade),true,-1,true)
@@ -334,6 +332,7 @@ func logbook(_rows):pass
 func report_panel(_done):pass
 func moment_over():pass
 func life_bar(_rect,_share,_col,_key=""):pass
+func king_bar(_rect,_share,_zone):pass
 func hull_bar(_rect,_hp,_top):pass
 func blast_orb(_p,_charge,_ready):pass
 func gun_tile(_p,_side,_item,_rank,_share,_hot,_boost,_slots):pass
@@ -344,6 +343,12 @@ func bold(_s,_p,_w,_sz,_col=PAPER,_edge=Color.TRANSPARENT,_align=0):pass
 func paint_art(_name_of,_p,_side,_col=Color.WHITE):pass
 func tex(_name_of):return null
 func calm():return false
+func painting(_name_of):return null
+var key_rect=Rect2()
+func stamp(_name_of,_p,_wide,_col=Color.WHITE):pass
+func strip_of(_name_of,_rect,_col=Color.WHITE):pass
+func cloth(_rect,_show=1.):pass
+const QUILL=Color("3a1f0c")
 func voyage_card(_progress,_caption):pass
 
 # What the clock at the top shows, and what the card says before the first touch.
@@ -368,41 +373,47 @@ func sea_ui(port):
         gun_mark(hook,2,true)
     signs.sea()
     afloat=false
-    shade(Rect2(0,0,bounds.x,roof+206),Color("02131dfa"),true)
-    signs.hull(Rect2(24,roof+72,228,40))
-    typeface(time_label(sand()),Vector2(c.x,roof+80),40,sand_ink())
+    shade(Rect2(0,0,bounds.x,roof+190),Color("02131dc8"),true)
+    signs.hull(Rect2(20,roof+72,222,40))
+    # The hour and the course are written on a slip of the chart.
+    strip_of("chart",Rect2(c.x-112,roof+50,224,94))
+    var ink=sand_ink()
+    typeface(time_label(sand()),Vector2(c.x,roof+80),40,QUILL if ink==PAPER else (Color("c8230f") if ink==RED else Color("8a3a2a")))
     signs.course(Vector2(c.x,roof+122))
-    crate_mark(Vector2(bounds.x-196,roof+92))
-    bold("%d"%r.boxes,Vector2(bounds.x-172,roof+91),60,26,PAPER,Color("06141b"),-1)
-    var pause_pt=Vector2(bounds.x-73,roof+93)
-    draw_circle(pause_pt,36,Color(.01,.09,.13,.78),true,-1,true)
-    icon("pause",pause_pt,1.5)
+    crate_mark(Vector2(bounds.x-200,roof+92))
+    bold("%d"%r.boxes,Vector2(bounds.x-175,roof+91),56,26,PAPER,Color("06141b"),-1)
+    var pause_pt=Vector2(bounds.x-68,roof+93)
+    stamp("hole",pause_pt,84)
+    icon("pause",pause_pt,1.4)
     buttons.append([Rect2(pause_pt-Vector2.ONE*44,Vector2.ONE*88),"back"])
     if king:
         # One bar and a name: a ruler has nothing else to read.
-        text_at(Coral.BOOK.BOSSES[clampi(int(king.get("zone",r.zone)),0,Coral.BOOK.BOSSES.size()-1)] if port.coral else "Vua Hải Tặc",Vector2(c.x,roof+206),21,Color("ffd88e"),0,5)
-        life_bar(Rect2(c.x-270,roof+164,540,24),king.hp/float(king.max),RED,"king")
+        var who=Coral.BOOK.BOSSES[clampi(int(king.get("zone",r.zone)),0,Coral.BOOK.BOSSES.size()-1)] if port.coral else "Vua Hải Tặc"
+        var span=font.get_string_size(loc(who),HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+44.
+        cloth(Rect2(c.x-span*.5,roof+190,span,34))
+        text_at(who,Vector2(c.x,roof+206),21,Color("ffe3a8"),0,0)
+        king_bar(Rect2(c.x-270,roof+160,540,30),king.hp/float(king.max),clampi(int(king.get("zone",r.zone)),0,Coral.BOOK.BOSSES.size()-1))
     if r.contract>=0 and (not r.start or r.time<10.):
         var info=""
         if r.contract<3:info=port.cycle.GOALS[r.contract]+"   ·   "+port.cycle.LAWS[r.contract]
         if r.contract==3:info="Hạ trùm tuần để nhận 3 mảnh thức tỉnh"
         if r.contract==4:info=port.cycle.SEA_LAWS[r.weather]
-        draw_style_box(flat(Color(.01,.07,.10,.66),18),Rect2(c.x-300,roof+342,600,52))
+        cloth(Rect2(c.x-290,roof+342,580,52))
         fit(info,Vector2(c.x,roof+368),568,22,Color("c9f5a4"))
     if not r.start:
         if r.kind=="demo":
             soft_card(Rect2(c.x-303,roof+168,606,164))
-            typeface(Kit.HULLS[g.pilot],Vector2(c.x,roof+210),34)
-            fit(Kit.TRAITS[g.pilot],Vector2(c.x,roof+259),572,21,OCHRE)
-            text_at("Thử 60 giây  ·  Không nhận thưởng",Vector2(c.x,roof+302),20,ICE)
+            typeface(Kit.HULLS[g.pilot],Vector2(c.x,roof+210),34,QUILL)
+            fit(Kit.TRAITS[g.pilot],Vector2(c.x,roof+259),530,21,Color("7a3a10"))
+            text_at("Thử 60 giây  ·  Không nhận thưởng",Vector2(c.x,roof+302),20,Color("6b4520"),0,0)
         elif port.coral:
             var tier=Coral.grade_of(r.kind)
             soft_card(Rect2(c.x-261,roof+168,522,129+(64 if tier==2 else 0)))
             if tier==2:
-                for k in 2:fit(Coral.NIGHT_RULE[k],Vector2(c.x,roof+296+k*28),490,20,Color("d3a6ff"))
+                for k in 2:fit(Coral.NIGHT_RULE[k],Vector2(c.x,roof+296+k*28),450,20,Color("6a2a9a"))
             var card=brief()
-            typeface(card[0],Vector2(c.x,roof+210),35)
-            fit((Coral.GRADES[tier] if tier else card[1])+(("  ·  "+"Địch cấp %d"%g.level_foe()) if r.has("level_foe") else ""),Vector2(c.x,roof+261),490,22,OCHRE)
+            typeface(card[0],Vector2(c.x,roof+210),35,QUILL)
+            fit((Coral.GRADES[tier] if tier else card[1])+(("  ·  "+"Địch cấp %d"%g.level_foe()) if r.has("level_foe") else ""),Vector2(c.x,roof+261),450,22,Color("7a3a10"))
         var here=Vector2(c.x,bounds.y*.62)
         if port.coral and port.coral.cleared>0:
             # An old hand only needs to be told that the ship waits.
@@ -411,20 +422,20 @@ func sea_ui(port):
             return
         soft_card(Rect2(here-Vector2(293,66),Vector2(586,132)))
         steer_ghost(here+Vector2(0,176))
-        typeface("Kéo nửa dưới màn hình để lái",here-Vector2(0,21),30)
-        text_at("Xoay mạn về phía địch để pháo tự bắn",here+Vector2(0,25),22,ICE)
+        bold("Kéo nửa dưới màn hình để lái",here-Vector2(0,21),530,26,QUILL)
+        fit("Xoay mạn về phía địch để pháo tự bắn",here+Vector2(0,25),530,22,Color("7a3a10"))
     signs.combo()
     signs.lessons()
     if r.fork and signs.lesson<0:
         var hint="Chọn cờ trong %ds"%ceili(r.stage*r.phase_span-r.time)
         var tip=Vector2(c.x,bounds.y-sill-(400 if r.units.size()>2 else 300))
         var w=font.get_string_size(loc(hint),HORIZONTAL_ALIGNMENT_LEFT,-1,24).x+48.
-        bevel(Rect2(tip-Vector2(w*.5,28),Vector2(w,56)),9,Color("041c2be0"),Color.TRANSPARENT,1.)
+        cloth(Rect2(tip-Vector2(w*.5,27),Vector2(w,54)))
         text_at(hint,tip,24)
     if drag_id>=0 and moved:
-        draw_circle(anchor,84,Color("02172a4c"))
-        ring(anchor,84,Color("f9edbf80"),2.)
-        draw_circle(anchor+g.steer*83.,36,Color("f4c975b0"))
+        # The helm lies under the thumb.
+        stamp("wheel",anchor,196,Color(1,1,1,.50))
+        stamp("knob",anchor+g.steer*83.,68,Color(1,1,1,.80))
     var blast=Vector2(112 if port.left_handed else bounds.x-112,bounds.y-sill-137)
     var diagram=Vector2(bounds.x-blast.x+(-14. if port.left_handed else 14.),blast.y)
     blast_orb(blast,r.charge,g.can_salvo())

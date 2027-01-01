@@ -292,10 +292,9 @@ func backdrop(region,alpha,tint=.50):
     draw_rect(Rect2(Vector2.ZERO,size).grow(40),Color(.0,.02,.04,.42*alpha))
 
 func stat_rows(rows,from_t,y):
-    # No boxes: the sea darkens under the figures.
+    # The figures stand on the deck, like on every page.
     var open=ease_out((t-from_t+.25)/.35)
-    ui.shade_on(self,Rect2(-40,y-150,size.x+80,150),Color(.008,.075,.105,.93*open),true)
-    draw_rect(Rect2(-40,y,size.x+80,size.y-y+40),Color(.008,.075,.105,.93*open))
+    ui.deck_on(self,y-44.,size,open)
     for i in rows.size():
         var u=(t-from_t-.2*i)/.45
         if u<=0.:continue
@@ -307,7 +306,7 @@ func stat_rows(rows,from_t,y):
         var mid_y=y+i*72.+22.
         var f=ui.font
         var label=ui.loc(row[0])
-        draw_string(f,Vector2(left,mid_y+9),label,HORIZONTAL_ALIGNMENT_LEFT,-1,25,Color(Color("d3e2e2"),fade))
+        draw_string(f,Vector2(left,mid_y+9),label,HORIZONTAL_ALIGNMENT_LEFT,-1,25,Color(Color("e6dcc4"),fade))
         note(label,Rect2(left,mid_y-10,f.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x,20),25)
         var v=lerpf(row[1],row[2],ease_out(u))
         if row[1] is int:v=roundf(v)
@@ -492,10 +491,9 @@ func plans():
         quad(p+Vector2(0,-6),Vector2.ONE*250.*bounce((t-REVEAL.prints)/.35),"gun"+str(data.gun),a)
         words("+%d  "%data.amount+ui.loc("Bản vẽ")+" "+ui.loc(data.name),p+Vector2(0,232),36,Color("fff0cf",1.-out))
         var bar=Rect2(size.x*.5-240,p.y+282,480,34)
-        ui.nine_on(self,"track",bar,a)
         var have=lerpf(data.old,data.now,ease_out((t-.75)/.6))
         var part=clampf(have/data.need,0.,1.)
-        if part>.05:ui.nine_on(self,"fill",Rect2(bar.position+Vector2(5,5),Vector2(470.*part,24)),Color(ui.LEAF if have>=data.need else Color("62b8ff"),1.-out))
+        ui.gauge_on(self,bar.grow_individual(14,3,14,3),part,ui.LEAF if have>=data.need else Color("62b8ff"),-1.,1.-out)
         words("%d / %d"%[roundi(have),data.need],bar.get_center(),24,Color("ffffff",1.-out),6)
         if data.now>=data.need and t>1.35:words("Đủ để nâng!",p+Vector2(0,365),36*bounce((t-1.35)/.3),Color(ui.LEAF.lightened(.25),1.-out),9)
     particles()

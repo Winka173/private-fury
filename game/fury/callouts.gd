@@ -93,7 +93,7 @@ func haul(diagram,under=false):
     var show=smoothstep(0.,.12,age)*(1.-smoothstep(1.6,1.9,age))
     var tile=diagram+Vector2(-52 if catch.side==0 else 52,16)
     if under:
-        ui.draw_style_box(ui.flat(Color(GOLDEN,.95*(1.-smoothstep(.2,.9,age))),24),Rect2(tile-Vector2.ONE*(53.+16.*age),Vector2.ONE*(106.+32.*age)))
+        ui.draw_texture_rect(ui.tex("glow"),Rect2(tile-Vector2.ONE*(92.+20.*age),Vector2.ONE*(184.+40.*age)),false,Color(GOLDEN,1.-smoothstep(.2,.9,age)))
         return
     if catch.step:
         var rise=0. if ui.calm() else 26.*smoothstep(0.,.5,age)
@@ -101,7 +101,7 @@ func haul(diagram,under=false):
     if catch.plans and catch.gun>=0:
         var left=g.dock.left_handed
         var at=diagram+Vector2(-172. if left else 172.,16)
-        ui.draw_style_box(ui.flat(Color(.01,.07,.10,.80*show),24),Rect2(at-Vector2(62,27),Vector2(124,54)))
+        ui.strip_of("tar",Rect2(at-Vector2(66,28),Vector2(132,56)),Color(1,1,1,show))
         ui.paint_art("scroll",at-Vector2(34,0),50,Color(1,1,1,show))
         ui.paint_art("gun"+str(catch.gun),at-Vector2(22,-6),42,Color(1,1,1,show))
         ui.bold("+%d"%catch.plans,at+Vector2(26,-1),60,26,Color(ui.PAPER,show),Color(.02,.06,.09,show))
@@ -186,9 +186,9 @@ func pin(p,col,art,distance,urgent=0.):
     var tip=at+dir*(radius+15.*size)
     ui.draw_colored_polygon(PackedVector2Array([tip+dir*3.,at+dir*radius*.62+side*1.15,at+dir*radius*.62-side*1.15]),Color(.01,.05,.08,.85))
     ui.draw_colored_polygon(PackedVector2Array([tip,at+dir*radius*.7+side*.9,at+dir*radius*.7-side*.9]),col)
-    ui.draw_circle(at,radius+3.,Color(.01,.05,.08,.85),true,-1,true)
-    ui.draw_circle(at,radius,col if urgent>0. else col.darkened(.62),true,-1,true)
-    ui.draw_arc(at,radius-1.5,0.,TAU,40,col.lightened(.25),3.,true)
+    # A brass porthole whose beak has the colour of what it points at.
+    ui.stamp("hole",at,radius*2.35)
+    ui.draw_circle(at,radius*.84,col if urgent>0. else Color(col.darkened(.35),.55),true,-1,true)
     if urgent>0.:
         ui.draw_arc(at,radius-5.,-PI*.5,-PI*.5+TAU*clampf(urgent,.02,1.),40,Color.WHITE,5.,true)
         exclaim(at,radius*1.05)
@@ -214,13 +214,12 @@ func token(p,art,col,share=-1.):
     var box=Rect2(p-Vector2.ONE*27,Vector2.ONE*54)
     if not free_spot(box):return
     taken.append(box)
-    ui.draw_circle(p,25.,Color(.01,.07,.10,.80),true,-1,true)
-    ui.draw_arc(p,23.,0.,TAU,36,Color(col,.35),3.5,true)
+    ui.stamp("hole",p,60.)
     if share>=0.:ui.draw_arc(p,23.,-PI*.5,-PI*.5+TAU*clampf(share,.01,1.),36,ALERT if share<.25 else col,4.5,true)
     if art=="crate":ui.crate_mark(p)
     else:ui.paint_art(art,p,44.)
 
-# Every ship carries its level: a dark pill on the rank and file, a gold diamond on the picked ships.
+# Every ship carries its level on a drop of wax: dark on the rank and file, gold-rimmed on the picked ships.
 # Red warns that it stands well above yours, green that it stands well below.
 func rank_ink(e):
     var gap=int(e.get("level",0))-int(r.get("level_me",e.get("level",0)))
@@ -232,15 +231,15 @@ func rank_tag(p,e):
     var spot=Rect2(p-Vector2(20,12),Vector2(40,24))
     if tagged.any(func(q):return q.intersects(spot)):return false
     tagged.append(spot)
-    if e.role==8:
-        var wide=24. if lv<100 else 30.
-        var d=PackedVector2Array([p+Vector2(0,-20),p+Vector2(wide,0),p+Vector2(0,20),p+Vector2(-wide,0)])
-        ui.draw_colored_polygon(d,Color(.01,.05,.08,.9))
-        d.append(d[0])
-        ui.draw_polyline(d,GOLDEN,2.5,true)
-    else:ui.draw_style_box(ui.flat(Color(.01,.05,.08,.78),10),Rect2(p-Vector2(19 if lv<100 else 25,12),Vector2(38 if lv<100 else 50,24)))
-    ui.text_at(str(lv),p,18,rank_ink(e),0,0)
+    wax(p,lv,rank_ink(e),e.role==8)
     return true
+
+# The seal takes the colour of the warning; the figure stays pale on it.
+func wax(p,lv,ink,picked=false):
+    var wide=42. if lv<100 else 50.
+    if picked:ui.stamp("seal",p,wide+10.,Color("ffc24a"))
+    ui.stamp("seal",p,wide,Color("3a4652") if ink==ui.PAPER else (Color("2f8f46") if ink==GOOD else Color("d8301c")))
+    ui.text_at(str(lv),p,18,ui.PAPER,0,4)
 
 # The ruler of a sea wears a crown over its own face, wherever it sails on screen.
 func crown(p,e):
@@ -251,17 +250,12 @@ func crown(p,e):
     if e.get("sunk",0.)!=0. or e.get("fade",0.)>.5:return
     if not free_spot(Rect2(at-Vector2(34,54),Vector2(68,112))):return
     taken.append(Rect2(at-Vector2(34,54),Vector2(68,112)))
-    if int(e.get("level",0))>0:
-        var half=24. if e.level<100 else 30.
-        ui.draw_style_box(ui.flat(GOLDEN,12),Rect2(at+Vector2(-half,26),Vector2(half*2.,28)))
-        ui.draw_style_box(ui.flat(Color(.01,.05,.08,.95),10),Rect2(at+Vector2(3.-half,29),Vector2(half*2.-6.,22)))
-        ui.text_at(str(int(e.level)),at+Vector2(0,40),18,rank_ink(e),0,0)
-    else:ui.draw_colored_polygon(PackedVector2Array([at+Vector2(-10,27),at+Vector2(10,27),at+Vector2(0,42)]),GOLDEN)
-    ui.draw_circle(at,32.,Color(.01,.05,.08,.88),true,-1,true)
-    ui.draw_circle(at,28.,ALERT.darkened(.58),true,-1,true)
+    if int(e.get("level",0))<=0:ui.draw_colored_polygon(PackedVector2Array([at+Vector2(-10,27),at+Vector2(10,27),at+Vector2(0,42)]),GOLDEN)
+    ui.stamp("hole",at,78.)
+    ui.draw_circle(at,27.,ALERT.darkened(.58),true,-1,true)
     ui.fleet_icon(ui.KING+int(e.get("zone",r.zone)),at,72.,Color.WHITE,3)
-    ui.draw_arc(at,28.,0.,TAU,40,GOLDEN,3.5,true)
-    var c=at-Vector2(0,31)
+    if int(e.get("level",0))>0:wax(at+Vector2(0,38),int(e.level),rank_ink(e),true)
+    var c=at-Vector2(0,33)
     ui.draw_colored_polygon(PackedVector2Array([c+Vector2(-18,3),c+Vector2(-21,-15),c+Vector2(-10,-6),c+Vector2(0,-20),c+Vector2(10,-6),c+Vector2(21,-15),c+Vector2(18,3)]),Color(.01,.05,.08,.9))
     ui.draw_colored_polygon(PackedVector2Array([c+Vector2(-15,1),c+Vector2(-17,-11),c+Vector2(-9,-3),c+Vector2(0,-15),c+Vector2(9,-3),c+Vector2(17,-11),c+Vector2(15,1)]),GOLDEN)
 
@@ -379,8 +373,7 @@ func board(e):
     if not free_spot(box):box.position.y=to.y+34.
     if not free_spot(box):return
     taken.append(box)
-    ui.draw_style_box(ui.flat(Color("3a2208"),24),box.grow(3))
-    ui.draw_style_box(ui.flat(Color("f0b04a"),22),box)
+    ui.strip_of("gold",box.grow_individual(8,4,8,6))
     ui.bold("Cướp",box.position+Vector2(18,24),200,26,Color("3a1c04"),Color(0,0,0,0),-1)
     ui.paint_art("scroll",Vector2(box.end.x-56,box.get_center().y),44)
     ui.bold("×2",Vector2(box.end.x-24,box.get_center().y),60,20,Color("3a1c04"))
@@ -406,7 +399,9 @@ func gate(pt,i):
     if i:
         ui.paint_art("scroll",Vector2(from+wide+24.,top+26.+sway*.6),38)
         ui.bold("×2",Vector2(from+wide+44.,top+27.+sway*.7),40,18,ink,Color(0,0,0,0),-1)
-    ui.gem_at(pt,10,col)
+    ui.stamp("knob",pt-Vector2(0,108),17)
+    ui.stamp("nail",pt,24)
+    ui.gem_at(pt,6,col)
 
 # Damage in three sizes. What hurts the player is red, what helps is green.
 func floaters(screen):
@@ -454,7 +449,7 @@ func hull(rect):
     var age=g.clock-hp_at
     var jolt=Vector2.ZERO
     if age<.35 and hp_step<0. and not ui.calm():jolt.x=sin(age*75.)*6.*(1.-age/.35)
-    if age<.8 and hp_step>0.:ui.draw_style_box(ui.flat(Color(GOOD,.55*(1.-age/.8)),24),rect.grow(4.+8.*age))
+    if age<.8 and hp_step>0.:ui.draw_texture_rect(ui.tex("glow"),rect.grow_individual(40,30+10*age,40,30+10*age),false,Color(GOOD,.9*(1.-age/.8)))
     ui.hull_bar(Rect2(rect.position+jolt,rect.size),g.player.hp,g.player.max)
     if r.has("level_me"):ui.text_at("Cấp %d"%r.level_me,Vector2(rect.position.x+6,rect.end.y+20.),18,ui.PAPER,-1,4)
     if age<1.3 and absf(hp_step)>=1.:
@@ -466,26 +461,29 @@ func course(mid):
     # A siege counts its walls and a hunt its rulers: warroom.gd.
     if r.has("siege") or r.has("rulers") or r.has("armada"):return
     if r.kind in ["deep","demo"]:
-        ui.text_at("Tầng %d"%r.floor if r.kind=="deep" else "Thử lái",mid,20,ui.ICE)
+        ui.text_at("Tầng %d"%r.floor if r.kind=="deep" else "Thử lái",mid,20,ui.QUILL,0,0)
         return
     var span=r.limit if r.limit<INF else r.phase_span*(3. if g.boss_trip else 2.)
-    var a=mid-Vector2(92,0)
-    var b=mid+Vector2(92,0)
+    var a=mid-Vector2(84,0)
+    var b=mid+Vector2(80,0)
     var u=clampf(r.time/span,0.,1.)
-    ui.draw_line(a,b,Color(.01,.05,.08,.8),12.,true)
-    ui.draw_line(a,b,Color(1,1,1,.22),6.,true)
-    if u>.01:ui.draw_line(a,a.lerp(b,u),GOLDEN,6.,true)
+    # A dotted course in ink, sailed part in red, a knot for every leg, a cross or a ruler at the end.
+    var n=14
+    for k in n:
+        var p=a.lerp(b,(k+.5)/n)
+        ui.draw_line(p-Vector2(4.5,0),p+Vector2(4.5,0),Color(ui.QUILL,.42),3.5,false)
+    if u>.01:ui.draw_line(a,a.lerp(b,u),Color("c0341a"),5.,true)
     var stops=roundi(span/r.phase_span)
     for k in range(1,stops):
         var at=a.lerp(b,float(k)/stops)
-        ui.draw_circle(at,8.,Color(.01,.05,.08,.9),true,-1,true)
-        ui.draw_circle(at,5.,GOLDEN if r.stage>k else Color("9fb8bb"),true,-1,true)
-    if g.boss_trip:ui.fleet_icon(ui.KING+g.king_id(),b+Vector2(16,-2),58,Color.WHITE)
-    else:
-        ui.draw_line(b+Vector2(4,10),b+Vector2(4,-16),ui.PAPER,3.,true)
-        ui.draw_colored_polygon(PackedVector2Array([b+Vector2(5,-16),b+Vector2(24,-10),b+Vector2(5,-3)]),ui.RED)
-    ui.draw_circle(a.lerp(b,u),10.,Color("06202c"),true,-1,true)
-    ui.draw_circle(a.lerp(b,u),7.,ui.PAPER,true,-1,true)
+        ui.draw_circle(at,7.,ui.QUILL,true,-1,true)
+        ui.draw_circle(at,4.,Color("ffb43a") if r.stage>k else Color("e9d3a2"),true,-1,true)
+    if g.boss_trip:ui.fleet_icon(ui.KING+g.king_id(),b+Vector2(4,-4),54,Color.WHITE)
+    else:for d in [-1,1]:ui.draw_line(b+Vector2(-7,-7*d),b+Vector2(7,7*d),Color("c0341a"),5.,true)
+    ui.turn_to(a.lerp(b,u)-Vector2(0,5))
+    ui.poly([-10,3,10,3,6,10,-6,10],ui.QUILL)
+    ui.poly([-1,1,-1,-11,9,1],Color("c0341a"))
+    ui.turn_to(Vector2.ZERO)
 
 func combo():
     var kills=r.streak>1 and r.time-r.last_sink<=2.8
@@ -502,8 +500,7 @@ func combo():
     ui.bold("×%d"%n,Vector2.ZERO,130,50,col,Color("06141b"))
     ui.turn_to(Vector2.ZERO)
     ui.text_at("Liên hoàn" if kills else "Lướt sát",at+Vector2(0,40),20,ui.PAPER)
-    ui.draw_line(at+Vector2(-48,60),at+Vector2(48,60),Color(.01,.05,.08,.8),9.,true)
-    if left>.02:ui.draw_line(at+Vector2(-48,60),at+Vector2(-48+96.*left,60),col,5.,true)
+    ui.groove(Rect2(at+Vector2(-48,57),Vector2(96,6)),left,col)
 
 # --- lessons ------------------------------------------------------------------------
 func known(id):return learned & (1<<id)!=0
@@ -582,8 +579,7 @@ func lessons():
         var orb=Vector2(112 if g.dock.left_handed else ui.bounds.x-112,ui.bounds.y-ui.sill-137)
         var u=fposmod(age*1.1,1.)
         ui.draw_arc(orb,84.+46.*u,0.,TAU,64,Color(GOLDEN,(1.-u)*show),6.,true)
-    ui.draw_style_box(ui.flat(Color(.01,.08,.115,.90*show),24),box)
-    ui.draw_style_box(ui.flat(Color(GOLDEN,.9*show),3),Rect2(box.position+Vector2(0,22),Vector2(6,box.size.y-44)))
+    ui.strip_of("scroll",box.grow_individual(8,8,8,8),Color(1,1,1,show))
     var pic=box.position+Vector2(56,46)
     var art=LESSON[lesson][1]
     if art=="crate":
@@ -594,11 +590,11 @@ func lessons():
         ui.draw_circle(pic,30.,Color(ALERT,show),true,-1,true)
         exclaim(pic,34.)
     elif art=="loop":
-        ui.draw_arc(pic,26.,-.4,TAU-1.1,40,Color(GOOD,show),6.,true)
-        ui.draw_colored_polygon(PackedVector2Array([pic+Vector2(26,-22),pic+Vector2(36,-4),pic+Vector2(14,-6)]),Color(GOOD,show))
+        ui.draw_arc(pic,26.,-.4,TAU-1.1,40,Color("2f8f46",show),6.,true)
+        ui.draw_colored_polygon(PackedVector2Array([pic+Vector2(26,-22),pic+Vector2(36,-4),pic+Vector2(14,-6)]),Color("2f8f46",show))
     elif lesson>12:ui.draw_texture_rect_region(preload("res://art/fury_foes.png"),Rect2(pic-Vector2.ONE*44,Vector2.ONE*88),Rect2((lesson-13)*128,0,128,128),Color(1,1,1,show))
     else:ui.paint_art(art,pic,76,Color(1,1,1,show))
-    paragraph(LESSON[lesson][2],Rect2(box.position+Vector2(108,0),Vector2(box.size.x-132,box.size.y)),24,Color(ui.PAPER,show))
+    paragraph(LESSON[lesson][2],Rect2(box.position+Vector2(114,0),Vector2(box.size.x-154,box.size.y)),24,Color(ui.QUILL,show))
 
 # Wraps to two lines at a readable size.
 func paragraph(s,box,size,col):
@@ -623,4 +619,4 @@ func paragraph(s,box,size,col):
             if longest<least:
                 least=longest
                 lines=[a,b]
-    for i in lines.size():ui.text_at(lines[i],Vector2(box.position.x,box.get_center().y+(i-(lines.size()-1)*.5)*size*1.28),size,col,-1)
+    for i in lines.size():ui.text_at(lines[i],Vector2(box.position.x,box.get_center().y+(i-(lines.size()-1)*.5)*size*1.28),size,col,-1,0 if col.v<.5 else 3)

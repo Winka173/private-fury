@@ -9,39 +9,32 @@ func _ready():
 
 # --- shared pieces -------------------------------------------------------------
 func shelf(y):
-    var ink=Color(.008,.075,.105,.965)
-    shade_on(self,Rect2(0,y-96,bounds.x,140),ink,true)
-    draw_rect(Rect2(0,y+44,bounds.x,bounds.y-y+80),ink)
+    deck(y-12.)
 
 func heading(title,note,y,side=""):
     bold(title,Vector2(col_l(),y+22),460 if side else 640,44,PAPER,Color("04141b"),-1)
     if side:text_at(side,Vector2(col_r(),y+26),24,Color("ffd88e"),1,0)
-    if note:fit(note,Vector2(col_l(),y+64),648,20,Color("b9d0d0"),-1)
+    if note:fit(note,Vector2(col_l(),y+64),648,20,Color("d6c8ab"),-1)
 
 func thread(y):
-    # A hairline that fades at both ends, instead of a box around each row.
-    var a=col_l()
-    var b=col_r()
-    var mid=(a+b)*.5
-    var ink=Color(1.,.86,.6,.22)
-    draw_polygon(PackedVector2Array([Vector2(a,y),Vector2(mid,y-1),Vector2(b,y),Vector2(mid,y+1)]),PackedColorArray([Color(ink,0.),ink,Color(ink,0.),ink]))
+    # A thin rope instead of a box around each row.
+    cord_line(col_l(),col_r(),y,8.,Color(1,1,1,.60))
 
 func tabs(list,keys,active,y):
     var w=(col_r()-col_l())/list.size()
     for i in list.size():
         var box=Rect2(col_l()+w*i,y,w,88)
         var on=i==active
-        if on:draw_style_box(flat(Color(1.,.83,.5,.20),18),box.grow_individual(-4,-10,-4,-10))
-        bold(list[i],box.get_center(),w-24,22,Color("ffd88e") if on else Color("b9d0d0"))
+        if on:slip_for(box.grow_individual(-2,-12,-2,-12),list[i])
+        bold(list[i],box.get_center(),w-34,22,tab_ink(on))
         buttons.append([box,keys[i]])
 
 # A star of the sea chart: gold when it is earned, an empty socket when not. Pictures: tools/star.py.
 func star(p,r,on):paint_art("star" if on else "star_off",p,r*2.2)
 
 func new_dot(p):
-    var beat=1.+.12*sin(g.clock*5.)
-    draw_circle(p,9*beat,Color("3a0a06"),true,-1,true)
-    draw_circle(p,7*beat,RED,true,-1,true)
+    # A drop of red wax.
+    stamp("seal",p,27.*(1.+(0. if calm() else .10*sin(g.clock*5.))),Color(1.75,.34,.24))
 
 # A star chest waiting anywhere on the chart.
 var gift_at=-9.
@@ -97,13 +90,12 @@ func prize_of(stop):
 func goal_bar(aim,box,key,from=-1.):
     if aim.is_empty():return
     var down=press_of(box)
-    draw_style_box(flat(Color(.01,.09,.13,.74),22),box)
+    tile_of("hatch",box)
     var part=clampf(float(from if from>=0. else aim.have)/maxf(1.,aim.need),0.,1.)
     var tone=LEAF if aim.hot else Color("ffd27a")
-    if down:draw_style_box(flat(Color(1,1,1,.12),22),box)
+    if down:board(box,(.12)*6.)
     var line_box=Rect2(box.position+Vector2(100,box.size.y-26),Vector2(box.size.x-190,10))
-    draw_style_box(flat(Color(1,1,1,.14),5),line_box)
-    if part>.02:draw_style_box(flat(tone,5),Rect2(line_box.position,Vector2(maxf(10.,line_box.size.x*part),10)))
+    groove(line_box,part,tone)
     var pic=box.position+Vector2(50,box.size.y*.5)
     if aim.hot:draw_texture_rect(tex("glow"),Rect2(pic-Vector2.ONE*70,Vector2.ONE*140),false,Color(LEAF,.35+.15*sin(g.clock*4.)))
     if aim.has("hull"):fleet_icon(aim.hull,pic,118,Color.WHITE,aim.rank)
@@ -125,8 +117,8 @@ func nav_open(i):
 func nav_icon(i,p):
     match i:
         0:paint_art("anvil",p,62)
-        1:icon("map",p,1.75)
-        2:icon("boat",p+Vector2(0,2),1.7)
+        1:draw_texture_rect(painting("ic_chart"),Rect2(p-Vector2(31,31),Vector2(62,62)),false)
+        2:draw_texture_rect(painting("ic_voyages"),Rect2(p-Vector2(31,31),Vector2(62,62)),false)
         3:paint_art("chest0",p,64)
 
 func port_ui(port):
@@ -140,31 +132,32 @@ func port_ui(port):
     var story=port.coral
     var first=story and story.cleared==0 and port.voyages==0
     shade(Rect2(0,0,bounds.x,roof+190),Color("021420d8"),true)
-    typeface("PIRATE FURY",Vector2(c.x,roof+62),34,PAPER)
+    cloth(Rect2(c.x-136,roof+36,272,56))
+    typeface("PIRATE FURY",Vector2(c.x,roof+62),34,Color("ffe3a8"))
     if not first:purse(port)
     var a=Vector2(R-20,roof+62)
     round_key(a,38,"settings")
-    cog(a,20.)
+    stamp("wheel",a,60)
     if first:
         # The first screen asks for one thing only.
         y=B-240.
         shelf(y)
         bold("Thuyền Gỗ",Vector2(L,y+14),500,44,PAPER,Color("04141b"),-1)
-        fit("Qua ải đầu để nhận Liên thanh",Vector2(L,y+58),648,22,Color("b9d0d0"),-1)
+        fit("Qua ải đầu để nhận Liên thanh",Vector2(L,y+58),648,22,Color("d6c8ab"),-1)
         var go=Rect2(L,y+92,R-L,112)
         var u=fposmod(g.clock*.8,1.) if not calm() else .3
-        draw_style_box(flat(Color(1.,.82,.45,.45*(1.-u)),24),go.grow(4+20*u))
+        draw_texture_rect(tex("glow"),go.grow_individual(50+30*u,40+30*u,50+30*u,40+30*u),false,Color(1.,.82,.45,.55*(1.-u)))
         bold("Ra khơi",solid_button(go,"gold","short"),400,46,Color("4a2505"))
         return
     if story:
         for i in 4:
             if story.cleared<1:continue
-            var b=Vector2(L+34,y-164-i*96)
+            var b=Vector2(L+34,y-190-i*96)
             round_key(b,38,["shop_goals","journal","shop_duty","shop_crew"][i])
             if i==0:
-                badge(5,b,46,OCHRE)
+                draw_texture_rect(painting("ic_crown"),Rect2(b-Vector2(25,26),Vector2(50,50)),false)
                 if deeds_ready:new_dot(b+Vector2(26,-26))
-            elif i==1:paint_art("scroll",b,56)
+            elif i==1:draw_texture_rect(painting("ic_journal"),Rect2(b-Vector2(26,26),Vector2(52,52)),false)
             elif i==3:
                 var face=painting("cap%d"%maxi(0,port.captain))
                 if face:draw_texture_rect(face,Rect2(b-Vector2(27,27),Vector2(54,54)),false)
@@ -172,11 +165,11 @@ func port_ui(port):
             else:
                 paint_art("chest0",b,52)
                 if port.duties.waiting(story.today())>0:new_dot(b+Vector2(26,-26))
-        goal_bar(goal(),Rect2(L,y-112,R-L,92),"goal")
-    else:quiet_button(Rect2(L,y-112,R-L,88),"‹  Về chiến dịch","switch",24)
+        goal_bar(goal(),Rect2(L,y-136,R-L,92),"goal")
+    else:quiet_button(Rect2(L,y-136,R-L,88),"‹  Về chiến dịch","switch",24)
     shelf(y)
     bold(Kit.HULLS[h],Vector2(L,y+20),420,44,PAPER,Color("04141b"),-1)
-    fit("Cấp %d"%port.levels[h]+"  ·  "+"Bậc "+Kit.ROMAN[port.tiers[h]-1]+"  ·  "+Kit.NAMES[h] if story else Kit.TRAITS[h],Vector2(L,y+62),430,20,ICE,-1)
+    fit("Cấp %d"%port.levels[h]+"  ·  "+"Bậc "+Kit.ROMAN[port.tiers[h]-1]+"  ·  "+Kit.NAMES[h] if story else Kit.TRAITS[h],Vector2(L,y+62),430,20,NOTE,-1)
     if story:
         var yard_key=Rect2(R-196,y-4,196,88)
         buttons.append([Rect2(L,y-8,436,96),"shop_roster"])
@@ -198,7 +191,7 @@ func port_ui(port):
         for k in live.size():
             var i=live[k]
             var box=Rect2(L+k*(q+10),y+242,q,92)
-            draw_style_box(flat(Color(1,1,1,.17 if press_of(box) else .07),18),box)
+            board(box,(.17 if press_of(box) else .07)*6.)
             nav_icon(i,box.get_center()-Vector2(0,16))
             bold(["Trang bị","Hải đồ","Hải trình","Kho báu"][i],Vector2(box.get_center().x,box.end.y-19),q-12,20,PAPER)
             if i==0 and can_raise_arrow():up_mark(Vector2(box.end.x-16,box.position.y+16),.85)
@@ -214,7 +207,7 @@ func port_ui(port):
     for i in 2:
         var box=Rect2(L+i*329,y+242,319,92)
         var on=h==i
-        draw_style_box(flat(Color(1.,.83,.5,.22) if on else Color(1,1,1,.07),18),box)
+        board(box,(.07)*6.,on)
         fleet_icon(i,box.position+Vector2(62,44),116,Color.WHITE)
         bold(Kit.HULLS[i],box.position+Vector2(122,46),186,24,Color("ffd88e") if on else PAPER,Color(0,0,0,0),-1)
         buttons.append([box,"ship"+str(i)])
@@ -229,7 +222,7 @@ func slot_card(port,i,box):
     var down=press_of(box)
     var rank=port.grade[item] if i<2 else 0
     var col=TIERCOL[rank] if i<2 else Color("5fe0cf")
-    draw_style_box(flat(Color(col,.32 if down else .20) if rank or i==2 and item>=0 else Color(1,1,1,.16 if down else .09),20),box)
+    board(box,1. if down else .8)
     var mid=box.get_center()+Vector2(0,2 if down else 0)
     draw_texture_rect(tex("glow"),Rect2(mid-Vector2(80,84),Vector2(160,150)),false,Color(col,.30))
     if i<2:paint_art("gun"+str(item),mid+Vector2(0,1),96)
@@ -239,22 +232,14 @@ func slot_card(port,i,box):
         gun_mark(Vector2.ZERO,-1,true)
         turn_to(Vector2.ZERO)
     else:paint_art("lock",mid-Vector2(0,6),56,Color(.8,.86,.88))
-    text_at(["Mạn trái","Mạn phải","Độc nhất"][i],box.position+Vector2(14,17),18,Color("b9d0d0"),-1,3)
-    fit((Kit.UNIQUE[item] if i==2 else Kit.GUN[item]) if item>=0 else ("Trống" if range(15).any(func(k):return g.dock.available(2,k)) else "Qua ải 3"),Vector2(mid.x,box.end.y-17),box.size.x-16,20,PAPER)
+    text_at(["Mạn trái","Mạn phải","Độc nhất"][i],box.position+Vector2(20,19),18,Color("d6c8ab"),-1,3)
+    fit((Kit.UNIQUE[item] if i==2 else Kit.GUN[item]) if item>=0 else ("Trống" if range(15).any(func(k):return g.dock.available(2,k)) else "Qua ải 3"),Vector2(mid.x,box.end.y-19),box.size.x-18,20,PAPER)
     if i<2:
         for k in rank:gem_dot(Vector2(box.end.x-(42 if can_raise(item) else 18)-19*k,box.position.y+18),7.,TIERCOL[rank].lightened(.3))
         if can_raise(item):up_mark(Vector2(box.end.x-16,box.position.y+16),.9)
     buttons.append([box,"slot"+str(i)])
 
-func cog(p,r):
-    var pts=PackedVector2Array()
-    for i in 32:
-        var tall=i%4<2
-        pts.append(p+Vector2.from_angle(TAU*(i+.5)/32.)*(r if tall else r*.76))
-    draw_colored_polygon(pts,GOLD)
-    pts.append(pts[0])
-    draw_polyline(pts,GOLD,1.2,true)
-    draw_circle(p,r*.34,Color("06202c"),true,-1,true)
+
 
 # --- the fleet -------------------------------------------------------------------
 func roster(port):
@@ -280,17 +265,17 @@ func roster(port):
         var own=port.owned(i)
         var here=i==port.hull
         var rank=roster_rank if roster_rank else (port.tiers[i] if own else 1)
-        if here or press_of(box):draw_style_box(flat(Color(1.,.83,.5,.18) if here else Color(1,1,1,.08),20),box.grow(-3))
+        if here or press_of(box):board(box.grow_individual(-3,0,-3,5),.48,here)
         # A pool of water under each hull.
         draw_texture_rect(tex("glow"),Rect2(mid-Vector2(88,30),Vector2(176,60)),false,Color(.25,.82,.88,.50 if own else .16))
         var rise=10.*(1.-smoothstep(0.,1.,clampf(show_up*1.8-i*.04,0.,1.)))
         fleet_icon(i,mid-Vector2(0,(26 if rank<3 else 23)-rise),224 if rank<3 else 154,Color.WHITE if own or roster_rank else Color(.30,.44,.52),rank)
-        fit(Kit.HULLS[i],mid+Vector2(0,35),w-10,20,Color("ffd88e") if here else (PAPER if own else Color("8fabad")))
+        fit(Kit.HULLS[i],mid+Vector2(0,35),w-10,20,Color("ffd88e") if here else (PAPER if own else Color("b3a283")))
         var note="Bậc "+Kit.ROMAN[rank-1]
         if roster_rank:note="%.0f m  ·  %d ô"%[Kit.meters(i,rank),Kit.slot_count(i,rank)]
         elif not own and Kit.PREMIUM.has(i):note=str(Kit.PREMIUM[i])
         elif not own:note="Ải %d"%Kit.OPEN[i] if Kit.OPEN[i]>0 else "Chiến tích"
-        text_at(note,mid+Vector2(0,56),18,Color("ffd88e") if here else Color("8fabad"),0,0)
+        text_at(note,mid+Vector2(0,56),18,Color("ffd88e") if here else Color("b3a283"),0,0)
         # A small gem marks the ships that only diamonds buy.
         if Kit.PREMIUM.has(i):paint_art("gem",box.position+Vector2(26,24) if own or roster_rank else mid+Vector2(-34,55),22)
         if own and can_refit(i) and not roster_rank:up_mark(box.position+Vector2(w-24,22),.8)
@@ -300,8 +285,8 @@ func roster(port):
     for j in 6:
         var box=Rect2(L+104+(j*88+16 if j else 0),foot+2,88 if j else 104,88)
         var on=j==roster_rank
-        if on:draw_style_box(flat(Color(1.,.83,.5,.22),18),box.grow_individual(0,-10,0,-10))
-        bold("Hiện tại" if j==0 else Kit.ROMAN[j-1],box.get_center(),84,19 if j==0 else 24,Color("ffd88e") if on else Color("b9d0d0"))
+        if on:slip_for(box.grow_individual(2,-10,2,-10),"Hiện tại" if j==0 else Kit.ROMAN[j-1])
+        bold("Hiện tại" if j==0 else Kit.ROMAN[j-1],box.get_center(),84,19 if j==0 else 24,tab_ink(on))
         buttons.append([box,"shop_compare"+str(j)])
 
 # --- book of deeds: feats, prize ships, bosses ---------------------------------
@@ -331,10 +316,9 @@ func feats_book(story):
         bold(Coral.FEATS[i],Vector2(L+136,row+26),410,26,PAPER,Color(0,0,0,0),-1)
         text_at("%d/%d"%[story.feats[i],Coral.GOALS[i]],Vector2(col_r(),row+26),22,Color("ffd88e"),1,0)
         var bar=Rect2(L+136,row+52,512,14)
-        draw_style_box(flat(Color(1,1,1,.12),7),bar)
         var part=float(story.feats[i])/Coral.GOALS[i]*smoothstep(0.,1.,enter)
-        if part>0.:draw_style_box(flat(Color("ffd27a") if done else LEAF,7),Rect2(bar.position,Vector2(maxf(14.,512.*part),14)))
-        text_at(("Đã mở" if done else "Phần thưởng")+"  ·  "+Coral.REWARDS[i],Vector2(L+136,row+92),20,Color("ffd88e") if done else Color("b9d0d0"),-1,0)
+        groove(bar.grow_individual(-6,-3,-6,-3),part,Color("ffd27a") if done else LEAF)
+        text_at(("Đã mở" if done else "Phần thưởng")+"  ·  "+Coral.REWARDS[i],Vector2(L+136,row+92),20,Color("ffd88e") if done else Color("d6c8ab"),-1,0)
         if i<2:thread(row+144)
 
 func records_book(port):
@@ -344,10 +328,10 @@ func records_book(port):
         var h=[6,12,14,18][i]
         var box=Rect2(L,y+i*138,col_r()-L,96)
         var own=port.owned(h)
-        if press_of(box):draw_style_box(flat(Color(1,1,1,.08),18),box)
+        if press_of(box):board(box,(.08)*6.)
         fleet_icon(h,box.position+Vector2(72,42),164,Color.WHITE if own else Color(.62,.72,.78),3)
         bold(Kit.HULLS[h],box.position+Vector2(158,30),340,26,Color("ffd88e") if own else PAPER,Color(0,0,0,0),-1)
-        fit("Đã có trong đội tàu" if own else port.requirement(h),box.position+Vector2(158,64),390,20,Color("b9d0d0"),-1)
+        fit("Đã có trong đội tàu" if own else port.requirement(h),box.position+Vector2(158,64),390,20,Color("d6c8ab"),-1)
         if own:tick_mark(Vector2(box.end.x-30,box.get_center().y))
         else:text_at("Xem  ›",Vector2(box.end.x-4,box.get_center().y),20,Color("ffd88e"),1,0)
         if i<3:thread(box.end.y+21)
@@ -367,24 +351,24 @@ func crowns_book(port):
         var down=story.cleared>Coral.lair(i)
         var prize=i!=Coral.QUEEN
         var mine=bool(story.medals[i] & story.crown(i,port.hull)) if prize else down
-        if press_of(box):draw_style_box(flat(Color(1,1,1,.08),20),box)
+        if press_of(box):board(box,(.08)*6.)
         draw_texture_rect(tex("glow"),Rect2(mid-Vector2(78,100),Vector2(156,156)),false,Color("ffc650" if mine else "3b8fa0",.35 if met else .12))
         var portrait=painting("boss%d"%i)
         if portrait:
             var frame=Rect2(mid-Vector2(56,94),Vector2(112,118))
-            draw_style_box(flat(Color("ffd27a") if mine else Color("3b5a63"),12),frame.grow(3))
+            draw_rect(frame.grow(3),Color("ffd27a") if mine else Color("5b4026"))
             fill_with(self,portrait,frame,Color.WHITE if met else Color(.10,.18,.23),.35)
         else:fleet_icon(KING+i,mid-Vector2(0,26),160,Color.WHITE if met else Color(.10,.20,.26))
-        fit(Coral.BOOK.BOSSES[i] if met else "Ải %d"%(Coral.lair(i)+1),mid+Vector2(0,50),w-8,19,PAPER if met else Color("8fabad"))
+        fit(Coral.BOOK.BOSSES[i] if met else "Ải %d"%(Coral.lair(i)+1),mid+Vector2(0,50),w-8,19,PAPER if met else Color("b3a283"))
         if mine:text_at("Đã hạ",mid+Vector2(0,84),18,Color("ffd88e"),0,0)
         elif met and prize:
             paint_art("gem",mid+Vector2(-18,84),26)
             text_at("+5",mid+Vector2(2,84),20,PAPER,-1,0)
         buttons.append([box,"shop_boss"+str(i)])
-    fit("Đang tính cho "+Kit.HULLS[port.hull],Vector2(col_l()+112,base()-76),520,21,Color("b9d0d0"),-1)
+    fit("Đang tính cho "+Kit.HULLS[port.hull],Vector2(col_l()+112,base()-76),520,21,Color("d6c8ab"),-1)
 
 func tick_mark(p):
-    draw_circle(p,17,Color("2f7a33"),true,-1,true)
+    stamp("seal",p,44,Color("3f9a3c"))
     draw_polyline(PackedVector2Array([p+Vector2(-8,0),p+Vector2(-2,6),p+Vector2(8,-6)]),Color.WHITE,4.,true)
 
 # --- voyages ---------------------------------------------------------------------
@@ -403,16 +387,20 @@ func vista(box,zone,open=true,view=""):
         var share=box.size.y/box.size.x*full.x/full.y
         var pts=PackedVector2Array()
         var uvs=PackedVector2Array()
-        var mid=[box.position+Vector2(22,22),Vector2(box.end.x-22,box.position.y+22),box.end-Vector2(22,22),Vector2(box.position.x+22,box.end.y-22)]
+        # Corners cut like a board's, a brass edge and a nail in each.
+        var mid=[box.position+Vector2(14,14),Vector2(box.end.x-14,box.position.y+14),box.end-Vector2(14,14),Vector2(box.position.x+14,box.end.y-14)]
         for k in 4:
-            for i in 9:
-                var p=mid[k]+Vector2.from_angle(PI+PI*.5*k+PI*.5*i/8.)*22.
+            for i in 2:
+                var p=mid[k]+Vector2.from_angle(PI+PI*.5*k+PI*.5*i)*14.
                 pts.append(p)
                 uvs.append(Vector2((p.x-box.position.x)/box.size.x,(.60 if view=="" else .46)+((p.y-box.position.y)/box.size.y-.55)*share))
         draw_colored_polygon(pts,Color(dim,dim,dim),uvs,scene)
-        draw_polygon(PackedVector2Array([box.position+Vector2(130,0),Vector2(box.end.x-22,box.position.y),Vector2(box.end.x-6.4,box.position.y+6.4),box.position+Vector2(box.size.x,22),box.end-Vector2(0,22),box.end-Vector2(6.4,6.4),box.end-Vector2(22,0),Vector2(box.position.x+130,box.end.y)]),
-            PackedColorArray([Color(.0,.08,.13,0.),Color(.0,.08,.13,.80),Color(.0,.08,.13,.80),Color(.0,.08,.13,.80),Color(.0,.08,.13,.80),Color(.0,.08,.13,.80),Color(.0,.08,.13,.80),Color(.0,.08,.13,0.)]))
-        if press_of(box):draw_style_box(flat(Color(1,1,1,.14),22),box)
+        draw_polygon(PackedVector2Array([box.position+Vector2(130,0),Vector2(box.end.x-14,box.position.y),box.position+Vector2(box.size.x,14),box.end-Vector2(0,14),box.end-Vector2(14,0),Vector2(box.position.x+130,box.end.y)]),
+            PackedColorArray([Color(.0,.08,.13,0.),Color(.0,.08,.13,.80),Color(.0,.08,.13,.80),Color(.0,.08,.13,.80),Color(.0,.08,.13,.80),Color(.0,.08,.13,0.)]))
+        pts.append(pts[0])
+        draw_polyline(pts,Color("c9924a") if open else Color("6b4a2a"),3.,true)
+        for q in mid:stamp("nail",q,13,Color.WHITE if open else Color(.6,.6,.62))
+        if press_of(box):board(box,(.14)*6.)
         return
     soft_box(box,22,top,low)
     draw_circle(box.position+Vector2(94,line_y-22),40,Color(sky[2],.9*dim),true,-1,true)
@@ -428,7 +416,7 @@ func vista(box,zone,open=true,view=""):
         for i in 7:pts.append(Vector2(box.end.x-22,floor_y-22)+Vector2.from_angle(PI*.5*i/6.)*22.)
         for i in 7:pts.append(Vector2(box.position.x+22,floor_y-22)+Vector2.from_angle(PI*.5+PI*.5*i/6.)*22.)
         draw_colored_polygon(pts,sea.lerp(low,.22-.22*k))
-    if press_of(box):draw_style_box(flat(Color(1,1,1,.14),22),box)
+    if press_of(box):board(box,(.14)*6.)
 
 # A ship of -2 leaves the picture to speak for itself.
 func strip(box,zone,title,note,tail,key,open=true,ship=-1,rank=1,view=""):
@@ -523,7 +511,7 @@ func orders(port):
         if open:bold("Đi săn",Vector2(0,90),180,23,Color("8a2a12"))
         else:
             turn_to(box.get_center()+Vector2(0,84),-.13)
-            draw_style_box(flat(Color("a02718"),8),Rect2(-78,-20,156,40))
+            strip_of("ribbon",Rect2(-90,-20,180,40),Color(3.2,.62,.42))
             bold("Đã nhận",Vector2.ZERO,140,22,Color("ffe9d2"))
         turn_to(Vector2.ZERO)
         if open:buttons.append([box,"shop_order"+str(i)])
@@ -546,14 +534,14 @@ func orders(port):
     if id>=0:paint_art("unique"+str(id),Vector2(L+50,row+44),92)
     else:paint_art("lock",Vector2(L+50,row+44),56)
     fit(Kit.UNIQUE[id] if id>=0 else "Lắp vũ khí độc nhất I",Vector2(L+110,row+26),300,23,PAPER,-1)
-    fit("Đã thức tỉnh" if awake else "Thức tỉnh: nhặt kiện thêm khiên",Vector2(L+110,row+58),320,19,Color("ffd88e") if awake else Color("b9d0d0"),-1)
+    fit("Đã thức tỉnh" if awake else "Thức tỉnh: nhặt kiện thêm khiên",Vector2(L+110,row+58),320,19,Color("ffd88e") if awake else Color("d6c8ab"),-1)
     if id>=0 and not awake:
         for k in 3:
             var at=Vector2(L+452+k*34,row+44)
             paint_art("shard",at,42,Color.WHITE if k<cycle.shards else Color(.16,.25,.30))
         var act=Rect2(R-100,row,100,88)
         if cycle.shards>=3:leaf_button(act,"Mở","shop_awaken",24)
-        else:text_at("%d/3"%cycle.shards,act.get_center(),22,Color("b9d0d0"),0,0)
+        else:text_at("%d/3"%cycle.shards,act.get_center(),22,Color("d6c8ab"),0,0)
     elif awake:tick_mark(Vector2(R-30,row+44))
     thread(row+98)
     # The season is a string of twelve lanterns that ends at the sail.
@@ -561,7 +549,7 @@ func orders(port):
     text_at("Mùa biển  ·  Tuần %d/6"%(1+cycle.week%6),Vector2(L,row+14),21,PAPER,-1,0)
     text_at("%d/12 vé"%mini(12,cycle.tickets),Vector2(R-84,row+14),21,Color("ffd88e"),1,0)
     var track=R-L-110.
-    draw_line(Vector2(L+8,row+52),Vector2(L+8+track,row+52),Color("7d5528"),4.,true)
+    cord_line(L+8,L+8+track,row+52,9.)
     for k in 12:
         var at=Vector2(L+8+track*k/11.,row+52)
         var lit=k<cycle.tickets or cycle.sail
@@ -587,7 +575,7 @@ func logbook(rows):
         var y=B-330.
         shelf(y)
         heading("Nhật ký","",y)
-        fit("Chuyến đi đầu tiên sẽ được ghi lại ở đây.",Vector2(L,y+76),640,22,Color("b9d0d0"),-1)
+        fit("Chuyến đi đầu tiên sẽ được ghi lại ở đây.",Vector2(L,y+76),640,22,Color("d6c8ab"),-1)
         chevron(Rect2(L,foot,92,92))
         bold("Ra khơi",solid_button(Rect2(L+104,foot,R-L-104,92),"gold","short"),500,32,Color("4a2505"))
         return
@@ -595,9 +583,9 @@ func logbook(rows):
     var entry=rows[rows.size()-1-page]
     var y=B-690.
     shelf(y)
-    var col=[Color("ff9b86"),Color("ffe08a"),Color("b9d0d0")][entry.result]
+    var col=[Color("ff9b86"),Color("ffe08a"),Color("d6c8ab")][entry.result]
     bold(["Tàu đã chìm","Khải hoàn","Bỏ chuyến"][entry.result],Vector2(L,y+18),480,44,col,Color("04141b"),-1)
-    fit(entry.stamp+"  ·  "+Kit.HULLS[entry.hull],Vector2(L,y+62),480,21,Color("b9d0d0"),-1)
+    fit(entry.stamp+"  ·  "+Kit.HULLS[entry.hull],Vector2(L,y+62),480,21,Color("d6c8ab"),-1)
     fleet_icon(entry.hull,Vector2(R-84,y+30),210,Color.WHITE,3)
     fit(entry.kit.replace("  /  ","  ·  "),Vector2(L,y+96),640,20,PAPER,-1)
     thread(y+124)
@@ -606,7 +594,7 @@ func logbook(rows):
     for i in 9:
         var at=Vector2(c.x+(i%3-1)*216,y+162+int(i/3)*88)
         bold(str(values[i]),at,200,32,PAPER)
-        text_at(names[i],at+Vector2(0,34),18,Color("8fabad"),0,0)
+        text_at(names[i],at+Vector2(0,34),18,Color("b3a283"),0,0)
     thread(y+410)
     fit("Luồng  ·  "+entry.path,Vector2(L,y+440),640,21,Color("ffd88e"),-1)
     fit("Mang về  ·  "+entry.reward,Vector2(L,y+476),640,21,PAPER,-1)
@@ -617,7 +605,7 @@ func logbook(rows):
         var at=Vector2(L+236-span*.5+(span*i/maxi(1,n-1) if n>1 else 0.),foot+46)
         var row=rows[i]
         var on=i==n-1-page
-        draw_circle(at,11 if on else 7,[Color("d95f4c"),Color("ffd27a"),Color("7f989c")][row.result],true,-1,true)
+        draw_circle(at,11 if on else 7,[Color("d95f4c"),Color("ffd27a"),Color("a39272")][row.result],true,-1,true)
         if on:draw_arc(at,16,0,TAU,32,PAPER,2.5,true)
     chevron(Rect2(L,foot,92,92))
     if page+1<n:quiet_button(Rect2(R-268,foot,130,92),"Cũ hơn","older",21)
@@ -631,33 +619,31 @@ func slider(y,label,value,key):
     var L=col_l()
     var track=Rect2(L+196,y+39,372,10)
     text_at(label,Vector2(L,y+44),23,PAPER,-1,0)
-    draw_style_box(flat(Color(1,1,1,.14),5),track)
     var x=track.position.x+track.size.x*value/100.
-    if value>0:draw_style_box(flat(Color("ffd27a"),5),Rect2(track.position,Vector2(maxf(10.,x-track.position.x),10)))
+    groove(track,value/100.,Color("ffd27a"))
     var hold=sliding>=0 and slide_key==key
-    draw_circle(Vector2(x,y+46),24 if hold else 20,Color(0,0,0,.35),true,-1,true)
-    draw_circle(Vector2(x,y+44),23 if hold else 19,Color("ffe3a8"),true,-1,true)
-    draw_circle(Vector2(x,y+44),9,Color("c98a35"),true,-1,true)
+    stamp("wheel",Vector2(x,y+44),64 if hold else 54)
     text_at(str(value) if value else "Tắt",Vector2(col_r(),y+44),22,Color("ffd88e"),1,0)
     buttons.append([Rect2(track.position.x-26,y,track.size.x+52,88),key])
 
 func toggle(box,label,on,key):
     fit(label,Vector2(box.position.x,box.get_center().y),box.size.x-96,23,PAPER,-1)
     var pill=Rect2(box.end.x-78,box.get_center().y-21,78,42)
-    draw_style_box(flat(Color("4fa53a") if on else Color(1,1,1,.16),21),pill)
-    draw_circle(Vector2(pill.end.x-21 if on else pill.position.x+21,pill.get_center().y),17,Color("fff2d7"),true,-1,true)
+    draw_style_box(flat(Color("7a5230"),21),pill)
+    draw_style_box(flat(Color("5fb545") if on else Color("1a110b"),18),pill.grow(-3))
+    stamp("knob",Vector2(pill.end.x-20 if on else pill.position.x+20,pill.get_center().y),44)
     buttons.append([box,key])
 
 func picker(y,label,list,active,key):
     var L=col_l()
     text_at(label,Vector2(L,y+44),23,PAPER,-1,0)
     var w=(col_r()-L-170.)/list.size()
-    draw_style_box(flat(Color(1,1,1,.07),20),Rect2(L+170,y+12,w*list.size(),64))
+    board(Rect2(L+170,y+12,w*list.size(),64),(.07)*6.)
     for i in list.size():
         var box=Rect2(L+170+w*i,y,w,88)
         var on=i==active
-        if on:draw_style_box(flat(Color(1.,.83,.5,.26),18),box.grow_individual(-3,-15,-3,-15))
-        bold(list[i],box.get_center(),w-28,21,Color("ffd88e") if on else Color("b9d0d0"))
+        if on:slip_for(box.grow_individual(-1,-12,-1,-12),list[i])
+        bold(list[i],box.get_center(),w-34,21,tab_ink(on))
         buttons.append([box,key+str(i)])
 
 # Who made the music and the recordings. The licences ask for it to be readable in the game.
@@ -683,7 +669,7 @@ func credits_page():
             y+=40.
             continue
         fit(row[0],Vector2(L,y),R-L,21,PAPER,-1)
-        if row[1]:fit(row[1],Vector2(L,y+26),R-L,18,Color("8fabad"),-1)
+        if row[1]:fit(row[1],Vector2(L,y+26),R-L,18,Color("b3a283"),-1)
         y+=72. if row[1] else 30.
     chevron(Rect2(L,B-122.,92,92),"set_credits")
 
@@ -700,7 +686,7 @@ func crew_page(port):
     y+=92.
     for i in Kit.CAPTAINS.size():
         var on=port.captain==i
-        draw_style_box(flat(Color(1.,.83,.5,.18) if on else Color(1,1,1,.06),18),Rect2(L,y,R-L,124))
+        board(Rect2(L,y,R-L,124),(.06)*6.,on)
         var face=painting("cap%d"%i)
         if face:draw_texture_rect(face,Rect2(L+10,y+10,104,104),false)
         bold(Kit.CAPTAINS[i][0],Vector2(L+128,y+44),300,28,PAPER,Color("04141b"),-1)
@@ -731,7 +717,7 @@ func wear_page(port):
     header("NGOẠI TRANG","",port)
     shelf(y)
     bold(Trim.name_of(kind,pick),Vector2(L,y+14),R-L,42,PAPER,Color("04141b"),-1)
-    fit("Đã có trong kho" if own else "Đang thử trên tàu của bạn",Vector2(L,y+58),R-L,21,Color("b9d0d0"),-1)
+    fit("Đã có trong kho" if own else "Đang thử trên tàu của bạn",Vector2(L,y+58),R-L,21,Color("d6c8ab"),-1)
     tabs(Trim.KINDS,["shop_wear0","shop_wear1","shop_wear2","shop_wear3"],kind,y+86)
     var w=129.6
     for k in Trim.SHELF[kind].size():
@@ -740,7 +726,7 @@ func wear_page(port):
         var mid=box.get_center()-Vector2(0,4)
         var on=id==pick
         var mine=port.has_trim(kind,id)
-        if on or press_of(box):draw_style_box(flat(Color(1.,.83,.5,.22) if on else Color(1,1,1,.10),20),box.grow(-3))
+        if on or press_of(box):board(box.grow(-3),(.10)*6.,on)
         turn_to(mid-Vector2(0,30),0.,Vector2.ONE*popped("s"+str(id)))
         trim_art(kind,id,Vector2.ZERO,104 if on else 94)
         turn_to(Vector2.ZERO)
@@ -761,7 +747,7 @@ func wear_page(port):
     elif rule:
         var have=mini(port.trim_count(kind,pick),rule[2])
         fit(rule[0],act.get_center()-Vector2(0,16 if rule[2]>1 else 0),520,23,Color("ffd88e"))
-        if rule[2]>1:text_at("%d / %d"%[have,rule[2]],act.get_center()+Vector2(0,20),21,Color("b9d0d0"),0,0)
+        if rule[2]>1:text_at("%d / %d"%[have,rule[2]],act.get_center()+Vector2(0,20),21,Color("d6c8ab"),0,0)
     elif hire_for==wear_ask() and g.clock-hire_at<3.:bold("Chạm lần nữa để mua",solid_button(act,"green","shop_hoist"),500,30,Color.WHITE,Color("173c12"))
     else:
         var art=Trim.currency(kind,pick)
@@ -796,15 +782,15 @@ func duty_page(port):
             var box=Rect2(L+(i%4)*(w+10),y+int(i/4)*176,w if i<6 else 2*w+10,166)
             var took=i<book.step or (not open and book.step==0)
             var here=open and i==book.step
-            draw_style_box(flat(Color(1.,.83,.5,.24) if here else Color(1,1,1,.06),18),box)
+            board(box,(.06)*6.,here)
             var mid=box.get_center()
-            fit("Ngày %d"%(i+1),mid-Vector2(0,58),w-16,20,Color("ffd88e") if here else Color("b9d0d0"))
+            fit("Ngày %d"%(i+1),mid-Vector2(0,58),w-16,20,Color("ffd88e") if here else Color("d6c8ab"))
             paint_art("gem" if book.GIFTS[i][0] else "coin",mid-Vector2(0,6),58 if i<6 else 72,Color(1,1,1,.45) if took else Color.WHITE)
             bold("+"+coins_text(book.GIFTS[i][1]),mid+Vector2(0,52),w-16,24,Color(PAPER,.5) if took else PAPER)
             if took:draw_texture_rect(painting("ic_check"),Rect2(box.end-Vector2(46,46),Vector2(38,38)),false)
         var act=Rect2(L,y+368,R-L,104)
         if open:bold("Nhận quà ngày %d"%(book.step+1),solid_button(act,"gold","shop_gift"),560,36,Color("4a2505"))
-        else:fit("Quà kế tiếp vào ngày mai",act.get_center(),560,22,Color("b9d0d0"))
+        else:fit("Quà kế tiếp vào ngày mai",act.get_center(),560,22,Color("d6c8ab"))
     else:
         var weekly=duty_tab==2
         for i in 3:
@@ -812,14 +798,13 @@ func duty_page(port):
             var have=book.have(i,weekly)
             market_row(y,"gem",job[2],"Thưởng %d kim cương"%(book.WEEK_GEMS if weekly else book.DAY_GEMS))
             var track=Rect2(L+104,y+90,330,6)
-            draw_style_box(flat(Color(0,0,0,.45),3),track)
-            if have>0:draw_style_box(flat(Color("7fd4ff"),3),Rect2(track.position,Vector2(maxf(6.,track.size.x*have/job[1]),6)))
+            groove(track,float(have)/job[1],Color("7fd4ff"))
             var act=Rect2(R-196,y+8,196,88)
             if book.taken(i,weekly):text_at("Đã nhận",act.get_center(),22,LEAF.lightened(.2),0,0)
             elif book.ready(i,weekly):bold("Nhận",solid_button(act,"green","shop_job%d"%i),160,30,Color.WHITE,Color("173c12"))
-            else:bold("%s / %s"%[coins_text(have),coins_text(job[1])],act.get_center(),180,24,Color("b9d0d0"))
+            else:bold("%s / %s"%[coins_text(have),coins_text(job[1])],act.get_center(),180,24,Color("d6c8ab"))
             y+=112.
-        fit("Đổi mới mỗi tuần" if weekly else "Đổi mới mỗi ngày",Vector2(L,y+20),R-L,20,Color("b9d0d0"),-1)
+        fit("Đổi mới mỗi tuần" if weekly else "Đổi mới mỗi ngày",Vector2(L,y+20),R-L,20,Color("d6c8ab"),-1)
     chevron(Rect2(L,B-122.,92,92))
 
 var market_tab=0
@@ -841,10 +826,10 @@ func market_page(port):
             market_row(y,row[0],row[1],("Lượt hôm nay: %d" if free_now else "Xem quảng cáo  ·  Lượt hôm nay: %d")%left if left>0 else "Hết lượt hôm nay  ·  Mai có lại")
             act=Rect2(R-196,y+8,196,88)
             if left>0 and shop.can_watch():bold(row[3],solid_button(act,"green",row[4]),160,30,Color.WHITE,Color("173c12"))
-            elif left>0:fit("Đang tải",act.get_center(),180,20,Color("b9d0d0"))
+            elif left>0:fit("Đang tải",act.get_center(),180,20,Color("d6c8ab"))
             y+=112.
         for line in ["Thua trận: hồi sinh một lần mỗi chuyến","Thắng trận: nhận gấp đôi vàng","Kim cương mua được tàu mới trong Xưởng tàu"]:
-            fit(line,Vector2(L,y+20),R-L,20,Color("b9d0d0"),-1)
+            fit(line,Vector2(L,y+20),R-L,20,Color("d6c8ab"),-1)
             y+=36.
     else:
         for i in shop.PAGES[market_tab-1]:
@@ -853,9 +838,9 @@ func market_page(port):
             market_row(y,goods.art,goods.name,goods.note)
             act=Rect2(R-196,y+8,196,88)
             if shop.has(id):text_at("Đã có",act.get_center(),22,LEAF.lightened(.2),0,0)
-            elif goods.has("ship") and port.owned(goods.ship):fit("Đã có tàu",act.get_center(),180,20,Color("b9d0d0"))
+            elif goods.has("ship") and port.owned(goods.ship):fit("Đã có tàu",act.get_center(),180,20,Color("d6c8ab"))
             elif shop.price(id):bold(shop.price(id),solid_button(act,"gold","shop_buy%d"%i),176,26,Color("4a2505"))
-            else:fit("Chưa có giá",act.get_center(),180,20,Color("b9d0d0"))
+            else:fit("Chưa có giá",act.get_center(),180,20,Color("d6c8ab"))
             y+=112.
         if not shop.open():fit("Cửa hàng mở khi có mạng và Google Play",Vector2(L,y+8),R-L,20,Color("ffd88e"),-1)
     chevron(Rect2(L,B-122.,92,92))
@@ -871,24 +856,24 @@ func rescue_ui():
     var y=B-404.
     shelf(y)
     bold("Tàu sắp chìm",Vector2(L,y+14),600,48,PAPER,Color("04141b"),-1)
-    fit("Vá tàu và đánh tiếp với nửa thân tàu  ·  Một lần mỗi chuyến",Vector2(L,y+60),R-L,21,Color("b9d0d0"),-1)
+    fit("Vá tàu và đánh tiếp với nửa thân tàu  ·  Một lần mỗi chuyến",Vector2(L,y+60),R-L,21,Color("d6c8ab"),-1)
     var foot=B-200.
     if g.market.can_watch():
         var at=solid_button(Rect2(L,foot,R-L,104),"gold","shop_rescue")
         bold("Hồi sinh" if g.market.shop().no_ads else "Xem quảng cáo  ·  Hồi sinh",at,560,34,Color("4a2505"))
-    else:fit("Đang tải quảng cáo",Vector2(c.x,foot+52),500,22,Color("b9d0d0"))
+    else:fit("Đang tải quảng cáo",Vector2(c.x,foot+52),500,22,Color("d6c8ab"))
     var box=Rect2(L,foot+110,R-L,88)
-    if press_of(box):draw_style_box(flat(Color(1,1,1,.08),18),box)
-    fit("Bỏ cuộc",box.get_center(),600,22,Color("b9d0d0"))
+    if press_of(box):board(box,(.08)*6.)
+    fit("Bỏ cuộc",box.get_center(),600,22,Color("d6c8ab"))
     buttons.append([box,"shop_sink"])
 
 func market_row(y,art,title,note):
     var L=col_l()
-    draw_style_box(flat(Color(1,1,1,.06),18),Rect2(L,y,col_r()-L,104))
+    board(Rect2(L,y,col_r()-L,104),(.06)*6.)
     var picture=painting(art) if art.begins_with("ic_") else tex(art)
     if picture:draw_texture_rect(picture,Rect2(L+16,y+16,72,72),false)
     bold(title,Vector2(L+104,y+34),330,27,PAPER,Color("04141b"),-1)
-    fit(note,Vector2(L+104,y+70),336,19,Color("b9d0d0"),-1)
+    fit(note,Vector2(L+104,y+70),336,19,Color("d6c8ab"),-1)
 
 func settings():
     buttons.clear()
@@ -924,7 +909,7 @@ func settings():
     var tail=["Tự cân theo sức máy","Nước, bóng và khói đầy đủ","Đẹp và mát máy","Ưu tiên mượt và tiết kiệm pin"][own.detail]
     var log_rows=g.dock.journal.entries
     if log_rows and log_rows.back().fps:tail+="  ·  Chuyến trước %d FPS"%log_rows.back().fps
-    fit(tail,Vector2(L+170,y+570),R-L-170,19,Color("8fabad"),-1)
+    fit(tail,Vector2(L+170,y+570),R-L-170,19,Color("b3a283"),-1)
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
     var account=g.mode=="home" and g.cloud.enabled() and g.dock==g.story_port
@@ -952,13 +937,13 @@ func account_page():
         var sides=[cloud.mine(),cloud.score(cloud.choice)]
         for i in 2:
             var box=Rect2(L,y+44+i*150,R-L,136)
-            draw_style_box(flat(Color(1,1,1,.06),18),box)
+            board(box,(.06)*6.)
             bold(["Trên máy này","Trên mây"][i],Vector2(L+24,box.position.y+46),380,28,PAPER,Color("04141b"),-1)
-            fit("Đã qua %d ải  ·  %d chuyến  ·  Sao: %d"%[sides[i].cleared,sides[i].voyages,sides[i].stars],Vector2(L+24,box.position.y+92),410,21,Color("b9d0d0"),-1)
+            fit("Đã qua %d ải  ·  %d chuyến  ·  Sao: %d"%[sides[i].cleared,sides[i].voyages,sides[i].stars],Vector2(L+24,box.position.y+92),410,21,Color("d6c8ab"),-1)
             quiet_button(Rect2(R-212,box.position.y+24,196,88),"Giữ bản này",["set_keephere","set_keepcloud"][i],21,Color("ffd76a"))
     elif not cloud.signed():
-        fit("Đăng nhập để lưu tiến trình lên mây và chơi tiếp trên máy khác.",Vector2(L,y),R-L,21,Color("b9d0d0"),-1)
-        fit("Không bắt buộc: không đăng nhập vẫn chơi đủ mọi thứ.",Vector2(L,y+34),R-L,21,Color("b9d0d0"),-1)
+        fit("Đăng nhập để lưu tiến trình lên mây và chơi tiếp trên máy khác.",Vector2(L,y),R-L,21,Color("d6c8ab"),-1)
+        fit("Không bắt buộc: không đăng nhập vẫn chơi đủ mọi thứ.",Vector2(L,y+34),R-L,21,Color("d6c8ab"),-1)
         var act=Rect2(L,y+90,R-L,104)
         if cloud.waiting:
             fit("Đang chờ đăng nhập trong trình duyệt",act.get_center()-Vector2(0,20),R-L,22,Color("ffd88e"))
@@ -969,12 +954,12 @@ func account_page():
     else:
         bold(str(cloud.session.get("email","")),Vector2(L,y+14),R-L,30,PAPER,Color("04141b"),-1)
         var state=cloud.note if cloud.note else ("Đang lưu" if cloud.busy else ("Đã lưu lên mây" if cloud.saved_at>0 and not cloud.dirty else "Sẽ lưu khi về cảng"))
-        fit(state,Vector2(L,y+54),R-L,21,Color("ffb3a3") if cloud.note else Color("b9d0d0"),-1)
+        fit(state,Vector2(L,y+54),R-L,21,Color("ffb3a3") if cloud.note else Color("d6c8ab"),-1)
         bold("Lưu ngay",solid_button(Rect2(L,y+100,R-L,104),"gold","set_savecloud"),560,34,Color("4a2505"))
         quiet_button(Rect2(L,y+224,318,92),"Đăng xuất","set_logout",22)
         var armed=g.clock-erase_at<4.
         quiet_button(Rect2(L+330,y+224,318,92),"Chạm lần nữa để xoá" if armed else "Xoá tài khoản","set_erase",21,Color("ff9b86"))
-        fit("Xoá tài khoản sẽ xoá bản lưu trên mây. Bản trên máy này vẫn còn.",Vector2(L,y+344),R-L,20,Color("8fabad"),-1)
+        fit("Xoá tài khoản sẽ xoá bản lưu trên mây. Bản trên máy này vẫn còn.",Vector2(L,y+344),R-L,20,Color("b3a283"),-1)
     chevron(Rect2(L,B-122.,92,92),"set_account")
 
 func set_level(key,x):
@@ -1048,7 +1033,7 @@ func pause_ui():
     shelf(y)
     bold("Tạm dừng",Vector2(L,y+14),440,48,PAPER,Color("04141b"),-1)
     var place="Thử lái  ·  "+Kit.HULLS[g.pilot] if r.kind=="demo" else (voyage_name() if g.dock.coral else "Chơi tự do")
-    fit(place,Vector2(L,y+60),440,21,Color("b9d0d0"),-1)
+    fit(place,Vector2(L,y+60),440,21,Color("d6c8ab"),-1)
     quiet_button(Rect2(R-190,y-8,190,88),"Cài đặt","settings",22)
     stat_line(y+122.)
     var foot=B-200.
@@ -1056,9 +1041,9 @@ func pause_ui():
     bold("Tiếp tục",at,500,38,Color("4a2505"))
     var armed=Time.get_ticks_msec()*.001-leave_at<3.
     var box=Rect2(L,foot+110,R-L,88)
-    if press_of(box):draw_style_box(flat(Color(1,1,1,.08),18),box)
+    if press_of(box):board(box,(.08)*6.)
     var words="Về xưởng" if r.kind=="demo" else ("Chạm lần nữa để bỏ chuyến. Phần thưởng sẽ mất." if armed else "Bỏ chuyến và về cảng")
-    fit(words,box.get_center(),600,22,RUST if armed else Color("b9d0d0"))
+    fit(words,box.get_center(),600,22,RUST if armed else Color("d6c8ab"))
     buttons.append([box,"home" if armed or r.kind=="demo" else "leave"])
 
 # Each reward lands with a sound. A tap on the sea shows everything at once.
@@ -1099,7 +1084,7 @@ func stat_line(y,t=9.):
         if u<=0.:continue
         var at=Vector2(c.x+(i-2)*130.,y)
         bold(numbers[i],at+Vector2(0,18*(1.-u)),124,32,Color(PAPER,u))
-        text_at(names[i],at+Vector2(0,34),18,Color(ICE,u),0,0)
+        text_at(names[i],at+Vector2(0,34),18,Color(NOTE,u),0,0)
 
 # --- results -------------------------------------------------------------------------
 # The gun this voyage helped most. The bar grows from where it stood before.
@@ -1146,8 +1131,8 @@ func star_line(t,y):
         if mine and u>0.:draw_texture_rect(tex("glow"),Rect2(p-Vector2.ONE*74,Vector2.ONE*148),false,Color(1.,.78,.35,.6*u))
         star(p,31.,false)
         if on:star(p,31.*(1. if not mine else stage.bounce(u)),true)
-        draw_style_box(flat(Color(.01,.07,.10,.55),16),Rect2(p.x-98,y+40,196,34))
-        fit(Coral.STAR[k],Vector2(p.x,y+57),184,19,Color("fff1cf") if on else Color("b9d0d0"))
+        cloth(Rect2(p.x-76,y+40,152,34),.95)
+        fit(Coral.STAR[k],Vector2(p.x,y+57),158,19,Color("fff1cf") if on else Color("d6c8ab"))
 
 func report_panel(done):
     if not done:
@@ -1176,7 +1161,7 @@ func report_panel(done):
     var place=voyage_name()
     if demo:place=Kit.HULLS[g.pilot]+"  ·  Không nhận thưởng"
     var tag=font.get_string_size(loc(place),HORIZONTAL_ALIGNMENT_LEFT,-1,24).x+48.
-    draw_style_box(flat(Color(.01,.07,.10,.55),22),Rect2(c.x-tag*.5,head.y+54,tag,44))
+    cloth(Rect2(c.x-tag*.5,head.y+53,tag,46))
     fit(place,Vector2(c.x,head.y+76),600,24,PAPER)
     if r.has("star_now"):star_line(t,head.y+154)
     var gifts=[]
