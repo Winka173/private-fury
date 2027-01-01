@@ -172,8 +172,10 @@ func draw(g):
                 var t=(r.time-r.surge[1]-.16*k)/.85
                 if t<=0. or t>=1.:continue
                 var reach=1.4+8.*(1.-pow(1.-t,2.2))
-                put(r.surge[0],Vector2.RIGHT,Vector2.ONE*reach*2.1,Color(5.,1.,-1.,(1.-t*t)*(.85 if k==0 else .6)),Color(Color("e9fffb"),clampf((.62 if k==0 else .34)/reach,.03,.2)))
+                put(r.surge[0],Vector2.RIGHT,Vector2.ONE*reach*2.1,Color(5.,1.,-1.,(1.-t*t)*(.85 if k==0 else .6)),Color(Color(r.surge[2] if r.surge.size()>2 else "e9fffb"),clampf((.62 if k==0 else .34)/reach,.03,.2)))
             if r.time>r.surge[1]+1.1:r.erase("surge")
+        for f in r.get("blaze",[]):
+            put(f[0],Vector2.RIGHT,Vector2.ONE*5.2,Color(8.,0.,f[3],smoothstep(0.,.3,r.time-f[1])*smoothstep(0.,.9,f[2]-r.time)),Color("ff8a2a"))
         # Every blast pushes a ring across the water; every plume leaves a small one.
         for fx in g.effects:
             if fx.t<0. or fx.t>.7 or fx.kind not in ["blast","burst","wreck","spout","splash"]:continue

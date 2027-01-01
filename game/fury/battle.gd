@@ -158,6 +158,14 @@ func signature(g):
         16:g.grant("freeze",2.5)
         18:
             for i in 3:launch(g,"bait",p+Vector2.from_angle(g.player.dir+i*TAU/3.)*4.,4.)
+        20:
+            # A roar runs out over the water. Whatever it meets stands still.
+            r.surge=[p,r.time,"ffc27a"]
+            g.feel.shake=maxf(g.feel.shake,.34)
+            g.powder.emit(g,"horn",p,-9.,.62,.9)
+            for e in g.enemies:
+                if e.hp>0 and e.p.distance_to(p)<10.:g.chill(e,2.)
+        22:r.fan_until=r.time+3.
         19:
             for i in 24:g.fire(p,Vector2.from_angle(i*TAU/24.),true,18.)
 
@@ -234,7 +242,8 @@ func environment(g,dt):
         g.grant("light",9.)
         r.erase("beacon")
         g.say("Đã phá sương")
-    if g.pilot in [2,17] or "B" in r.sockets and not r.slots[4]:
+    wing_fire(g)
+    if g.pilot in [2,17,20] or "B" in r.sockets and not r.slots[4]:
         for e in g.enemies:
             var pos=(e.p-g.player.p).rotated(-g.player.dir)
             if e.hp<=0 or e.get("ram_at",0.)>r.time:continue
@@ -248,6 +257,26 @@ func environment(g,dt):
             g.feel.crash(g,g.player,e,e.p-axis*e.size,axis,1.1)
             g.hit(e,e.max*2 if rush and g.pilot==2 and not e.boss and e.size<.6 else 165.*g.strength())
     helpers(g,dt)
+
+# Vermilion Bird: for three seconds both sides leave fire on the water, and it burns on astern.
+func wing_fire(g):
+    var r=g.r
+    if r.time<r.get("fan_until",0.) and r.time>=r.get("fan_at",0.):
+        r.fan_at=r.time+.38
+        if not r.has("blaze"):r.blaze=[]
+        for side in [-1,1]:
+            var spot=g.player.p+Vector2(-.3,side*g.player.size*2.6).rotated(g.player.dir)
+            r.blaze.append([spot,r.time,r.time+4.5,g.battery.random_unit(g)*9.])
+            # One flash as the wings open. After that the water itself burns.
+            if r.fan_until-r.time>2.9:
+                g.effect(spot,"burst")
+                g.effects[-1].element=0
+    if not r.has("blaze"):return
+    r.blaze=r.blaze.filter(func(f):return f[2]>r.time)
+    if r.time<r.get("scorch_at",0.):return
+    r.scorch_at=r.time+.5
+    for e in g.enemies.duplicate():
+        if e.hp>0 and r.blaze.any(func(f):return f[0].distance_to(e.p)<2.3):g.hit(e,12.,0)
 
 func abilities(g,dt,target):
     var r=g.r

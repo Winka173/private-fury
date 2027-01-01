@@ -8,8 +8,8 @@ from geometry import box,rod,post,face,cable,curve,rgb
 X,Y,Z=np.eye(3)
 v=lambda *a:np.array(a,float)
 IRON='30363d';ROPE='c9a873';SHOT='23282e';CANVAS='e9dfc6'
-NAMES=['wood','eagle','rhino','hive','twins','fort','fish','iron','corsair','thunder','fire','ghost','demon','tide','turtle','admiral','emperor','saw','decoy','storm']
-PAIRS=[1,1,1,1,1,3,1,2,2,1,2,1,2,2,3,2,3,1,2,2]   # same table as fury/loadout.gd
+NAMES=['wood','eagle','rhino','hive','twins','fort','fish','iron','corsair','thunder','fire','ghost','demon','tide','turtle','admiral','emperor','saw','decoy','storm','tiger','qilin','phoenix']
+PAIRS=[1,1,1,1,1,3,1,2,2,1,2,1,2,2,3,2,3,1,2,2,2,2,2]   # same table as fury/loadout.gd
 BASE={1:[-.35],2:[-.85,.75],3:[-.05,1.2,-1.3]}
 OWN={'eagle':{1:[-.35],2:[-.55,1.0]},'fish':{1:[-1.2],2:[-1.2,1.3]},'iron':{1:[-.1],2:[-.25,1.15]},'decoy':{1:[-.1],2:[-.25,1.1]},'hive':{1:[-.35],2:[-.75,.8]}}
 def table(name):return {**BASE,**OWN.get(name,{})}
@@ -35,7 +35,7 @@ def stow(name,t,P):
         else:cargo(name,x,P,seen);seen+=1
 def cargo(name,x,P,n):
     y=.83
-    kind={'corsair':'chest','emperor':'chest','admiral':'chest','fire':'keg','demon':'keg','rhino':'keg','hive':'keg','fish':'basket','saw':'basket','twins':'basket','decoy':'basket','tide':'basket'}.get(name,'crate')
+    kind={'corsair':'chest','emperor':'chest','admiral':'chest','fire':'keg','demon':'keg','rhino':'keg','hive':'keg','fish':'basket','saw':'basket','twins':'basket','decoy':'basket','tide':'basket','qilin':'chest','phoenix':'chest'}.get(name,'crate')
     if n:kind='sack'
     if kind=='chest':
         box((x,y+.13,0),(.40,.24,.30),'7a4321');rod((x-.20,y+.25,0),(x+.20,y+.25,0),.15,'8f5228',8)
@@ -124,6 +124,14 @@ def band(name,t,pts,P):
                 for a in range(5):
                     q=lambda k,r:(x+r*cos(k*.95),y+r*sin(k*.95))
                     poly(pts,s,'4fe3f2',[q(a,.05+.024*a),q(a,.09+.024*a),q(a+1,.114+.024*a),q(a+1,.074+.024*a)])
+            elif name=='tiger':                                                # stripes from rail to waterline, tapering down
+                h=sheer(pts,x);d=.05*(1 if i%2 else -1)
+                poly(pts,s,'1b1a20',[(x-.11,h*.99),(x+.09,h*.99),(x+.05+d,h*.55),(x-.02-d,h*.12),(x-.07+d,h*.55)],.022)
+            elif name=='qilin':                                                # gold scales in two rows
+                for r,c,o in((.17,'f6be3c',.02),(.125,['17a673','2fc48c'][i%2],.028)):poly(pts,s,c,[(x+r*cos(a),y+.06-r*sin(a)*1.1) for a in np.linspace(0,pi,7)],o)
+                poly(pts,s,'f6be3c',[(x+.21+.07*cos(a),y-.12+.07*sin(a)) for a in np.arange(6)*tau/6])
+            elif name=='phoenix':                                              # licking flames, red over the gold
+                poly(pts,s,'c4141f',[(x-.21,y+.15),(x+.21,y+.15),(x+.02,y+.02),(x-.20,y-.17)]);poly(pts,s,'ffe9a8',[(x-.13,y+.15),(x+.13,y+.15),(x-.11,y-.05)],.028)
             elif name=='admiral':
                 # Painted ports on a white band, the look of a ship of the line.
                 poly(pts,s,'151d2b',[(x-.09,y-.075),(x+.09,y-.075),(x+.09,y+.075),(x-.09,y+.075)],.045)

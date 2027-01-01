@@ -45,7 +45,7 @@ func run():
     check(old.coral.cleared==10 and old.hull==1 and old.kits[1]==[1,0,1],"migration")
     g.sail(false,-1,"order1")
     check(g.mode=="home","contract lock")
-    for h in 20:
+    for h in port.HULLS.size():
         ui.select_item("shop_view"+str(h))
         ui.select_item("shop_tier5")
         ui.select_item("shop_test")

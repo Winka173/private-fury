@@ -578,7 +578,7 @@ func frontier():
         draw_colored_polygon(pts,Color(sky[3].lerp(sky[1],.34-.11*k),a))
     if t>REVEAL.sea:
         var foe=Vector2(size.x*.5,line_y-20.)
-        ui.stamp_icon(self,20+data.zone,foe,430,Color(sky[3].darkened(.55),.9*ease_out((t-.8)/.6)))
+        ui.stamp_icon(self,ui.KING+data.zone,foe,430,Color(sky[3].darkened(.55),.9*ease_out((t-.8)/.6)))
         words(data.title,Vector2(size.x*.5,size.y*.16),27,Color("ffe08a"),7)
         words(data.name,Vector2(size.x*.5,size.y*.23),78*minf(1.1,bounce((t-REVEAL.sea)/.35)),Color("fff6e2"),12)
         caption(data.note,size.y*.83,t-1.)

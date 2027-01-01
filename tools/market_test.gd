@@ -124,9 +124,127 @@ func run():
     check(port.owned(16) and port.owned(10) and port.hull==16,"bought ships and the chosen one survive a restart")
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://market_test.cfg"))
     port.path=""
+    await premium(port)
     print("MARKET failed=",failed)
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
     await create_timer(.3).timeout
     g.queue_free()
     await process_frame
     quit(int(failed>0))
+
+# The three ships that only diamonds buy.
+func premium(port):
+    var Kit=port.get_script()
+    var three=Kit.PREMIUM.keys()
+    check(three==[20,21,22] and three.all(func(i):return not Kit.HULLS[i].is_empty()),"three ships for diamonds")
+    var fresh=Kit.new()
+    fresh.campaign()
+    fresh.path=""
+    check(three.all(func(i):return not fresh.owned(i)),"a new save owns none of the three")
+    fresh.coral.cleared=90
+    fresh.records.fill(1)
+    fresh.coral.feats=fresh.coral.GOALS.duplicate()
+    check(range(20).all(func(i):return fresh.owned(i)),"all stages and feats give the twenty free ships")
+    check(three.all(func(i):return not fresh.owned(i)),"all stages and feats give none of the three")
+    for i in three:
+        var fee=Kit.PREMIUM[i]
+        check(fresh.gem_price(i)==fee and fresh.requirement(i)=="Chỉ mua bằng kim cương","price and words on the card %d"%i)
+        fresh.coral.diamonds=fee-1
+        check(not fresh.buy_ship(i) and not fresh.owned(i) and fresh.coral.diamonds==fee-1,"too poor changes nothing %d"%i)
+        fresh.gold=100000
+        check(not fresh.tier_up(i) and not fresh.train(i),"no refit before it is yours %d"%i)
+        fresh.coral.diamonds=fee+3
+        check(fresh.buy_ship(i) and fresh.owned(i) and fresh.coral.diamonds==3,"bought for its price %d"%i)
+        check(not fresh.buy_ship(i) and fresh.coral.diamonds==3,"bought once %d"%i)
+        check(fresh.tier_up(i) and fresh.tiers[i]==2,"refits for gold like any ship %d"%i)
+    check([fresh.gem_price(6),fresh.gem_price(16),fresh.gem_price(1)]==[150,200,50],"the old prices stand")
+    # A save written by the version with twenty ships.
+    var place="user://premium_test.cfg"
+    fresh.path=place
+    fresh.shop.ships=(1<<10)|(1<<16)
+    fresh.coral.cleared=30
+    fresh.levels.fill(1)
+    fresh.levels[16]=33
+    fresh.tiers.fill(1)
+    fresh.tiers[16]=2
+    fresh.hull=16
+    fresh.save()
+    var f=ConfigFile.new()
+    f.load(place)
+    for key in ["kits","extra","tiers","levels","xp","tuning"]:f.set_value("fleet",key,f.get_value("fleet",key).slice(0,20))
+    f.save(place)
+    var old=Kit.new()
+    old.campaign()
+    old.path=place
+    old.restore()
+    check(old.hull==16 and old.owned(16) and old.owned(10) and old.levels[16]==33 and old.tiers[16]==2 and old.coral.cleared==30,"an old save keeps its ships")
+    check(three.all(func(i):return not old.owned(i) and old.levels[i]==1 and old.tiers[i]==1),"an old save gets none of the three")
+    f.erase_section_key("dock","shop")
+    f.save(place)
+    old=Kit.new()
+    old.campaign()
+    old.path=place
+    old.restore()
+    check(three.all(func(i):return not old.owned(i)) and not old.owned(16) and old.hull==0,"a save from before the shop loads")
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(place))
+    # At sea. The bird rises once, before the advert is offered, and the offer still stands afterwards.
+    port.coral.cleared=90
+    port.coral.diamonds=Kit.PREMIUM[20]+Kit.PREMIUM[21]+Kit.PREMIUM[22]
+    for i in three:port.buy_ship(i)
+    port.captain=-1
+    g.market.drill=true
+    for round in 2:
+        port.hull=22
+        g.home()
+        g.sail(false,12)
+        for i in 6:g.fight(.05)
+        g.r.start=true
+        g.player.hp=0
+        g.fight(.05)
+        check(g.mode=="play" and g.player.hp==roundi(g.player.max*.35) and not g.r.get("revived",false),"rises with 35% hull, voyage %d"%round)
+        g.r.timer.erase("shield")
+        g.player.hp=0
+        g.fight(.05)
+        check(g.mode=="rescue","the second sinking gets the advert, mode "+g.mode)
+        g.rescue(true)
+        g.r.timer.erase("shield")
+        g.player.hp=0
+        g.fight(.05)
+        check(g.mode=="result" and not g.r.won,"the third sinking is the last")
+    g.market.drill=false
+    # The qilin is paid a quarter more, on top of the captain's fifth.
+    for row in [[0,-1,400],[21,-1,500],[21,1,600],[0,1,480]]:
+        port.hull=row[0]
+        port.captains=31
+        port.captain=row[1]
+        g.home()
+        g.sail(false,12)
+        for i in 6:g.fight(.05)
+        g.r.gold=400
+        g.r.stop=5
+        var purse=port.gold
+        g.finish(true)
+        check(g.r.paid==row[2] and port.gold==purse+row[2],"voyage pay %s: %d"%[row,g.r.paid])
+    # Ramming: the same blow from the tiger and from a plain hull of the same strength.
+    var blows=[]
+    for h in [19,20]:
+        port.hull=h
+        port.levels[h]=20
+        g.home()
+        g.sail(false,12)
+        g.r.start=true
+        g.r.sockets=""
+        g.enemies.clear()
+        var foe=g.spawn(0,g.player.p+Vector2(0,-3))
+        foe.hp=100000
+        foe.max=100000
+        foe.dir=0.
+        foe.erase("hull_at")
+        g.player.dir=-PI*.5
+        seed(3)
+        g.rng.seed=3
+        g.meet(foe,Vector2.UP,g.player.p+Vector2(0,-g.player.size*1.5),5.4,0.)
+        blows.append(100000-foe.hp)
+    check(blows[1]>blows[0]*1.6,"the tiger rams harder: %s"%[blows])
+    g.home()
+    await process_frame

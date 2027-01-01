@@ -1,5 +1,5 @@
 extends SceneTree
-# The salvo button on each of the twenty hulls: nine shells fly and the hull adds its own answer.
+# The salvo button on each of the twenty-three hulls: nine shells fly and the hull adds its own answer.
 var g
 var failed=0
 func _initialize():call_deferred("run")
@@ -20,7 +20,7 @@ func run():
     var port=g.dock
     port.path=""
     port.coral.cleared=80
-    for h in 20:
+    for h in port.HULLS.size():
         port.hull=h
         g.sail(false,0)
         var r=g.r
@@ -64,8 +64,29 @@ func run():
             16:own=g.buff("freeze")
             18:own=r.boats.size()==boats+3
             19:own=g.shots.filter(func(s):return s.good).size()>=shots+24
+            20:own=foes.all(func(e):return e.ice>1.5) and r.has("surge")
+            21:
+                # A weak ship under the shells: it goes down and leaves coins.
+                foes[1].hp=1
+                var at=r.barrage[0][1]
+                foes[1].p=at
+                while r.barrage:
+                    r.time+=.1
+                    foes[1].p=at
+                    g.bombard(.1)
+                own=foes[1].hp<=0 and r.loot.filter(func(x):return x.has("coin")).size()>=4
+            22:
+                for k in 30:
+                    r.time+=.1
+                    g.rules.wing_fire(g)
+                var side=r.blaze.map(func(f):return (f[0]-g.player.p).rotated(-g.player.dir).y)
+                foes[1].p=r.blaze.back()[0]
+                weak=foes[1].hp
+                r.time+=.6
+                g.rules.wing_fire(g)
+                own=side.min()<-1. and side.max()>1. and foes[1].hp<weak and foes[1].burn>0.
         check(own,name_of+" adds its own answer")
         g.finish(false)
         g.home()
-    print("SALVO hulls=20 failed=%d"%failed)
+    print("SALVO hulls=%d failed=%d"%[port.HULLS.size(),failed])
     quit(1 if failed else 0)

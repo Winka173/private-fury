@@ -53,6 +53,7 @@ func fresh(cleared=46,selected=-1):
     story.cleared=cleared
     story.selected=mini(89,cleared) if selected<0 else selected
     story.diamonds=16
+    port.shop.ships=0
     story.losses=0
     story.feats=[1,20,1]
     story.medals=[33,1,32,0,0,0,0,0,0]
@@ -237,6 +238,23 @@ func scenes():
             fresh(80)
             rank(5,5)
             press(["shop_fleet"]),24],
+        ["prize-locked",func():
+            fresh(46)
+            port.coral.diamonds=520
+            press(["shop_view20"]),24],
+        ["prize-confirm",func():
+            fresh(46)
+            port.coral.diamonds=520
+            press(["shop_view22","shop_hire"]),24],
+        ["prize-owned",func():
+            fresh(46)
+            port.coral.diamonds=900
+            press(["shop_view21","shop_hire","shop_hire"])
+            rank(21,3),24],
+        ["prize-poor",func():
+            fresh(12)
+            port.coral.diamonds=40
+            press(["shop_view22"]),24],
         ["roster",func():
             fresh()
             press(["shop_roster"]),16],

@@ -1,5 +1,5 @@
 extends SceneTree
-# All 20 hulls at true battle size: old design, new tier I, new tier V.
+# Every hull at true battle size: old design, new tier I, new tier V.
 var g
 func _initialize():call_deferred("run")
 func run():
@@ -17,9 +17,10 @@ func run():
     for i in 4:await process_frame
     print("FAR mode=",g.mode)
     var cell=150
-    var sheet=Image.create(cell*10,cell*6,false,Image.FORMAT_RGB8)
+    var sheet=Image.create(cell*10,cell*9,false,Image.FORMAT_RGB8)
     for kind in 3:
-        for id in 20:
+        for id in g.dock.HULLS.size():
+            if kind==0 and not ResourceLoader.exists("res://art/fury_ship%d.res"%id):continue
             g.pilot=id
             var rank=[1,1,5][kind]
             g.r.tier=rank
@@ -40,7 +41,7 @@ func run():
             var shot=root.get_texture().get_image()
             shot.convert(Image.FORMAT_RGB8)
             var at=g.cam.unproject_position(node.global_position+Vector3(0,1.2,0))*Vector2(shot.get_size())/root.get_visible_rect().size
-            sheet.blit_rect(shot,Rect2i(Vector2i(at)-Vector2i(cell,cell)/2,Vector2i(cell,cell)),Vector2i(id%10*cell,(kind*2+id/10)*cell))
+            sheet.blit_rect(shot,Rect2i(Vector2i(at)-Vector2i(cell,cell)/2,Vector2i(cell,cell)),Vector2i(id%10*cell,(kind*3+id/10)*cell))
     sheet.save_png(ProjectSettings.globalize_path("res://../../far.png"))
     print("FAR done")
     quit()

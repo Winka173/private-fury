@@ -21,6 +21,9 @@ func run():
     camera.rotation_degrees.x=-24.
     # BOSSES=1 redraws the ten bosses and keeps the ships as they are. BOSSES=28 draws from that number on and keeps the rest.
     # SHIP=4 redraws the five tiers of that one ship.
+    # PRIZE=1 redraws the ships sold for diamonds, on their own sheet: a ship a column, a tier a row.
+    var prize=OS.get_environment("PRIZE")!=""
+    var shelf=Image.create(384*3,312*5,false,Image.FORMAT_RGBA8)
     var ship=OS.get_environment("SHIP")
     var only=OS.get_environment("BOSSES")!="" or ship!=""
     var from=101 if ship!="" else (maxi(20,OS.get_environment("BOSSES").to_int())+80 if only else 0)
@@ -50,14 +53,15 @@ func run():
         root.add_child(grid)
         board=Sheet.new()
         grid.add_child(board)
-    for index in (100 if gallery else 110):
+    for index in (15 if prize else (100 if gallery else 110)):
         if ship!="":
             if index>=100 or index%20!=ship.to_int():continue
         elif only and index<from:continue
-        var i=int(index/5) if gallery else (index%20 if index<100 else index-80)
-        var rank=index%5+1 if gallery else 1+int(index/20)
+        var i=20+index%3 if prize else (int(index/5) if gallery else (index%20 if index<100 else index-80))
+        var rank=1+int(index/3) if prize else (index%5+1 if gallery else 1+int(index/20))
+        var ours=i<20 or prize
         var craft
-        if i<20:
+        if ours:
             g.studio.change(g,i)
             g.studio.preview_tier=rank
             g.visuals(.04)
@@ -68,9 +72,9 @@ func run():
             if i==25:craft.material_override.set_shader_parameter("spectral",true)
         stage.add_child(craft)
         craft.position=Vector3.ZERO
-        craft.scale=Vector3.ONE*(g.player.size if i<20 else 1.)
-        craft.rotation=Vector3(.04,.39 if i<20 or i in [20,25] else [0,-.98,-.53,-.95,-1.02,0,-1.02,-1.0,-.95,-1.35][i-20],.03)
-        if i in [21,22,23,24,26,27,28,29]:
+        craft.scale=Vector3.ONE*(g.player.size if ours else 1.)
+        craft.rotation=Vector3(.04,.39 if ours or i in [20,25] else [0,-.98,-.53,-.95,-1.02,0,-1.02,-1.0,-.95,-1.35][i-20],.03)
+        if not ours and i in [21,22,23,24,26,27,28,29]:
             var rig=g.abyss.beast(g,craft,"beast"+str([0,0,1,2,3,0,4,5,7,6][i-20]),true)
             if rig.has("beast"):rig.act={"windup":[0,.55,0,.35,.55,0,0,.75,.15,-.3][i-20],"breath":.25}
             rig.dt=0.
@@ -81,11 +85,11 @@ func run():
         if cast:cast.hide()
         var bounds=craft.mesh.get_aabb()
         camera.size=7.8
-        camera.position=Vector3(.13,2.49 if i<20 else bounds.get_center().y,0)+camera.basis.z*22.
-        if i>20 and i!=25:
+        camera.position=Vector3(.13,2.49 if ours else bounds.get_center().y,0)+camera.basis.z*22.
+        if not ours and i>20 and i!=25:
             camera.size=[0,7.0,10.4,8.2,9.6,0,11.4,8.0,8.6,9.0][i-20]
             camera.position=Vector3([0,.0,.13,-.3,-.2,0,.13,.2,.3,.1][i-20],[0,.95,2.2,2.6,2.2,0,2.6,1.7,1.6,1.4][i-20],0)+camera.basis.z*22.
-        if i<20:
+        if ours:
             # One orthographic projection for every ship. The waterline is fixed.
             camera.size=9.25
             camera.position=camera.basis*Vector3(0,2.88,22.)
@@ -93,7 +97,7 @@ func run():
         await RenderingServer.frame_post_draw
         var icon=stage.get_texture().get_image()
         icon.convert(Image.FORMAT_RGBA8)
-        if i<20:
+        if ours:
             var bounds2d=icon.get_used_rect()
             if bounds2d.position.x==0 or bounds2d.position.y==0 or bounds2d.end.x>=icon.get_width() or bounds2d.end.y>=icon.get_height()-(15 if gallery else 0):
                 print("Margin ",i," tier ",rank," ",bounds2d)
@@ -111,16 +115,19 @@ func run():
                 board.textures.clear()
         else:
             # Centre the occupied pixels in each card without changing the scale.
-            if i>=20:
+            if not ours:
                 var full=icon.get_used_rect()
                 bosses.blit_rect(icon,full,Vector2i(768*((i-20)%4),624*int((i-20)/4))+Vector2i(384,312)-full.size/2)
             icon.resize(384,312,Image.INTERPOLATE_LANCZOS)
             var area=icon.get_used_rect()
             var offset=Vector2i(192,156)-area.size/2
+            if prize:
+                shelf.blit_rect(icon,area,Vector2i(384*(index%3),312*int(index/3))+offset)
+                continue
             atlas.fill_rect(Rect2i(384*(index%9),312*int(index/9),384,312),Color(0,0,0,0))
             atlas.blit_rect(icon,area,Vector2i(384*(index%9),312*int(index/9))+offset)
-    var status=OK if gallery else atlas.save_png(ProjectSettings.globalize_path("res://art/fury_fleet.png"))
-    if not gallery:bosses.save_png(ProjectSettings.globalize_path("res://art/fury_bosses.png"))
+    var status=OK if gallery else (shelf.save_png(ProjectSettings.globalize_path("res://art/fury_prize.png")) if prize else atlas.save_png(ProjectSettings.globalize_path("res://art/fury_fleet.png")))
+    if not gallery and not prize:bosses.save_png(ProjectSettings.globalize_path("res://art/fury_bosses.png"))
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
     await create_timer(.32).timeout
     quit(status)

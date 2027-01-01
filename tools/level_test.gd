@@ -20,7 +20,7 @@ func run():
     var port=g.dock
     port.path=""
     port.coral.cleared=0
-    check(port.levels.size()==20 and port.levels[0]==1 and port.level_cap(0)==20,"a new ship starts at level 1 under a cap of 20")
+    check(port.levels.size()==port.HULLS.size() and port.levels[0]==1 and port.level_cap(0)==20,"a new ship starts at level 1 under a cap of 20")
     check(port.life_at(0,80)==roundi((300+60*port.LIFE[0])*3.6),"level 80 gives the hull the fifth tier used to give")
     # learning: one stage win at the ship's own level is one level
     var rose=port.gain_xp(0,40+12*1)
@@ -75,7 +75,7 @@ func run():
     var place="user://level-test.cfg"
     port.path=place
     port.coral.cleared=45
-    for i in 20:
+    for i in port.HULLS.size():
         port.tiers[i]=1+i%3
         port.levels[i]=1
         port.xp[i]=0

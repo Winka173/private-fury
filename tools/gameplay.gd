@@ -48,6 +48,10 @@ func run():
         if OS.get_environment("LOW")!="":
             g.player.hp=g.player.max*.13
             await sail(.4)
+        if OS.get_environment("SUNK")!="":
+            # The hull gives way. Chu Tước comes back up.
+            g.player.hp=0
+            await sail(.25)
         if OS.get_environment("STREAM")!="":
             # A current, caught once it has faded in.
             for wait in 200:
@@ -58,6 +62,10 @@ func run():
             for wait in 80:
                 if g.near(g.player.p,15.):break
                 await sail(.2)
+            # WEAK=1: everything near is one shell from sinking.
+            if OS.get_environment("WEAK")!="":
+                for e in g.enemies:
+                    if not e.boss:e.hp=1
             g.r.charge=100.
             g.unleash()
             await sail(float(OS.get_environment("EARLY")) if OS.get_environment("EARLY")!="" else .35)

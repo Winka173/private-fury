@@ -111,7 +111,7 @@ func run():
     ui.select_item("shop_fleet")
     await snap("shipyard-en",16)
     port.english=false
-    for i in 20:
+    for i in port.HULLS.size():
         g.studio.change(g,i)
         await snap("hull"+str(i),8)
         var node=g.views[g.player.id].node

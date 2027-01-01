@@ -1259,7 +1259,7 @@ func targets(y):
     draw_texture_rect(tex("glow"),Rect2(c.x-190,y-70,420,140),false,Color(.0,.05,.08,.80))
     for k in 3:
         var p=Vector2(c.x-72.+92.*k,y)
-        fleet_icon([1,0,20+(Coral.king_of(g.dock.coral.selected) if g.dock.coral else 0)][k],p,[92.,92.,104.][k],Color.WHITE if k==preview_priority else Color(.62,.70,.74))
+        fleet_icon([1,0,KING+(Coral.king_of(g.dock.coral.selected) if g.dock.coral else 0)][k],p,[92.,92.,104.][k],Color.WHITE if k==preview_priority else Color(.62,.70,.74))
         life_bar(Rect2(p+Vector2(-26,30),Vector2(52,9)),[1.,.22,.8][k],RED)
     var at=Vector2(c.x-72.+92.*sight,y)
     var turn=0. if calm() else g.clock*.8
@@ -1524,7 +1524,7 @@ func fleet(port):
     shade(Rect2(0,0,bounds.x,roof+170),Color("021420c8"),true)
     purse(port)
     draw_style_box(flat(Color(.01,.09,.13,.60),20),Rect2(c.x-54,roof+37,108,40))
-    text_at("%d / 20"%(h+1),Vector2(c.x,roof+56),22,Color("ffe3a8"),0,0)
+    text_at("%d / %d"%[h+1,Kit.HULLS.size()],Vector2(c.x,roof+56),22,Color("ffe3a8"),0,0)
     for sign_x in [-1,1]:
         var point=Vector2(c.x+sign_x*(c.x-54),(roof+y)*.5)
         var box=Rect2(point-Vector2.ONE*46,Vector2.ONE*92)
@@ -1536,7 +1536,10 @@ func fleet(port):
     draw_rect(Rect2(0,y+44,bounds.x,bounds.y-y+80),ink)
     quiet_button(Rect2(R-320,y-34,154,84),"Thử lái","shop_test",22)
     quiet_button(Rect2(R-156,y-34,156,84),"Đội tàu","shop_roster",22)
-    bold(Kit.HULLS[h],Vector2(L,y+12),320,44,PAPER,Color("04141b"),-1)
+    # The gem of a diamond ship stands between its name and the keys.
+    var room=284. if Kit.PREMIUM.has(h) else 320.
+    bold(Kit.HULLS[h],Vector2(L,y+12),room,44,PAPER,Color("04141b"),-1)
+    if Kit.PREMIUM.has(h):paint_art("gem",Vector2(L+minf(room,serif.get_string_size(loc(Kit.HULLS[h]),HORIZONTAL_ALIGNMENT_LEFT,-1,44).x)+22,y+13),28)
     fit(Kit.TRAITS[h],Vector2(L,y+62),648,20,Color("ffd88e"),-1)
     fit(Kit.SALVOS[h],Vector2(L,y+87),648,20,ICE,-1)
     # Five berths on one rope. Each names what it adds.
@@ -1609,7 +1612,8 @@ func fleet(port):
         if compare and own and compare!=tier+1:why="Tàu đang ở bậc "+Kit.ROMAN[tier-1]
         fit(why,refit.get_center(),refit.size.x-20,22,Color("b9d0d0"))
     if not own:
-        if Kit.OPEN[h]>0:fit("Nhận khi "+port.requirement(h).to_lower(),refit.get_center(),refit.size.x-20,23,Color("ffd88e"))
+        if Kit.PREMIUM.has(h):fit(port.requirement(h),refit.get_center(),refit.size.x-20,23,Color("ffd88e"))
+        elif Kit.OPEN[h]>0:fit("Nhận khi "+port.requirement(h).to_lower(),refit.get_center(),refit.size.x-20,23,Color("ffd88e"))
         else:quiet_button(refit,port.requirement(h)+"  ›","shop_records",22)
         if port.coral:
             # Or now, for diamonds. A second tap confirms.
@@ -1840,7 +1844,7 @@ func boss_card(t):
         for q in pts:uvs.append(Vector2((q.x-frame.position.x)/frame.size.x,.5+((q.y-frame.position.y)/frame.size.y-.55)*(frame.size.y/frame.size.x)*full.x/full.y))
         draw_polygon(pts,PackedColorArray([Color(1,1,1,show),Color(1,1,1,show),Color(1,1,1,show),Color(1,1,1,show)]),uvs,portrait)
         draw_line(pts[0],pts[3],Color(RED,show),4.,true)
-    else:fleet_icon(20+g.king_id(),Vector2(bounds.x-178+slide,mid-18),330,Color(1,1,1,show))
+    else:fleet_icon(KING+g.king_id(),Vector2(bounds.x-178+slide,mid-18),330,Color(1,1,1,show))
     var title=loc(Coral.BOOK.BOSSES[g.king_id()])
     var words=title.split(" ")
     var cut=int(ceil(words.size()/2.))

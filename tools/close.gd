@@ -15,8 +15,8 @@ func run():
     g.ui.select_item("shop_fleet")
     var cell=Vector2i(500,420)
     for rank in Array(OS.get_environment("RANK").split(",")).map(func(q):return int(q)):
-        var sheet=Image.create(cell.x*4,cell.y*5,false,Image.FORMAT_RGB8)
-        for id in 20:
+        var sheet=Image.create(cell.x*4,cell.y*6,false,Image.FORMAT_RGB8)
+        for id in g.dock.HULLS.size():
             g.dock.tiers[id]=rank
             for i in 6:g.dock.grade[i%4]=i%4
             g.studio.change(g,id)

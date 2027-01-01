@@ -1016,6 +1016,22 @@ const LABELS={
     "Tránh xa sứa con": "Keep clear of her young",
     "Ngôi sao còn ấm": "A star still warm",
     "Đàn sứa dẫn lối": "Jellyfish light the way",
+    "Chỉ mua bằng kim cương": "Sold for diamonds only",
+    "Bạch Hổ": "White Tiger",
+    "Kỳ Lân": "Qilin",
+    "Chu Tước": "Vermilion Bird",
+    "Vồ mồi": "Pounce",
+    "Điềm lành": "Good Omen",
+    "Tái sinh": "Rebirth",
+    "Hổ gầm": "Tiger’s Roar",
+    "Mưa vàng": "Golden Rain",
+    "Cánh lửa": "Wings of Fire",
+    "Húc bằng mũi mạnh gần gấp đôi": "Ramming with the bow hits almost twice as hard",
+    "Vàng mỗi chuyến đi +25%": "+25% gold from every voyage",
+    "Một lần mỗi chuyến, chìm rồi sống lại với 35% máu": "Once a voyage, rises from the deep with 35% hull",
+    "Gầm vang, địch ở gần choáng 2 giây": "A roar stuns nearby enemies for 2 seconds",
+    "Tàu chìm vì loạt pháo này rơi thêm vàng": "Ships sunk by this salvo drop extra gold",
+    "Rải lửa trên nước dọc hai mạn": "Leaves burning water along both sides",
     "Cảm ơn thuyền trưởng": "Thank you, Captain"
 }
 

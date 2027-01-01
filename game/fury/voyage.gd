@@ -309,6 +309,7 @@ func sail(challenge,level_index=-1,kind="story"):
             battery.dispersion.seed=map_seed
             # The daily trial keeps to the first eight seas, or every day to come would change.
             stop_index=(day%8)*10+day%9
+            # The ships on loan stay the first twenty, for the same reason. The rest are only sold.
             pilot=day%20
         elif kind.begins_with("order"):
             var order=kind.to_int()
@@ -576,6 +577,9 @@ func record_sink(foe,element):
         if r.roar%5==0:
             grant("freeze",1.4)
             say("Long hống")
+    if foe.get("gilded",-1.)>=r.time:
+        for i in 4:tidings.coin(self,foe.p+Vector2.from_angle(i*TAU/4.+foe.dir)*1.5)
+        effect(foe.p,"heal","Mưa vàng")
     if r.convoys-before>=5:
         chain_slow=.56
         r.chains_won+=1
@@ -671,6 +675,10 @@ func unleash(point=null):
 
 func salvo_landed(impact):
     if pilot==10 and r.barrage.size()%3==0:area(impact,5.,36.,0)
+    if pilot==21:
+        # Golden rain: what these shells sink, now or within a breath, pays extra.
+        for e in enemies:
+            if e.hp>0 and e.p.distance_to(impact)<=2.8:e.gilded=r.time+1.5
 
 # The sails work by themselves: the dodge slips the rest of a volley after a hit, full sail answers a near miss.
 func sail_skill(full):
@@ -901,6 +909,7 @@ func fight(dt):
     for e in enemies.duplicate():
         if e.hp<=0:enemies.erase(e)
         elif e.boss:alive=true
+    if player.hp<=0 and pilot==22 and not r.get("reborn",false):rise_again()
     if player.hp<=0:
         if r.kind!="demo" and not r.get("revived",false) and market.may_rescue():
             r.revived=true
@@ -910,6 +919,17 @@ func fight(dt):
         kings.fall_tick(self,dt)
         if r.time>=r.fall.until:finish(true)
     elif (not boss_trip and r.time>=r.limit) or (r.boss and not alive):finish(true)
+
+# Vermilion Bird: the first sinking of a voyage is not the last. It comes before the advert's rescue and does not spend it.
+func rise_again():
+    r.reborn=true
+    player.hp=roundi(player.max*.35)
+    grant("shield",2.5)
+    say("Tái sinh")
+    feel.shake=maxf(feel.shake,.4)
+    for i in 9:
+        effect(player.p+(Vector2.from_angle(i*TAU/8.)*2.6 if i else Vector2.ZERO),"burst" if i else "blast")
+        effects[-1].element=0
 
 # One rescue a voyage, earned by watching an advert: half the hull back and a short shield.
 func rescue(yes):
@@ -933,6 +953,7 @@ func finish(won):
     if dock.coral:dock.coral.settle(self,won)
     r.paid=r.gold if won or r.kind=="deep" else int(r.gold*.5)
     if r.get("mate",-1)==1:r.paid=roundi(r.paid*1.2)
+    if pilot==21:r.paid=roundi(r.paid*1.25)
     dock.gold+=r.paid
     for i in r.blue.size():dock.prints[i]+=r.blue[i]
     if r.has("level_me") and r.kind!="day":
@@ -1117,7 +1138,7 @@ func meet(e,n,point,closing,graze):
     if mine:
         r.rams+=1
         var power=88.*strength()*force
-        if pilot in [2,17]:power*=1.8
+        if pilot in [2,17,20]:power*=1.8
         elif "B" in r.sockets and not r.slots[4]:power*=1.35
         if absf(head.dot(n))<.5:power*=1.3
         blow(e,power,point,n)

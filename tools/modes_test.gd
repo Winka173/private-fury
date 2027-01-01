@@ -33,12 +33,12 @@ func run():
     var plan=[]
     for i in 8:plan.append(["day",i])
     for i in 5:plan.append(["order%d"%i,0])
-    for i in 20:plan.append(["demo",i])
+    for i in g.Dock.HULLS.size():plan.append(["demo",i])
     plan.append(["deep",0])
     for row in plan:
         var kind=row[0]
         g.home()
-        port.hull=(row[1]*3+7)%20
+        port.hull=(row[1]*3+7)%g.Dock.HULLS.size()
         port.coral.shift=row[1] if kind=="day" else 0
         if kind=="demo":g.sea_test={"hull":row[1],"tier":0,"sheet":"fleet","slot":0,"index":0,"gun":0,"barrel":0,"priority":0}
         g.sail(false,-1,kind)

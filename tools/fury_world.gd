@@ -89,7 +89,11 @@ func run():
     check(world.cleared==90 and port.tier_cap()==5,"90 levels")
     for i in 15:check(world.owns(i),"unique "+str(i))
     port.records.fill(1)
-    for h in 20:
+    for h in port.HULLS.size():
+        if port.PREMIUM.has(h):
+            check(not port.owned(h),"ninety stages and every feat do not give hull "+str(h))
+            port.coral.diamonds=port.gem_price(h)
+            check(port.buy_ship(h),"buy hull "+str(h))
         check(port.owned(h),"hull "+str(h))
         port.hull=h
         g.home()
@@ -132,7 +136,7 @@ func run():
     check(saved.coral.cleared==90 and saved.coral.depth==5 and saved.tiers==port.tiers and saved.coral.medals==world.medals and saved.kits==port.kits and saved.preset==port.preset,"persist")
     DirAccess.remove_absolute(ProjectSettings.globalize_path(port.path))
     port.path=""
-    print("WORLD 90 routes · 20 hulls · failed ",failed)
+    print("WORLD 90 routes · %d hulls · failed "%port.HULLS.size(),failed)
     if balance:print("Pilot wins ",90-lost.size(),"/90 · lost ",lost)
     else:print("Progression run with shield and extra boss damage after 320s")
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()

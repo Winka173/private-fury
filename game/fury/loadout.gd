@@ -2,17 +2,17 @@ extends RefCounted
 
 const Coral=preload("res://fury/coral.gd")
 const FILE="user://fury-port-v1.cfg"
-const HULLS=["Thuyền Gỗ", "Hải Ưng", "Tê Giác", "Ong Chúa", "Song Kình", "Pháo Đài", "Phi Ngư", "Thiết Giáp", "Hải Tặc", "Lôi Điểu", "Hỏa Long", "U Linh", "Dạ Xoa", "Hải Thần", "Quy Thuyền", "Đô Đốc", "Long Vương", "Cá Đao", "Nộm Rơm", "Lốc Xoáy"]
-const MODEL=[8, 0, 1, 3, 5, 2, 0, 1, 3, 7, 6, 4, 3, 5, 2, 7, 6, 0, 1, 4]
-const ARCHERS=[2, 6, 3, 4, 5, 2, 8, 2, 4, 5, 3, 6, 5, 4, 2, 6, 3, 4, 3, 3]
-const LIFE=[2, 2, 5, 3, 3, 4, 1, 5, 3, 2, 3, 2, 2, 3, 5, 3, 4, 3, 3, 3]
-const SPEED=[3, 5, 3, 2, 3, 1, 5, 2, 3, 4, 3, 4, 4, 3, 1, 2, 2, 4, 3, 3]
-const PAIRS=[1, 1, 1, 1, 1, 3, 1, 2, 2, 1, 2, 1, 2, 2, 3, 2, 3, 1, 2, 2]
-const SLOTS=["T", "S", "B", "T", "TS", "TU", "B", "B", "BT", "BS", "T", "TS", "BS", "TS", "BT", "BTSU", "BSU", "S", "T", "S"]
+const HULLS=["Thuyền Gỗ", "Hải Ưng", "Tê Giác", "Ong Chúa", "Song Kình", "Pháo Đài", "Phi Ngư", "Thiết Giáp", "Hải Tặc", "Lôi Điểu", "Hỏa Long", "U Linh", "Dạ Xoa", "Hải Thần", "Quy Thuyền", "Đô Đốc", "Long Vương", "Cá Đao", "Nộm Rơm", "Lốc Xoáy", "Bạch Hổ", "Kỳ Lân", "Chu Tước"]
+const MODEL=[8, 0, 1, 3, 5, 2, 0, 1, 3, 7, 6, 4, 3, 5, 2, 7, 6, 0, 1, 4, 1, 2, 5]
+const ARCHERS=[2, 6, 3, 4, 5, 2, 8, 2, 4, 5, 3, 6, 5, 4, 2, 6, 3, 4, 3, 3, 4, 4, 4]
+const LIFE=[2, 2, 5, 3, 3, 4, 1, 5, 3, 2, 3, 2, 2, 3, 5, 3, 4, 3, 3, 3, 3, 3, 3]
+const SPEED=[3, 5, 3, 2, 3, 1, 5, 2, 3, 4, 3, 4, 4, 3, 1, 2, 2, 4, 3, 3, 3, 3, 3]
+const PAIRS=[1, 1, 1, 1, 1, 3, 1, 2, 2, 1, 2, 1, 2, 2, 3, 2, 3, 1, 2, 2, 2, 2, 2]
+const SLOTS=["T", "S", "B", "T", "TS", "TU", "B", "B", "BT", "BS", "T", "TS", "BS", "TS", "BT", "BTSU", "BSU", "S", "T", "S", "ST", "TS", "BS"]
 # Length between deck stems in fictional metres. Spars, blades, turrets
 # and figureheads overhang the hull. One simulation unit is five metres.
-const DECK=[6.22, 7.1965, 5.4095, 5.6175, 6.594, 6.22, 6.676, 6.054, 6.3655, 6.3235, 6.4075, 6.262, 5.804, 6.5735, 5.264, 6.9895, 6.3245, 7.3, 5.098, 6.012]
-const LENGTH=[22,28,29,27,31,36,23,32,31,29,32,29,28,34,32,37,38,25,26,30]
+const DECK=[6.22, 7.1965, 5.4095, 5.6175, 6.594, 6.22, 6.676, 6.054, 6.3655, 6.3235, 6.4075, 6.262, 5.804, 6.5735, 5.264, 6.9895, 6.3245, 7.3, 5.098, 6.012, 6.137, 6.2825, 6.677]
+const LENGTH=[22,28,29,27,31,36,23,32,31,29,32,29,28,34,32,37,38,25,26,30,30,31,32]
 const GROWTH=[.74,.80,.87,.935,1.]
 const ROMAN=["I","II","III","IV","V"]
 
@@ -57,13 +57,15 @@ func slot_open(slot):
     if slot==10:return "U" in sockets(hull,tiers[hull])
     return slot>=3 and slot<=6 and slot-1<2*pairs(hull,tiers[hull])
 
-const OPEN=[0, 2, 12, 23, 24, 27, -1, 18, 20, 34, 45, 60, -2, 70, -3, 75, 80, 48, -4, 55]
-const NAMES=["Chắp vá", "Lướt gió", "Lao sừng", "Đàn ong", "Hộ tống", "Xoay pháo", "Rẽ sóng", "Vỏ sắt", "Cướp boong", "Gọi sấm", "Kho thuốc nổ", "Bóng ma", "Liều mạng", "Thủy triều", "Mai rùa", "Hiệu lệnh", "Long hống", "Lưỡi mạn", "Thế thân", "Bão đạn"]
-const SKILLS=["Kiện đầu tăng hai cấp", "Lướt sát 3 lần để bay", "Lái thẳng 2 giây để đâm xuyên tàu nhỏ", "Thả thuyền lửa mỗi 8 giây và khi khép vòng", "Hai tàu đỡ đạn và bắn khi lướt sát", "Bẻ lái gấp khai hỏa cả hai mạn", "Bẻ lái gấp lật tàu nhỏ", "Đạn vào mũi giảm nửa sát thương", "Khép vòng cướp kiện từ tàu yếu", "Khép vòng giật sét cả cụm", "Tàu chìm khi khép vòng nổ lan", "Bẻ lái ẩn mình và để bóng bắn thay", "Lướt sát bắn nhanh hơn, máu thấp gấp đôi", "Khép vòng tạo xoáy hút địch", "Lướt sát hông phản đạn", "Nạp Bão pháo nhanh gấp rưỡi", "Cứ hạ 5 tàu thì mọi tàu địch choáng", "Lướt sượt chém địch và né va chạm", "Bẻ lái để lại tàu giả phát nổ", "Khép vòng bắn tỏa mọi hướng"]
+# Sold for diamonds only: no stage and no feat ever opens these. Their place in OPEN is out of reach on purpose.
+const PREMIUM={20:300,21:400,22:500}
+const OPEN=[0, 2, 12, 23, 24, 27, -1, 18, 20, 34, 45, 60, -2, 70, -3, 75, 80, 48, -4, 55, 999, 999, 999]
+const NAMES=["Chắp vá", "Lướt gió", "Lao sừng", "Đàn ong", "Hộ tống", "Xoay pháo", "Rẽ sóng", "Vỏ sắt", "Cướp boong", "Gọi sấm", "Kho thuốc nổ", "Bóng ma", "Liều mạng", "Thủy triều", "Mai rùa", "Hiệu lệnh", "Long hống", "Lưỡi mạn", "Thế thân", "Bão đạn", "Vồ mồi", "Điềm lành", "Tái sinh"]
+const SKILLS=["Kiện đầu tăng hai cấp", "Lướt sát 3 lần để bay", "Lái thẳng 2 giây để đâm xuyên tàu nhỏ", "Thả thuyền lửa mỗi 8 giây và khi khép vòng", "Hai tàu đỡ đạn và bắn khi lướt sát", "Bẻ lái gấp khai hỏa cả hai mạn", "Bẻ lái gấp lật tàu nhỏ", "Đạn vào mũi giảm nửa sát thương", "Khép vòng cướp kiện từ tàu yếu", "Khép vòng giật sét cả cụm", "Tàu chìm khi khép vòng nổ lan", "Bẻ lái ẩn mình và để bóng bắn thay", "Lướt sát bắn nhanh hơn, máu thấp gấp đôi", "Khép vòng tạo xoáy hút địch", "Lướt sát hông phản đạn", "Nạp Bão pháo nhanh gấp rưỡi", "Cứ hạ 5 tàu thì mọi tàu địch choáng", "Lướt sượt chém địch và né va chạm", "Bẻ lái để lại tàu giả phát nổ", "Khép vòng bắn tỏa mọi hướng", "Húc bằng mũi mạnh gần gấp đôi", "Vàng mỗi chuyến đi +25%", "Một lần mỗi chuyến, chìm rồi sống lại với 35% máu"]
 # What the salvo button adds on each hull, beside the nine shells.
-const SALVO_NAMES=["Vá tàu", "Cất cánh", "Lao húc", "Vỡ tổ", "Hợp kích", "Toàn mạn", "Sóng lật", "Khiên sắt", "Cướp sạch", "Sấm rền", "Biển lửa", "Hồn thuyền", "Cuồng nộ", "Mắt xoáy", "Thu mai", "Tổng công kích", "Long hống", "Lướt chém", "Hình nhân", "Mắt bão"]
-const SALVOS=["Bão pháo  ·  Vá lại 15% thân tàu", "Bão pháo  ·  Bay lên gần 3 giây", "Bão pháo  ·  Lao húc xuyên tàu nhỏ 2 giây", "Bão pháo  ·  Thả sáu thuyền lửa", "Bão pháo  ·  Hai tàu hộ tống bắn dồn 4 giây", "Bão pháo  ·  Nạp đầy pháo, bắn nhanh 4 giây", "Bão pháo  ·  Sóng lớn hất văng và đóng băng địch", "Bão pháo  ·  Dựng khiên 4 giây", "Bão pháo  ·  Cướp ngay mọi tàu yếu trong tầm", "Bão pháo  ·  Sét đánh sáu tàu gần nhất", "Bão pháo  ·  Đạn rơi nổ lan thành biển lửa", "Bão pháo  ·  Ẩn mình, gọi ba bóng tàu bắn thay", "Bão pháo  ·  Nạp đầy pháo, bắn nhanh 6 giây", "Bão pháo  ·  Mở xoáy nước hút địch vào chỗ đạn rơi", "Bão pháo  ·  Dựng khiên, bật ngược đạn quanh tàu", "Bão pháo  ·  Bắn hai loạt liên tiếp", "Bão pháo  ·  Làm choáng mọi tàu địch 2,5 giây", "Bão pháo  ·  Lướt nhanh, không trúng đạn 2,5 giây", "Bão pháo  ·  Thả ba tàu giả hút đạn rồi nổ", "Bão pháo  ·  Bắn tỏa 24 viên ra mọi hướng"]
-const TRAITS=["Chắp vá  ·  Kiện đầu tăng hai cấp", "Lướt gió  ·  Lướt sát 3 lần để bay", "Lao sừng  ·  Lái thẳng 2 giây để đâm xuyên tàu nhỏ", "Đàn ong  ·  Thả thuyền lửa mỗi 8 giây và khi khép vòng", "Hộ tống  ·  Hai tàu đỡ đạn và bắn khi lướt sát", "Xoay pháo  ·  Bẻ lái gấp khai hỏa cả hai mạn", "Rẽ sóng  ·  Bẻ lái gấp lật tàu nhỏ", "Vỏ sắt  ·  Đạn vào mũi giảm nửa sát thương", "Cướp boong  ·  Khép vòng cướp kiện từ tàu yếu", "Gọi sấm  ·  Khép vòng giật sét cả cụm", "Kho thuốc nổ  ·  Tàu chìm khi khép vòng nổ lan", "Bóng ma  ·  Bẻ lái ẩn mình và để bóng bắn thay", "Liều mạng  ·  Lướt sát bắn nhanh hơn, máu thấp gấp đôi", "Thủy triều  ·  Khép vòng tạo xoáy hút địch", "Mai rùa  ·  Lướt sát hông phản đạn", "Hiệu lệnh  ·  Nạp Bão pháo nhanh gấp rưỡi", "Long hống  ·  Cứ hạ 5 tàu thì mọi tàu địch choáng", "Lưỡi mạn  ·  Lướt sượt chém địch và né va chạm", "Thế thân  ·  Bẻ lái để lại tàu giả phát nổ", "Bão đạn  ·  Khép vòng bắn tỏa mọi hướng"]
+const SALVO_NAMES=["Vá tàu", "Cất cánh", "Lao húc", "Vỡ tổ", "Hợp kích", "Toàn mạn", "Sóng lật", "Khiên sắt", "Cướp sạch", "Sấm rền", "Biển lửa", "Hồn thuyền", "Cuồng nộ", "Mắt xoáy", "Thu mai", "Tổng công kích", "Long hống", "Lướt chém", "Hình nhân", "Mắt bão", "Hổ gầm", "Mưa vàng", "Cánh lửa"]
+const SALVOS=["Bão pháo  ·  Vá lại 15% thân tàu", "Bão pháo  ·  Bay lên gần 3 giây", "Bão pháo  ·  Lao húc xuyên tàu nhỏ 2 giây", "Bão pháo  ·  Thả sáu thuyền lửa", "Bão pháo  ·  Hai tàu hộ tống bắn dồn 4 giây", "Bão pháo  ·  Nạp đầy pháo, bắn nhanh 4 giây", "Bão pháo  ·  Sóng lớn hất văng và đóng băng địch", "Bão pháo  ·  Dựng khiên 4 giây", "Bão pháo  ·  Cướp ngay mọi tàu yếu trong tầm", "Bão pháo  ·  Sét đánh sáu tàu gần nhất", "Bão pháo  ·  Đạn rơi nổ lan thành biển lửa", "Bão pháo  ·  Ẩn mình, gọi ba bóng tàu bắn thay", "Bão pháo  ·  Nạp đầy pháo, bắn nhanh 6 giây", "Bão pháo  ·  Mở xoáy nước hút địch vào chỗ đạn rơi", "Bão pháo  ·  Dựng khiên, bật ngược đạn quanh tàu", "Bão pháo  ·  Bắn hai loạt liên tiếp", "Bão pháo  ·  Làm choáng mọi tàu địch 2,5 giây", "Bão pháo  ·  Lướt nhanh, không trúng đạn 2,5 giây", "Bão pháo  ·  Thả ba tàu giả hút đạn rồi nổ", "Bão pháo  ·  Bắn tỏa 24 viên ra mọi hướng", "Bão pháo  ·  Gầm vang, địch ở gần choáng 2 giây", "Bão pháo  ·  Tàu chìm vì loạt pháo này rơi thêm vàng", "Bão pháo  ·  Rải lửa trên nước dọc hai mạn"]
+const TRAITS=["Chắp vá  ·  Kiện đầu tăng hai cấp", "Lướt gió  ·  Lướt sát 3 lần để bay", "Lao sừng  ·  Lái thẳng 2 giây để đâm xuyên tàu nhỏ", "Đàn ong  ·  Thả thuyền lửa mỗi 8 giây và khi khép vòng", "Hộ tống  ·  Hai tàu đỡ đạn và bắn khi lướt sát", "Xoay pháo  ·  Bẻ lái gấp khai hỏa cả hai mạn", "Rẽ sóng  ·  Bẻ lái gấp lật tàu nhỏ", "Vỏ sắt  ·  Đạn vào mũi giảm nửa sát thương", "Cướp boong  ·  Khép vòng cướp kiện từ tàu yếu", "Gọi sấm  ·  Khép vòng giật sét cả cụm", "Kho thuốc nổ  ·  Tàu chìm khi khép vòng nổ lan", "Bóng ma  ·  Bẻ lái ẩn mình và để bóng bắn thay", "Liều mạng  ·  Lướt sát bắn nhanh hơn, máu thấp gấp đôi", "Thủy triều  ·  Khép vòng tạo xoáy hút địch", "Mai rùa  ·  Lướt sát hông phản đạn", "Hiệu lệnh  ·  Nạp Bão pháo nhanh gấp rưỡi", "Long hống  ·  Cứ hạ 5 tàu thì mọi tàu địch choáng", "Lưỡi mạn  ·  Lướt sượt chém địch và né va chạm", "Thế thân  ·  Bẻ lái để lại tàu giả phát nổ", "Bão đạn  ·  Khép vòng bắn tỏa mọi hướng", "Vồ mồi  ·  Húc bằng mũi mạnh gần gấp đôi", "Điềm lành  ·  Vàng mỗi chuyến đi +25%", "Tái sinh  ·  Một lần mỗi chuyến, chìm rồi sống lại với 35% máu"]
 const GUN=["Đại bác","Liên thanh","Pháo chùm","Súng cối"]
 const POWER=[10.,3.,4.,22.]
 const RELOAD=[3.4,1.,3.4,6.]
@@ -76,7 +78,7 @@ const UNLOCK=[3,6,10,-1,-2,-3,15,25,20,30,40,50,60,70,80]
 const DESC=["Đốt cụm tàu","Đóng băng mục tiêu và tàu bên cạnh","Quét neo quanh thân tàu, hất lệch địch","Nổ tách thành 5 quả mìn con","Lướt sát để phản đạn","Tàu yếu đầu hàng và nộp kiện","Phóng sét qua 3 mục tiêu","Đầu độc cả cụm","Đâm chìm tự lấy kiện","Trói bằng xúc tu và gây độc","Đóng băng diện rộng","Quạt lửa bám lâu ở phía mũi","Tàu chìm quay lại giúp 10 giây","Sét lan qua 7 mục tiêu","Kiện nâng pháo tới cấp 4"]
 const ARROW=["Tên thường","Tên móc","Tên xuyên"]
 const COST=[12,56,120,0]
-const COLORS=["dc9e4a","337f96","d18a39","efa629","3bc6cf","a46b47","5cd8cf","8a9fad","ce453c","6ea6eb","e95020","5effcc","ae70df","3382cf","4db08c","eac064","fd7b35","4ed5eb","e6bd67","8b8cfa"]
+const COLORS=["dc9e4a","337f96","d18a39","efa629","3bc6cf","a46b47","5cd8cf","8a9fad","ce453c","6ea6eb","e95020","5effcc","ae70df","3382cf","4db08c","eac064","fd7b35","4ed5eb","e6bd67","8b8cfa","f3f0e8","22ad7c","e2361f"]
 var tiers=[]
 var extra=[]
 var tuning=[]
@@ -198,6 +200,7 @@ func owned(i):
     if i<0 or i>=OPEN.size():return false
     if not coral:return i<2
     if ((int(shop.ships)>>i)&1)==1:return true
+    if PREMIUM.has(i):return false
     return records[-OPEN[i]-1]>=1 if OPEN[i]<0 else coral.cleared>=OPEN[i]
 
 func has_captain(i):return i>=0 and i<CAPTAINS.size() and ((captains>>i)&1)==1
@@ -211,16 +214,20 @@ func hire_captain(i):
 
 # Any ship not yet earned can be bought with diamonds: dearer the later it would have come.
 func gem_price(i):
+    if PREMIUM.has(i):return PREMIUM[i]
     return 150 if OPEN[i]<0 else int(ceil((40+2*OPEN[i])/10.))*10
 
 func buy_ship(i):
     if not coral or owned(i) or coral.diamonds<gem_price(i):return false
     coral.diamonds-=gem_price(i)
     shop.ships=int(shop.ships)|(1<<i)
+    # No stage will ever fit these out, so they take the guns of the ship you sail.
+    if PREMIUM.has(i):coral.inherit_kit(self,i)
     muster()
     return true
 
 func requirement(i):
+    if PREMIUM.has(i):return "Chỉ mua bằng kim cương"
     if OPEN[i]<0:return ["Thắng với 5 vòng","Thắng với 30 lướt sát","Thắng trùm bằng tàu 2 ô pháo","Hạ 5 tàu trong một vòng"][-OPEN[i]-1]
     return "Qua ải %02d"%OPEN[i]
 
@@ -336,6 +343,8 @@ func restore_fleet(f):
     var learnt=f.get_value("fleet","xp",[])
     for i in levels.size():
         if ranks is Array and i<ranks.size() and ranks[i] is int:levels[i]=clampi(ranks[i],1,level_cap(i))
+        # A ship added since this save was written starts at level 1, like any ship not yet owned.
+        elif ranks is Array and ranks.size()>=20 and i>=ranks.size():levels[i]=1
         else:levels[i]=mini(coral.cleared+1,level_cap(i))
         if learnt is Array and i<learnt.size() and learnt[i] is int:xp[i]=clampi(learnt[i],0,level_need(levels[i])-1)
     muster()

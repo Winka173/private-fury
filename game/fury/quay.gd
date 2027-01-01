@@ -169,7 +169,7 @@ func port_ui(port):
         var tip=Vector2(L+wide+24,y+20)
         if story.cleared:draw_polyline(PackedVector2Array([tip+Vector2(-5,-10),tip+Vector2(5,0),tip+Vector2(-5,10)]),Color("ffd88e"),4.,true)
         var fleet_size=0
-        for i in 20:fleet_size+=int(port.owned(i))
+        for i in Kit.HULLS.size():fleet_size+=int(port.owned(i))
         if fleet_size>signs.fleet_seen:new_dot(tip+Vector2(26,0))
         if can_refit(h):leaf_button(yard_key,"Nâng tàu","shop_fleet",23)
         else:quiet_button(yard_key,"Xưởng tàu","shop_fleet",22)
@@ -246,18 +246,19 @@ func roster(port):
     var L=col_l()
     var B=base()
     var w=162.
-    var tall=138.
-    var y=B-(5*tall+188.)
+    var lines=ceili(Kit.HULLS.size()/4.)
+    var tall=minf(138.,(B-roof-300.)/lines)
+    var y=B-(lines*tall+188.)
     purse(port)
     shelf(y)
     var count=0
-    for i in 20:count+=int(port.owned(i))
-    heading("Đội tàu","",y-6,"%d / 20 tàu"%count)
+    for i in Kit.HULLS.size():count+=int(port.owned(i))
+    heading("Đội tàu","",y-6,"%d / %d tàu"%[count,Kit.HULLS.size()])
     if count!=signs.fleet_seen:
         signs.fleet_seen=count
         signs.save()
     var show_up=clampf(enter*1.6,0.,1.)
-    for i in 20:
+    for i in Kit.HULLS.size():
         var box=Rect2(L+(i%4)*w,y+48+int(i/4)*tall,w,tall)
         var mid=box.get_center()
         var own=port.owned(i)
@@ -271,11 +272,14 @@ func roster(port):
         fit(Kit.HULLS[i],mid+Vector2(0,35),w-10,20,Color("ffd88e") if here else (PAPER if own else Color("8fabad")))
         var note="Bậc "+Kit.ROMAN[rank-1]
         if roster_rank:note="%.0f m  ·  %d ô"%[Kit.meters(i,rank),Kit.slot_count(i,rank)]
+        elif not own and Kit.PREMIUM.has(i):note=str(Kit.PREMIUM[i])
         elif not own:note="Ải %d"%Kit.OPEN[i] if Kit.OPEN[i]>0 else "Chiến tích"
         text_at(note,mid+Vector2(0,56),18,Color("ffd88e") if here else Color("8fabad"),0,0)
+        # A small gem marks the ships that only diamonds buy.
+        if Kit.PREMIUM.has(i):paint_art("gem",box.position+Vector2(26,24) if own or roster_rank else mid+Vector2(-34,55),22)
         if own and can_refit(i) and not roster_rank:up_mark(box.position+Vector2(w-24,22),.8)
         buttons.append([box,"shop_view"+str(i)])
-    var foot=y+5*tall+66.
+    var foot=y+lines*tall+66.
     chevron(Rect2(L,foot,92,92))
     for j in 6:
         var box=Rect2(L+104+(j*88+16 if j else 0),foot+2,88 if j else 104,88)
@@ -351,7 +355,7 @@ func crowns_book(port):
             var frame=Rect2(mid-Vector2(56,94),Vector2(112,118))
             draw_style_box(flat(Color("ffd27a") if mine else Color("3b5a63"),12),frame.grow(3))
             fill_with(self,portrait,frame,Color.WHITE if met else Color(.10,.18,.23),.35)
-        else:fleet_icon(20+i,mid-Vector2(0,26),160,Color.WHITE if met else Color(.10,.20,.26))
+        else:fleet_icon(KING+i,mid-Vector2(0,26),160,Color.WHITE if met else Color(.10,.20,.26))
         fit(Coral.BOOK.BOSSES[i] if met else "Ải %d"%(Coral.lair(i)+1),mid+Vector2(0,50),w-8,19,PAPER if met else Color("8fabad"))
         if mine:text_at("Đã hạ",mid+Vector2(0,84),18,Color("ffd88e"),0,0)
         elif met and prize:
@@ -501,7 +505,7 @@ func orders(port):
     # The words sit on the painting: a soft dark band keeps them readable on bright skies.
     shade(Rect2(box.position+Vector2(30,3),Vector2(160,114)),Color(.01,.06,.10,.72),false,true)
     shade(Rect2(box.position+Vector2(190,3),Vector2(480,114)),Color(.01,.06,.10,.72))
-    fleet_icon(20+zone,box.position+Vector2(94,58),190,Color.WHITE if open else Color(.4,.5,.55))
+    fleet_icon(KING+zone,box.position+Vector2(94,58),190,Color.WHITE if open else Color(.4,.5,.55))
     bold("Đại trùm tuần",box.position+Vector2(188,30),430,27,PAPER,Color(.02,.07,.10,.9),-1)
     text_at(Coral.BOOK.BOSSES[zone]+"  ·  "+"Bản tuần, máu dày hơn",box.position+Vector2(188,62),20,PAPER,-1,4)
     text_at("Thưởng 3 mảnh thức tỉnh" if open else "Đã nhận thưởng tuần",box.position+Vector2(188,92),20,Color("ffe08a"),-1,4)

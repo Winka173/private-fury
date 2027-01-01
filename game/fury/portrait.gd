@@ -3,6 +3,10 @@ extends "res://hud.gd"
 const Kit=preload("res://fury/loadout.gd")
 const Coral=preload("res://fury/coral.gd")
 const FLEET_ATLAS=preload("res://art/fury_fleet.png")
+# The ships sold for diamonds have their own small sheet: a ship a column, a tier a row.
+const PRIZE_ATLAS=preload("res://art/fury_prize.png")
+# fleet_icon draws a ship by its number and a king by KING + his.
+const KING=100
 var english=preload("res://fury/english.gd").new()
 var sheet=""
 var preview_stop=0
@@ -595,11 +599,15 @@ func fleet_icon(i,mid,w,tint,rank=1):
 
 func stamp_icon(node,i,mid,w,tint,rank=1):
     var area=Vector2(w,w*.8125)
-    if i>=20 and w>200.:
+    if i>=KING and w>200.:
         # Large boss portraits have their own sheet.
-        node.draw_texture_rect_region(preload("res://art/fury_bosses.png"),Rect2(mid-area*.5,area),Rect2(768*((i-20)%4),624*int((i-20)/4),768,624),tint)
+        node.draw_texture_rect_region(preload("res://art/fury_bosses.png"),Rect2(mid-area*.5,area),Rect2(768*((i-KING)%4),624*int((i-KING)/4),768,624),tint)
         return
-    var index=i+80 if i>=20 else i+20*(rank-1)
+    if i>=20 and i<KING:
+        var part=PRIZE_ATLAS.get_size()/Vector2(3.,5.)
+        node.draw_texture_rect_region(PRIZE_ATLAS,Rect2(mid-area*.5,area),Rect2(part*Vector2(i-20,rank-1),part),tint)
+        return
+    var index=i-KING+100 if i>=KING else i+20*(rank-1)
     # Works for any atlas resolution with nine columns and thirteen rows.
     var cell=Vector2(FLEET_ATLAS.get_width()/9.,FLEET_ATLAS.get_height()/13.)
     var source=Rect2(cell*Vector2(index%9,int(index/9)),cell)

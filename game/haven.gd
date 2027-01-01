@@ -93,10 +93,10 @@ func person(g,role,dress,at,face,work,lift=0.):
 
 # Ships you own but do not sail today.
 func moor(g,dock):
-    if not dock or not dock.has_method("owned") or dock.tiers.size()<20:return
+    if not dock or not dock.has_method("owned") or dock.tiers.size()<HULLS.NAME.size():return
     var berth=[Vector2(10.3,-1.6),Vector2(8.6,-5.4),Vector2(12.6,-3.9),Vector2(-6.8,3.4)]
     var mine=[]
-    for i in 20:
+    for i in HULLS.NAME.size():
         if i!=dock.hull and dock.owned(i):mine.append(i)
     mine.sort_custom(func(a,b):return dock.tiers[a]*100-a%7>dock.tiers[b]*100-b%7)
     for i in mine:

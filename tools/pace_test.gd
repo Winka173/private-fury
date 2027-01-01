@@ -80,7 +80,7 @@ func run():
         port.gold=300+i*420
         for gun in 4:
             while port.upgrade(gun):pass
-        for h in 20:
+        for h in port.HULLS.size():
             if port.OPEN[h]>=0 and port.OPEN[h]<=i and h in [0,1,2,4,8,13,15]:port.hull=h
         # The hand keeps its ship where the voyage stands: tier by the seas cleared, level by the stage.
         port.tiers[port.hull]=port.tier_cap()

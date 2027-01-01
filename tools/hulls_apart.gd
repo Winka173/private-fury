@@ -63,7 +63,7 @@ func run():
     var trader=0.
     # Every hull on two ordinary routes, then the kings at a coarse step.
     var plan=[]
-    for h in 20:
+    for h in port.HULLS.size():
         plan.append([h,(h*7+3)%80/10*10+(h%9),1/60.,45.])
         plan.append([h,(h*3+1)%8*10+9 if h%7!=6 else [84,89][int(h/7)%2],.05 if h%2 else 1/30.,45.])
     # Level 1 against the ghost ship: nobody sinks, and in this fight he turns solid on top of four escorts.
@@ -153,7 +153,7 @@ func run():
     check(met>50 and trader<=TOLERANCE,"player inside a trader by %.3f, %d meetings"%[trader,met])
     print("HULLS traders met %d steps · deepest %.3f"%[met,trader])
     check(longest_stop<2.5,"player held still for %.1f s"%longest_stop)
-    print("HULLS 20 hulls · %d fights · %d steps · %d contacts · deepest %.3f (%s) · over tolerance %d"%[plan.size(),frames,contacts,worst,where,clip])
+    print("HULLS %d hulls · %d fights · %d steps · %d contacts · deepest %.3f (%s) · over tolerance %d"%[port.HULLS.size(),plan.size(),frames,contacts,worst,where,clip])
     print("HULLS longest stop %.2f s · longest rub on one ship %.2f s · most shape tests %d · solver mean %.0f us · peak %d us · %d steps over 1 ms · failed %d"%[longest_stop,longest_grip,g.hulls.peak_tests,float(micro)/frames,peak,slow,failed])
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
     await create_timer(.3).timeout

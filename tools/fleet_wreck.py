@@ -5,7 +5,7 @@ import numpy as np
 from fracture310 import clip,cap
 from fleet20 import SHIPS
 import geometry as geo
-FACTIONS=sorted(set('corsair_1 wood_2 corsair_3 decoy_2 saw_2 rhino_3 thunder_2 storm_2 thunder_4 eagle_2 tide_2 iron_3 fire_2 demon_1 fire_4 ghost_1 ghost_2 ghost_4 fish_3 twins_2 tide_4 demon_3 hive_2 emperor_4 emperor_2 wood_3 corsair_5 ghost_5'.split()))
+FACTIONS=sorted(set('corsair_1 wood_2 corsair_3 decoy_2 saw_2 rhino_3 thunder_2 storm_2 thunder_4 eagle_2 tide_2 iron_3 fire_2 demon_1 fire_4 ghost_1 ghost_2 ghost_4 fish_3 twins_2 tide_4 demon_3 hive_2 emperor_4 emperor_2 wood_3 corsair_5 ghost_5 tiger_3 qilin_3 phoenix_3'.split()))
 BEAM={s[0]:s[8] for s in SHIPS}
 if __name__=='__main__':
     for name in FACTIONS:
