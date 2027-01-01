@@ -888,8 +888,20 @@ func shelf(story):
     ui.chevron(Rect2(left,by,92,h))
     var main=Rect2(left+104,by,right-left-104,h)
     if i<=story.cleared:
-        var c=ui.solid_button(main,"gold","route")
-        ui.bold("Chọn ải %02d"%(i+1),c,main.size.x-40,32,Color("4a2505"))
+        var again=i<story.cleared
+        var wide=main.size.x-(196. if again else 0.)
+        var c=ui.solid_button(Rect2(main.position,Vector2(wide,h)),"gold","route")
+        ui.bold("Chọn ải %02d"%(i+1),c,wide-40,32,Color("4a2505"))
+        if again:
+            # The same stage, fifteen levels harder, for diamonds once.
+            var box=Rect2(main.end.x-186,by,186,h)
+            var mid=box.get_center()
+            ui.quiet_button(box,"","shop_elite")
+            ui.bold("Tinh anh",mid-Vector2(0,17),170,23,Color("ffb8a6"))
+            if story.elite[i]:ui.text_at("Đã thắng",mid+Vector2(0,19),18,LEAF,0,0)
+            else:
+                ui.paint_art("gem",mid+Vector2(-18,19),32)
+                ui.bold("+%d"%story.ELITE_GEMS[int(i%10==9)],mid+Vector2(2,18),80,21,Color("fff6e2"),Color(0,0,0,0),-1)
     else:
         ui.draw_style_box(ui.flat(Color(1,1,1,.05),18),main)
         ui.paint_art("lock",Vector2(main.position.x+44,main.get_center().y),46)

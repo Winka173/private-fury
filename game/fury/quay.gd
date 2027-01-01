@@ -144,12 +144,19 @@ func port_ui(port):
         bold("Ra khơi",solid_button(go,"gold","short"),400,46,Color("4a2505"))
         return
     if story:
-        for i in 2:
+        for i in 4:
             if story.cleared<1:continue
             var b=Vector2(L+34,y-164-i*96)
-            round_key(b,38,["feats","journal"][i])
+            round_key(b,38,["feats","journal","shop_duty","shop_crew"][i])
             if i==0:badge(5,b,46,OCHRE)
-            else:paint_art("scroll",b,56)
+            elif i==1:paint_art("scroll",b,56)
+            elif i==3:
+                var face=painting("cap%d"%maxi(0,port.captain))
+                if face:draw_texture_rect(face,Rect2(b-Vector2(27,27),Vector2(54,54)),false)
+                if port.captain<0:new_dot(b+Vector2(26,-26))
+            else:
+                paint_art("chest0",b,52)
+                if port.duties.waiting(story.today())>0:new_dot(b+Vector2(26,-26))
         goal_bar(goal(),Rect2(L,y-112,R-L,92),"goal")
     else:quiet_button(Rect2(L,y-112,R-L,88),"‹  Về chiến dịch","switch",24)
     shelf(y)
@@ -644,6 +651,84 @@ func credits_page():
     chevron(Rect2(L,B-122.,92,92),"set_credits")
 
 # Real money, and the free gems of the day. Every row is one thing with its price on the right.
+# The captain's table: five faces, one at the helm.
+func crew_page(port):
+    var L=col_l()
+    var R=col_r()
+    var B=base()
+    purse(port)
+    var y=B-900.
+    shelf(y)
+    heading("Thuyền trưởng","Một người cầm lái cả đội tàu",y-6)
+    y+=92.
+    for i in Kit.CAPTAINS.size():
+        var on=port.captain==i
+        draw_style_box(flat(Color(1.,.83,.5,.18) if on else Color(1,1,1,.06),18),Rect2(L,y,R-L,124))
+        var face=painting("cap%d"%i)
+        if face:draw_texture_rect(face,Rect2(L+10,y+10,104,104),false)
+        bold(Kit.CAPTAINS[i][0],Vector2(L+128,y+44),300,28,PAPER,Color("04141b"),-1)
+        fit(Kit.CAPTAINS[i][1],Vector2(L+128,y+84),300,20,Color("ffd88e"),-1)
+        var act=Rect2(R-206,y+18,196,88)
+        if on:text_at("Đang cầm lái",act.get_center(),20,Color("ffd88e"),0,0)
+        elif port.has_captain(i):quiet_button(act,"Chọn","shop_mate%d"%i,22)
+        else:
+            var fee=Kit.CAPTAIN_FEE[i]
+            var mid=solid_button(act,"gold","shop_mate%d"%i)
+            if hire_for==100+i and g.clock-hire_at<3.:bold("Chạm lần nữa",mid,180,22,Color("4a2505"))
+            else:
+                paint_art("gem",mid-Vector2(30,0),40)
+                bold(str(fee),mid+Vector2(-4,0),100,28,Color("4a2505") if port.coral.diamonds>=fee else Color("a3200f"),Color(0,0,0,0),-1)
+        y+=134.
+    chevron(Rect2(L,B-122.,92,92))
+
+var duty_tab=0
+# Gifts and jobs: one page, three leaves.
+func duty_page(port):
+    var L=col_l()
+    var R=col_r()
+    var B=base()
+    var book=port.duties
+    var now=port.coral.today()
+    book.roll(now)
+    purse(port)
+    var y=B-900.
+    shelf(y)
+    heading("Quà và nhiệm vụ","",y-6)
+    tabs(["Điểm danh","Hằng ngày","Hằng tuần"],["shop_dtab0","shop_dtab1","shop_dtab2"],duty_tab,y+82)
+    y+=184.
+    if duty_tab==0:
+        var w=(R-L-30.)/4.
+        var open=book.gift_ready(now)
+        for i in 7:
+            var box=Rect2(L+(i%4)*(w+10),y+int(i/4)*176,w if i<6 else 2*w+10,166)
+            var took=i<book.step or (not open and book.step==0)
+            var here=open and i==book.step
+            draw_style_box(flat(Color(1.,.83,.5,.24) if here else Color(1,1,1,.06),18),box)
+            var mid=box.get_center()
+            fit("Ngày %d"%(i+1),mid-Vector2(0,58),w-16,20,Color("ffd88e") if here else Color("b9d0d0"))
+            paint_art("gem" if book.GIFTS[i][0] else "coin",mid-Vector2(0,6),58 if i<6 else 72,Color(1,1,1,.45) if took else Color.WHITE)
+            bold("+"+coins_text(book.GIFTS[i][1]),mid+Vector2(0,52),w-16,24,Color(PAPER,.5) if took else PAPER)
+            if took:draw_texture_rect(painting("ic_check"),Rect2(box.end-Vector2(46,46),Vector2(38,38)),false)
+        var act=Rect2(L,y+368,R-L,104)
+        if open:bold("Nhận quà ngày %d"%(book.step+1),solid_button(act,"gold","shop_gift"),560,36,Color("4a2505"))
+        else:fit("Quà kế tiếp vào ngày mai",act.get_center(),560,22,Color("b9d0d0"))
+    else:
+        var weekly=duty_tab==2
+        for i in 3:
+            var job=book.job(i,weekly)
+            var have=book.have(i,weekly)
+            market_row(y,"gem",job[2],"Thưởng %d kim cương"%(book.WEEK_GEMS if weekly else book.DAY_GEMS))
+            var track=Rect2(L+104,y+90,330,6)
+            draw_style_box(flat(Color(0,0,0,.45),3),track)
+            if have>0:draw_style_box(flat(Color("7fd4ff"),3),Rect2(track.position,Vector2(maxf(6.,track.size.x*have/job[1]),6)))
+            var act=Rect2(R-196,y+8,196,88)
+            if book.taken(i,weekly):text_at("Đã nhận",act.get_center(),22,LEAF.lightened(.2),0,0)
+            elif book.ready(i,weekly):bold("Nhận",solid_button(act,"green","shop_job%d"%i),160,30,Color.WHITE,Color("173c12"))
+            else:bold("%s / %s"%[coins_text(have),coins_text(job[1])],act.get_center(),180,24,Color("b9d0d0"))
+            y+=112.
+        fit("Đổi mới mỗi tuần" if weekly else "Đổi mới mỗi ngày",Vector2(L,y+20),R-L,20,Color("b9d0d0"),-1)
+    chevron(Rect2(L,B-122.,92,92))
+
 var market_tab=0
 func market_page(port):
     var L=col_l()
@@ -1124,6 +1209,58 @@ func workshop(action_id,n):
     if action_id=="market":
         sheet="market"
         market_tab=0
+        return
+    if action_id=="crew":
+        sheet="crew"
+        return
+    if action_id.begins_with("mate"):
+        var port=g.dock
+        if n<0 or n>=Kit.CAPTAINS.size() or port.captain==n:return
+        if not port.has_captain(n):
+            var fee=Kit.CAPTAIN_FEE[n]
+            if port.coral.diamonds<fee:
+                poor("Thiếu %d kim cương"%(fee-port.coral.diamonds))
+                return
+            if hire_for!=100+n or g.clock-hire_at>3.:
+                hire_for=100+n
+                hire_at=g.clock
+                return
+            hire_for=-1
+            port.hire_captain(n)
+            sound("gem")
+        port.captain=n
+        g.persist()
+        feedback(Kit.CAPTAINS[n][0]+"  ·  "+Kit.CAPTAINS[n][1])
+        return
+    if action_id=="elite":
+        var stop=preview_stop
+        if stop<0 or stop>=g.dock.coral.cleared:return
+        sheet=""
+        g.sail(stop%10==9,stop,"elite")
+        return
+    if action_id=="duty":
+        sheet="duty"
+        duty_tab=0 if g.dock.duties.gift_ready(g.dock.coral.today()) else 1
+        return
+    if action_id.begins_with("dtab"):
+        duty_tab=clampi(n,0,2)
+        return
+    if action_id=="gift":
+        var gift=g.dock.duties.claim_gift(g.dock.coral.today())
+        if gift.is_empty():return
+        if gift[0]:g.dock.coral.diamonds+=gift[1]
+        else:g.dock.gold+=gift[1]
+        g.persist()
+        sound("gem" if gift[0] else "coin")
+        feedback("+%s %s"%[coins_text(gift[1]),"kim cương" if gift[0] else "vàng"])
+        return
+    if action_id.begins_with("job"):
+        var gems=g.dock.duties.claim(n,duty_tab==2)
+        if gems<=0:return
+        g.dock.coral.diamonds+=gems
+        g.persist()
+        sound("gem")
+        feedback("+%d kim cương"%gems)
         return
     if action_id.begins_with("mtab"):
         market_tab=clampi(n,0,2)

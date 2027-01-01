@@ -259,6 +259,46 @@ func scenes():
         ["market",func():
             fresh(46)
             press(["shop_market"]),16],
+        ["crew",func():
+            fresh(46)
+            port.captains=3
+            port.captain=1
+            port.coral.diamonds=60
+            press(["shop_crew"]),16],
+        ["crew-ask",func():
+            fresh(46)
+            port.captains=1
+            port.captain=-1
+            port.coral.diamonds=60
+            press(["shop_crew","shop_mate2"]),16],
+        ["sails-more",func():
+            fresh()
+            port.coral.diamonds=60
+            press(["shop_depot","shop_sailpage","shop_cloth6"]),24],
+        ["sails-last",func():
+            fresh()
+            press(["shop_depot","shop_sailpage","shop_sailpage","shop_cloth9"]),24],
+        ["duty",func():
+            fresh(46)
+            port.duties.step=3
+            port.duties.gift_day=-1
+            press(["shop_duty"]),16],
+        ["duty-taken",func():
+            fresh(46)
+            port.duties.gift_day=port.coral.today()
+            press(["shop_duty","shop_dtab0"]),16],
+        ["duty-day",func():
+            fresh(46)
+            port.duties.roll(port.coral.today())
+            port.duties.done=[port.duties.job(0)[1],4,0]
+            port.duties.paid=[0,0,0]
+            press(["shop_duty","shop_dtab1"]),16],
+        ["duty-week",func():
+            fresh(46)
+            port.duties.roll(port.coral.today())
+            port.duties.week_done=[port.duties.job(0,true)[1],port.duties.job(1,true)[1],1]
+            port.duties.week_paid=[1,0,0]
+            press(["shop_duty","shop_dtab2"]),16],
         ["market-packs",func():
             fresh(46)
             press(["shop_market","shop_mtab1"]),16],
@@ -283,6 +323,14 @@ func scenes():
         ["chart",func():
             fresh()
             press(["chart"]),24],
+        ["chart-elite",func():
+            fresh()
+            port.coral.elite[43]=1
+            press(["chart","stop44"]),24],
+        ["chart-elite-won",func():
+            fresh()
+            port.coral.elite[43]=1
+            press(["chart","stop43"]),24],
         ["chart-new",func():
             fresh(0)
             press(["chart"]),90],

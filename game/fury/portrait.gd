@@ -264,6 +264,8 @@ func _draw():
         elif sheet=="voyages":voyages(g.dock)
         elif sheet=="depot":depot(g.dock)
         elif sheet=="market":market_page(g.dock)
+        elif sheet=="duty":duty_page(g.dock)
+        elif sheet=="crew":crew_page(g.dock)
         elif sheet=="orders":orders(g.dock)
         elif sheet=="chart":route_map(g.dock.coral)
         elif sheet=="feats":feats_book(g.dock.coral)
@@ -317,6 +319,8 @@ func voyages(_port):pass
 func depot(_port):pass
 func market_page(_port):pass
 func rescue_ui():pass
+func duty_page(_port):pass
+func crew_page(_port):pass
 func orders(_port):pass
 func route_map(_story):pass
 func feats_book(_story):pass

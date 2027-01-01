@@ -312,6 +312,9 @@ func sail(challenge,level_index=-1,kind="story"):
         elif kind=="deep":
             if dock.coral.cleared<80:return
             stop_index=78
+        elif kind=="elite":
+            # Only a stage already won can be sailed again at the harder mark.
+            if stop_index<0 or stop_index>=dock.coral.cleared:return
         elif stop_index>mini(79,dock.coral.cleared):return
         challenge=stop_index%10==9
     run_type=kind
@@ -329,7 +332,7 @@ func sail(challenge,level_index=-1,kind="story"):
         "boxes":0,"grazes":0,"chain":0,"last_graze":-10.,"burst":0,"stage":1,
         "fork":[],"skipped":[],"rough":false,"chosen":[],"blue":[0,0,0,0],"unique_at":3.,
         "prize_at":32.,"phase_span":80. if boss_trip else 90.,"next_wave":5.,"mine_at":6.})
-    r.merge({"kind":kind,"day":day,"floor":1,"curses":0,"tier":tier,"units":dock.guns_for(pilot,tier),"sockets":Dock.sockets(pilot,tier),
+    r.merge({"mate":dock.captain if dock.coral and kind not in ["day","demo"] else -1,"kind":kind,"day":day,"floor":1,"curses":0,"tier":tier,"units":dock.guns_for(pilot,tier),"sockets":Dock.sockets(pilot,tier),
         "slots":dock.extra[pilot].duplicate() if dock.coral else [0,0,0,0,0,0,0,-1],
         "tune":dock.tuning[pilot].duplicate() if dock.coral else [0,0,0,0,0,0,0,0,0,0,0,0],
         "grades":dock.grade.duplicate(),"arrow":dock.arrow,"arrow_grade":dock.arrow_grade,"forks":dock.fork.duplicate(),
@@ -372,7 +375,9 @@ func sail(challenge,level_index=-1,kind="story"):
         r.next_wave=8. if stop_index<2 else 5.
     r.charge=0.
     r.stats.fill(0)
-    r.stats[3]=dock.speed_bonus(pilot,tier)
+    # The captain at the helm sails with the player's own ship, never with a borrowed one.
+    var mate=dock.captain if dock.coral and kind not in ["day","demo"] else -1
+    r.stats[3]=dock.speed_bonus(pilot,tier)+(6 if mate==4 else 0)
     dock.cycle.prepare(self)
     r.awake=0 if kind=="day" else dock.cycle.awoken
     for id in r.uniques:
@@ -389,9 +394,9 @@ func sail(challenge,level_index=-1,kind="story"):
     player.beam=studio.Hulls.BEAM[pilot]
     # Levels: the enemy's comes from the stage, yours from the ship. Borrowed ships sail at the stage's level.
     if dock.coral and stop_index>=0:
-        r.level_foe=80 if kind=="deep" else mini(150,stop_index+1+(15 if kind.begins_with("order") else 0))
+        r.level_foe=80 if kind=="deep" else mini(150,stop_index+1+(15 if kind.begins_with("order") or kind=="elite" else 0))
         r.level_me=r.level_foe if kind in ["day","demo"] else dock.levels[pilot]
-        player.max=Dock.life_at(pilot,r.level_me)
+        player.max=roundi(Dock.life_at(pilot,r.level_me)*(1.1 if mate==0 else 1.))
     else:player.max=roundi((300+60*Dock.LIFE[pilot])*(1.+.65*(tier-1)))
     player.hp=player.max
     if kind=="deep":
@@ -920,18 +925,21 @@ func finish(won):
         return
     if dock.coral:dock.coral.settle(self,won)
     r.paid=r.gold if won or r.kind=="deep" else int(r.gold*.5)
+    if r.get("mate",-1)==1:r.paid=roundi(r.paid*1.2)
     dock.gold+=r.paid
     for i in r.blue.size():dock.prints[i]+=r.blue[i]
     if r.has("level_me") and r.kind!="day":
         # The ship that sailed learns from the voyage, more from a win.
-        var earned=roundi((40+12*r.level_foe)*(1. if won else .4))
+        var earned=roundi((40+12*r.level_foe)*(1. if won else .4)*(1.25 if r.get("mate",-1)==2 else 1.))
         var rose=dock.gain_xp(pilot,earned)
         # A ship at the cap of its tier learns nothing, so nothing is announced.
         if rose:r.gifts.append("Lên cấp %d"%dock.levels[pilot])
         elif dock.levels[pilot]<dock.level_cap(pilot):r.gifts.append("+%d kinh nghiệm tàu"%earned)
         dock.muster()
     dock.voyages+=1
-    if dock.coral:dock.cycle.played+=1
+    if dock.coral:
+        dock.cycle.played+=1
+        dock.duties.tally(dock.coral.today(),{"kills":r.kills,"grazes":r.grazes,"boxes":r.boxes,"gold":r.paid,"trips":1,"wins":int(won),"kings":int(won and boss_trip)})
     if won:dock.wins+=1
     dock.journal.record(self,int(won))
     persist()
@@ -963,6 +971,7 @@ func anchor_sweep(dt,quarry):
 func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false):
     if e.has("yielded"):return
     if e.get("protected",0.)>r.time and not r.get("in_loop",false):amount*=.48
+    if r.get("mate",-1)==3:amount*=1.08
     # A king grows fiercer at two thirds and at one third of his hull. Each step costs him a crate.
     var act=kings.act_of(e) if e.hp>0 and e.boss and e.has("parts") else 0
     super.hit(e,amount,element,point,axis,height,arrow)

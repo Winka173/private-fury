@@ -27,8 +27,12 @@ var pops={}
 var reach_seen=18.
 var sail_pick=-1
 const MARGIN={"disc":78,"frame":72,"plaque":40,"tile":18,"rim":18,"rim_bold":18,"track":12,"fill":9,"pill":22,"btn_gold":26,"btn_green":26,"btn_wood":26,"btn_red":26,"btn_off":26}
-const SAILS=["Buồm gốc","Buồm Ánh Trăng","Buồm Đỏ","Buồm Mặt Trời","Buồm Tinh Vân"]
-const SAILCOL=[Color("e9dcc0"),Color("93caff"),Color("e55938"),Color("ecd176"),Color("af85ff")]
+const SAILS=["Buồm gốc","Buồm Ánh Trăng","Buồm Đỏ","Buồm Mặt Trời","Buồm Tinh Vân","Buồm Ngọc Bích","Buồm San Hô","Buồm Hắc Kỳ","Buồm Bạch Kim","Buồm Hoàng Gia"]
+const SAILCOL=[Color("e9dcc0"),Color("93caff"),Color("e55938"),Color("ecd176"),Color("af85ff"),Color("3fc9a0"),Color("ff8fa3"),Color("3a4152"),Color("f2f6ff"),Color("2f55d4")]
+# The shelf shows four sails and a key to the next four.
+const SAILROW=[0,2,3,1,4,5,6,7,8,9]
+const SAILFEE={2:750,3:10,5:15,6:15,7:20,8:20,9:30}
+var sail_page=0
 const TOOLART=[["ram","gun0"],["mine","buoy"],["sail0","sail1"]]
 
 func _ready():
@@ -556,6 +560,9 @@ func workshop(action_id,n):
         g.studio.sweep_at=g.clock
         pop("s"+str(n))
         sound("sail",1.1)
+    elif action_id=="sailpage":
+        sail_page=(sail_page+1)%3
+        sound("stick36",1.2,-10.)
     elif action_id=="hoist":
         var paid=""
         if not sail_owned(sail_pick):
@@ -572,6 +579,13 @@ func workshop(action_id,n):
                     return
                 story.diamonds-=10
                 port.skins|=2
+            elif sail_pick>=5:
+                var fee=SAILFEE[sail_pick]
+                if story.diamonds<fee:
+                    poor("Thiếu %d kim cương"%(fee-story.diamonds))
+                    return
+                story.diamonds-=fee
+                port.skins|=1<<(sail_pick-3)
             else:
                 poor("Vượt tầng 5 Biển Vô Tận" if sail_pick==1 else "Cần 12 vé mùa")
                 return
@@ -651,6 +665,7 @@ func demo_tool(j,v):
 
 func sail_owned(k):
     var port=g.dock
+    if k>=5:return bool(port.skins & (1<<(k-3)))
     return [true,port.coral.depth>=5,bool(port.skins & 1),bool(port.skins & 2),port.cycle.sail][k]
 
 # --- pieces -----------------------------------------------------------------
@@ -878,7 +893,7 @@ func voyage_card(progress,caption):
         shade(Rect2(0,0,bounds.x,330),Color(sky[0].darkened(.55),.75),true)
     text_at("HẢI VỰC %02d"%(z+1),Vector2(c.x,96),22,Color(1,1,1,.85))
     bold(Coral.BOOK.SEAS[z],Vector2(c.x,150),660,64,PAPER,sky[0].darkened(.75))
-    var place="Thử thách ngày" if g.r.kind=="day" else ("Biển Vô Tận" if g.r.kind=="deep" else ("Ải %02d  ·  %s"%[g.r.stop+1,Coral.ROUTES[g.r.stop][0]] if g.r.kind=="story" and g.r.stop>=0 else ""))
+    var place="Thử thách ngày" if g.r.kind=="day" else ("Biển Vô Tận" if g.r.kind=="deep" else ("Ải %02d  ·  %s"%[g.r.stop+1,Coral.ROUTES[g.r.stop][0]] if g.r.kind=="story" and g.r.stop>=0 else ("Tinh anh  ·  Ải %02d"%(g.r.stop+1) if g.r.kind=="elite" else "")))
     if place:fit(place,Vector2(c.x,212),620,25,Color("ffe08a"))
     # Progress is a course line. The marker sails to the cross.
     var y=bounds.y-190.
@@ -1634,7 +1649,7 @@ func depot(port):
     else:
         sail_pick=ware-10
         name_of=SAILS[sail_pick]
-        note=["Vải mộc của xưởng, không đổi màu tàu","Vượt tầng 5 Biển Vô Tận","Đang thử trên tàu của bạn","Đang thử trên tàu của bạn","Cần 12 vé mùa"][sail_pick]
+        note=["Vải mộc của xưởng, không đổi màu tàu","Vượt tầng 5 Biển Vô Tận","Đang thử trên tàu của bạn","Đang thử trên tàu của bạn","Cần 12 vé mùa"][sail_pick] if sail_pick<5 else "Đang thử trên tàu của bạn"
         if sail_owned(sail_pick):note="Đã có trong kho buồm"
     if ware<10:sail_pick=port.skin
     bold(name_of,Vector2(L,y+14),460,42,PAPER,Color("04141b"),-1)
@@ -1665,9 +1680,19 @@ func depot(port):
         buttons.append([box,"shop_ware"+str(i)])
     thread(y+247)
     for k in 5:
-        var id=[0,2,3,1,4][k]
         var box=Rect2(L+w*k,y+254,w,154)
         var mid=box.get_center()
+        if k==4 or sail_page*4+k>=SAILROW.size():
+            if k<4:continue
+            # The last place on the shelf turns it to the next four sails.
+            if press_of(box):draw_style_box(flat(Color(1,1,1,.10),20),box.grow(-3))
+            var tip=mid-Vector2(0,24)
+            draw_polyline(PackedVector2Array([tip+Vector2(-9,-20),tip+Vector2(11,0),tip+Vector2(-9,20)]),Color("ffd88e"),6.,true)
+            fit("Thêm",mid+Vector2(0,30),w-10,20,PAPER)
+            text_at("%d / 3"%(sail_page+1),mid+Vector2(0,58),18,Color("b9d0d0"),0,0)
+            buttons.append([box,"shop_sailpage"])
+            continue
+        var id=SAILROW[sail_page*4+k]
         var on=ware==10+id
         var own=sail_owned(id)
         if on or press_of(box):draw_style_box(flat(Color(1.,.83,.5,.22) if on else Color(1,1,1,.10),20),box.grow(-3))
@@ -1679,7 +1704,7 @@ func depot(port):
         if id==port.skin:text_at("Đang dùng",mid+Vector2(0,58),18,Color("ffd88e"),0,0)
         elif own:text_at("Đã có",mid+Vector2(0,58),18,LEAF.lightened(.2),0,0)
         elif id==2:price_tag(mid+Vector2(-6,58),"coin",750,port.gold>=750)
-        elif id==3:price_tag(mid+Vector2(4,58),"gem",10,story.diamonds>=10)
+        elif SAILFEE.has(id):price_tag(mid+Vector2(4,58),"gem",SAILFEE[id],story.diamonds>=SAILFEE[id])
         else:paint_art("lock",mid+Vector2(0,56),36)
         buttons.append([box,"shop_cloth"+str(id)])
     var foot=base()-122.
@@ -1697,7 +1722,7 @@ func depot(port):
     elif sail_pick==port.skin:fit("Đang treo trên tàu",act.get_center(),500,23,Color("d3e2e2"))
     elif sail_owned(sail_pick):bold("Kéo buồm này lên",solid_button(act,"gold","shop_hoist"),500,30,Color("4a2505"))
     elif sail_pick in [1,4]:fit("Vượt tầng 5 Biển Vô Tận" if sail_pick==1 else "Cần 12 vé mùa",act.get_center(),500,23,Color("ffd88e"))
-    else:buy_button(act,"coin" if sail_pick==2 else "gem",750 if sail_pick==2 else 10,port.gold if sail_pick==2 else story.diamonds,"shop_hoist")
+    else:buy_button(act,"coin" if sail_pick==2 else "gem",SAILFEE[sail_pick],port.gold if sail_pick==2 else story.diamonds,"shop_hoist")
 
 # A board across the shelf, so goods stand on something.
 func plank(y):

@@ -111,7 +111,7 @@ func paint(g,node):
         node.mesh=g.models.make_mesh(hull)
     var mat=node.material_override
     var skin=(g.ui.sail_pick if g.ui.sheet=="depot" and g.ui.sail_pick>=0 else g.dock.skin) if home or g.r.get("kind","")!="day" else 0
-    var color=Color(g.Dock.COLORS[id]) if not skin else Color(["","93caff","e55938","ecd176","af85ff"][skin])
+    var color=Color(g.Dock.COLORS[id]) if not skin else Color(["","93caff","e55938","ecd176","af85ff","3fc9a0","ff8fa3","3a4152","f2f6ff","2f55d4"][skin])
     mat.set_shader_parameter("livery",Vector4(color.r,color.g,color.b,1. if skin else 99.))
     if home:
         var u=clampf((g.clock-maxf(level_at,sweep_at))/1.65,0.,1.)

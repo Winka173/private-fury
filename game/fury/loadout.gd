@@ -87,6 +87,11 @@ var arrow_grade=0
 var records=[0,0,0,0]
 var skins=0
 var skin=0
+# One captain leads the whole fleet. A bit for each one hired; -1 while nobody has the helm.
+const CAPTAINS=[["Lão Bạch","Thân tàu +10%"],["Tay Móc","Vàng mỗi chuyến +20%"],["Bà Đồng","Kinh nghiệm tàu +25%"],["Cô Ba Lửa","Sát thương pháo +8%"],["Gió Đông","Tốc độ +6%"]]
+const CAPTAIN_FEE=[0,40,40,80,80]
+var captains=1
+var captain=-1
 var cycle=preload("res://fury/calendar.gd").new()
 var coral
 var hull=0
@@ -110,6 +115,7 @@ var voyages=0
 var wins=0
 var path=FILE
 var journal=preload("res://fury/journal.gd").new()
+var duties=preload("res://fury/duties.gd").new()
 
 func campaign():
     coral=Coral.new()
@@ -143,6 +149,7 @@ func restore():
             if typeof(kept.get(key))==typeof(shop[key]):shop[key]=kept[key]
     if coral:
         cycle.load_from(f)
+        duties.load_from(f)
         restore_fleet(f)
         if not owned(hull):hull=0
     else:hull=mini(1,hull)
@@ -181,7 +188,8 @@ func save():
     if coral:
         coral.store_state(f)
         cycle.save_to(f)
-        for k in ["kits","extra","tiers","levels","xp","tuning","fork","arrow","arrow_grade","records","preset","skins","skin"]:
+        duties.save_to(f)
+        for k in ["kits","extra","tiers","levels","xp","tuning","fork","arrow","arrow_grade","records","preset","skins","skin","captains","captain"]:
             f.set_value("fleet",k,get(k))
     f.set_value("journal","entries",journal.entries)
     return f.save(path)
@@ -191,6 +199,15 @@ func owned(i):
     if not coral:return i<2
     if ((int(shop.ships)>>i)&1)==1:return true
     return records[-OPEN[i]-1]>=1 if OPEN[i]<0 else coral.cleared>=OPEN[i]
+
+func has_captain(i):return i>=0 and i<CAPTAINS.size() and ((captains>>i)&1)==1
+
+func hire_captain(i):
+    if not coral or i<0 or i>=CAPTAINS.size() or has_captain(i) or coral.diamonds<CAPTAIN_FEE[i]:return false
+    coral.diamonds-=CAPTAIN_FEE[i]
+    captains|=1<<i
+    captain=i
+    return true
 
 # Any ship not yet earned can be bought with diamonds: dearer the later it would have come.
 func gem_price(i):
@@ -324,7 +341,11 @@ func restore_fleet(f):
     muster()
     for k in ["arrow","arrow_grade","skins","skin"]:
         var n=f.get_value("fleet",k,0)
-        if n is int:set(k,clampi(n,0,{"arrow":2 if coral.cleared>=43 else (1 if coral.cleared>=16 else 0),"arrow_grade":grade_cap(),"skins":7,"skin":4}[k]))
+        if n is int:set(k,clampi(n,0,{"arrow":2 if coral.cleared>=43 else (1 if coral.cleared>=16 else 0),"arrow_grade":grade_cap(),"skins":127,"skin":9}[k]))
+    var mates=f.get_value("fleet","captains",1)
+    if mates is int:captains=clampi(mates,0,31)|1
+    var mate=f.get_value("fleet","captain",-1)
+    if mate is int and mate>=-1 and mate<CAPTAINS.size() and (mate<0 or has_captain(mate)):captain=mate
     var raw=f.get_value("fleet","preset",[])
     if raw is Array and raw.size()==3:
         var valid=true

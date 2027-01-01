@@ -115,6 +115,13 @@ var daily_best=0
 var daily_wins=0
 var depth=0
 var feats=[0,0,0]
+# Stages won again at the harder mark, one flag a stage.
+var elite=[]
+const ELITE_GEMS=[2,6]
+
+func _init():
+    elite.resize(80)
+    elite.fill(0)
 
 func restore(file):
     for key in ["cleared","selected","losses","lost_at","diamonds","crowns","daily_day","daily_best","daily_wins","depth"]:
@@ -127,6 +134,10 @@ func restore(file):
         for i in 8:
             if saved[i] is int:medals[i]=saved[i]
     medals[0]=crowns
+    var marks=file.get_value("coral","elite",[])
+    if marks is Array and marks.size()==80:
+        for i in 80:
+            if marks[i] is int:elite[i]=clampi(marks[i],0,1)
     var progress=file.get_value("coral","feats",[])
     if progress is Array and progress.size()==3:
         for i in 3:
@@ -134,7 +145,7 @@ func restore(file):
 
 func store_state(file):
     file.set_value("coral","medals",medals)
-    for key in ["cleared","selected","losses","lost_at","diamonds","crowns","daily_day","daily_best","daily_wins","depth","feats"]:
+    for key in ["cleared","selected","losses","lost_at","diamonds","crowns","daily_day","daily_best","daily_wins","depth","feats","elite"]:
         file.set_value("coral",key,get(key))
 
 func owns(item):
@@ -170,6 +181,12 @@ func special(g,won):
             r.gold+=120
             r.blue[r.stop%4]+=6
         r.gifts.append("Điểm %d  ·  Kỷ lục %d"%[score,daily_best])
+    elif r.kind=="elite":
+        if won and r.stop>=0 and elite[r.stop]==0:
+            elite[r.stop]=1
+            var gems=ELITE_GEMS[int(r.stop%10==9)]
+            diamonds+=gems
+            r.gifts.append("+%d kim cương"%gems)
     elif r.kind=="deep":
         if r.floor-1>depth:
             if depth<5 and r.floor>5:r.gifts.append("Mở buồm Ánh Trăng")
