@@ -40,9 +40,9 @@ func run():
     var table=load("res://art/score/beats.json").data
     for k in 8:
         var a=[]
-        for l in "abc":a.append(load("res://art/score/sea%d%s.ogg"%[k,l]).get_length())
-        check(absf(a[0]-a[1])<.002 and absf(a[0]-a[2])<.002,"layers of sea %d"%k)
-        check(absf(a[0]-table["sea%d"%k].bar*table["sea%d"%k].bars)<.01,"bars of sea %d"%k)
+        for name_of in load("res://score.gd").SEAS[k]:a.append(load("res://art/score/%s.ogg"%name_of).get_length())
+        check(a.size()==3 and a.min()>100.,"three full pieces for sea %d"%k)
+        check(table.has("sea%d"%k),"beat table of sea %d"%k)
     seed(7)
     g=load("res://fury/main.tscn").instantiate()
     if not "powder" in g:

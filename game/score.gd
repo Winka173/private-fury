@@ -1,6 +1,11 @@
 extends RefCounted
-# The port has one tune. Every sea has its own piece in three locked layers of equal length:
-# a the tune, b the fight, c the ruler of that sea. Layers change on the beat, never apart.
+# The port has one tune. Every sea has three recorded pieces that run side by side:
+# the voyage, the fight and the ruler of that sea. Only one is heard; they cross on the beat.
+# Pieces are shared between seas. Titles and authors are in tools/SOUND-CREDITS.md.
+const SEAS=[["three_sheets","blackmoor_tides","blackmoor_colossus"],["great_sea","five_armies","black_vortex"],
+    ["lost_frontier","volatile_reaction","blackmoor_colossus"],["great_sea","five_armies","black_vortex"],
+    ["devastation","volatile_reaction","blackmoor_colossus"],["lost_frontier","blackmoor_tides","black_vortex"],
+    ["three_sheets","five_armies","blackmoor_colossus"],["devastation","volatile_reaction","black_vortex"]]
 const BEATS=preload("res://art/score/beats.json")
 const FADE_UP=3.2
 const FADE_DOWN=1.5
@@ -42,7 +47,7 @@ func deck(key):
         var s=AudioStreamSynchronized.new()
         s.stream_count=3
         for i in 3:
-            var clip=load("res://art/score/%s%s.ogg"%[key,"abc"[i]])
+            var clip=load("res://art/score/%s.ogg"%SEAS[key.to_int()][i])
             clip.loop=true
             s.set_sync_stream(i,clip)
             s.set_sync_stream_volume(i,-80.)
@@ -86,8 +91,8 @@ func update(g,dt):
     if chart:key="sea%d"%clampi(g.ui.sea_index,0,7)
     elif not calm:
         key="sea%d"%zone_of(g)
-        if boss:next=[0.,.9,1.]
-        elif fight>0.:next=[.85,1. if close>=5 else .78,0.]
+        if boss:next=[0.,0.,1.]
+        elif fight>0.:next=[0.,1.,0.]
     if key!=want:
         want=key
         goal=next

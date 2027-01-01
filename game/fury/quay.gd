@@ -610,8 +610,41 @@ func picker(y,label,list,active,key):
         bold(list[i],box.get_center(),w-14,21,Color("ffd88e") if on else Color("b9d0d0"))
         buttons.append([box,key+str(i)])
 
+# Who made the music and the recordings. The licences ask for it to be readable in the game.
+var credits_open=false
+var credits_frame=0
+func credits_page():
+    var L=col_l()
+    var R=col_r()
+    var B=base()
+    var y=B-900.
+    shelf(y)
+    heading("Ghi công","",y-6)
+    y+=92.
+    for row in [["NHẠC",""],["Three Sheets to the Wind  ·  The Great Sea","Scott Buckley  ·  CC BY 4.0  ·  scottbuckley.com.au"],
+            ["Lost Frontier  ·  Devastation and Revenge  ·  Five Armies",""],["Volatile Reaction  ·  Black Vortex","Kevin MacLeod  ·  CC BY 4.0  ·  incompetech.com"],
+            ["Blackmoor Tides  ·  Blackmoor Colossus","Matthew Pablo  ·  CC BY 3.0  ·  matthewpablo.com"],
+            ["Merchants and Sea Salt","NBJDLukasAbsolute  ·  CC0  ·  opengameart.org"],["Victory Fanfare Short","cynicmusic  ·  CC0  ·  opengameart.org"],
+            ["Medieval: Defeat Theme","RandomMind  ·  CC0  ·  opengameart.org"],
+            ["ÂM THANH",""],["Bản thu từ freesound.org","Giấy phép CC0, danh sách trong tệp SOUND-CREDITS"],
+            ["Nhạc và âm thanh đã được cắt và chỉnh âm lượng cho game.",""]]:
+        if row[0]==row[0].to_upper():
+            text_at(row[0],Vector2(L,y+6),19,Color("ffd88e"),-1,0)
+            y+=40.
+            continue
+        fit(row[0],Vector2(L,y),R-L,21,PAPER,-1)
+        if row[1]:fit(row[1],Vector2(L,y+26),R-L,18,Color("8fabad"),-1)
+        y+=72. if row[1] else 30.
+    chevron(Rect2(L,B-122.,92,92),"set_credits")
+
 func settings():
     buttons.clear()
+    # The page closes with the sheet: a gap of frames means the sheet was shut meanwhile.
+    if credits_open and Engine.get_frames_drawn()-credits_frame>4:credits_open=false
+    credits_frame=Engine.get_frames_drawn()
+    if credits_open:
+        credits_page()
+        return
     var own=prefs()
     var L=col_l()
     var R=col_r()
@@ -638,6 +671,7 @@ func settings():
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
     if g.mode=="home":quiet_button(Rect2(L+104,foot+2,250,88),"Xem lại chỉ dẫn","set_lessons",21)
+    quiet_button(Rect2(L+362,foot+2,128,88),"Ghi công","set_credits",21)
     text_at("Pirate Fury "+str(ProjectSettings.get_setting("application/config/version")),Vector2(R,foot+46),19,Color("8fabad"),1,0)
 
 func set_level(key,x):
@@ -671,6 +705,7 @@ func set_option(key):
         "detail":own.detail=key.to_int()
         "big":signs.big=not signs.big
         "numbers":signs.numbers=not signs.numbers
+        "credits":credits_open=not credits_open
         "lessons":
             signs.learned=0
             feedback("Chỉ dẫn sẽ hiện lại ở chuyến sau")

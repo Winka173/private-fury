@@ -65,12 +65,12 @@ Chỉ cần khi sửa hình học hoặc âm thanh. Dùng Python có NumPy, Pill
 | Cảng nhà | `python tools/haven.py` |
 | Thủy quái | `python tools/titans.py` |
 | Thủy thủ và dân đảo | `python tools/crew.py` |
-| Nhạc và hiệu ứng âm | các script trong `tools/soundlab` (nguồn gốc ghi ở `tools/SOUND-CREDITS.md`) |
+| Nhạc và hiệu ứng âm | bản thu tự do (CC0, CC BY) cắt bằng `tools/soundlab/real.py`; tác giả và giấy phép ghi ở `tools/SOUND-CREDITS.md` và màn Ghi công trong Cài đặt |
 
 Tranh vẽ trong `game/art/paint` (màn mở đầu, tám hải vực, tám trùm, huy chương, icon) do Codex vẽ theo brief trong `doc/`.
 
 ## Chưa kiểm tra
 
 - Tốc độ khung hình, bộ nhớ và độ nóng trên điện thoại thật.
-- Âm thanh mới chỉ được đo bằng số (âm lượng, đỉnh, vòng lặp), chưa có người nghe duyệt.
+- Âm thanh và nhạc là bản thu thật nhưng được chọn theo mô tả và số đo (độ dài, âm lượng, phổ), chưa có người nghe duyệt.
 - Cân bằng độ khó sau khi tàu được làm nặng tay hơn.

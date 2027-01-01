@@ -237,6 +237,9 @@ func scenes():
         ["settings",func():
             fresh()
             press(["settings"]),16],
+        ["credits",func():
+            fresh()
+            press(["settings","set_credits"]),16],
         ["trial-port",func():
             fresh()
             press(["switch"]),16],
