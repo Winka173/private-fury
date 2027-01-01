@@ -1299,6 +1299,23 @@ const LABELS={
     "Hai pho tượng mở cổng cho bất cứ ai mang ánh sao. Chúng không nói vị thần bên trong có vui hay không.": "Two statues open the gate for anyone who carries starlight. They do not say whether the god inside is pleased.",
     "Đây là cái lỗ Sao Mẹ để lại. Cả đại dương vẫn đang chảy xuống đó, từng chút một.": "This is the hole the Mother Star left behind. The whole ocean is still pouring into it, little by little.",
     "Nơi cuối cùng, và cũng là nơi đầu tiên: chỗ Sao Mẹ chạm mặt nước. Đêm nào cũng có vài ngôi sao xuống tìm mẹ.": "The last place, and the first: where the Mother Star touched the water. Every night a few stars come down to look for her.",
+    "Tàu rải mìn: đừng lao vào hàng mìn, hãy vòng qua hoặc lách khe hở": "Minelayer: do not plough into its mines. Go round them or through a gap",
+    "Tàu săn cá voi: bẻ lái ngang vệt đỏ, kẻo bị móc và chạy chậm": "Whaler: steer across the red lane, or its harpoon slows you",
+    "Tàu súng cối: rẽ khỏi hướng đang đi, hoặc áp sát để nó không bắn được": "Bomb ketch: turn off your course, or come close where it cannot fire",
+    "Cá đuối sét: thấy vòng đỏ thì chạy thẳng ra xa, rồi quay lại bắn": "Storm ray: run straight out of the red ring, then come back and fire",
+    "Tàu rải mìn": "Minelayer",
+    "Tàu săn cá voi": "Whaler",
+    "Tàu súng cối": "Bomb ketch",
+    "Cá đuối sét": "Storm ray",
+    "Bị móc!": "Hooked!",
+    "Chạy ngang mũi tàu và thả mìn thành hàng": "Crosses your bow and drops mines in a row",
+    "Thuyền trưởng của nó từng là thợ làm pháo hoa, nổi tiếng vì chưa bao giờ về nhà bằng đường cũ. Giờ thì cả vùng biển cũng không dám đi lại đường cũ nữa.": "Her captain used to make fireworks, and was known for never taking the same road home. Now nobody on these waters dares to either.",
+    "Lao móc trúng tàu nào thì tàu đó chạy chậm hẳn": "A ship caught by its harpoon slows to a crawl",
+    "Mạn tàu dựng bằng xương sườn một con cá voi mà không ai trên tàu nhận là mình đã bắt. Cá voi đã bỏ đi từ lâu, nên họ chuyển sang săn thứ gì to gần bằng thế.": "Its sides are whale ribs that nobody aboard admits to having caught. The whales left long ago, so the crew now hunts whatever is nearly as big.",
+    "Bắn ba quả đạn dọc đường bạn đang đi, nhưng không bắn được khi ở gần": "Lobs three shells along your course, but cannot fire up close",
+    "Người ta đúc khẩu súng trước, rồi mới nhận ra là phải có một con tàu để chở nó. Cả thủy thủ đoàn đều nói rất to và chẳng ai nghe thấy ai.": "They cast the gun first, and only then saw that it needed a ship. The whole crew talks very loudly, and nobody hears a word.",
+    "Dồn điện vào vùng nước quanh mình rồi phóng ra một lần": "Charges the water around itself, then lets it all go at once",
+    "Chuyện kể rằng nó nuốt một tia sét trong cơn bão đầu tiên của Atlantis và đến giờ vẫn chưa tiêu. Dân chài bảo đừng vuốt ve nó, dù trông nó có vẻ rất muốn được vuốt.": "They say it swallowed a lightning bolt in the first storm over Atlantis and has not digested it yet. Fishermen warn you not to pet it, however much it seems to want it.",
     "Cảm ơn thuyền trưởng": "Thank you, Captain"
 }
 

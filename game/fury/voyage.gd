@@ -14,6 +14,7 @@ var hulls=preload("res://fury/hulls.gd").new()
 var feel=preload("res://fury/feel.gd").new()
 var kings=preload("res://fury/kings.gd").new()
 var tidings=preload("res://fury/tidings.gd").new()
+var foes=preload("res://fury/foes.gd").new()
 var market=preload("res://fury/market.gd").new()
 var cloud=preload("res://fury/cloud.gd").new()
 var league=preload("res://fury/league.gd").new()
@@ -154,6 +155,7 @@ func home():
 const FACTION=[["corsair_1","wood_2","corsair_3"],["decoy_2","saw_2","rhino_3"],["thunder_2","storm_2","thunder_4"],["eagle_2","tide_2","iron_3"],
     ["fire_2","demon_1","fire_4"],["ghost_1","ghost_2","ghost_4"],["fish_3","twins_2","tide_4"],["demon_3","hive_2","emperor_4"],["storm_2","eagle_2","tide_4"]]
 func hull_of(e):
+    if e.has("foe"):return foes.KIND[e.foe].hull
     if e.boss:return "corsair_5" if e.get("zone",r.zone)==0 else "ghost_5"
     if e.has("merchant"):return "wood_3"
     if e.role==8 or e.has("bullion"):return "emperor_2"
@@ -165,12 +167,12 @@ func enlist(e):
     e.faction="tier_"+hull_of(e)
     var node=view.node
     # Low and Medium leave out fittings too small to see on other ships.
-    node.mesh=models.make_mesh(("lod_" if not ui.desktop and tiers.level<2 and not e.boss else "")+e.faction)
+    node.mesh=models.make_mesh(("lod_" if not ui.desktop and tiers.level<2 and not e.boss and not e.has("foe") else "")+e.faction)
     models.throw_shade(node,e.faction)
     node.material_override.set_shader_parameter("rig_mask",7)
     node.material_override.set_shader_parameter("foe",1.)
     node.material_override.set_shader_parameter("livery",Vector4(1.,1.,1.,99.))
-    view.mirror.material_override.set_shader_parameter("atlas",load("res://art/mirror_%s.png"%e.faction))
+    view.mirror.material_override.set_shader_parameter("atlas",load("res://art/mirror_%s.png"%(e.faction if not e.has("foe") else "tier_"+foes.KIND[e.foe].like)))
     var spare=[models.make_mesh("rank3"),models.make_mesh("blue_deck0"),models.make_mesh("craft_trim")]
     for child in node.get_children():
         if child is MeshInstance3D and child.mesh in spare:child.hide()
@@ -255,6 +257,7 @@ func visuals(dt):
             if views.has(e.id) and not views[e.id].has("enlisted") and not e.model.begins_with("beast"):enlist(e)
     kings.draw(self)
     tidings.draw(self)
+    foes.draw(self)
     soundings()
     direct(dt)
     feel.draw(self)
@@ -880,8 +883,11 @@ func schedule():
             if r.has("abeam"):
                 r.erase("abeam")
                 from=player.p+Vector2(12. if from.x>player.p.x else -12.,-1.5)
-            var spawned=deploy(role,from)
-            rules.assign(self,spawned)
+            var kind=foes.pick(self) if dock.coral and role!=8 else ""
+            if kind!="":foes.send(self,kind,from)
+            else:
+                var spawned=deploy(role,from)
+                rules.assign(self,spawned)
 
 func fight(dt):
     var turning=buff("turn")
@@ -901,6 +907,7 @@ func fight(dt):
     rules.environment(self,dt)
     kings.sea_tick(self,dt)
     tidings.tick(self,dt)
+    foes.sea_tick(self,dt)
     rules.pulse(self,dt)
     guns(dt)
     for e in enemies.duplicate():
@@ -1053,6 +1060,7 @@ func hostile(e,dt):
     var old=e.stage
     if not rules.enemy_tick(self,e,dt):return
     if e.boss and not kings.tick(self,e,dt):return
+    if e.has("foe"):foes.tick(self,e)
     if r.contract==2 or r.get("weather",-1)==3:e.reload-=dt*.42
     super.hostile(e,dt)
     if e.boss and not e.has("parts") and e.stage>old:wreck_station(e,old)

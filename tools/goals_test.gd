@@ -78,6 +78,9 @@ func tables():
 func has_art(art):
     for name_of in art.split("+"):
         if name_of.begins_with("hull"):continue
+        if name_of.begins_with("foe") and name_of.trim_prefix("foe").is_valid_int():
+            if int(name_of.trim_prefix("foe"))<4 and ResourceLoader.exists("res://art/fury_foes_big.png"):continue
+            return false
         if not ResourceLoader.exists("res://art/ui/%s.png"%name_of) and not ResourceLoader.exists("res://art/paint/%s.png"%name_of):return false
     return true
 

@@ -196,6 +196,7 @@ func sunk(g,foe):
 	elif treasure:role="gold"
 	elif foe.has("merchant"):role="trade"
 	elif foe.has("guard_id"):role="guard"
+	if foe.has("foe"):role=str(foe.foe)
 	see("foe_"+role)
 	if foe.has("ambush_until"):see("foe_ambush")
 	if r.zone==4 and foe.has("secondary"):see("foe_twin")

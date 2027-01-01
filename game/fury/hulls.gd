@@ -10,6 +10,7 @@ const STERN=[3.15,3.4,2.84,2.92,3.02,3.15,2.98,3.15,3.16,3.04,3.28,3.22,2.86,3.2
 const NOSE=[3.19,3.82,3.29,3.06,3.3,3.19,3.61,3.58,3.24,3.33,3.06,3.08,3.06,3.22,3.06,3.49,3.06,4.1,3.06,3.06,3.44,3.16,3.36]
 const SIDE=[1.25,1.04,1.44,1.6,1.35,1.38,.86,1.61,1.25,1.1,1.21,1.19,1.17,1.62,1.8,1.22,1.36,.71,1.44,1.23,1.32,1.3,1.15]
 const COMMON=[3.1,3.24,1.16]
+const Foes=preload("res://fury/foes.gd")
 const SLOP=.012
 const ROUNDS=14
 var shapes={}
@@ -63,7 +64,7 @@ func body(g,ship,rank):
         b.reach=b.round
         b.mass=ship.size*ship.size*4.4
     else:
-        var f=form(g.pilot if ship.id==g.player.id else (-1 if ship.role<0 else index_of(g.hull_of(ship))))
+        var f=Foes.FORM[ship.foe] if ship.has("foe") else form(g.pilot if ship.id==g.player.id else (-1 if ship.role<0 else index_of(g.hull_of(ship))))
         b.shape=outline(f[0],f[1],f[2],ship.size)
         b.native=b.shape.native
         b.reach=b.shape.reach
@@ -397,7 +398,7 @@ func wrecks(g,dt):
     gather(g)
     for w in g.tides.debris:
         if w.age>w.span*.46 or w.boss and w.age>w.span*.35:continue
-        var f=form(index_of(w.model))
+        var f=Foes.FORM.get(w.model.trim_prefix("tier_").get_slice("_",0),form(index_of(w.model)))
         var shape=outline(f[0],f[1],f[2],w.size*.94)
         var hulk={"ship":{"p":w.pos,"dir":w.dir},"shape":shape,"reach":shape.reach}
         place(hulk)

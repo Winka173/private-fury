@@ -107,6 +107,9 @@ const GIFTS=["Liên thanh","Hải Ưng","Vòi dầu cháy","+4 bản vẽ Liên 
     "+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Đại bác","+12 bản vẽ Liên thanh","+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Đại bác","+12 bản vẽ Liên thanh","+12 bản vẽ Pháo chùm","Vảy Leviathan và Biển Vô Tận",
     "+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo chùm","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo chùm","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh"
 ]
+# The kinds of fury/foes.gd each sea brings besides its own fleet, in turn. The third sea shows the first of them,
+# the fourth, fifth and seventh one more each. The first stage of a sea starts with the new one.
+const FOES=[[],[],["miner"],["whaler","miner","whaler"],["mortar","whaler","mortar"],["whaler","miner","mortar"],["ray","mortar","ray"],["ray","miner","whaler"],["mortar","ray","miner","whaler"]]
 # The end of the chart. What opens at the end of the eighth sea (GATE) stays there.
 const STAGES=90
 const GATE=80

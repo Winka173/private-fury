@@ -348,6 +348,7 @@ func depth_tick(g):
 # Each rank handles its ship in its own way. Line ships show their side, raiders
 # hang on the stern quarter, escorts and elites cut across the bow.
 func captain(g,e,dir,distance,side,wish):
+    if e.has("foe"):return g.foes.steer(g,e,dir,distance,side,wish)
     if e.rush>0. or e.model.begins_with("beast"):return wish
     var p=g.player.p
     var course=Vector2.from_angle(g.player.dir)
@@ -378,6 +379,8 @@ func captain(g,e,dir,distance,side,wish):
 func cleared_to_fire(g,e,dir,distance):
     var r=g.r
     if e.boss:return true
+    # The later seas' own kinds have their own weapons, see fury/foes.gd.
+    if e.has("foe"):return false
     if e.role in [2,3,5,7,9]:return distance<(10. if e.role==2 else 17.)
     if e.role==6:return true
     if distance>14.:return false

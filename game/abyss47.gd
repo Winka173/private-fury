@@ -13,10 +13,12 @@ func clear():
 
 const Rigged=preload("res://rigged.gd")
 const Titan=preload("res://titan.gd")
+const Foes=preload("res://fury/foes.gd")
 # One door for every sea beast: the big ones in rigged.gd, the small guard shark in titan.gd. Loose arms of the Kraken here.
 func beast(g,head,model,big):
     if big and Rigged.KIND.has(model):return Rigged.rig(g,head,model)
     if model=="beast1":return feeler(head)
+    if model=="beast_ray":return Foes.rig(g,head)
     return Titan.rig(g,head)
 
 # An arm on its own: the guards of the Kraken.
@@ -28,6 +30,9 @@ func feeler(head):
     return {"node":head,"arm":arm,"age":0.,"stage":0,"yaw":0.,"big":false}
 
 func pose(g,body,t:float,cast:float,anger:float,light:float,dying:float=0.,intro:bool=false):
+    if body.has("ray"):
+        Foes.paint(g,body,light,dying,0.,0.)
+        return
     if body.has("rig"):
         Rigged.pose(g,body,t,body.get("act",{}),light,dying,intro,body.get("dt",.016))
         return
@@ -60,6 +65,9 @@ func anger_of(boat):return maxi(boat.stage,boat.king.act-1) if boat.has("king") 
 
 func swim(g,boat,dt,light):
     var body=boat.deep
+    if body.has("ray"):
+        Foes.swim(g,boat,body,dt,light,boat.ice>0. or g.buff("freeze"))
+        return
     var target=(g.player.p-boat.p).angle()
     if not body.has("start"):
         body.yaw=-target

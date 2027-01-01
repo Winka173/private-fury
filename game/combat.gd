@@ -881,7 +881,7 @@ func record_sink(foe,element):
     battery.wave(self,foe.p,3.4 if foe.boss or foe.has("magazine") else 1.35)
     # A sinking ship goes in a chain: its powder cooks off as the hull breaks.
     for k in (3 if foe.boss or foe.size>.6 else 2):
-        effect(foe.p+Vector2.from_angle(foe.dir+k*2.4)*foe.size*(.7+.55*k),"blast" if k==0 else "burst")
+        effect(foe.p+Vector2.from_angle(foe.dir+k*2.4)*foe.size*(.7+.55*k),("blast" if k==0 else "burst") if foe.get("foe","")!="ray" else "spout")
         effects[-1].t=-.12-.26*k
     r.streak=r.streak+1 if r.time-r.last_sink<=2.8 else 1
     r.last_sink=r.time
@@ -1280,10 +1280,11 @@ func hostile(e,dt):
             if near.length()<gap:wish+=near.normalized()*.56
     if e.get("fend",0.)>r.time and e.rush<=0. and not e.has("shock_at"):wish=wish.normalized()*.5+e.fend_axis*1.3
     if e.has("shock_at"):wish=Vector2.from_angle(e.strike_dir)
-    turn_ship(e,wish.angle(),dt,(4. if e.has("shock_at") else .55) if e.rush>0 or e.has("shock_at") else (.95 if e.boss else 1.3),4.8)
+    turn_ship(e,wish.angle(),dt,(4. if e.has("shock_at") else .55) if e.rush>0 or e.has("shock_at") else (.95 if e.boss else e.get("helm",1.3)),4.8)
     var speed=2.42 if not ram else 4.15
     if e.rush>0:speed=9.
     if e.role==4:speed=1.7
+    if e.has("pace"):speed=e.pace
     if e.has("bullion"):speed=3.4
     if e.has("shock_at"):speed=.8
     if e.get("drag_until",0.)>r.time:speed*=.4

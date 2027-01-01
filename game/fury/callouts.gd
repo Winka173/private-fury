@@ -12,7 +12,13 @@ const LESSON=[
     ["graze","sail1","Lướt sát đạn mà không trúng sẽ nạp Bão pháo"],
     ["stream","buoy","Dòng chảy xiết: lái vào để lao nhanh và nhặt vàng"],
     ["sail","sail0","Buồm tự bung khi cần, không phải bấm gì"],
-    ["fork","scroll","Lái qua cờ để chọn luồng: Dữ khó hơn, gấp đôi bản vẽ"]]
+    ["fork","scroll","Lái qua cờ để chọn luồng: Dữ khó hơn, gấp đôi bản vẽ"],
+    # Bits 11 and 12 belong to the two fans of first_fire. They have no card.
+    ["",""," "],["",""," "],
+    ["miner","foe0","Tàu rải mìn: đừng lao vào hàng mìn, hãy vòng qua hoặc lách khe hở"],
+    ["whaler","foe1","Tàu săn cá voi: bẻ lái ngang vệt đỏ, kẻo bị móc và chạy chậm"],
+    ["mortar","foe2","Tàu súng cối: rẽ khỏi hướng đang đi, hoặc áp sát để nó không bắn được"],
+    ["ray","foe3","Cá đuối sét: thấy vòng đỏ thì chạy thẳng ra xa, rồi quay lại bắn"]]
 const STORE="user://fury-ui.cfg"
 const GOOD=Color("9dffb0")
 const ALERT=Color("ff5a3c")
@@ -494,6 +500,8 @@ func situation():
     if not known(0) and r.time>3. and g.enemies.any(func(e):return threat(e)>0. and e.p.distance_to(me)<14.):return 0
     if not known(10) and r.fork:return 10
     if not known(6) and g.can_salvo():return 6
+    for e in g.enemies:
+        if e.hp>0 and e.has("foe") and e.p.distance_to(me)<12. and not known(13+g.foes.KINDS.find(e.foe)):return 13+g.foes.KINDS.find(e.foe)
     if r.time<14.:return -1
     for e in g.enemies:
         if e.hp<=0 or e.has("yielded"):continue
@@ -569,6 +577,7 @@ func lessons():
     elif art=="loop":
         ui.draw_arc(pic,26.,-.4,TAU-1.1,40,Color(GOOD,show),6.,true)
         ui.draw_colored_polygon(PackedVector2Array([pic+Vector2(26,-22),pic+Vector2(36,-4),pic+Vector2(14,-6)]),Color(GOOD,show))
+    elif lesson>12:ui.draw_texture_rect_region(preload("res://art/fury_foes.png"),Rect2(pic-Vector2.ONE*44,Vector2.ONE*88),Rect2((lesson-13)*128,0,128,128),Color(1,1,1,show))
     else:ui.paint_art(art,pic,76,Color(1,1,1,show))
     paragraph(LESSON[lesson][2],Rect2(box.position+Vector2(108,0),Vector2(box.size.x-132,box.size.y)),24,Color(ui.PAPER,show))
 

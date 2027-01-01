@@ -104,12 +104,28 @@ def pose(d):
     return p
 REST=key([((-10,-4,8,120),(0,6,14,10)),((36,66,34,-150),(-6,4,14,20)),((52,84,120,250),(4,4,0,-10)),((8,26,70,190),(0,-8,-14,-10))],mantle=(0,4))
 UP=key([((58,88,70,0),(30,34,30,26)),((54,82,60,-20),(8,6,2,0)),((40,64,40,-60),(6,8,10,12)),((4,10,40,150),(6,0,-8,-8))],mantle=(0,12),way=(-.45,.45,0),root=(0,8,0),ears=14,beard=16,top=(0,10))
-HIT=key([((-2,-10,2,44),(-16,-12,-4,0)),((4,-6,0,36),(-32,-36,-26,-14)),((40,70,96,190),(4,4,0,-10)),((10,30,72,170),(2,-6,-10,-10))],mantle=(0,-8),way=(.45,-.25,0),root=(0,-9,0),ears=-10,beard=-12,top=(0,-10))
+# His reach in every blow stays within the marks the boss script lays: about 4.7 ahead, 5 to the sides (F:/ship-work/foes_files/kreach.py).
+HIT=key([((34,-16,-30,62),(-14,-10,-2,0)),((40,-10,-34,58),(-30,-36,-26,-14)),((40,70,96,190),(4,4,0,-10)),((10,30,72,170),(2,-6,-10,-10))],mantle=(0,-8),way=(.05,-.25,0),root=(0,-9,0),ears=-10,beard=-12,top=(0,-10))
 COIL=key([((-4,10,24,40),(40,100,160,220)),((6,16,30,44),(30,90,150,210)),((6,16,28,40),(30,90,150,210)),((0,12,24,40),(30,90,150,210))],mantle=(0,-6),way=(0,-.55,0),ears=-18,beard=-10,top=(0,-6))
 # The clock-wise wrap: every arm turns the same way round him.
 for i in range(4,8):COIL['arms'].reshape(8,2,4)[i,1]*=-1
 OPEN=key([((16,40,78,170),(22,26,26,20)),((44,70,74,60),(0,2,6,10)),((58,84,90,70),(0,0,0,0)),((30,50,80,130),(0,-4,-8,-8))],mantle=(0,16),way=(-.2,.55,0),root=(0,6,0),ears=20,beard=30,top=(0,8))
-def act(keys,seconds,wave=.05):
+AHEAD,ASIDE=4.45,4.80
+def within(arms,way):
+    """An arm that would reach past the marks on the water arches its back until its tip comes home."""
+    for i in range(8):
+        b=BEAR[i];side=1 if i<4 else -1;u=np.arange(8)/7*3;L=np.interp(u,range(4),arms[i,1])*side;l=LONG[i]*np.array(PART)
+        def far(k):
+            S=np.radians(np.interp(u,range(4),arms[i,0]+k*A(1,.35,-1,-.6)));o=A(FOOT[0]+way[0],FOOT[1],0)+ray(b)*RIM;q=o+np.cumsum([ray(b+L[j])*l[j]*cos(S[j]) for j in range(8)],0);return max((q[:,0]-AHEAD).max(),(abs(q[:,2])-ASIDE).max())
+        if far(0)<=0:continue
+        lo,hi=0.,60.
+        for _ in range(12):
+            m=(lo+hi)/2
+            if far(m)>0:lo=m
+            else:hi=m
+        arms[i,0]+=hi*A(1,.35,-1,-.6)
+    return arms
+def act(keys,seconds,wave=.05,near=False):
     """keys: [(0..1, key)]. The arms come one after the other, and every arm from its foot to its tip."""
     T=[t for t,_ in keys];n=round(seconds*FPS)+1;F={k:glide([(t,np.array(v[k],float)) for t,v in keys]) for k in keys[0][1]};C={};way=[];order=[0,.35,.7,.2,.9,.55,.15,.3]
     for i in range(n):
@@ -119,7 +135,7 @@ def act(keys,seconds,wave=.05):
             for m in range(8):
                 for c in range(4):a[m,:,c]=F['arms'](max(0,t-wave*(.45*order[m]+.55*c/3))).reshape(8,2,4)[m,:,c]
             now=a*(1-e)+now*e
-        d['arms']=now
+        d['arms']=within(now.copy(),d['way']) if near else now
         for b,q in pose(d).items():C.setdefault(b,[]).append(q)
         way.append(Vector(d['way']))
     for q in C.values():
@@ -142,12 +158,12 @@ def clips():
     def like(k,**v):return {**k,**{a:np.array(b,float) for a,b in v.items()}}
     first=pose({**REST,'arms':base.ravel()})
     gather=like(UP,way=(-.60,.55,0),mantle=(0,15),root=(0,10,0),ears=[20],beard=[22])
-    after=like(HIT,way=(.55,-.38,0),root=(0,-12,0),beard=[-18],top=(0,-14));back=like(REST,way=(.15,-.05,0),mantle=(0,2),root=(0,-2,0))
-    o['blow']=act([(0,REST),(.28,UP),(.42,gather),(.55,HIT),(.65,after),(.84,back),(1,REST)],2.4,.03)
+    after=like(HIT,way=(.10,-.38,0),root=(0,-12,0),beard=[-18],top=(0,-14));back=like(REST,way=(.15,-.05,0),mantle=(0,2),root=(0,-2,0))
+    o['blow']=act([(0,REST),(.28,UP),(.42,gather),(.55,HIT),(.65,after),(.84,back),(1,REST)],2.4,.03,True)
     # Whirlpool and ink: he draws himself together like a fist, then throws every arm open.
     fist=key([((30,70,130,230),(20,40,50,50)),((30,66,120,220),(20,40,50,50)),((30,66,120,220),(20,40,50,50)),((24,60,120,220),(20,40,50,50))],mantle=(0,-10),way=(-.1,-.75,0),root=(0,-5,0),ears=-22,beard=-16,top=(0,-10))
-    burst=key([((6,8,14,40),(-6,-8,-10,-8)),((14,22,30,50),(-6,-10,-12,-10)),((24,36,40,40),(-6,-10,-10,-8)),((10,18,26,60),(-6,-8,-10,-8))],mantle=(0,16),way=(.1,.55,0),root=(0,6,0),ears=26,beard=34,top=(0,14))
-    o['cast']=act([(0,REST),(.30,like(fist,way=(-.1,-.6,0))),(.42,fist),(.54,burst),(.66,like(burst,way=(.1,.40,0),top=(0,6))),(.84,like(REST,way=(0,.1,0))),(1,REST)],2.6,.03)
+    burst=key([((30,38,48,80),(-6,-8,-10,-8)),((40,48,58,80),(-6,-10,-12,-10)),((40,52,62,70),(-6,-10,-10,-8)),((24,34,46,80),(-6,-8,-10,-8))],mantle=(0,16),way=(0,.55,0),root=(0,6,0),ears=26,beard=34,top=(0,14))
+    o['cast']=act([(0,REST),(.30,like(fist,way=(-.1,-.6,0))),(.42,fist),(.54,burst),(.66,like(burst,way=(.1,.40,0),top=(0,6))),(.84,like(REST,way=(0,.1,0))),(1,REST)],2.6,.03,True)
     roar=lambda y,h:like(OPEN,mantle=(y,16+h),top=(y,8-h))
     o['breath']=act([(0,roar(0,0)),(.25,roar(7,3)),(.5,roar(0,0)),(.75,roar(-7,3)),(1,roar(0,0))],1.6,0)
     o['coil']=act([(0,COIL),(1,COIL)],.1,0)
@@ -159,7 +175,7 @@ def single():
     """Ten loose joints along x, 5 metres. The game lays them along a curve, so they are not chained."""
     n=10;L=5.;R={'J%d'%k:(None,(k*L/n,0,0),((k+1)*L/n,0,0)) for k in range(n)};f=chain(list(R),[k*L/n for k in range(n+1)]);return R,bound(R,dress([(limb(L,0,16,.50,10),lambda P:f(P[:,0]))],.4,.25))
 if __name__=='__main__':
-    parts=build();arms=dress(parts,.55,.30);mesh=bound(RIG,arms);print('TRIS',len(mesh[0]),'BONES',len(RIG));F='F:/ship-work/beasts3_files/';at=lambda k:posed(RIG,mesh,pose(k),k['way'])
+    parts=build();arms=dress(parts,.55,.30);mesh=bound(RIG,arms);print('TRIS',len(mesh[0]),'BONES',len(RIG));F='F:/ship-work/foes_files/';at=lambda k:posed(RIG,mesh,pose(k),k['way'])
     if 'look' in DO:
         cam=lambda m,yaw=0,w=14,aim=(0,.8,0):(m,yaw,48,aim,w);r=at(REST)
         look(F+'kraken_look.png',[cam(r,-8),cam(r,60),(r,-14,48,(.4,2.0,0),7.5),(r,-25,12,(.4,1.8,0),9),cam(at(UP),-8),cam(at(HIT),-8),cam(at(COIL),-8),cam(at(OPEN),-8)],400,4)

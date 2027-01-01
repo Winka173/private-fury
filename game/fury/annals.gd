@@ -125,6 +125,7 @@ func picture(art,p,side,known=true):
         fleet_icon(int(bit[0]),p,side*1.62,tint,int(bit[1]) if bit.size()>1 else 3)
     elif main.begins_with("boss") or main.begins_with("sea"):
         framed(main,Rect2(p-Vector2(side*.60,side*.5),Vector2(side*1.2,side)),(Color(.55,.62,.68) if part.size()>1 else Color.WHITE) if known else Color(.16,.24,.29),.35 if main.begins_with("boss") else .5)
+    elif main.begins_with("foe"):draw_texture_rect_region(preload("res://art/fury_foes_big.png"),Rect2(p-Vector2.ONE*side*.5,Vector2.ONE*side),Rect2(int(main.trim_prefix("foe"))*256,0,256,256),tint)
     elif painting(main):draw_texture_rect(painting(main),Rect2(p-Vector2.ONE*side*.5,Vector2.ONE*side),false,tint)
     else:paint_art(main,p,side,tint)
     if part.size()<2 or not known:return

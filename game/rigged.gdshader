@@ -15,6 +15,8 @@ uniform float flash;
 uniform float frost;
 uniform float rage;
 uniform float own; // how much of the colour is light of its own
+// A ray: size of the wing beat, where in it, how far the wings are raised, 1 = on. Other beasts have bones.
+uniform vec4 flap=vec4(0.);
 varying vec3 world;
 varying flat float stuff;
 varying flat float part;
@@ -22,6 +24,13 @@ void vertex(){
     float id=floor(COLOR.a*42.5+.5);
     stuff=floor(id*.25+.01);
     part=id-stuff*4.;
+    if(flap.w>.5){
+        float wing=abs(VERTEX.z)/3.1;
+        float whip=max(0.,-1.-VERTEX.x);
+        VERTEX.y+=wing*wing*(flap.x*1.5*sin(flap.y-wing*1.5+VERTEX.x*.45)+flap.z*1.7);
+        VERTEX.z*=1.-.16*wing*abs(flap.z);
+        VERTEX.z+=whip*whip*.085*sin(flap.y*.8-whip*1.1);
+    }
     world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 void fragment(){
