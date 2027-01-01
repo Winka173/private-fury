@@ -525,7 +525,8 @@ func spawn(role,p,boss=false):
         var multiplier=pow(1.35,r.zone)
         if boss:
             if run_type=="order3":multiplier*=1.44
-            e.parts=[48.*multiplier,64.*multiplier,48.*multiplier]
+            # A king has one hull. The three marks only tell the old code that he fights by acts.
+            e.parts=[1.,1.,1.]
             e.max=roundi([650,780,890,760,650,610,600,650][r.zone]*multiplier)
         else:
             if role==4:e.max=42
@@ -546,6 +547,11 @@ func record_sink(foe,element):
     var before=r.convoys
     if foe.boss and r.kind!="deep" and not r.has("fall"):kings.begin_fall(self,foe)
     super.record_sink(foe,element)
+    if pilot==16:
+        r.roar=r.get("roar",0)+1
+        if r.roar%5==0:
+            grant("freeze",1.4)
+            say("Long hống")
     if r.convoys-before>=5:
         chain_slow=.56
         r.chains_won+=1
@@ -698,12 +704,6 @@ func guns(dt):
         player["port_"+str(slot)+"_"+str(int(side))]=r.time
         var speed=[15.5,21.,15.5,9.][gun]
         var offset=battery.aim_offset(muzzle,target,rng.randf_range(-.55,.55))
-        if prefer==2 and target.has("parts") and target.parts.max()>0:
-            var weak=-1
-            for j in 3:
-                if target.parts[j]>0 and (weak<0 or target.parts[j]<target.parts[weak]):weak=j
-            if r.get("marked_part",-1)>=0 and target.parts[r.marked_part]>0:weak=r.marked_part
-            offset=Vector2.from_angle(target.dir)*(weak-1)*target.size*1.58
         var aim=lead(muzzle,target,speed,offset)
         var length=maxf(1.,muzzle.distance_to(target.p+target.v*best/speed))
         var miss=smoothstep(9.,18.,best)*rng.randf_range(-.065,.065)
@@ -924,30 +924,19 @@ func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false
             r.rake_note=r.time+2.5
             r.rakes=r.get("rakes",0)+1
             effect(e.p,"heal","Bắn dọc tàu ×1,6")
-    if e.hp>0 and e.has("parts") and point!=null and not arrow:
-        var x=(point-e.p).rotated(-e.dir).x/e.size
-        var i=0 if x<-.88 else (2 if x>.88 else 1)
-        if e.parts[i]>0.:
-            e.parts[i]=maxf(0.,e.parts[i]-amount)
-            if e.parts[i]<=0.:
-                e.stage+=1
-                e.phase_at=r.time
-                r.broken+=1
-                if i==r.get("marked_part",-1):r.claimed_part=true
-                if i==2:e.rush=0.
-                wreck_station(e,i)
-                if pilot==16:grant("freeze",1.4)
+    # A king grows fiercer at two thirds and at one third of his hull. Each step costs him a crate.
+    var act=kings.act_of(e) if e.hp>0 and e.boss and e.has("parts") else 0
     super.hit(e,amount,element,point,axis,height,arrow)
+    if act and e.hp>0 and kings.act_of(e)>act:
+        e.phase_at=r.time
+        r.broken+=1
+        wreck_station(e,1)
 
 func wreck_station(e,i):
     var piece=e.p+Vector2.from_angle(e.dir)*[-1.85,.0,1.85][i]*e.size
     effect(piece,"burst")
     r.loot.append({"id":7,"p":constrain(piece,1.45),"count":1,"dropped":r.time,
         "gun":e.manifest,"plans":3,"elite":false,"hold":0.})
-    if r.zone:
-        say("Vỡ "+Coral.PARTS[r.zone][i]+"  ·  Mất một đòn")
-        return
-    say(["Vỡ pháo đuôi  ·  Hết bắn tỏa","Vỡ dàn pháo  ·  Hết bắn quạt","Gãy mũi tàu  ·  Hết lao đâm"][i])
 
 func station_active(e,i):
     return e.parts[i]>0. if e.has("parts") else e.stage<=i

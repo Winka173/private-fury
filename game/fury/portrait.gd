@@ -356,22 +356,13 @@ func sea_ui(port):
     icon("pause",pause_pt,1.5)
     buttons.append([Rect2(pause_pt-Vector2.ONE*44,Vector2.ONE*88),"back"])
     if king:
-        if king.has("parts"):
-            for i in 3:
-                var v=king.parts[i]
-                var at=Vector2(c.x+184*(i-1),roof+208)
-                draw_style_box(flat(Color(.01,.07,.10,.62),14),Rect2(at-Vector2(86,18),Vector2(172,36)))
-                var name_part=Coral.PARTS[r.zone][i]
-                text_at(name_part+("  %d"%ceili(v) if v else "  ×"),at,19,(MINT if i==r.get("marked_part",-1) else OCHRE) if v else Color("77929e"))
-                if v:
-                    var part_pos=king.p+Vector2.from_angle(king.dir)*[-1.85,0.,1.85][i]*king.size
-                    gem_at(g.project(part_pos,1.5),6.,OCHRE)
-        else:typeface("Vua Hải Tặc",Vector2(c.x,roof+152),25,OCHRE)
+        # One bar and a name: a ruler has nothing else to read.
+        text_at(Coral.BOOK.BOSSES[clampi(int(king.get("zone",r.zone)),0,7)] if port.coral else "Vua Hải Tặc",Vector2(c.x,roof+206),21,Color("ffd88e"),0,5)
         life_bar(Rect2(c.x-270,roof+164,540,24),king.hp/float(king.max),RED,"king")
     if r.contract>=0 and (not r.start or r.time<10.):
         var info=""
         if r.contract<3:info=port.cycle.GOALS[r.contract]+"   ·   "+port.cycle.LAWS[r.contract]
-        if r.contract==3:info="Phá "+Coral.PARTS[r.zone][r.marked_part]+" trước khi hạ trùm"
+        if r.contract==3:info="Hạ trùm tuần để nhận 3 mảnh thức tỉnh"
         if r.contract==4:info=port.cycle.SEA_LAWS[r.weather]
         draw_style_box(flat(Color(.01,.07,.10,.66),18),Rect2(c.x-300,roof+342,600,52))
         fit(info,Vector2(c.x,roof+368),568,22,Color("c9f5a4"))

@@ -94,6 +94,8 @@ func fairness(zones):
                     # Bow on and close you ram him, whatever he does. That is not his attack.
                     # A ship needs about two seconds to come about, so bow on starts further out.
                     var gap=(9. if near_gap<9. and not wide else near_gap+3.5+(4.5 if near_gap<9. else 0.)) if absf(angle_difference(heading,0.))<.6 else near_gap
+                    # The near marks were set for a ruler of size 1.08. A longer hull pushes them out by its extra length.
+                    if gap<10.:gap+=3.1*(e.size-1.08)
                     var won=false
                     # Constant turns first, then two-part answers.
                     var plans=[]

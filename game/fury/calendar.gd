@@ -70,9 +70,6 @@ func prepare(g):
     if not r.kind.begins_with("order"):return
     r.contract=r.kind.to_int()
     r.cycle=week
-    if r.contract==3:
-        r.marked_part=part()
-        r.claimed_part=false
     if r.contract==4:
         r.weather=week%4
         if r.weather==0:r.stats[3]+=17
@@ -89,9 +86,6 @@ func complete(g,won):
         r.blue[gun(i)]+=24
         r.gifts.append("24 bản vẽ "+g.Dock.GUN[gun(i)])
     elif i==3:
-        if not r.claimed_part:
-            r.gifts.append("Chưa phá đúng bộ phận")
-            return
         awarded=week
         shards+=3
         r.gifts.append("3 mảnh thức tỉnh")

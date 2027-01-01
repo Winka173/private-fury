@@ -87,7 +87,7 @@ func run():
     for i in 5:
         g.sail(false,-1,"order%d"%i)
         check(g.r.contract==i and g.r.stop==cycle.level(i),"assignment")
-        if i!=4:
+        if i<3:
             g.finish(true)
             check(cycle.allowed(i),"missed objective")
             g.home()
@@ -96,11 +96,6 @@ func run():
         g.r.kills=18
         g.r.grazes=10
         g.r.boxes=12
-        if i==3:
-            var e=g.spawn(8,g.player.p+Vector2(4,0),true)
-            e.dir=0.
-            g.hit(e,5000.,-1,e.p+Vector2((g.r.marked_part-1)*1.9*e.size,0),Vector2.RIGHT)
-            check(g.r.claimed_part,"part credit")
         g.finish(true)
         if i<3:check(port.prints[cycle.gun(i)]==before+24,"blueprints")
         g.home()

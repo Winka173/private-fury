@@ -285,21 +285,20 @@ func coral_tests():
     var king=g.spawn(8,g.player.p+Vector2(4,0),true)
     king.dir=.5
     var bow=king.p+Vector2.from_angle(king.dir)*1.98
+    var whole=king.hp
     g.hit(king,50.,-1,bow,Vector2.RIGHT)
-    g.hit(king,10.,-1,bow,Vector2.RIGHT)
-    check(king.parts==[48.,64.,0.] and g.r.loot.size()==1,"bow can break first exactly once")
-    # A king asks one question at a time. A wrecked station takes its attacks with it.
-    g.boss_move(king,Vector2.RIGHT)
-    var script=func():return g.kings.script_for(g,king).map(func(a):return a[1])
-    check(king.rush<=0 and not 2 in script.call() and 0 in script.call() and 1 in script.call(),"lost ram retains both guns")
-    g.hit(king,72.,-1,king.p,Vector2.RIGHT)
+    check(king.parts==[1.,1.,1.] and king.hp<whole and g.r.loot.size()==0,"a king has one hull and nothing else to break")
+    for n in 60:
+        if g.kings.act_of(king)>=2:break
+        g.r.time+=1.1
+        g.hit(king,king.max*.04,-1,king.p,Vector2.DOWN)
+    check(g.kings.act_of(king)==2 and g.r.broken==1 and g.r.loot.size()==1,"a third of the hull gone: one crate and a fiercer king")
+    for n in 60:
+        if g.kings.act_of(king)>=3:break
+        g.r.time+=1.1
+        g.hit(king,king.max*.04,-1,king.p,Vector2.DOWN)
     g.shots.clear()
-    g.boss_move(king,Vector2.RIGHT)
-    check(g.r.broken==2 and not 1 in script.call() and 0 in script.call(),"center disables fan")
-    g.hit(king,60.,-1,king.p-Vector2.from_angle(king.dir)*2.,Vector2.RIGHT)
-    g.shots.clear()
-    g.boss_move(king,Vector2.RIGHT)
-    check(g.r.loot.size()==3 and script.call().all(func(i):return i==-1),"stern disables kegs")
+    check(g.kings.act_of(king)==3 and g.r.broken==2 and g.r.loot.size()==2 and king.hp>0,"two thirds gone: the last act")
     g.r.loops=5
     g.r.treasures=3
     g.r.grazes=20

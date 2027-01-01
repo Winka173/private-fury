@@ -355,7 +355,8 @@ func spawn(role,p,boss=false):
         hp=(950+min(5500,r.limit*6))*(1.4 if r.hunt else 1.)
         model=["admiral","beast0","beast1","beast2","beast3","admiral","beast4","beast5"][r.zone]
         if r.block>=10:model=player.model
-        size=1.08
+        # A ruling ship stands a good deal larger than anything else afloat. The beasts keep the reach their attacks were cut for.
+        size=1.08 if model.begins_with("beast") else 1.3
     var scale_hp=(1.+.046*r.n+.55*r.diff)*(1.+.28*r.block)*(1. if boss else .84+1.15*min(1.,r.time/max(180.,r.limit)))
     var buildup=clamp((r.time-75.)/350.,0.,1.)
     scale_hp*=1.+buildup*(.32+.54*r.diff+.09*r.zone)

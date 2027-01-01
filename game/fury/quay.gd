@@ -486,7 +486,7 @@ func orders(port):
     shade(Rect2(box.position+Vector2(190,3),Vector2(480,114)),Color(.01,.06,.10,.72))
     fleet_icon(20+zone,box.position+Vector2(94,58),190,Color.WHITE if open else Color(.4,.5,.55))
     bold("Đại trùm tuần",box.position+Vector2(188,30),430,27,PAPER,Color(.02,.07,.10,.9),-1)
-    text_at(Coral.BOOK.BOSSES[zone]+"  ·  Phá "+Coral.PARTS[zone][cycle.part()],box.position+Vector2(188,62),20,PAPER,-1,4)
+    text_at(Coral.BOOK.BOSSES[zone]+"  ·  "+"Bản tuần, máu dày hơn",box.position+Vector2(188,62),20,PAPER,-1,4)
     text_at("Thưởng 3 mảnh thức tỉnh" if open else "Đã nhận thưởng tuần",box.position+Vector2(188,92),20,Color("ffe08a"),-1,4)
     if open:buttons.append([box,"shop_order3"])
     # Shards wake the fitted unique weapon.

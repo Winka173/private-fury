@@ -1340,7 +1340,7 @@ func gunnery(port):
     # Four guns, or the tuning drawer in the same place.
     var row=B-284.
     if tuning_open and story and story.cleared>=31:
-        var names=[["Nòng chuẩn","Nòng dài","Nòng ngắn"],["Gần nhất","Yếu nhất","Bộ phận trùm"]]
+        var names=[["Nòng chuẩn","Nòng dài","Nòng ngắn"],["Gần nhất","Yếu nhất","Trùm trước"]]
         for line_id in 2:
             for k in 3:
                 var box=Rect2(L+k*218,row+line_id*92,212,88)
@@ -1759,7 +1759,7 @@ func boss_card(t):
         bold(" ".join(words.slice(0,cut)),Vector2(36-slide,mid-14),room,sz,Color(PAPER,show),Color(.2,0,0,show),-1)
         bold(" ".join(words.slice(cut)),Vector2(36-slide,mid-14+sz*1.11),room,sz,Color(PAPER,show),Color(.2,0,0,show),-1)
     else:bold(title,Vector2(36-slide,mid+14),400,60,Color(PAPER,show),Color(.2,0,0,show),-1)
-    if g.dock.coral:fit("Điểm yếu: "+"  ·  ".join(Coral.PARTS[r.zone]),Vector2(38-slide,mid+94),360,20,Color(ICE,show),-1)
+    if g.dock.coral:fit("Càng mất máu, trùm càng hung dữ",Vector2(38-slide,mid+94),360,20,Color(ICE,show),-1)
 
 # --- living chart
 var atlas=null

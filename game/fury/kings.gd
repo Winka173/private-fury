@@ -215,7 +215,7 @@ func tick(g,e,dt):
             e.surfaced_at=g.r.time
             g.effect(e.p,"splash")
     # Without his lamp the ghost cannot hide any more.
-    if r.zone==5 and e.has("parts") and e.parts[1]<=0.:g.grant("light",.3)
+    if r.zone==5 and act_of(e)>=2:g.grant("light",.3)
     var dir=e.p.direction_to(g.player.p)
     if r.time>=k.next and e.rush<=0. and not e.has("shock_at") and e.p.distance_to(g.player.p)<16. and not e.get("approaching",false):attack(g,e,dir)
     return true
