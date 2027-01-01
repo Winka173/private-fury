@@ -305,7 +305,9 @@ func volley_at(g,e,angle,t):
     e.aim_wide=.44
     later(e,g.r.time+t,func():
         if not alive(g,e,1):return
-        for i in 7:g.fire(e.p,Vector2.from_angle(angle+(i-3)*.13),false,22,-1,7.)
+        # A bigger ship speaks with more guns across the same fan.
+        var guns=9 if e.size>1.2 else 7
+        for i in guns:g.fire(e.p,Vector2.from_angle(angle+(i-(guns-1)*.5)*.78/(guns-1)),false,22,-1,7.)
         g.feel.shake=maxf(g.feel.shake,.25))
 
 func charge(g,e,_dir):

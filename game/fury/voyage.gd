@@ -533,7 +533,8 @@ func spawn(role,p,boss=false):
             if run_type=="order3":multiplier*=1.44
             # A king has one hull. The three marks only tell the old code that he fights by acts.
             e.parts=[1.,1.,1.]
-            e.max=roundi([650,780,890,760,650,610,600,650][r.zone]*multiplier)
+            # The two rulers that are ships carry half as much hull again as they did.
+            e.max=roundi([975,780,890,760,650,915,600,650][r.zone]*multiplier)
         else:
             if role==4:e.max=42
             elif role!=8:e.max=roundi(e.max*(.8+.052*(stop_index%10)+(.26 if stop_index in range(3,10) else 0.)))
@@ -939,13 +940,6 @@ func anchor_sweep(dt,quarry):
 func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false):
     if e.has("yielded"):return
     if e.get("protected",0.)>r.time and not r.get("in_loop",false):amount*=.48
-    # Raking fire runs the length of the deck through the thin bow or stern.
-    if e.hp>0 and point!=null and not arrow and not r.get("hull_blow",false) and not e.model.begins_with("beast") and absf(axis.dot(Vector2.from_angle(e.dir)))>.93:
-        amount*=1.6
-        if r.time>=r.get("rake_note",0.):
-            r.rake_note=r.time+2.5
-            r.rakes=r.get("rakes",0)+1
-            effect(e.p,"heal","Bắn dọc tàu ×1,6")
     # A king grows fiercer at two thirds and at one third of his hull. Each step costs him a crate.
     var act=kings.act_of(e) if e.hp>0 and e.boss and e.has("parts") else 0
     super.hit(e,amount,element,point,axis,height,arrow)

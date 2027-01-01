@@ -308,7 +308,7 @@ func scenes():
             g.r.last_sink=g.r.time-.6
             for k in 5:g.effect(g.enemies[k%5].p+Vector2(k*.4,0),"hit",str([12,38,124,9,61][k]))
             g.effect(g.player.p,"hit","−18")
-            g.effect(g.enemies[4].p,"heal","Bắn dọc tàu ×1,6"),3],
+            g.effect(g.enemies[4].p,"heal","Lướt đạn"),3],
         ["contract",func():
             fresh(80)
             g.sail(false,-1,"order1"),4],

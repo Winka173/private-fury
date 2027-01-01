@@ -487,7 +487,6 @@ func situation():
         if not known(4) and g.can_board(e) and away<11.:return 4
         if e.boss or away<.1:continue
         if not known(2) and away<8.5 and away>3. and head.dot(way/away)>.93 and absf(head.dot(Vector2.from_angle(e.dir)))<.7:return 2
-        if not known(3) and away<9. and absf(head.dot(way/away))<.4 and absf(Vector2.from_angle(e.dir).dot(way/away))>.94:return 3
     if not known(8) and r.has("stream") and r.stream.p.distance_to(me)<16.:return 8
     if not known(9) and "S" in r.sockets and g.buff("sail_cd"):return 9
     if not known(5) and r.time>35. and not r.loops and cluster()!=null:return 5

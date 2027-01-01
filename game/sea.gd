@@ -562,7 +562,8 @@ func visuals(dt):
     tides.update(self,dt,at_home)
     var focus=home_center+Vector2((ui.bounds.y/720.)*8.32,1.38) if at_home else player.p-Vector2(0,1.4)
     if not at_home:update_coast()
-    cam.size=17.5 if at_home else 24./zoom
+    # The lens sits a little closer than the sea the rules work on: what is near reads larger.
+    cam.size=17.5 if at_home else 22./zoom
     if at_home and tab=="Cảng":
         cam.size=16.15 if not d.estate else 18.1+1.6*d.estate
         focus=home_center+(Vector2(-4.16,1.73) if not d.estate else Vector2(-2.35,-.2))

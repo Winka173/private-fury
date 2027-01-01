@@ -72,9 +72,9 @@ void vertex(){
     pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
 }
 // Water of the harbour, then one body, shoal and foam colour for each of the eight seas.
-const vec3 DEEP[9]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.100,.200,.360),vec3(.110,.390,.560),vec3(.330,.105,.070),vec3(.100,.245,.255),vec3(.025,.260,.520),vec3(.140,.070,.330)};
-const vec3 SHOAL[9]={vec3(.25,.84,.78),vec3(.28,.88,.80),vec3(.31,.76,.60),vec3(.23,.48,.63),vec3(.60,.92,.96),vec3(.54,.19,.12),vec3(.29,.52,.44),vec3(.17,.84,.90),vec3(.37,.20,.68)};
-const vec3 FOAM[9]={vec3(1.),vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.72,.45),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.)};
+const vec3 DEEP[9]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.100,.200,.360),vec3(.110,.390,.560),vec3(.060,.125,.200),vec3(.100,.245,.255),vec3(.025,.260,.520),vec3(.140,.070,.330)};
+const vec3 SHOAL[9]={vec3(.25,.84,.78),vec3(.28,.88,.80),vec3(.31,.76,.60),vec3(.23,.48,.63),vec3(.60,.92,.96),vec3(.30,.38,.40),vec3(.29,.52,.44),vec3(.17,.84,.90),vec3(.37,.20,.68)};
+const vec3 FOAM[9]={vec3(1.),vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.84,.66),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.)};
 void fragment(){
     float t=clock;
     vec4 n=texture(grain,pos*.083+vec2(t*.013,-t*.017));
@@ -173,8 +173,18 @@ void fragment(){
     }
     col=mix(col,moon,night);
     if(region==4)col+=vec3(.95,.22,.03)*(1.-smoothstep(.10,2.6,d))*(.15+net*net);
-    // Out at sea the fire sea still glows through its cracks.
-    if(region==4)col+=vec3(.60,.15,.02)*net*net*.42*open_water;
+    // The fire sea is still a sea: dark water, and fire only where the bed has split into beds of glowing cracks.
+    if(region==4){
+        vec4 bedn=texture(grain,pos*.027+vec2(.31,.73));
+        float bed=smoothstep(.62,.78,bedn.a+.18*(bedn.g-.5))*open_water;
+        col+=vec3(.98,.30,.04)*net*net*1.25*bed+vec3(.26,.055,.01)*bed;
+    }
+    // The ice sea carries loose floes that drift with the stream.
+    if(region==3){
+        vec4 plate=texture(grain,pos*.061+vec2(t*.006,t*.002));
+        float floe=smoothstep(.700,.715,plate.a)*smoothstep(.50,.56,plate.g)*open_water;
+        col=mix(col,vec3(.82,.94,.99)*(.88+.12*n.g),floe*.9);
+    }
     if(region==5 || region==7 || region==6){
         // Lights that drift under the surface.
         vec2 cell=pos*.72;
