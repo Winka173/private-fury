@@ -175,7 +175,7 @@ def _commit(edits, package: str, eid: str) -> None:
         edits.commit(packageName=package, editId=eid, changesNotSentForReview=True).execute()
         print('Committed, not sent for review: send it from Publishing overview.')
 
-def upload(package: str, aab: str, track: str, name: str | None, notes: str | None) -> None:
+def upload(package: str, aab: str, track: str, name: str | None, notes: str | None, symbols: str | None = None) -> None:
     api = service()
     edits = api.edits()
     eid = edits.insert(packageName=package, body={}).execute()['id']
@@ -186,6 +186,13 @@ def upload(package: str, aab: str, track: str, name: str | None, notes: str | No
         ).execute()
         code = bundle['versionCode']
         print(f'Uploaded versionCode {code}')
+        if symbols:
+            # Native debug symbols (a zip of <abi>/lib*.so with symbol tables) make native crashes readable in Play.
+            edits.deobfuscationfiles().upload(
+                packageName=package, editId=eid, apkVersionCode=code, deobfuscationFileType='nativeCode',
+                media_body=MediaFileUpload(symbols, mimetype='application/octet-stream', resumable=True),
+            ).execute()
+            print('Native debug symbols attached')
         release = {'versionCodes': [str(code)], 'status': 'draft'}
         if name:
             release['name'] = name
@@ -328,6 +335,7 @@ def main() -> None:
     u.add_argument('--package', default=DEFAULT_PACKAGE)
     u.add_argument('--name')
     u.add_argument('--notes', help='JSON list of {"language", "text"}')
+    u.add_argument('--symbols', help='zip of native debug symbols for this build')
     r = sub.add_parser('complete')
     r.add_argument('track')
     r.add_argument('code')
@@ -349,7 +357,7 @@ def main() -> None:
     elif a.cmd == 'listing':
         listing(a.package, a.images, a.email, a.website)
     else:
-        upload(a.package, a.aab, a.track, a.name, a.notes)
+        upload(a.package, a.aab, a.track, a.name, a.notes, a.symbols)
 
 
 if __name__ == '__main__':
