@@ -20,8 +20,10 @@ func run():
     camera.projection=Camera3D.PROJECTION_ORTHOGONAL
     camera.rotation_degrees.x=-24.
     # BOSSES=1 redraws the ten bosses and keeps the ships as they are. BOSSES=28 draws from that number on and keeps the rest.
-    var only=OS.get_environment("BOSSES")!=""
-    var from=maxi(20,OS.get_environment("BOSSES").to_int())+80 if only else 0
+    # SHIP=4 redraws the five tiers of that one ship.
+    var ship=OS.get_environment("SHIP")
+    var only=OS.get_environment("BOSSES")!="" or ship!=""
+    var from=101 if ship!="" else (maxi(20,OS.get_environment("BOSSES").to_int())+80 if only else 0)
     var atlas=Image.create(384*9,312*13,false,Image.FORMAT_RGBA8)
     if only:
         atlas=load("res://art/fury_fleet.png").get_image()
@@ -49,7 +51,9 @@ func run():
         board=Sheet.new()
         grid.add_child(board)
     for index in (100 if gallery else 110):
-        if only and index<from:continue
+        if ship!="":
+            if index>=100 or index%20!=ship.to_int():continue
+        elif only and index<from:continue
         var i=int(index/5) if gallery else (index%20 if index<100 else index-80)
         var rank=index%5+1 if gallery else 1+int(index/20)
         var craft

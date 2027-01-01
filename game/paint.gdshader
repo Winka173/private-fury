@@ -178,8 +178,11 @@ void fragment(){
         }
     }else{
         float cloth=step(.058,COLOR.a)*(1.-step(.9,COLOR.a));
-        vec3 key=vec3(.46,.415,.330)*max(lambert,cloth*abs(dot(n,dir))*.59);
-        vec3 fill=mix(vec3(.663,.672,.75),vec3(.817,.809,.823),max(n.y,0.));
+        // Sun shines through canvas: a sail turned away keeps its colour instead of falling to the grey of the shade.
+        float canvas=vessel && beast==0?cloth:0.;
+        float lit=max(lambert,mix(cloth*.59*abs(dot(n,dir)),.58+.42*abs(dot(n,dir)),canvas));
+        vec3 key=vec3(.46,.415,.330)*lit;
+        vec3 fill=mix(vec3(.663,.672,.75),vec3(.817,.809,.823),max(n.y,canvas*.85));
         col*=fill+key;
         if(vessel && beast==0){
             vec3 p=local_pos;
@@ -389,7 +392,7 @@ void fragment(){
         if(panel>.5 && livery.w<90.){
             // A bought sail dyes the whole canvas, seams stay a little darker.
             float seam=1.-.14*(1.-smoothstep(.03,.07,stripe));
-            col=mix(col,livery.rgb*(.46+.62*lambert)*seam,.86);
+            col=mix(col,livery.rgb*(.46+.62*max(lambert,.58+.42*abs(dot(n,dir))))*seam,.86);
         }
         if(refit>=0.){
             float glow=1.-smoothstep(.0,.62,abs(local_pos.x+4.-refit*8.));

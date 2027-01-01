@@ -1605,7 +1605,7 @@ func fleet(port):
         bold(coins_text(cost),mid+Vector2(-28,21),120,23,Color.WHITE if rich else Color("ff9b86"),Color("173c12") if rich else Color(0,0,0,0),-1)
         if port.tiers.max()>tier:text_at("−50%",mid+Vector2(92,21),20,Color("ffe08a"))
     elif own or tier==5:
-        var why="Bậc tối đa" if tier==5 else "Bậc %s mở sau ải %d"%[Kit.ROMAN[tier],20*tier]
+        var why="Bậc tối đa" if tier==5 else "Bậc %s mở sau ải %d"%[Kit.ROMAN[tier],70 if tier==4 else 20*tier]
         if compare and own and compare!=tier+1:why="Tàu đang ở bậc "+Kit.ROMAN[tier-1]
         fit(why,refit.get_center(),refit.size.x-20,22,Color("b9d0d0"))
     if not own:

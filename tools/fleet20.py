@@ -16,7 +16,7 @@ SHIPS=[('wood',  '9c6233','5d3519','c08a52','2f7f86','d9c79a','f7e3b2','c99746',
  ('eagle',       '2f78b4','1b4570','d8b27c','ffffff','ffffff','fff3d2','f2b632',  .80,1.25,1.4,.42,.24,.42),
  ('rhino',       '6b4a3a','3b2822','a57a50','8f8a86','b9b2a8','a8542c','c9b08a', 1.18,.75,.7,.86,.80,.05),
  ('hive',        '5a3716','2a1a0c','e8b44a','ffcf3a','ffcf3a','ffc928','ffcf3a', 1.22,.85,.75,.80,.72,.20),
- ('twins',       '1b7f86','0c4650','d8b47c','f4fffb','dffff8','fff0c8','ffe2a0', 1.30,1.1,1.15,.30,.12,.25),
+ ('twins',       'f2cf94','0c4650','d8b47c','f4fffb','dffff8','fff0c8','ffe2a0', 1.30,1.1,1.15,.30,.12,.25),
  ('fort',        '5f3d26','33211a','a97a4c','23426f','f0e2ba','3a6cb4','d6a24a', 1.12,1.0,1.0,.66,.44,.24),
  ('fish',        '35b6d6','14637f','e2c48c','ff8f5a','eafcff','29c7ea','ff8f5a',  .72,.9,1.35,.25,.16,.35),
  ('iron',        '66717e','2c3139','8b949d','8d2f24','9aa3ad','e6dcc4','c98a3e', 1.10,1.0,.9,.80,.62,.02),
@@ -124,7 +124,7 @@ def claw(x,h,L,P,z=0):
     up=lambda u:a+v(-L*.55*u,(h-1.1)*u**.8,.05);dn=lambda u:a+v(-L*1.35*u,(h-1.2)*.55*u**1.7,L*.32*u)
     def f(u,q):
         e=.80+.20*(2*q-1)**2;return up(u*e)*(1-q)+dn(u*e)*q+v(0,0,.25)*sin(pi*q)*u
-    cloth(f,lambda u,q:P[0] if u>.84 else ('35b5b2' if int(u*6)%2 else P[5]),12,6);curve([up(u) for u in np.linspace(0,1,7)],.055,P[1]);curve([dn(u) for u in np.linspace(0,1,7)],.055,P[1])
+    cloth(f,lambda u,q:'b93a22' if u>.84 else ('ee6a3a' if int(u*6)%2 else P[5]),12,6);curve([up(u) for u in np.linspace(0,1,7)],.055,P[1]);curve([dn(u) for u in np.linspace(0,1,7)],.055,P[1])
 def blade(x,h,L,P):
     a,b,c=v(x+.55,1.2,0),v(x-.35,h+.9,.1),v(x-L,1.5,L*.35)
     cloth(lambda u,q:(b*(1-q)+a*q)*(1-u)+(b*(1-q)+c*q)*u*(1)+X*(.20*L*q*(1-q)*((q*6)%1) if u>.99 else 0)+v(-.32,0,.2)*sin(pi*u)*sin(pi*q),lambda u,q:P[3] if u>.82 or .32<u<.5 else P[5],6,12);rod(a,b,.055,P[1],7,.02)
@@ -255,13 +255,13 @@ def ship(i,t):
         h=[3.4,4.0,4.4,4.8,5.3][t-1]
         for x in([.2] if t<3 else [-.9,1.0]):mast(x,h-(.5 if x>0 and t>2 else 0),P,.09);claw(x,h-(.5 if x>0 and t>2 else 0),2.2*g+.2,P)
         for q in(-1,1):  # one whale to each hull: brow, white throat, flukes held clear of the water
-            z=.98*q;s2=.86+.05*t;c=[P[0],'2f5f8c'][q>0]
+            z=.98*q;s2=.86+.05*t;c=['1b7f86','2f5f8c'][q>0]
             blob((nose-.50,ny-.02,z),(.72*s2,.44*s2,.38*s2),c,'f4fffb',9,6,.08);eyes((nose-.35,ny+.02,z),.33*s2,.085)
             rod((nose-.72,ny+.36*s2,z),(nose-.72,ny+.46*s2,z),.09,'0c4650',7)
             a,m,e=v(tail+.25,ty-.02,z),v(tail-.18,ty+.18,z),v(tail-.42,ty+.52*g,z);rod(a,m,.20,c,7,.14);rod(m,e,.14,c,7,.09)
             for d in(-1,1):
                 w=[e+v(.12,-.05,0),e+v(-.10,.16,d*.42*g+d*.06),e+v(-.42,.26,d*.60*g),e+v(-.34,.14,d*.24),e+v(-.20,.08,0)];face(['37b3b3','5d93cc'][q>0],*w);face('f4fffb',w[1],w[2],w[3])
-        if t>=3:box((-1.5,1.06,0),(.7,.40,.9),P[0]);rod((-1.92,1.18,0),(-1.08,1.18,0),.44,'2aa3a6',8);box((-1.5,.95,0),(.86,.30,1.04),P[1])
+        if t>=3:box((-1.5,1.06,0),(.7,.40,.9),'1b7f86');rod((-1.92,1.18,0),(-1.08,1.18,0),.44,'2aa3a6',8);box((-1.5,.95,0),(.86,.30,1.04),P[1])
     elif n=='fish':
         h=[3.6,4.1,4.5,4.9,5.3][t-1];mast(.1,h+.1,P,.07);kite(.1,h,1.75*g+.2,P);fl(.1,h+.1)
         for q in(-1,1):  # fins of a flying fish: rays from one root, the web scalloped between them

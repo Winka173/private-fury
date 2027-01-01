@@ -30,6 +30,7 @@ func run():
     if OS.get_environment("SEG")=="V":
         # A short fight for judging gunfire frame by frame.
         port.coral.selected=int(OS.get_environment("STAGE")) if OS.get_environment("STAGE")!="" else 5
+        if OS.get_environment("EN")!="":port.english=true
         port.coral.cleared=maxi(30,port.coral.selected+1)
         port.hull=int(OS.get_environment("HULL")) if OS.get_environment("HULL")!="" else 5
         port.tiers[port.hull]=3

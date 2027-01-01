@@ -374,7 +374,16 @@ func respond(g,a,b,n,point,dt):
     var press=head.dot(n)
     if press<.55:return
     var side=head.dot(slide)
-    if absf(side)<.14:side=(point-two.p).dot(slide)
+    # Steered straight at the middle of him neither way is shorter, and a fresh choice every step cancels out.
+    # The side first taken is kept until the two come apart.
+    if absf(side)<.34:
+        if one.get("skirt_until",-1.)>g.r.time and one.skirt_id==two.id:side=one.skirt
+        elif absf(side)<.14:
+            side=(point-two.p).dot(slide)
+            if absf(side)<.01:side=one.v.dot(slide)
+    one.skirt=1. if side>=0. else -1.
+    one.skirt_id=two.id
+    one.skirt_until=g.r.time+.5
     one.v+=slide*(1. if side>=0. else -1.)*minf(3.,closing)*.55*press
 
 func turn(ship,yaw):

@@ -1,0 +1,85 @@
+@page{size:600pt 844pt;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:600pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font:400 8.7pt/13.2pt BVN;color:#17303a}
+a{color:inherit;text-decoration:none}
+b,strong,th{font-weight:600}
+.page{position:relative;width:600pt;height:844pt;padding:0 42pt;background:#faf6ee;break-after:page;overflow:hidden}
+.page:last-child{break-after:auto}
+header{position:absolute;left:42pt;right:42pt;top:24pt;height:26pt;border-bottom:.6pt solid #d9d3c5;display:flex;justify-content:space-between;font:600 7pt/14pt BVN;letter-spacing:.3pt;color:#3a5660}
+.tag{color:#0c6b62;border-left:4pt solid #c0883a;padding-left:7pt;height:10pt;line-height:10pt;margin-top:2pt}
+h1{position:absolute;left:42pt;top:62pt;font:600 23pt/30pt Lora;color:#0b2530;white-space:nowrap}
+.lead{position:absolute;left:42pt;right:42pt;top:99pt;font-size:9.4pt;line-height:14.2pt;color:#526a72}
+main{position:absolute;left:42pt;right:42pt;top:140pt}
+footer{position:absolute;left:42pt;right:42pt;bottom:24pt;height:20pt;border-top:.6pt solid #d9d3c5;padding-top:7pt;display:flex;font-size:6.6pt;line-height:10pt;color:#6d8087}
+footer a{font-weight:600;color:#0c6b62;width:58pt}footer span{flex:1}footer b{font-size:7.6pt;color:#0b2530}
+h2{font:600 13pt/17pt Lora;color:#0c6b62;margin:11pt 0 4pt}
+h2:first-child{margin-top:0}
+h3{font:600 7.4pt/11pt BVN;color:#0c6b62;letter-spacing:.3pt;text-transform:uppercase;margin:10pt 0 4pt}
+h3:first-child{margin-top:0}
+p+p{margin-top:5pt}
+.cols{display:grid;margin-top:10pt}.cols:first-child{margin-top:0}
+figure{display:block}figure img{display:block;border-radius:3pt}
+figcaption{font-size:7pt;line-height:10pt;color:#6d8087;padding-top:4pt}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7.7pt;line-height:11pt;margin-top:9pt}
+table:first-child{margin-top:0}
+th{background:#0b2530;color:#fff;text-align:left;font-size:7.2pt;padding:5pt 6pt}
+td{padding:4.6pt 6pt;vertical-align:top;border-bottom:.5pt solid #ddd8ca}
+tbody tr:nth-child(odd){background:#e9f1ec}
+td:first-child{font-weight:600;color:#0c6b62}
+table.mid td{vertical-align:middle}
+table.slim td{padding:3pt 5pt}table.slim{font-size:7.3pt;line-height:10pt}
+table.air td{padding:5.6pt 5pt}
+.note{margin-top:11pt;background:#dcefe8;border-left:3pt solid #0c6b62;padding:8pt 11pt 9pt;font-size:8.3pt;line-height:12.4pt}
+.note b:first-child{color:#0c6b62;display:block;margin-bottom:2pt}
+.note.gold{background:#f6e9cd;border-color:#c0883a}.note.gold b:first-child{color:#8d5a17}
+.steps{margin-top:9pt}.steps:first-child{margin-top:0}
+.steps div{display:flex;gap:9pt;margin-bottom:7pt}
+.steps i{flex:none;width:16pt;height:16pt;border-radius:50%;background:#0c6b62;color:#fff;font:600 8pt/16pt BVN;text-align:center}
+.strip{display:flex;background:#0b2530;padding:10pt 0;border-radius:2pt}
+.strip div{flex:1;padding:0 12pt;border-left:.5pt solid #33505b}.strip div:first-child{border:0}
+.strip b{display:block;font:600 17pt/21pt Lora;color:#efc46f}
+.strip span{display:block;color:#fff;font-size:7.3pt;line-height:10pt;margin-top:2pt}
+.toc{margin-top:4pt;border-top:.6pt solid #cfc9ba}
+.toc a{display:flex;border-bottom:.6pt solid #d9d3c5;padding:2.9pt 0;font-weight:600;font-size:8.2pt;line-height:11.4pt}
+.toc i{font-style:normal;color:#a9631f;width:52pt}.toc u{text-decoration:none;margin-left:auto;color:#0c6b62}
+.ref{color:#0c6b62;font-weight:600}
+.ic{vertical-align:middle}
+.pill{display:inline-block;font-weight:600;font-size:6.4pt;line-height:9pt;border-radius:5pt;padding:0 4pt;color:#fff;background:#0c6b62}
+.r{color:#b4361f;font-weight:600}.g{color:#0c6b62;font-weight:600}.o{color:#a9631f;font-weight:600}
+svg{display:block;font-family:BVN}
+/* bìa */
+.cover{background:#0b2530;color:#fff;padding:0}
+.cover img{position:absolute;left:0;top:0}
+.cover .line{position:absolute;left:0;right:0;top:540pt;height:2pt;background:#efc46f}
+.cover .in{position:absolute;left:42pt;right:42pt;top:560pt}
+.cover .kick{font:600 8.4pt/12pt BVN;color:#efc46f;letter-spacing:.3pt}
+.cover h1{position:static;font:400 42pt/52pt Bevan;color:#fff;margin-top:8pt}
+.cover .sub{font:600 15pt/20pt Lora;color:#efc46f}
+.cover .say{font-size:12pt;line-height:18pt;margin-top:12pt;width:470pt;color:#e6eef0}
+.cover .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16pt;border-top:.6pt solid #33505b;margin-top:16pt;padding-top:13pt;font-size:8.6pt}
+.cover .ref{color:#8fd8c9}
+.cover .row b{display:block;color:#efc46f;font-size:9.4pt;margin-bottom:3pt}
+/* trùm */
+.boss{display:grid;grid-template-columns:158pt 1fr;gap:16pt;height:306pt}
+.boss+.boss{border-top:.6pt solid #d9d3c5;padding-top:12pt;margin-top:4pt;height:314pt}
+.boss h2{font-size:15pt;line-height:19pt;margin:0;color:#0b2530}
+.boss .meta{color:#a9631f;font-weight:600;font-size:7.8pt;line-height:11pt;margin:1pt 0 3pt}
+.boss table{margin-top:6pt}
+.boss .cap{font-size:6.8pt;line-height:9.4pt;color:#6d8087;margin-top:3pt}
+.boss img{display:block;border-radius:3pt}.boss img+img{margin-top:5pt}
+.duo{display:flex;gap:12pt;margin-top:9pt}.duo figcaption{padding-top:2pt}
+/* danh sách ải */
+.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:7pt 11pt}
+.stages .sea{font-size:6.4pt;line-height:8.2pt}
+.stages .sea>b{display:block;background:#0b2530;color:#fff;font-size:7.2pt;line-height:13pt;padding:0 5pt}
+.stages .sea div{display:grid;grid-template-columns:13pt 1fr 24pt 62pt;gap:2pt;padding:1.55pt 2pt;border-bottom:.4pt solid #ddd8ca;align-items:center;min-height:18.2pt}
+.stages .sea div:nth-child(even){background:#e9f1ec}
+.stages .sea i{font-style:normal;font-weight:600;color:#a9631f}
+.stages .king{font-weight:600;color:#b4361f}
+.ev{display:inline-block;width:6.4pt;height:6.4pt;border-radius:50%;margin-right:1.2pt;vertical-align:middle}
+/* phiếu */
+.rate{margin-top:14pt}.rate td{vertical-align:middle;padding:7.4pt 6pt;font-size:8.2pt}.rate td:not(:first-child),.rate th:not(:first-child){text-align:center}
+.rate td:first-child{color:#17303a;font-weight:400}
+.rate s{display:inline-block;width:7pt;height:7pt;border:.8pt solid #0c6b62;border-radius:50%;text-decoration:none}
+.write{border-bottom:.6pt solid #b9b4a5;height:23pt}
