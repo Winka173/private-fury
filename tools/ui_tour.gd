@@ -249,6 +249,9 @@ func scenes():
         ["journal-empty",func():
             fresh()
             press(["journal"]),16],
+        ["market",func():
+            fresh(46)
+            press(["shop_market"]),16],
         ["settings",func():
             fresh()
             press(["settings"]),16],

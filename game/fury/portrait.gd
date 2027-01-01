@@ -151,6 +151,7 @@ func select_item(key):
     msg_until=0.
     var port=g.dock
     var n=key.to_int()
+    if g.mode=="result" and key in ["home","again","continue","board"]:g.market.between()
     if key.begins_with("shop_"):
         workshop(key.trim_prefix("shop_"),n)
         return
@@ -262,6 +263,7 @@ func _draw():
         elif sheet=="outfit":outfit(g.dock)
         elif sheet=="voyages":voyages(g.dock)
         elif sheet=="depot":depot(g.dock)
+        elif sheet=="market":market_page(g.dock)
         elif sheet=="orders":orders(g.dock)
         elif sheet=="chart":route_map(g.dock.coral)
         elif sheet=="feats":feats_book(g.dock.coral)
@@ -312,6 +314,7 @@ func records_book(_port):pass
 func outfit(_port):pass
 func voyages(_port):pass
 func depot(_port):pass
+func market_page(_port):pass
 func orders(_port):pass
 func route_map(_story):pass
 func feats_book(_story):pass

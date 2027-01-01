@@ -249,7 +249,14 @@ func purse(port):
         var rolling=absf((gold_seen-port.gold) if i==0 else (gems_seen-port.coral.diamonds))>1.
         paint_art("coin" if i==0 else "gem",box.position+Vector2(22,26),(62. if i==0 else 52.)*(1.12 if rolling else 1.))
         bold(coins_text(gold_seen if i==0 else gems_seen),box.position+Vector2(146,26),92,23,PAPER,Color(0,0,0,0),1)
-    if port.coral and sheet=="":buttons.append([Rect2(8,roof+24,180,128),"shop_depot"])
+    if port.coral and sheet=="":
+        # The gem purse opens the shop; the gold purse opens the treasure room.
+        var plus=Rect2(Vector2(186,roof+101)+jolt,Vector2(34,34))
+        draw_style_box(flat(LEAF,17),plus)
+        draw_rect(Rect2(plus.get_center()-Vector2(9,2),Vector2(18,4)),Color.WHITE)
+        draw_rect(Rect2(plus.get_center()-Vector2(2,9),Vector2(4,18)),Color.WHITE)
+        buttons.append([Rect2(8,roof+24,172,128),"shop_depot"])
+        buttons.append([Rect2(180,roof+74,88,88),"shop_market"])
 
 func sound(name_of,pitch=1.,level=-4.):
     if g.test and not g.has_meta("loud") or not g.d.sound:return
@@ -1599,8 +1606,9 @@ func depot(port):
         note=["Vải mộc của xưởng, không đổi màu tàu","Vượt tầng 5 Biển Vô Tận","Đang thử trên tàu của bạn","Đang thử trên tàu của bạn","Cần 12 vé mùa"][sail_pick]
         if sail_owned(sail_pick):note="Đã có trong kho buồm"
     if ware<10:sail_pick=port.skin
-    bold(name_of,Vector2(L,y+14),648,42,PAPER,Color("04141b"),-1)
-    fit(note,Vector2(L,y+58),648,21,Color("b9d0d0"),-1)
+    bold(name_of,Vector2(L,y+14),460,42,PAPER,Color("04141b"),-1)
+    fit(note,Vector2(L,y+58),456,21,Color("b9d0d0"),-1)
+    quiet_button(Rect2(col_r()-176,y-12,176,88),"Cửa hàng","shop_market",22,Color("ffd76a"))
     var w=129.6
     plank(y+188)
     for i in 5:

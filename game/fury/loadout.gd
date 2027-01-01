@@ -100,6 +100,8 @@ var detail=0
 var calm=-1
 var seen=0
 var haptics=true
+# Real-money goods and the adverts of the day. See fury/market.gd.
+var shop={"no_ads":false,"starter":false,"day":0,"free":0,"rounds":0}
 var kits=[[0,1,0],[2,3,1]]
 var gold=0
 var prints=[0,0,0,0]
@@ -147,6 +149,10 @@ func restore():
         if n is int:set(row[0],clampi(n,-1 if row[0]=="calm" else 0,row[1]))
     var shaking=f.get_value("settings","haptics",haptics)
     if shaking is bool:haptics=shaking
+    var kept=f.get_value("dock","shop",{})
+    if kept is Dictionary:
+        for key in shop:
+            if typeof(kept.get(key))==typeof(shop[key]):shop[key]=kept[key]
     for key in ["prints","grade","wood","eagle"]:
         var array=f.get_value("dock",key,[])
         var list=prints if key=="prints" else (grade if key=="grade" else kits[int(key=="eagle")])
@@ -168,6 +174,7 @@ func save():
     for key in ["gold","voyages","wins","hull","left_handed","sound","english","prints","grade"]:
         f.set_value("dock",key,get(key))
     for key in ["volume","music","detail","calm","seen","haptics"]:f.set_value("settings",key,get(key))
+    f.set_value("dock","shop",shop)
     f.set_value("dock","wood",kits[0])
     f.set_value("dock","eagle",kits[1])
     if coral:

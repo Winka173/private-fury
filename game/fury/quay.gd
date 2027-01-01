@@ -643,6 +643,44 @@ func credits_page():
         y+=72. if row[1] else 30.
     chevron(Rect2(L,B-122.,92,92),"set_credits")
 
+# Real money, and the free gems of the day. Every row is one thing with its price on the right.
+func market_page(_port):
+    var L=col_l()
+    var R=col_r()
+    var B=base()
+    var shop=g.market
+    var y=B-900.
+    shelf(y)
+    heading("Cửa hàng","",y-6)
+    y+=92.
+    var left=shop.free_left()
+    var free_now=shop.shop().no_ads
+    market_row(y,"gem","Kim cương miễn phí",("Lượt hôm nay: %d" if free_now else "Xem quảng cáo  ·  Lượt hôm nay: %d")%left if left>0 else "Hết lượt hôm nay  ·  Mai có lại")
+    var act=Rect2(R-196,y+8,196,88)
+    if left>0 and shop.can_watch():bold("+%d"%shop.FREE_GEMS,solid_button(act,"green","shop_free"),160,30,Color.WHITE,Color("173c12"))
+    elif left>0:fit("Đang tải",act.get_center(),180,20,Color("b9d0d0"))
+    y+=112.
+    for i in shop.ORDER.size():
+        var id=shop.ORDER[i]
+        var goods=shop.GOODS[id]
+        market_row(y,goods.art,goods.name,goods.note)
+        act=Rect2(R-196,y+8,196,88)
+        if shop.has(id):text_at("Đã có",act.get_center(),22,LEAF.lightened(.2),0,0)
+        elif shop.price(id):bold(shop.price(id),solid_button(act,"gold","shop_buy%d"%i),176,26,Color("4a2505"))
+        else:fit("Chưa có giá",act.get_center(),180,20,Color("b9d0d0"))
+        y+=112.
+    if not shop.open():fit("Cửa hàng mở khi có mạng và Google Play",Vector2(L,y+8),R-L,20,Color("ffd88e"),-1)
+    chevron(Rect2(L,B-122.,92,92))
+    if shop.privacy_choice():quiet_button(Rect2(L+104,B-122.,330,92),"Quyền riêng tư quảng cáo","shop_privacy",21)
+
+func market_row(y,art,title,note):
+    var L=col_l()
+    draw_style_box(flat(Color(1,1,1,.06),18),Rect2(L,y,col_r()-L,104))
+    var picture=painting(art) if art.begins_with("ic_") else tex(art)
+    if picture:draw_texture_rect(picture,Rect2(L+16,y+16,72,72),false)
+    bold(title,Vector2(L+104,y+34),330,27,PAPER,Color("04141b"),-1)
+    fit(note,Vector2(L+104,y+70),336,19,Color("b9d0d0"),-1)
+
 func settings():
     buttons.clear()
     # The page closes with the sheet: a gap of frames means the sheet was shut meanwhile.
@@ -857,7 +895,8 @@ func report_panel(done):
                 if ["Điểm","Kỷ lục","Vượt","Chưa"].any(func(w):return text.begins_with(w)):news.append(text)
                 elif text and text not in gifts:gifts.append(text)
     var aim={} if demo else gun_goal()
-    var tall=310.+(0. if demo else 74.)+(134. if gifts else 0.)+(104. if aim else 0.)
+    var twice=not demo and r.paid>0 and not r.get("doubled",false) and g.market.can_watch() and t>1.1
+    var tall=310.+(0. if demo else 74.)+(134. if gifts else 0.)+(104. if aim else 0.)+(100. if twice else 0.)
     var y=B-tall
     shelf(y+30)
     var hint=""
@@ -883,6 +922,9 @@ func report_panel(done):
             var amount=roundi(items[k][1]*(1. if g.test else smoothstep(0.,.8,t-.7-.16*k)))
             bold("+"+coins_text(amount),at+Vector2(4,0),w*.5+10,26,Color("ffd76a") if k==0 else PAPER,Color(0,0,0,0),-1)
         row+=74.
+    if twice:
+        quiet_button(Rect2(c.x-210,row,420,88),"Nhận ×2 vàng" if g.market.shop().no_ads else "Xem quảng cáo  ·  ×2 vàng","shop_double",22,Color("ffd76a"))
+        row+=100.
     if gifts:
         var n=mini(5,gifts.size())
         var w=minf(216.,(R-L)/n)
@@ -1047,6 +1089,29 @@ func moment_over():
 func workshop(action_id,n):
     if action_id=="crowns":
         sheet="crowns"
+        return
+    if action_id=="market":
+        sheet="market"
+        return
+    if action_id.begins_with("buy"):
+        g.market.buy(g.market.ORDER[clampi(n,0,g.market.ORDER.size()-1)])
+        return
+    if action_id=="free":
+        g.market.claim_free()
+        return
+    if action_id=="privacy":
+        g.market.open_privacy()
+        return
+    if action_id=="double":
+        # The same gold again for the voyage just ended, once.
+        if g.mode=="result" and not g.r.get("doubled",false) and g.r.paid>0:
+            g.market.watch(func():
+                if g.mode!="result" or g.r.get("doubled",false):return
+                g.r.doubled=true
+                g.dock.gold+=g.r.paid
+                g.r.paid*=2
+                g.persist()
+                sound("coin"))
         return
     if action_id=="awaken":
         var id=g.dock.kits[g.dock.hull][2]

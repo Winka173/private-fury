@@ -14,6 +14,7 @@ var hulls=preload("res://fury/hulls.gd").new()
 var feel=preload("res://fury/feel.gd").new()
 var kings=preload("res://fury/kings.gd").new()
 var tidings=preload("res://fury/tidings.gd").new()
+var market=preload("res://fury/market.gd").new()
 var chain_slow=0.
 var boss_trip=false
 var sea_test={}
@@ -24,6 +25,8 @@ func prime_mobile():
 
 func _process(delta):
     if primer.active:return
+    # An advert covers the screen: the sea waits under it.
+    if market.busy:return
     if mode=="play" and run_type!="demo" and r.get("start",false):
         dock.journal.sample(Time.get_ticks_usec())
     if chain_slow>0 and mode=="play":
@@ -46,6 +49,8 @@ func _init():
 
 func _ready():
     super._ready()
+    add_child(market)
+    market.setup(self)
     if ui.desktop and not test and DisplayServer.get_name()!="headless":
         get_tree().auto_accept_quit=false
         get_window().close_requested.connect(close_port,CONNECT_ONE_SHOT)
