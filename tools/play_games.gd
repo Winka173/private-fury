@@ -36,7 +36,7 @@ func run():
     root.add_child(g)
     g.set_process(false)
     await process_frame
-    var english=g.ui.english
+    var english=preload("res://fury/english.gd").new()
     g.ui.hide()
     var pen=Painter.new()
     pen.g=g

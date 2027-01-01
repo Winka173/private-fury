@@ -1,8 +1,9 @@
 extends SceneTree
 # Walks every screen and state of the game, photographs it, and audits the layout.
-# SIZE=1440x2560 OUT=folder godot --path game -s ../tools/ui_tour.gd -- shots [only=word,word] [en] [notch]
+# SIZE=1440x2560 OUT=folder godot --path game -s ../tools/ui_tour.gd -- shots [only=word,word] [en|es|pt-BR|id|ru|th|ja|ko] [notch]
 # Audit: buttons inside the safe area, no two buttons overlap, every target at least 88 canvas
-# units, no text under 18, no text off screen or on top of other text, no Vietnamese left in English.
+# units, no text under 18, no text off screen or on top of other text, no Vietnamese left in another language, no glyph the fonts lack.
+const Lang=preload("res://fury/lang.gd")
 var g
 var ui
 var port
@@ -809,6 +810,9 @@ func scenes():
             cloud_on({"refresh":"r","email":"captain@example.com","id":"1"})
             g.cloud.choice={"cleared":12,"voyages":40,"text":""}
             press(["settings","set_account"]),16],
+        ["settings-languages",func():
+            fresh()
+            press(["settings","set_tongues"]),16],
         ["settings-plain",func():
             fresh()
             cloud_on({})
@@ -1135,7 +1139,13 @@ func audit():
     for i in ink.size():
         var a=ink[i]
         if a.size<18:fault("text '%s' is %d"%[a.text,a.size])
-        if port.english and plain.search(a.text):fault("no English for '%s'"%a.text)
+        if port.lang=="en" and not a.text in Lang.NAMES and plain.search(a.text):fault("no English for '%s'"%a.text)
+        if port.lang!="vi" and port.lang!="en":
+            # Languages with accents of their own: only letters Vietnamese alone uses.
+            if not a.text in Lang.NAMES:
+                if viet.search(a.text):fault("no %s for '%s'"%[port.lang,a.text])
+                for ch in a.text:
+                    if ch!="\n" and not ui.font.has_char(ch.unicode_at(0)) and not ui.serif.has_char(ch.unicode_at(0)):fault("no glyph %04X in '%s'"%[ch.unicode_at(0),a.text])
         if a.world:continue
         if not area.grow(4).encloses(a.rect):fault("text '%s' leaves the screen %s"%[a.text,a.rect])
         for j in i:
@@ -1144,6 +1154,8 @@ func audit():
             if cut.size.x>3. and cut.size.y>4.:fault("text '%s' runs into '%s'"%[ink[j].text,a.text])
 
 var plain=RegEx.create_from_string("[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵĂÂĐÊÔƠƯÀÁẢÃẠẰẮẲẴẶẦẤẨẪẬÈÉẺẼẸỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤỪỨỬỮỰỲÝỶỸỴ]")
+
+var viet=RegEx.create_from_string("[ăđơưĩũĂĐƠƯĨŨ\\x{1EA0}-\\x{1EF9}]")
 
 func run():
     var args=OS.get_cmdline_user_args()
@@ -1169,13 +1181,15 @@ func run():
     port=g.dock
     port.path=""
     story=port.coral
-    port.english="en" in args
-    g.trial_port.english=port.english
+    port.lang="vi"
+    for a in args:
+        if a in Lang.CODES:port.lang=a
+    g.trial_port.lang=port.lang
     ui.signs.big="big" in args
     if "notch" in args:
         ui.roof=74.
         ui.sill=46.
-    var tag=OS.get_environment("SIZE")+("-en" if port.english else "")+("-big" if ui.signs.big else "")
+    var tag=OS.get_environment("SIZE")+("" if port.lang=="vi" else "-"+port.lang)+("-big" if ui.signs.big else "")
     for row in scenes():
         if only and not only.any(func(w):return row[0].begins_with(w)):continue
         last=row[0]

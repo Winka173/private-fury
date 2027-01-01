@@ -884,7 +884,11 @@ func settings():
     # The page closes with the sheet: a gap of frames means the sheet was shut meanwhile.
     if credits_open and Engine.get_frames_drawn()-credits_frame>4:credits_open=false
     if account_open and Engine.get_frames_drawn()-credits_frame>4:account_open=false
+    if tongues_open and Engine.get_frames_drawn()-credits_frame>4:tongues_open=false
     credits_frame=Engine.get_frames_drawn()
+    if tongues_open:
+        tongues_page()
+        return
     if account_open:
         account_page()
         return
@@ -908,7 +912,10 @@ func settings():
     y+=90.
     thread(y+274)
     picker(y+280,"Bão pháo",["Tay trái","Tay phải"],0 if g.dock.left_handed else 1,"set_hand")
-    picker(y+372,"Ngôn ngữ",["Tiếng Việt","English"],int(own.english),"set_language")
+    text_at("Ngôn ngữ",Vector2(L,y+416),23,PAPER,-1,0)
+    raw=true
+    quiet_button(Rect2(L+170,y+372,R-L-170,88),Lang.NAMES[maxi(0,Lang.CODES.find(own.lang))]+"   ›","set_tongues",23,Color("ffd88e"))
+    raw=false
     picker(y+464,"Đồ họa",DETAILS,own.detail,"set_detail")
     var tail=["Tự cân theo sức máy","Nước, bóng và khói đầy đủ","Đẹp và mát máy","Ưu tiên mượt và tiết kiệm pin"][own.detail]
     var log_rows=g.dock.journal.entries
@@ -923,6 +930,25 @@ func settings():
         var box=Rect2(L+476,foot,172,92)
         quiet_button(box,"Tài khoản","set_account",21,Color("ffd76a"))
         if not g.cloud.choice.is_empty():new_dot(box.end-Vector2(16,76))
+
+# The languages are a leaf of the settings page, each named in its own script.
+var tongues_open=false
+func tongues_page():
+    var L=col_l()
+    var R=col_r()
+    var B=base()
+    var y=B-900.
+    var own=prefs()
+    shelf(y)
+    heading("Ngôn ngữ","",y-6)
+    var w=(R-L-16.)*.5
+    raw=true
+    for i in Lang.CODES.size():
+        var box=Rect2(L+(w+16.)*(i%2),y+92+int(i/2)*112,w,96)
+        if own.lang==Lang.CODES[i]:bold(Lang.NAMES[i],solid_button(box,"gold","set_language%d"%i),w-40,30,Color("4a2505"))
+        else:quiet_button(box,Lang.NAMES[i],"set_language%d"%i,26)
+    raw=false
+    chevron(Rect2(L,B-122.,92,92),"set_tongues")
 
 # The account is a leaf of the settings page, like the credits.
 var account_open=false
@@ -993,12 +1019,13 @@ func set_option(key):
         "hand":
             for port in [g.story_port,g.trial_port]:port.left_handed=key.ends_with("0")
         "language":
-            for port in [g.story_port,g.trial_port]:port.english=key.ends_with("1")
+            for port in [g.story_port,g.trial_port]:port.lang=Lang.CODES[key.to_int()]
         "detail":own.detail=key.to_int()
         "big":signs.big=not signs.big
         "numbers":signs.numbers=not signs.numbers
         "credits":credits_open=not credits_open
         "account":account_open=not account_open
+        "tongues":tongues_open=not tongues_open
         "login":g.cloud.begin()
         "nologin":g.cloud.cancel()
         "savecloud":g.cloud.push()

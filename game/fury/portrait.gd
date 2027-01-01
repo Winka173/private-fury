@@ -1,6 +1,7 @@
 extends "res://hud.gd"
 
 const Kit=preload("res://fury/loadout.gd")
+const Lang=preload("res://fury/lang.gd")
 const Coral=preload("res://fury/coral.gd")
 const FLEET_ATLAS=preload("res://art/fury_fleet.png")
 # The ships sold for diamonds have their own small sheet: a ship a column, a tier a row.
@@ -9,7 +10,6 @@ const PRIZE_ATLAS=preload("res://art/fury_prize.png")
 const TRADE_ATLAS=preload("res://art/fury_trade.png")
 # fleet_icon draws a ship by its number and a king by KING + his.
 const KING=100
-var english=preload("res://fury/english.gd").new()
 var sheet=""
 var preview_stop=0
 var drag_id=-1
@@ -34,9 +34,11 @@ var roster_rank=0
 var roof=0.
 var sill=0.
 
+# Set while drawing words that must stay as written: the names of the languages.
+var raw=false
 func loc(s):
-    if g and g.dock.english:return english.label(s)
-    return str(s)
+    if raw or not g:return str(s)
+    return Lang.say(g.dock.lang,s)
 
 # The layout audit in tools/ui_tour.gd reads what was written on the frame.
 var ledger=null
@@ -67,9 +69,13 @@ func fit(s,p,w,size=22,color=IVORY,align=0):
     super.fit(loc(s),p,w,size,color,align)
 
 func tracked(s,p,sz=12,col=OCHRE,gap=2.0,align=-1):
-    super.tracked(loc(s),p,sz,col,gap,align)
+    s=loc(s)
+    # Thai marks sit on their letters, so Thai cannot be spaced out letter by letter.
+    if Array(s.split("")).any(Lang.thai):text_at(s,p,sz,col,align,0)
+    else:super.tracked(s,p,sz,col,gap,align)
 
 func _ready():
+    Lang.arm()
     super._ready()
     cover=false
 
@@ -208,9 +214,9 @@ func select_item(key):
                 port.left_handed=not port.left_handed
                 g.persist()
             "language":
-                port.english=not port.english
-                g.story_port.english=port.english
-                g.trial_port.english=port.english
+                port.lang="en" if port.lang=="vi" else "vi"
+                g.story_port.lang=port.lang
+                g.trial_port.lang=port.lang
                 g.story_port.save()
                 g.trial_port.save()
             "audio":

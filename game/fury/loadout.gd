@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Coral=preload("res://fury/coral.gd")
+const Lang=preload("res://fury/lang.gd")
 const FILE="user://fury-port-v1.cfg"
 const HULLS=["Thuyền Gỗ", "Hải Ưng", "Tê Giác", "Ong Chúa", "Song Kình", "Pháo Đài", "Phi Ngư", "Thiết Giáp", "Hải Tặc", "Lôi Điểu", "Hỏa Long", "U Linh", "Dạ Xoa", "Hải Thần", "Quy Thuyền", "Đô Đốc", "Long Vương", "Cá Đao", "Nộm Rơm", "Lốc Xoáy", "Bạch Hổ", "Kỳ Lân", "Chu Tước", "Đồng Hồ", "Chợ Nổi"]
 const MODEL=[8, 0, 1, 3, 5, 2, 0, 1, 3, 7, 6, 4, 3, 5, 2, 7, 6, 0, 1, 4, 1, 2, 5, 1, 3]
@@ -109,7 +110,11 @@ var coral
 var hull=0
 var left_handed=false
 var sound=true
-var english=false
+# The language, see fury/lang.gd. "english" stays for the saves and tools that ask for it.
+var lang="vi"
+var english:bool:
+    get:return lang!="vi"
+    set(v):lang="en" if v else "vi"
 # Player settings. The campaign port owns them. Missing keys keep these defaults.
 var volume=80
 var music=60
@@ -166,9 +171,14 @@ func restore():
         restore_fleet(f)
         if not owned(hull):hull=0
     else:hull=mini(1,hull)
-    for key in ["left_handed","sound","english"]:
+    for key in ["left_handed","sound"]:
         var value=f.get_value("dock",key,get(key))
         if value is bool:set(key,value)
+    # A save from before the other languages knows only English or not.
+    var spoken=f.get_value("dock","lang","")
+    var old=f.get_value("dock","english") if f.has_section_key("dock","english") else null
+    if spoken is String and spoken in Lang.CODES:lang=spoken
+    elif old is bool:english=old
     for row in [["volume",100],["music",100],["detail",3],["calm",1],["seen",255]]:
         var n=f.get_value("settings",row[0],get(row[0]))
         if n is int:set(row[0],clampi(n,-1 if row[0]=="calm" else 0,row[1]))
@@ -201,7 +211,7 @@ func restore():
 func save():
     if not path:return OK
     var f=ConfigFile.new()
-    for key in ["gold","voyages","wins","hull","left_handed","sound","english","prints","grade"]:
+    for key in ["gold","voyages","wins","hull","left_handed","sound","english","lang","prints","grade"]:
         f.set_value("dock",key,get(key))
     for key in ["volume","music","detail","calm","seen","haptics"]:f.set_value("settings",key,get(key))
     f.set_value("dock","shop",shop)

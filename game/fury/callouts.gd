@@ -32,6 +32,7 @@ const LESSON=[
     ["owl","foe14","Cú trời: khi nó mở mắt, buông tay cho tàu nằm yên, hoặc ra khỏi vòng đỏ"],
     ["chime","foe15","Tàu chuông mây: lái vào khe xanh để tiếng chuông lướt qua"]]
 const STORE="user://fury-ui.cfg"
+const Lang=preload("res://fury/lang.gd")
 const GOOD=Color("9dffb0")
 const ALERT=Color("ff5a3c")
 const GOLDEN=Color("ffd27a")
@@ -606,8 +607,10 @@ func paragraph(s,box,size,col):
     s=ui.loc(s)
     var f=ui.font
     var lines=[""]
-    for word in s.split(" "):
-        var longer=(lines[-1]+" "+word).strip_edges()
+    var cut=Lang.pieces(s)
+    var join=cut[1]
+    for word in cut[0]:
+        var longer=(lines[-1]+join+word).strip_edges() if join else lines[-1]+word
         if f.get_string_size(longer,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>box.size.x and lines[-1]!="":lines.append(word)
         else:lines[-1]=longer
     if lines.size()>2 and size>19:
@@ -615,11 +618,11 @@ func paragraph(s,box,size,col):
         return
     if lines.size()==2:
         # Two lines of about the same length: a lone last word looks broken.
-        var words=s.split(" ")
+        var words=cut[0]
         var least=INF
         for k in range(1,words.size()):
-            var a=" ".join(words.slice(0,k))
-            var b=" ".join(words.slice(k))
+            var a=join.join(words.slice(0,k))
+            var b=join.join(words.slice(k))
             var longest=maxf(f.get_string_size(a,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x,f.get_string_size(b,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x)
             if longest<least:
                 least=longest

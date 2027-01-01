@@ -3,6 +3,7 @@ extends Node
 # drags through. It owns no rules: the UI keeps sea_index, preview_stop and every button key.
 const Map=preload("res://fury/atlas_data.gd")
 const Coral=preload("res://fury/coral.gd")
+const Lang=preload("res://fury/lang.gd")
 const L=Map.L
 const REST=22.
 const SLACK=8.
@@ -1070,10 +1071,11 @@ func star_shelf(story):
 func fact(label,value,x,y,w,col=Color("fff6e2")):
     # Two lines rather than small print
     if ui.font.get_string_size(ui.loc(value),HORIZONTAL_ALIGNMENT_LEFT,-1,20).x>w+16.:
-        var words=ui.loc(value).split(" ")
+        var cut=Lang.pieces(ui.loc(value))
+        var words=cut[0]
         var half=ceili(words.size()*.5)
-        ui.fit(" ".join(words.slice(0,half)),Vector2(x,y-13),w,20,col,-1)
-        ui.fit(" ".join(words.slice(half)),Vector2(x,y+13),w,20,col,-1)
+        ui.fit(cut[1].join(words.slice(0,half)),Vector2(x,y-13),w,20,col,-1)
+        ui.fit(cut[1].join(words.slice(half)),Vector2(x,y+13),w,20,col,-1)
         return
     ui.text_at(label,Vector2(x,y-13),18,Color("b3a283"),-1,0)
     ui.fit(value,Vector2(x,y+13),w,20,col,-1)

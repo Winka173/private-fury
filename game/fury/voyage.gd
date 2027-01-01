@@ -89,9 +89,11 @@ func open_profile(_sparring):
     if test:
         trial_port.path=""
         story_port.path=""
+    # First launch follows the phone; a saved choice replaces this.
+    if not test:story_port.lang=preload("res://fury/lang.gd").from_locale(OS.get_locale())
     trial_port.restore()
     story_port.restore()
-    trial_port.english=story_port.english
+    trial_port.lang=story_port.lang
     dock=trial_port if test else story_port
     d=book.d
     d.intro=true

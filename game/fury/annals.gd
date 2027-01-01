@@ -299,8 +299,9 @@ func story_lines(s,p,w,size,col,gap):
     if signs.big:size=roundi(size*1.1)
     var line=""
     var n=0
-    for word in loc(s).split(" "):
-        var longer=line+" "+word if line else word
+    var cut=Lang.pieces(loc(s))
+    for word in cut[0]:
+        var longer=line+cut[1]+word if line else word
         if line and font.get_string_size(longer,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>w:
             text_at(line,p+Vector2(0,gap*n),size,col,-1,0)
             n+=1

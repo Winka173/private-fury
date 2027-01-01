@@ -1,4 +1,5 @@
 extends SceneTree
+const English=preload("res://fury/english.gd")
 # The kinds of fury/foes.gd: where they appear, that every attack is marked first and can be dodged, that they sink
 # like anyone else and pay the same, and what a step costs with many of them. One line: FOES failed=N.
 const DT=1./30.
@@ -216,9 +217,9 @@ func run():
     for kind in foes.KINDS:
         check(g.models.make_mesh("titan_"+kind if foes.KIND[kind].hull=="" else "tier_"+foes.KIND[kind].hull)!=null,kind)
         check(g.ui.loc(foes.NAME[kind])==foes.NAME[kind],"vi")
-        check(g.ui.english.label(foes.NAME[kind])!=foes.NAME[kind],["English",kind])
+        check(English.new().label(foes.NAME[kind])!=foes.NAME[kind],["English",kind])
         var lesson=g.ui.signs.LESSON[13+foes.KINDS.find(kind)]
-        check(lesson[0]==kind and g.ui.english.label(lesson[2])!=lesson[2],["lesson",kind])
+        check(lesson[0]==kind and English.new().label(lesson[2])!=lesson[2],["lesson",kind])
     # --- a real stretch of a stage in each sea
     var census=[]
     var most=0

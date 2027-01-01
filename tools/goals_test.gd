@@ -1,4 +1,5 @@
 extends SceneTree
+const English=preload("res://fury/english.gd")
 # Achievements, the collection and Play Games: what counts, what is paid, what a save keeps, and what is sent.
 const Goals=preload("res://fury/goals.gd")
 var g
@@ -53,9 +54,9 @@ func tables():
         check(g.league.BADGES.has(d[0]),"%s has a place for its Play Games id"%d[0])
         var k=g.league.shrink(d)
         check(g.league.steps(d)<=10000 and d[5].all(func(n):return n%k==0),"%s fits Play Games"%d[0])
-        for s in [d[2],d[3]]:check(g.ui.english.LABELS.has(s),"English for '%s'"%s)
+        for s in [d[2],d[3]]:check(English.new().LABELS.has(s),"English for '%s'"%s)
         check(d[3].count("%s")==int(d[5].size()>1),"%s says its number"%d[0])
-        for s in [d[3],g.ui.english.label(d[3])]:check(s.count("%")==int(d[5].size()>1) and s.count("%s")==s.count("%"),"%s can be filled in: %s"%[d[0],s])
+        for s in [d[3],English.new().label(d[3])]:check(s.count("%")==int(d[5].size()>1) and s.count("%s")==s.count("%"),"%s can be filled in: %s"%[d[0],s])
         check(has_art(d[1]),"%s has a picture"%d[0])
     check(ids.size()>=40 and ids.size()<=65 and g.league.BADGES.size()==ids.size(),"%d achievements"%ids.size())
     check(points<=1000,"%d points"%points)
@@ -66,11 +67,11 @@ func tables():
         check(p.size()==6 and not p[1] in keys,"page %s is there once"%p[1])
         keys.append(p[1])
         check(has_art(p[2]),"page %s has a picture: %s"%[p[1],p[2]])
-        check(p[3]=="Kraken" or p[3]=="Leviathan" or p[3]=="Atlantis" or g.ui.english.label(p[3])!=p[3],"English for the name '%s'"%p[3])
+        check(p[3]=="Kraken" or p[3]=="Leviathan" or p[3]=="Atlantis" or English.new().label(p[3])!=p[3],"English for the name '%s'"%p[3])
         for s in [p[4],p[5]]:
-            var left=g.ui.english.label(s)
+            var left=English.new().label(s)
             check(s=="" or left!=s,"English for '%s'"%s)
-        check(g.ui.english.LABELS.has(p[5]),"English story for %s"%p[1])
+        check(English.new().LABELS.has(p[5]),"English story for %s"%p[1])
     for pair in [["ship",g.Dock.HULLS.size()],["king",g.Coral.BOOK.BOSSES.size()],["gun",4],["unique",15],["water",g.Coral.BOOK.SEAS.size()],["sea_ev",5]]:
         for i in pair[1]:check(pair[0]+str(i) in keys,"a page for %s%d"%pair)
     for sea in g.tidings.OFFERS:

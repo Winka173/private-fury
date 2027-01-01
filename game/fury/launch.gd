@@ -1,6 +1,7 @@
 extends Node2D
 
 const WORLD="res://fury/main.tscn"
+const Lang=preload("res://fury/lang.gd")
 const TITLE=preload("res://art/Bevan.ttf")
 const BODY=preload("res://art/BeVietnamPro-SemiBold.ttf")
 var failed=false
@@ -38,7 +39,12 @@ func _draw():
     var line_y=size.y*.63
     var words=["Không tải được cảng","The port could not be loaded"] if failed else ["Đang chuẩn bị ra khơi…","Getting ready to sail…"]
     var file=ConfigFile.new()
-    var english=file.load("user://fury-coral-v1.cfg")==OK and file.get_value("dock","english",false)==true
+    var lang=Lang.from_locale(OS.get_locale())
+    if file.load("user://fury-coral-v1.cfg")==OK:lang=file.get_value("dock","lang","en" if file.get_value("dock","english",false)==true else "vi")
+    Lang.arm()
+    # A line the dictionaries lack shows in English rather than Vietnamese.
+    var line=Lang.say(lang,words[0])
+    if lang!="vi" and line==words[0]:line=words[1]
     if ResourceLoader.exists("res://art/paint/title.png"):
         picture=load("res://art/paint/title.png")
         var full=picture.get_size()
@@ -46,7 +52,7 @@ func _draw():
         draw_texture_rect_region(picture,Rect2(Vector2.ZERO,size),Rect2((full-size/k)*.5,size/k))
         veil(0.,size.y*.30,size.x,Color(.05,.02,.12,.66),Color(.05,.02,.12,0.))
         veil(size.y*.84,size.y,size.x,Color(.0,.08,.12,0.),Color(.0,.08,.12,.80))
-        name_plate(size,words[int(english)])
+        name_plate(size,line)
         return
     var top=Color("123a52")
     var mid=Color("4f8a94")
@@ -70,7 +76,7 @@ func _draw():
     wave(size,line_y+30,20.,3.2,Color("1c5a66"))
     wave(size,line_y+96,20.,5.1,Color("10404d"))
     wave(size,line_y+176,18.,.4,Color("092c38"))
-    name_plate(size,words[int(english)])
+    name_plate(size,line)
 
 func veil(a,b,wide,top,low):
     draw_polygon(PackedVector2Array([Vector2(0,a),Vector2(wide,a),Vector2(wide,b),Vector2(0,b)]),PackedColorArray([top,top,low,low]))

@@ -82,16 +82,18 @@ func fit(s,p,w,size=22,color=IVORY,align=0):
     if floori(size*w/wide)>=18:
         text_at(s,p,floori(size*w/wide),color,align,0)
         return
-    var word=line.split(" ")
+    var cut=Lang.pieces(line)
+    var word=cut[0]
+    var join=cut[1]
     var best=1
     var least=INF
     for i in range(1,word.size()):
-        var span=maxf(font.get_string_size(" ".join(word.slice(0,i)),HORIZONTAL_ALIGNMENT_LEFT,-1,18).x,font.get_string_size(" ".join(word.slice(i)),HORIZONTAL_ALIGNMENT_LEFT,-1,18).x)
+        var span=maxf(font.get_string_size(join.join(word.slice(0,i)),HORIZONTAL_ALIGNMENT_LEFT,-1,18).x,font.get_string_size(join.join(word.slice(i)),HORIZONTAL_ALIGNMENT_LEFT,-1,18).x)
         if span<least:
             least=span
             best=i
-    text_at(" ".join(word.slice(0,best)),p-Vector2(0,10),18,color,align,0)
-    text_at(" ".join(word.slice(best)),p+Vector2(0,11),18,color,align,0)
+    text_at(join.join(word.slice(0,best)),p-Vector2(0,10),18,color,align,0)
+    text_at(join.join(word.slice(best)),p+Vector2(0,11),18,color,align,0)
 
 # --- column, safe area and preferences ----------------------------------------
 func col_l():return c.x-324.
@@ -220,7 +222,7 @@ func purse_point():
 
 func coins_text(v):
     var s=str(roundi(v))
-    for i in range(s.length()-3,0,-3):s=s.insert(i,"," if g.dock.english else ".")
+    for i in range(s.length()-3,0,-3):s=s.insert(i,Lang.THOUSANDS[g.dock.lang])
     return s
 
 func purse(port):
@@ -1632,7 +1634,7 @@ func fleet(port):
             var ink=Color("4a2505") if not golden or port.on_sale(h) else Color("d6c8ab")
             if hire_for==h and g.clock-hire_at<3.:bold("Chạm lần nữa để mua",mid,500,30,Color("4a2505"))
             else:
-                bold("Mua tàu",mid-Vector2(84,0),220,32,ink)
+                bold("Mua tàu",mid-Vector2(84,0),192,32,ink)
                 paint_art("coin" if golden else "gem",mid+Vector2(38,0),46)
                 bold(coins_text(fee) if golden else str(fee),mid+Vector2(66,0),140,32,ink if rich or ink!=Color("4a2505") else Color("a3200f"),Color(0,0,0,0),-1)
     elif spare:bold("Chọn tàu này",solid_button(act,"gold","shop_choose"),500,32,Color("4a2505"))
@@ -1727,7 +1729,7 @@ func plank(y):
 func buy_button(act,art,cost,have,key):
     if have>=cost:
         var at=solid_button(act,"green",key)
-        bold("Mua",at-Vector2(70,1),170,32,Color.WHITE,Color("173c12"))
+        bold("Mua",at-Vector2(70,1),132,32,Color.WHITE,Color("173c12"))
         paint_art(art,at+Vector2(22,0),50)
         bold(str(cost),at+Vector2(54,-1),110,30,Color.WHITE,Color("173c12"),-1)
         return

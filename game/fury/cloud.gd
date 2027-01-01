@@ -226,7 +226,7 @@ func adopt(data):
 	var sailing=g.dock==g.story_port
 	g.story_port=fresh
 	if sailing:g.dock=fresh
-	g.trial_port.english=fresh.english
+	g.trial_port.lang=fresh.lang
 	choice={}
 	dirty=false
 	saved_at=int(clock())
