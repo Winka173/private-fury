@@ -15,7 +15,7 @@ general/ios/enabled=false
 [application]
 
 config/name="Pirate Fury: Ship Battle"
-config/version="1.0.2"
+config/version="1.0.3"
 run/main_scene="res://fury/launch.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="PirateFuryPrototype"
@@ -25,6 +25,11 @@ boot_splash/bg_color=Color(0.063, 0.106, 0.125, 1)
 boot_splash/show_image=false
 boot_splash/stretch_mode=0
 config/icon="res://art/paint/app_icon.png"
+
+[cloud]
+
+general/url="https://ahohefbaooazkflbzvxq.supabase.co"
+general/key="sb_publishable_XBYj22kBY2iWEF1FHSHztQ_mIC82Q6V"
 
 [display]
 
