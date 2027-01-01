@@ -375,10 +375,10 @@ func scenes():
             press(["chart"]),24],
         ["chart-last",func():
             fresh(84)
-            press(["chart"]),24],
+            press(["chart"]),150],
         ["chart-end",func():
             fresh(90)
-            press(["chart"]),24],
+            press(["chart"]),150],
         ["chart-elite",func():
             fresh()
             port.coral.elite[43]=1
