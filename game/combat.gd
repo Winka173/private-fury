@@ -660,6 +660,8 @@ func rig_contact(_ship,_shot,_origin,_step):
 
 func projectiles(dt):
     for shot in shots.duplicate():
+        # Ship to ship, not at the player: fury/sides.gd flies these.
+        if shot.has("duel"):continue
         if shot.has("mortar"):
             shot.life-=dt
             shot.age+=dt

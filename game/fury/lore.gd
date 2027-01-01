@@ -116,6 +116,7 @@ const PAGES=[
 	[4,"sea_shoal","sea8+medal9",Tidings.WORDS.shoal,"Bám theo đàn sứa 6 giây","Lũ sứa nhỏ bơi về nơi chúng nghe thấy tiếng hát. Chúng rất vui khi có khách."],
 	[4,"sea_rush","sea0+ic_wanted","Săn vua liên tiếp","Hạ trùm nối trùm, thân tàu giữ nguyên","Lão Bạch cá một thùng rượu rằng không ai hạ được mười vua trong một chuyến. Thùng rượu vẫn còn nguyên, nhưng lão bắt đầu lo."],
 	[4,"sea_siege","sea1+mine","Công phá pháo đài","Phá từng phần cho tới kho thuốc súng","Người ta xây tường để ngăn biển, rồi để ngăn nhau. Biển thì không cần thang, còn ta thì có đại bác."],
+	[4,"sea_armada","sea2+hull15","Đại hải chiến","Cả hạm đội ra trận, hạ kỳ hạm địch","Đêm trước trận, hai bên cùng thắp đèn và cùng hát một bài. Sáng ra chẳng ai nhớ ai hát sai nhịp trước."],
 	[5,"water0","sea0",Book.SEAS[0],Coral.WATER[0],"Trăm năm trước, Sao Mẹ rơi khỏi bầu trời và vỡ thành mười mảnh. Chuyến đi tìm chúng bắt đầu ở bến nhỏ này, dưới ngọn đèn của Lão Bạch."],
 	[5,"water1","sea1",Book.SEAS[1],Coral.WATER[1],"Cổng vào quần đảo là bộ hàm của một con cá mập cổ. Con cháu nó vẫn sống quanh đây, và lớn hơn."],
 	[5,"water2","sea2",Book.SEAS[2],Coral.WATER[2],"Mây quay quanh một mặt nước phẳng lặng. Nhìn xuống đủ lâu, mặt nước sẽ nhìn lại."],

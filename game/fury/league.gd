@@ -12,7 +12,7 @@ const BADGES={
 	"jobs":"CgkI9KTTxY4JEAIQNQ","album":"CgkI9KTTxY4JEAIQNg",
 	"stars":"","perfect":"","night":"",
 	# Not created on the Play Console yet.
-	"rush":"","rush_full":"","forts":"","siege":"","siege_fast":""}
+	"rush":"","rush_full":"","forts":"","siege":"","siege_fast":"","armada":"","rescues":""}
 const BOARDS={"daily":"CgkI9KTTxY4JEAIQNw","deep":"CgkI9KTTxY4JEAIQOA"}
 # Play Games counts at most this many steps in one achievement.
 const MOST=10000
@@ -106,7 +106,7 @@ func voyage_over():
 	if g.r.kind=="day":score("daily",g.r.get("score",0))
 	elif g.r.kind=="deep":score("deep",g.r.floor-1)
 	# No boards for these yet: score() does nothing while BOARDS has no id for them.
-	elif g.r.has("rank_score"):score("siege" if g.r.has("siege") else g.r.kind,g.r.rank_score)
+	elif g.r.has("rank_score"):score("siege" if g.r.has("siege") else ("armada" if g.r.has("armada") else g.r.kind),g.r.rank_score)
 
 func open_badges():
 	if has_badges():post(["showAchievements"],true)

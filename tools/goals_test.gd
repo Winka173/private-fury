@@ -57,9 +57,9 @@ func tables():
         check(d[3].count("%s")==int(d[5].size()>1),"%s says its number"%d[0])
         for s in [d[3],g.ui.english.label(d[3])]:check(s.count("%")==int(d[5].size()>1) and s.count("%s")==s.count("%"),"%s can be filled in: %s"%[d[0],s])
         check(has_art(d[1]),"%s has a picture"%d[0])
-    check(ids.size()>=40 and ids.size()<=60 and g.league.BADGES.size()==ids.size(),"%d achievements"%ids.size())
+    check(ids.size()>=40 and ids.size()<=65 and g.league.BADGES.size()==ids.size(),"%d achievements"%ids.size())
     check(points<=1000,"%d points"%points)
-    check(gems>=400 and gems<=710,"%d diamonds in all"%gems)
+    check(gems>=400 and gems<=730,"%d diamonds in all"%gems)
     var Lore=Goals.lore()
     var keys=[]
     for p in Lore.PAGES:

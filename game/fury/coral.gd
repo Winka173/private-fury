@@ -145,6 +145,9 @@ const ELITE_GEMS=[2,6]
 var fort_best=[0,0,0]
 var hunt_best=[0,0,0,0]
 var hunt_week=[-1,-1]
+# Best time at each of the three sea battles, zero until won, and the day each last paid its daily reward.
+var fleet_best=[0,0,0]
+var fleet_day=[-1,-1,-1]
 
 # --- the three tiers of a stage ---------------------------------------------------
 # The same ninety stages three times over: as they are, fifteen levels harder, thirty levels harder.
@@ -273,12 +276,12 @@ func restore(file):
         for i in marks.size():
             if marks[i] is int:elite[i]=clampi(marks[i],0,1)
     restore_grades(file)
-    for key in ["fort_best","hunt_best","hunt_week"]:
+    for key in ["fort_best","hunt_best","hunt_week","fleet_best","fleet_day"]:
         var kept=file.get_value("coral",key,[])
         var mine=get(key)
         if kept is Array and kept.size()==mine.size():
             for i in kept.size():
-                if kept[i] is int:mine[i]=maxi(-1 if key=="hunt_week" else 0,kept[i])
+                if kept[i] is int:mine[i]=maxi(-1 if key in ["hunt_week","fleet_day"] else 0,kept[i])
     var progress=file.get_value("coral","feats",[])
     if progress is Array and progress.size()==3:
         for i in 3:
@@ -286,7 +289,7 @@ func restore(file):
 
 func store_state(file):
     file.set_value("coral","medals",medals)
-    for key in ["cleared","selected","losses","lost_at","diamonds","crowns","daily_day","daily_best","daily_wins","depth","feats","elite","stars","chests","fort_best","hunt_best","hunt_week"]:
+    for key in ["cleared","selected","losses","lost_at","diamonds","crowns","daily_day","daily_best","daily_wins","depth","feats","elite","stars","chests","fort_best","hunt_best","hunt_week","fleet_best","fleet_day"]:
         file.set_value("coral",key,get(key))
 
 func owns(item):
@@ -325,6 +328,7 @@ func special(g,won):
         r.gifts.append("Điểm %d  ·  Kỷ lục %d"%[score,daily_best])
     elif r.has("rulers"):g.chase.settle(g,self,won)
     elif r.has("siege"):g.siege.settle_up(g,self,won)
+    elif r.has("armada"):g.armada.settle_up(g,self,won)
     elif r.kind=="deep":
         if r.floor-1>depth:
             if depth<5 and r.floor>5:r.gifts.append("Mở buồm Ánh Trăng")

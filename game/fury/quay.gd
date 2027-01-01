@@ -467,8 +467,8 @@ func voyages(port):
     var late=story.cleared>=Coral.GATE
     var L=col_l()
     var B=base()
-    var tall=112.
-    var y=B-(6*(tall+10)+206.)
+    var tall=101.
+    var y=B-(7*(tall+10)+206.)
     purse(port)
     shelf(y)
     heading("Hải trình","",y-6,story.title())
@@ -1170,7 +1170,7 @@ func report_panel(done):
         turn_to(head,0. if calm() else t*.12,Vector2.ONE*drop)
         draw_texture_rect(tex("rays"),Rect2(-330,-330,660,660),false,Color(1.,.82,.42,.34))
     turn_to(head,0.,Vector2.ONE*drop)
-    var title=("Khải hoàn" if r.won else ("Tàu đã chìm" if not r.has("late") else "Hết giờ")) if not demo else "Hết giờ thử"
+    var title=("Khải hoàn" if r.won else ("Tàu đã chìm" if not r.has("late") else r.get("end_title","Hết giờ"))) if not demo else "Hết giờ thử"
     bold(title,Vector2.ZERO,640,84 if r.won else 70,Color("ffe08a") if r.won else Color("d5e4e6"),Color("3a1a06") if r.won else Color("06171f"))
     turn_to(Vector2.ZERO)
     var place=voyage_name()
@@ -1189,7 +1189,7 @@ func report_panel(done):
             for piece in (part.split(" và ") if "kim cương" in part else [part.replace(" và Biển Vô Tận","")]):
                 var text=piece.strip_edges()
                 # A score or a miss is news, not a gift.
-                if ["Điểm","Kỷ lục","Vượt","Chưa","Phá "].any(func(w):return text.begins_with(w)):news.append(text)
+                if ["Điểm","Kỷ lục","Vượt","Chưa","Phá ","Tàu địch còn lại","Thân kỳ hạm địch"].any(func(w):return text.begins_with(w)):news.append(text)
                 elif text and text not in gifts:gifts.append(text)
     var aim={} if demo else gun_goal()
     var twice=not demo and r.paid>0 and not r.get("doubled",false) and g.market.can_watch() and t>1.1

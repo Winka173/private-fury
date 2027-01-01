@@ -145,7 +145,7 @@ func begin(node):
     if g.remaining<=0.:heard=""
     var low=ui.bounds.y-ui.sill
     tagged.clear()
-    taken=[Rect2(0,0,ui.bounds.x,ui.roof+(236. if g.enemies.any(func(e):return e.boss) else (256. if r.has("siege") else 152.))),
+    taken=[Rect2(0,0,ui.bounds.x,ui.roof+(236. if g.enemies.any(func(e):return e.boss) else (256. if r.has("siege") else ((262. if r.armada.flag>0 else 212.) if r.has("armada") else 152.)))),
         Rect2(0,low-250.,232.,250.),Rect2(ui.bounds.x-232.,low-250.,232.,250.)]
     if r.units.size()>2:taken.append(Rect2(0 if not g.dock.left_handed else ui.bounds.x-210.,low-(330. if r.units.size()<5 else 390.),210.,150.))
     if g.remaining>0 and g.notice and not crate_news(g.notice) and r.start:taken.append(Rect2(30,ui.roof+206,ui.bounds.x-60,60))
@@ -153,6 +153,7 @@ func begin(node):
     if r.contract>=0 and r.time<10.:taken.append(Rect2(30,ui.roof+338,ui.bounds.x-60,60))
     if not r.start:taken.append(Rect2(30,ui.bounds.y*.62-80.,ui.bounds.x-60,160))
     if lesson>=0 or g.boss_age<2.6 and r.get("boss",false):taken.append(card())
+    if r.has("armada") and g.boss_age<2.6:taken.append(Rect2(0,ui.bounds.y*.60-142.,ui.bounds.x,284))
     if r.streak>1 or r.chain>1:taken.append(Rect2(ui.bounds.x-150.,ui.roof+282.,150.,110.))
 
 # --- edge of the screen -------------------------------------------------------
@@ -284,8 +285,10 @@ func sea():
         if danger<=0. or e.p.distance_to(me)>25.:continue
         var pt=g.project(e.p,1.)
         if not screen.has_point(pt):pin(pt,ALERT,"",e.p.distance_to(me)*.6,danger)
+    # Two whole fleets: who is who and who needs help matters more than every level and name.
+    if g.sides.on:boardable=ui.line_signs(screen)
     for e in g.enemies:
-        if e.hp<=0:continue
+        if e.hp<=0 or g.sides.on:continue
         if e.has("fort"):
             ui.wall_mark(e,screen)
             continue
@@ -349,7 +352,7 @@ func first_fire():
         var age=g.clock-fan_at[side]
         if age<0. or age>1.8:continue
         # Not under the king's card: half-hidden words look like a fault.
-        if g.boss_age<2.6 and r.get("boss",false):continue
+        if g.boss_age<2.6 and (r.get("boss",false) or r.has("armada")):continue
         var show=smoothstep(0.,.18,age)*(1.-smoothstep(1.3,1.8,age))
         var way=g.player.dir+(-PI*.5 if side==0 else PI*.5)
         var span=minf(11.,ui.Kit.REACH[r.units[side]])
@@ -461,7 +464,7 @@ func hull(rect):
 # The voyage as one line: how far, where it forks, what waits at the end.
 func course(mid):
     # A siege counts its walls and a hunt its rulers: warroom.gd.
-    if r.has("siege") or r.has("rulers"):return
+    if r.has("siege") or r.has("rulers") or r.has("armada"):return
     if r.kind in ["deep","demo"]:
         ui.text_at("Tầng %d"%r.floor if r.kind=="deep" else "Thử lái",mid,20,ui.ICE)
         return
@@ -550,7 +553,7 @@ func learn(id):
     save()
 
 func lessons():
-    if r.get("boss",false) and g.boss_age<3.:return
+    if (r.get("boss",false) or r.has("armada")) and g.boss_age<3.:return
     # Doing it once is the same as having read it.
     for row in [[1,int(r.boxes>1)],[2,r.rams],[3,r.get("rakes",0)],[4,r.get("boarded",0)],[5,r.loops],[6,r.salvos]]:
         if row[1] and lesson!=row[0]:learn(row[0])

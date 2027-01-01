@@ -63,15 +63,26 @@ func body(g,ship,rank):
         b.native.radius=b.round
         b.reach=b.round
         b.mass=ship.size*ship.size*4.4
+    elif ship.get("cut_for",0.)==ship.size:
+        # In a fleet nobody changes hull: the outline is looked up once.
+        var f=ship.cut_form
+        b.shape=ship.cut_shape
+        b.native=b.shape.native
+        b.reach=b.shape.reach
+        b.mass=ship.size*ship.size*(f[0]+f[1])*f[2]*.125
     else:
-        var f=Foes.FORM[ship.foe] if ship.has("foe") else form(g.pilot if ship.id==g.player.id else (-1 if ship.role<0 else index_of(g.hull_of(ship))))
+        var f=Foes.FORM[ship.foe] if ship.has("foe") else form(g.pilot if ship.id==g.player.id else ship.form if ship.has("form") else (-1 if ship.role<0 else index_of(g.hull_of(ship))))
         b.shape=outline(f[0],f[1],f[2],ship.size)
         b.native=b.shape.native
         b.reach=b.shape.reach
         b.mass=ship.size*ship.size*(f[0]+f[1])*f[2]*.125
+        if g.sides.on and ship.has("berth"):
+            ship.cut_for=ship.size
+            ship.cut_form=f
+            ship.cut_shape=b.shape
     if ship.boss:b.mass*=3.
     elif rank==0:b.mass*=2.2
-    elif rank==2:b.mass*=.04
+    elif rank==2 and not ship.has("ally"):b.mass*=.04
     b.inertia=b.mass*b.reach*b.reach*.30
     place(b)
     return b
@@ -216,12 +227,23 @@ func mark(g):
     last.clear()
     for ship in [g.player]+g.enemies+g.r.get("boats",[]):last[ship.id]=ship.p
 
-func gather(g):
+func by_wreck(g,ship):
+    for w in g.tides.debris:
+        var far=5.*(ship.size+w.size)
+        if w.pos.distance_squared_to(ship.p)<far*far:return true
+    return false
+
+# wrecks: only those that could touch a hulk.
+func gather(g,wrecks=false):
     bodies.clear()
     if solid(g,g.player):bodies.append(body(g,g.player,0))
     for e in g.enemies:
+        if wrecks and not by_wreck(g,e):continue
         if solid(g,e):bodies.append(body(g,e,1))
     for b in g.r.get("boats",[]):
+        # Boats pass over hulks.
+        if wrecks and not b.has("ally"):continue
+        if wrecks and not by_wreck(g,b):continue
         if solid(g,b):bodies.append(body(g,b,2))
     for i in g.sea_detail.cargo.size():
         var t=g.sea_detail.cargo[i]
@@ -244,8 +266,18 @@ func solve(g,dt):
     gather(g)
     touching=0
     var pairs=[]
+    var spots=PackedVector2Array()
+    var reach=PackedFloat32Array()
+    for b in bodies:
+        spots.append(b.ship.p)
+        reach.append(b.reach+3.21)
     for i in bodies.size():
-        for j in range(i+1,bodies.size()):
+        var spot=spots[i]
+        var far=reach[i]
+        for j in range(i+1,spots.size()):
+            # Too far whatever the step was: a shift of more than 4 does not count, see below.
+            var wide=far+reach[j]
+            if spot.distance_squared_to(spots[j])>wide*wide:continue
             var a=bodies[i]
             var b=bodies[j]
             var rel=(b.ship.p-last.get(b.ship.id,b.ship.p))-(a.ship.p-last.get(a.ship.id,a.ship.p))
@@ -395,7 +427,7 @@ func turn(ship,yaw):
 func wrecks(g,dt):
     if g.tides.debris.is_empty():return
     # Runs before the ships are solved, so a ship held back by a hulk is then set clear of its neighbours.
-    gather(g)
+    gather(g,true)
     for w in g.tides.debris:
         if w.age>w.span*.46 or w.boss and w.age>w.span*.35:continue
         var f=Foes.FORM.get(w.model.trim_prefix("tier_").get_slice("_",0),form(index_of(w.model)))
@@ -403,7 +435,7 @@ func wrecks(g,dt):
         var hulk={"ship":{"p":w.pos,"dir":w.dir},"shape":shape,"reach":shape.reach}
         place(hulk)
         for b in bodies:
-            if b.rank==2 or b.ship.hp<=0 or w.pos.distance_to(b.ship.p)>hulk.reach+b.reach:continue
+            if b.rank==2 and not b.ship.has("ally") or b.ship.hp<=0 or w.pos.distance_to(b.ship.p)>hulk.reach+b.reach:continue
             if not overlap(b,hulk):continue
             # A waterlogged hulk is heavy. It gives way slowly, a little faster to a
             # king, and the ship that leans on it is held back and loses its way.

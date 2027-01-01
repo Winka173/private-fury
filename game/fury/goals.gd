@@ -53,6 +53,8 @@ const DEEDS=[
 	["forts","chest1","Chìa khóa ba thành","Phá %s pháo đài khác nhau","forts",[1, 2, 3],[3, 5, 8],5],
 	["siege","mine","Thợ phá tường","Thắng %s trận công phá pháo đài","siege",[3, 15, 50],[2, 3, 5],5],
 	["siege_fast","ic_time","Chưa kịp kéo cờ trắng","Phá pháo đài khi còn hơn một phút, %s lần","siege_fast",[1, 10],[3, 6],5],
+	["armada","hull15","Đô đốc của muôn cánh buồm","Thắng %s trận đại hải chiến","armada",[1, 10, 40],[2, 4, 6],5],
+	["rescues","buoy","Không bỏ ai lại","Cứu %s tàu bạn đang cháy","rescues",[10, 100],[2, 4],5],
 	["deep","ic_deep","Không thấy đáy","Vượt %s tầng Biển Vô Tận","depth",[5, 10, 20],[3, 5, 10],30],
 	["orders","ic_cross","Thợ săn tiền thưởng","Hoàn thành %s lệnh truy nã","orders",[3, 20, 60],[2, 4, 8],20],
 	["weekly","ic_settings","Hẹn nhau thứ Hai","Hạ đại trùm tuần %s lần","weekly",[2, 5, 12],[3, 5, 8],20],
@@ -185,6 +187,10 @@ func count_voyage(g,won):
 		if won:
 			add("siege")
 			if r.siege.get("left",0.)>=60.:add("siege_fast")
+	if r.has("armada"):
+		see("sea_armada")
+		add("rescues",r.armada.saved)
+		if won:add("armada")
 	if r.boss and g.boss_trip:
 		see("king%d"%g.king_id())
 		if won:

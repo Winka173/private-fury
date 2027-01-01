@@ -209,6 +209,19 @@ func end_run(won,kind="story",stop=24,guns=6):
     g.finish(won)
     ui.stage.close()
 
+# A great sea battle some time in, steered by nobody.
+func at_war(n,t):
+    fresh(90)
+    g.sail(false,-1,"armada%d"%n)
+    g.r.start=true
+    for i in int(t/.05):
+        g.player.hp=g.player.max
+        g.steer=Vector2.from_angle(i*.02-1.5)
+        g.fight(.05)
+        g.clock+=.05
+        g.age_effects(.05)
+        if i%5==0:g.visuals(.05)
+
 # Half way: four seas won, two of them on Elite, a few stages on Nightmare.
 func stars_mid(cleared):
     fresh(cleared)
@@ -531,6 +544,58 @@ func scenes():
             storming(3)
             g.r.late=true
             g.r.time=240.
+            g.finish(false)
+            g.ending=3.,20],
+        ["fleets-shut",func():
+            fresh(8)
+            press(["shop_voyages","shop_fleets"]),16],
+        ["fleets",func():
+            fresh(60)
+            story.fleet_best=[187,0,0]
+            press(["shop_voyages","shop_fleets"]),16],
+        ["fleets-all",func():
+            fresh(90)
+            story.fleet_best=[187,203,0]
+            story.fleet_day=[story.today(),-1,-1]
+            press(["shop_voyages","shop_fleets"]),16],
+        ["armada-brief",func():
+            fresh(60)
+            g.sail(false,-1,"armada0"),10],
+        ["armada-card",func():
+            at_war(0,1.6)
+            g.boss_age=1.,4],
+        ["armada-thick",func():
+            at_war(2,20.),8],
+        ["armada-chief",func():
+            at_war(1,14.)
+            g.r.armada.theirs=2
+            g.enemies.resize(4)
+            for i in 20:g.fight(.05)
+            g.visuals(.05)
+            g.boss_age=1.,4],
+        ["armada-flag",func():
+            at_war(1,14.)
+            g.r.armada.theirs=2
+            g.enemies.resize(4)
+            for i in 120:
+                g.player.hp=g.player.max
+                g.fight(.05)
+                if i%5==0:g.visuals(.05),8],
+        ["armada-won",func():
+            at_war(0,12.)
+            g.armada.call_flagship(g)
+            g.finish(true)
+            g.ending=3.,20],
+        ["armada-broken",func():
+            at_war(0,12.)
+            g.r.late=true
+            g.r.end_title="Hạm đội tan vỡ"
+            g.finish(false)
+            g.ending=3.,20],
+        ["armada-sunk",func():
+            at_war(2,12.)
+            g.armada.call_flagship(g)
+            g.r.armada.flag_hp=.42
             g.finish(false)
             g.ending=3.,20],
         ["hunt-sea",func():

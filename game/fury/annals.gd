@@ -408,7 +408,7 @@ func voyages(port):
     for item in buttons.duplicate():
         var k=["shop_day","shop_deep"].find(item[1])
         if k<0 or not g.league.has_board(LADDERS[k]):continue
-        var key=Rect2(item[0].end.x-132,item[0].position.y+8,124,item[0].size.y-16)
+        var key=Rect2(item[0].end.x-132,item[0].position.y+5,124,item[0].size.y-10)
         item[0].size.x-=136
         draw_style_box(flat(Color(.01,.07,.11,1. if not press_of(key) else .8),16),key)
         podium(key.get_center()-Vector2(0,16))

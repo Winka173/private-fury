@@ -17,6 +17,9 @@ var tidings=preload("res://fury/tidings.gd").new()
 var foes=preload("res://fury/foes.gd").new()
 var siege=preload("res://fury/siege.gd").new()
 var chase=preload("res://fury/hunt.gd").new()
+var sides=preload("res://fury/sides.gd").new()
+var armada=preload("res://fury/armada.gd").new()
+const Kin=preload("res://fury/fleet_data.gd")
 var coast=bastions
 var market=preload("res://fury/market.gd").new()
 var cloud=preload("res://fury/cloud.gd").new()
@@ -55,7 +58,7 @@ func _process(delta):
 
 func _init():
     ui.free()
-    ui=preload("res://fury/warroom.gd").new()
+    ui=preload("res://fury/admiral.gd").new()
 
 func _ready():
     super._ready()
@@ -130,6 +133,7 @@ func persist():
 func home():
     if bastions==siege:siege.clear_out(self)
     bastions=coast
+    sides.rest()
     var returning=run_type=="demo" and not sea_test.is_empty()
     if mode=="pause" and not returning and r.get("start",false):dock.journal.record(self,2)
     chain_slow=0.
@@ -164,6 +168,7 @@ func home():
 const FACTION=[["corsair_1","wood_2","corsair_3"],["decoy_2","saw_2","rhino_3"],["thunder_2","storm_2","thunder_4"],["eagle_2","tide_2","iron_3"],
     ["fire_2","demon_1","fire_4"],["ghost_1","ghost_2","ghost_4"],["fish_3","twins_2","tide_4"],["demon_3","hive_2","emperor_4"],["storm_2","eagle_2","tide_4"]]
 func hull_of(e):
+    if e.has("hull"):return e.hull
     if e.has("foe"):return foes.KIND[e.foe].hull
     if e.boss:return "corsair_5" if e.get("zone",r.zone)==0 else "ghost_5"
     if e.has("merchant"):return "wood_3"
@@ -218,6 +223,7 @@ func direct(dt):
             cam.position+=to3((r.fall.p-player.p).limit_length(11.)*.62*pull)
             cam.size*=1.-.16*pull
     if bastions==siege:siege.lens(self)
+    if r.has("armada"):armada.lens(self)
     if mode!="result" or finale>0. or not views.has(player.id):return
     if ending<=0.:r.loot.clear()
     ending+=dt
@@ -270,6 +276,8 @@ func visuals(dt):
     tidings.draw(self)
     foes.draw(self)
     if bastions==siege:siege.draw(self)
+    sides.draw(self)
+    if r.has("armada"):armada.draw(self)
     soundings()
     direct(dt)
     feel.draw(self)
@@ -344,6 +352,9 @@ func sail(challenge,level_index=-1,kind="story"):
         elif siege.is_kind(kind):
             if not siege.open(dock.coral,clampi(kind.to_int(),0,2)):return
             stop_index=siege.SEAS[clampi(kind.to_int(),0,2)]*10+5
+        elif armada.is_kind(kind):
+            if not armada.open(dock.coral,clampi(kind.to_int(),0,2)):return
+            stop_index=armada.SEAS[clampi(kind.to_int(),0,2)]*10+5
         elif chase.is_kind(kind):
             if not chase.open(dock.coral,chase.size_of(kind)):return
             quarry=chase.order(dock.coral,chase.size_of(kind),dock.cycle.week)
@@ -364,6 +375,8 @@ func sail(challenge,level_index=-1,kind="story"):
     boss_trip=challenge
     if bastions==siege:siege.clear_out(self)
     bastions=siege if siege.is_kind(kind) else coast
+    sides.rest()
+    armada.clear_out(self)
     start(0)
     map_seed=saved_seed
     r.merge({"fury":true,"stop":stop_index,"gifts":[],"treasures":0,"broken":0,"chains_won":0,"kit":dock.kits[dock.hull].duplicate(),"boost":[0,0],"cool":[0.,0.],
@@ -445,6 +458,7 @@ func sail(challenge,level_index=-1,kind="story"):
         r.cycle=dock.cycle.week
         chase.begin(self,quarry)
     if siege.is_kind(kind) or chase.is_kind(kind):r.level_me=dock.levels[pilot]
+    if armada.is_kind(kind):armada.begin(self)
     if pilot==4:
         for i in 2:rules.launch(self,"wing",player.p+Vector2(3. if i else -3.,0.),INF)
     zoom=clampf(sea_aspect()*12./11.,.44,.96)
@@ -482,6 +496,10 @@ func open_waters():
         siege.shores(self)
         outer_start=0
         return
+    if armada.is_kind(run_type):
+        armada.shores(self)
+        outer_start=0
+        return
     landfall.seed=5171+maxi(0,stop_index)*977+int(r.zone)*31+int(r.n)
     islands.clear()
     # The harbour you sail from, just over the quarter.
@@ -511,7 +529,7 @@ func collision_time(ship,from,step,incoming=false):
     return siege.collision(ship,from,step) if ship.has("fort") else super.collision_time(ship,from,step,incoming)
 
 func roll_horizon():
-    if bastions==siege:return
+    if bastions==siege or sides.on:return
     for i in islands.size():
         var land=islands[i]
         if Vector2(land[0],land[1]).distance_to(player.p)<RING+land[2]:continue
@@ -626,6 +644,7 @@ func record_sink(foe,element):
     if foe.boss and r.kind!="deep" and not r.has("fall"):kings.begin_fall(self,foe)
     if r.kind!="demo":dock.goals.sunk(self,foe)
     super.record_sink(foe,element)
+    if foe.has("flagship") and r.has("armada"):r.armada.grave=foe.p
     if pilot==16:
         r.roar=r.get("roar",0)+1
         if r.roar%5==0:
@@ -728,6 +747,7 @@ func gain_charge(amount,source=""):
 func unleash(point=null):
     if not super.unleash(point):return false
     rules.signature(self)
+    if r.has("armada"):armada.signal_guns(self)
     return true
 
 func salvo_landed(impact):
@@ -889,6 +909,9 @@ func schedule():
     if r.has("rulers"):
         chase.schedule(self)
         return
+    if r.has("armada"):
+        armada.tick(self,step_now)
+        return
     if r.kind=="demo" and r.time>=26. and not r.boss:
         r.boss=true
         r.boss_at=r.time
@@ -967,13 +990,14 @@ func fight(dt):
     kings.sea_tick(self,dt)
     tidings.tick(self,dt)
     foes.sea_tick(self,dt)
-    rules.pulse(self,dt)
+    if not sides.on:rules.pulse(self,dt)
     guns(dt)
     for e in enemies.duplicate():
         if e.hp>0:hostile(e,dt)
     hulls.wrecks(self,dt)
     hulls.solve(self,dt)
     feel.show_crashes(self)
+    if sides.on:sides.shells(self,dt)
     projectiles(dt)
     bombard(dt)
     salvage(dt)
@@ -981,6 +1005,7 @@ func fight(dt):
     for e in enemies.duplicate():
         if e.hp<=0:enemies.erase(e)
         elif e.boss:alive=true
+    if r.has("armada"):armada.chief_guns(self)
     if player.hp<=0 and pilot==22 and not r.get("reborn",false):rise_again()
     if player.hp<=0:
         if r.kind!="demo" and not r.get("revived",false) and market.may_rescue():
@@ -994,6 +1019,7 @@ func fight(dt):
             else:
                 if bastions==siege:siege.pose(self)
                 finish(true)
+    elif r.has("armada"):armada.verdict(self)
     elif bastions==siege:
         if r.time>=r.limit:
             r.late=true
@@ -1088,6 +1114,9 @@ func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false
     if e.get("protected",0.)>r.time and not r.get("in_loop",false):amount*=.48
     if r.get("mate",-1)==3:amount*=1.08
     # A king grows fiercer at two thirds and at one third of his hull. Each step costs him a crate.
+    # A flagship is no prey for tricks that sink a small ship in one blow.
+    if e.has("flagship"):amount=minf(amount,e.max*.06)
+    if sides.on:e.provoked=r.time+5.
     var act=kings.act_of(e) if e.hp>0 and e.boss and e.has("parts") else 0
     super.hit(e,amount,element,point,axis,height,arrow)
     if act and e.hp>0 and kings.act_of(e)>act:
@@ -1132,6 +1161,7 @@ func hostile(e,dt):
     var old=e.stage
     if not rules.enemy_tick(self,e,dt):return
     if e.boss and not kings.tick(self,e,dt):return
+    if sides.on and sides.engage(self,e,dt):return
     if e.has("foe"):foes.tick(self,e)
     if r.contract==2 or r.get("weather",-1)==3:e.reload-=dt*.42
     super.hostile(e,dt)
@@ -1167,7 +1197,7 @@ func wind_charge(e,seconds):rules.wind_charge(self,e,seconds)
 
 # Lay alongside a crippled ship to take it whole. Powder ships and kings refuse.
 func can_board(e):
-    return e.hp>0 and e.hp<=e.max*.34 and not e.boss and not e.has("fort") and not e.has("yielded") and e.get("magazine",0.)<=r.time and not e.model.begins_with("beast")
+    return e.hp>0 and e.hp<=e.max*.34 and not e.boss and not e.has("fort") and not e.has("flagship") and not e.has("yielded") and e.get("magazine",0.)<=r.time and not e.model.begins_with("beast")
 
 func on_contact(a,b,n,point,closing,graze):
     if b.rank==3:
