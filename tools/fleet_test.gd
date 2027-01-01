@@ -31,78 +31,17 @@ func port_at(cleared,hull,tier,level,fleet=true):
     port.kits[hull]=[0,1,mini(4,int(cleared/15))]
     return port
 
-func screen(angle):
-    var v=Vector2.from_angle(angle)
-    return Vector2(v.x,v.y*sin(deg_to_rad(g.PITCH))).normalized()
-
-# What is known to hurt at a place and a time, read off the marks on the water.
-func threat(p,t):
-    var r=g.r
-    var bad=0.
-    for z in r.zones:
-        var near=p.distance_to(z.p)<z.radius+.7
-        if near and absf(z.end-t)<.16:bad+=10.
-        elif near and z.end>t and z.end<t+1.2:bad+=.7
-    if r.has("sea"):
-        for s in r.sea.lanes:
-            var q=(p-s.p).rotated(-s.dir)
-            var hit=q.length()<s.span and absf(q.angle())<s.wide+.07 if s.has("wide") else q.x>-.5 and q.x<s.span+.5 and absf(q.y)<s.half+.6
-            if hit and absf(s.end-t)<.16:bad+=10.
-            elif hit and s.end>t and s.end<t+1.2:bad+=.7
-    for m in r.get("mines_laid",[]):
-        if p.distance_to(m.p)<2.2:bad+=5.
-    for e in g.enemies:
-        if e.has("shock_at") or e.rush>0.:
-            var q=(p-e.p).rotated(-(e.strike_dir if e.has("strike_dir") else e.dir))
-            if q.x>-1. and q.x<13. and absf(q.y)<e.size*2.3+1.4:bad+=5.
-        if e.get("aim_at",0.)>r.time and absf(angle_difference(e.aim_dir,(p-e.p).angle()))<e.aim_wide+.12 and p.distance_to(e.p)<12.:bad+=2.
-        if e.get("aim_until",0.)>r.time:
-            var q=(p-e.p).rotated(-e.lane_dir)
-            if q.x>0. and q.x<14. and absf(q.y)<1.8:bad+=3.
-        if p.distance_to(e.p)<e.size*2.3+2. and not g.can_board(e):bad+=3.
-    for shot in g.shots:
-        if not shot.good and not shot.has("duel") and p.distance_to(shot.p+shot.v*(t-r.time))<1.5:bad+=5.
-    return bad
-
+const Captain=preload("res://../tools/captain.gd")
+const Table=preload("res://../tools/skill_table.gd")
+var him
+func captain():
+    if him==null or him.g!=g:him=Captain.new(g)
+    return him
+func screen(angle):return captain().screen(angle)
 func helm():
-    var me=g.player.p
-    var w=g.r.get("armada",{"front":0.})
-    var goal=null
-    var least=99.
-    var hold=5.
-    for e in g.enemies:
-        if e.hp<=0 or e.has("yielded"):continue
-        var far=e.p.distance_to(me)-(5. if e.has("flagship") else 0.)-(4. if g.can_board(e) else 0.)
-        if far<least:
-            least=far
-            goal=e
-            hold=0. if g.can_board(e) else (6.8 if e.has("flagship") else 5.)
-    if w.get("cry")!=null and w.cry.p.distance_to(me)<16.:
-        goal=w.cry
-        hold=0.
-    var want=-PI*.5
-    if goal!=null:
-        var away=me-goal.p
-        var side=1. if away.orthogonal().dot(Vector2.from_angle(g.player.dir))>0. else -1.
-        want=(-away).angle() if hold==0. else (away.orthogonal().normalized()*side+away.normalized()*clampf((hold-away.length())*.4,-1.3,1.)).angle()
-    var best=want
-    var low=INF
-    for k in 12:
-        var turn=want+k*TAU/12.
-        var p=me
-        var a=g.player.dir
-        var cost=absf(angle_difference(turn,want))*.6
-        for j in 8:
-            a=rotate_toward(a,turn,2.1*.18)
-            p+=Vector2.from_angle(a)*5.4*.18
-            if absf(p.x)>15. or p.y<w.front-11. or p.y>w.front+16.:cost+=1.5
-            cost+=threat(p,g.r.time+(j+1)*.18)
-        if cost<low:
-            low=cost
-            best=turn
-    return best
+    captain().awake=true
+    return captain().helm_line()
 
-var hits=[]
 # One battle. how: "well" steers, shoots and salvoes; "idle" lies still; "away" cannot be hurt and never fires.
 func battle(n,how,cap=420.):
     g.sail(false,-1,"armada%d"%n)
@@ -147,10 +86,16 @@ func battle(n,how,cap=420.):
 func play():
     for n in 3:
         var s=SHIPS[n]
-        for how in ["well","idle","away"]:
+        for how in ["idle","away"]:
             port_at(g.armada.GATES[n]+2,s[0],s[1],s[2])
             var r=battle(n,how)
-            check(r.get("won",false)==(how=="well"),"battle %d %s: won %s"%[n,how,r.get("won")])
+            check(not r.get("won",false),"battle %d %s: won %s"%[n,how,r.get("won")])
+    # Captains of different skill, the same as in tools/skill_table.gd.
+    for row in [["armada0","poor",3,2,3],["armada1","good",2,1,2],["armada2","good",6,2,6],["armada2","poor",4,0,2]]:
+        var won=0
+        for k in row[2]:won+=int(Table.sail(g,row[0],row[1],k+1).won)
+        note("skill %s %s: %d of %d"%[row[0],row[1],won,row[2]])
+        check(won>=row[3] and won<=row[4],"%s: a %s captain wins %d of %d"%[row[0],row[1],won,row[2]])
 
 func war(n,t=8.):
     g.sail(false,-1,"armada%d"%n)
@@ -348,6 +293,10 @@ func fair():
                 for s in g.r.sea.lanes:marks.append([-1,g.r.time])
             for z in g.r.zones:marks.append([-2,g.r.time])
             for m in g.r.get("mines_laid",[]):marks.append([-3,g.r.time])
+            # The beam of a lantern boat, balls of lightning, harpoons and floes are seen on the water all the way.
+            for key in ["orbs","shafts","floes"]:
+                if g.r.get(key,[]):marks.append([-4,g.r.time])
+            if g.enemies.any(func(e):return e.get("sweep_until",0.)>g.r.time):marks.append([-5,g.r.time])
             while marks and marks[0][1]<g.r.time-5.:marks.pop_front()
             g.fight(STEP)
             g.clock+=STEP
@@ -361,6 +310,109 @@ func fair():
         check(bare==0,"battle %d: %d of %d blows came without a mark"%[n,bare,struck])
         check(struck>3,"battle %d: the player is fought at all"%n)
         note("fair %d: %d blows, %d without a mark"%[n,struck,bare])
+
+# The flagship: every attack lays its mark at least a second before it hurts, and there is a way out of each from any course.
+# A captain who looks at the marks finds most of them by himself (course < 0); for the rest a helm simply put over must do.
+func blow_by(n,what,turn,course):
+    war(n,5.5)
+    var w=g.r.armada
+    w.theirs=0
+    g.rng.seed=turn*17+n
+    g.armada.call_flagship(g)
+    check(g.enemies.filter(func(o):return o.has("consort")).size()==2,"two consorts come with it")
+    var e=g.enemies.filter(func(o):return o.has("flagship"))[0]
+    g.enemies=[e]
+    g.r.boats.clear()
+    g.shots.clear()
+    g.r.zones.clear()
+    g.r.erase("sea")
+    g.r.timer.clear()
+    w.stage=2 if what=="great" else 1
+    e.p=Vector2(0.,w.front-6.)
+    e.salute=INF
+    g.player.p=e.p+Vector2.from_angle(PI*(.15+.7*(turn%4)/3.))*7.5
+    g.player.dir=turn*TAU/12.
+    g.player.yaw=0.
+    g.player.v=Vector2.from_angle(g.player.dir)*5.
+    g.player.hp=g.player.max
+    var began=g.r.time
+    g.rng.seed=turn*31+n
+    g.armada.call(what,g,e)
+    check(not g.r.zones.is_empty() or g.r.has("sea"),"%s lays its mark first"%what)
+    var he=Captain.new(g,"good",turn+1)
+    while g.r.time<began+6. and g.mode=="play":
+        if g.r.time<began+.3:g.steer=screen(g.player.dir)
+        elif course<0:he.steer()
+        else:g.steer=screen(course*TAU/12.)
+        e.reload=99.
+        e.next_act=INF
+        e.hp=e.max
+        g.r.cool.fill(9.)
+        g.r.bow_cd=9.
+        w.ours=9
+        g.sides.orders_at=INF
+        var was=g.player.hp
+        g.fight(STEP)
+        g.clock+=STEP
+        if g.player.hp<was:return g.r.time-began
+        g.r.boats.clear()
+        g.enemies=[e]
+    return -1.
+
+func duel():
+    for n in 3:
+        port_at(g.armada.GATES[n]+2,SHIPS[n][0],SHIPS[n][1],SHIPS[n][2])
+        var clean={}
+        for what in ["rolling","shells","long","great"]:
+            for turn in 8:
+                var hurt=blow_by(n,what,turn,-1)
+                check(hurt<0. or hurt>1.1,"battle %d %s strikes %.1f s after its mark"%[n,what,hurt])
+                clean[what]=clean.get(what,0)+int(hurt<0.)
+                if hurt>0.:check(range(12).any(func(c):return blow_by(n,what,turn,c)<0.),"battle %d: %s leaves a way out, case %d"%[n,what,turn])
+            check(clean[what]>=4,"battle %d: %s can be dodged by looking at it: %d of 8"%[n,what,clean[what]])
+        note("duel %d: dodged of 8: %s"%[n,clean])
+
+# What is about: the kinds of each battle, and light hulls on both sides.
+func company():
+    for n in 3:
+        port_at(g.armada.GATES[n]+2,SHIPS[n][0],SHIPS[n][1],SHIPS[n][2])
+        war(n,5.)
+        var kinds={}
+        var most=0
+        for i in 1600:
+            quiet()
+            var odd=0
+            for e in g.enemies:
+                if e.hp>0 and e.has("foe"):
+                    odd+=1
+                    kinds[e.foe]=true
+            most=maxi(most,odd)
+            if i%8==0:
+                for e in g.enemies:
+                    if e.hp>0 and e.p.distance_to(g.player.p)>12. and i%3:e.hp=0
+            if i==40:
+                g.visuals(STEP)
+                var full=0
+                var slim=0
+                for ship in g.enemies+g.r.boats:
+                    if not g.views.has(ship.id) or not g.views[ship.id].has("dressed"):continue
+                    var look=ship.look if ship.has("ally") else "tier_"+g.hull_of(ship)
+                    full+=g.models.make_mesh(look).surface_get_array_index_len(0)
+                    slim+=g.views[ship.id].node.mesh.surface_get_array_index_len(0)
+                check(slim<full*.5,"battle %d: light hulls are in use: %d of %d corners"%[n,slim,full])
+                note("hulls %d: %d thousand triangles instead of %d"%[n,slim/3000,full/3000])
+            if g.mode!="play":break
+        for what in g.armada.ORDER[n]:
+            if what is String:check(kinds.has(what),"battle %d brings a %s"%[n,what])
+        check(most<=g.armada.ODD[n],"battle %d: %d of them at once"%[n,most])
+        note("kinds %d: %s"%[n,kinds.keys()])
+    # Never a colour that can be taken for the captain's or a friend's.
+    for id in g.Dock.Trim.ITEMS[0].size():
+        var mine=Color(g.Dock.Trim.ITEMS[0][id][1])
+        g.sides.choose_sail(mine)
+        var theirs=g.sides.hostile_sail
+        if mine.s>.3:check(absf(angle_difference(mine.h*TAU,theirs.h*TAU))>.38,"sail %d is told from the enemy's"%id)
+        check(absf(angle_difference(g.armada.BLUE.h*TAU,theirs.h*TAU))>2.,"friend from foe")
 
 # The price of a step: the whole fight, the hulls and the sides, in a full battle and in a late stage with its usual crowd.
 func price():
@@ -416,11 +468,14 @@ func run():
     await process_frame
     g.switch_port()
     g.dock.path=""
-    if not "only=rules" in words:play()
-    if not "only=play" in words:
-        rules()
-        fair()
-        price()
+    if not "only=rules" in words and not "only=duel" in words and not "only=price" in words:play()
+    if "only=price" in words:price()
+    elif not "only=play" in words:
+        if not "only=duel" in words:rules()
+        duel()
+        company()
+        if not "only=duel" in words:fair()
+        if not "only=duel" in words:price()
     g.home()
     # The save keeps what was won.
     var file=ConfigFile.new()

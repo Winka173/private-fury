@@ -40,6 +40,7 @@ func begin():
 
 func rest():
     on=false
+    thin.clear()
     ships.clear()
     rows.clear()
 
@@ -193,6 +194,7 @@ func engage(g,s,dt):
     if r.time<truce:speed=1.5
     if s.has("shove"):wish=wish.normalized()+s.shove*3.4
     if s.get("dazed",0.)>r.time:speed*=.45
+    if s.get("still_until",0.)>r.time:speed*=.15
     g.turn_ship(s,wish.angle(),dt,1.5,4.8)
     speed*=1.-.3*smoothstep(.5,.95,1.-float(s.hp)/s.max)
     s.v=s.v.lerp(Vector2.from_angle(s.dir)*speed,1.-exp(-dt*5.))
@@ -294,7 +296,45 @@ func sink(g,ship):
 
 # --- what tells the sides apart ---------------------------------------------------------
 # Every enemy flies sails of one colour, allies fly theirs over a pale ring on the water.
-var hostile_sail=Color("a3242c")
+var hostile_sail=Color("c4202a")
+const AMBER=Color("ffcc1a")
+const CRIMSON=Color("c4202a")
+# The enemy flies red, or amber against a captain whose own sails are red, pink or orange. Friends are always blue.
+func choose_sail(mine):
+    hostile_sail=AMBER if mine.s>.6 and mine.h<.075 or mine.s>.3 and mine.h>.88 else CRIMSON
+func hostile_tone():return Color("ffb21c") if hostile_sail==AMBER else Color("f0503c")
+
+# Light hulls. A fleet on the screen needs a third of the triangles of each ship: what is too small to see from here is left out.
+# art/light.json holds one bit for every triangle of a hull, made by tools/light_fleet.py. The corners stay shared with the full hull.
+static var thin={}
+static var bits={}
+static func light(models,look):
+    if thin.has(look):return thin[look]
+    if bits.is_empty():bits=JSON.parse_string(FileAccess.get_file_as_string("res://art/light.json"))
+    var full=models.make_mesh(look)
+    thin[look]=full
+    if not bits.has(look):return full
+    var mask=Marshalls.base64_to_raw(bits[look])
+    var data=full.surface_get_arrays(0)
+    var index:PackedInt32Array=data[Mesh.ARRAY_INDEX]
+    if mask.size()!=ceili(index.size()/24.):return full
+    var kept=PackedInt32Array()
+    # Whole runs are copied at once.
+    var many=index.size()/3
+    var from=-1
+    for i in many:
+        var on_it=(mask[i>>3]>>(i&7))&1
+        if on_it and from<0:from=i
+        elif not on_it and from>=0:
+            kept.append_array(index.slice(from*3,i*3))
+            from=-1
+    if from>=0:kept.append_array(index.slice(from*3,many*3))
+    data[Mesh.ARRAY_INDEX]=kept
+    var mesh=ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+    mesh.custom_aabb=full.get_aabb()
+    thin[look]=mesh
+    return mesh
 func draw(g):
     if not on or g.mode not in ["play","pause","result"]:return
     for b in g.r.boats:
@@ -302,6 +342,8 @@ func draw(g):
     for e in g.enemies:
         if not g.views.has(e.id) or g.views[e.id].has("dressed") or not g.views[e.id].has("enlisted"):continue
         g.views[e.id].dressed=true
+        # All eyes are on the flagship: it alone keeps every plank.
+        if not e.has("flagship"):g.views[e.id].node.mesh=light(g.models,e.faction)
         if e.has("hull"):e.faction=wreck_of(e.faction)
         var tone=e.get("sail",hostile_sail)
         g.views[e.id].node.material_override.set_shader_parameter("livery",Vector4(tone.r,tone.g,tone.b,1.))
@@ -317,8 +359,7 @@ func dress(g,b,view):
     view.dressed=true
     b.faction=wreck_of(b.look)
     var node=view.node
-    var slim="lod_"+b.look
-    node.mesh=g.models.make_mesh(slim if not g.ui.desktop and g.tiers.level<2 and ResourceLoader.exists("res://art/"+slim+".res") else b.look)
+    node.mesh=light(g.models,b.look)
     g.models.throw_shade(node,b.look)
     var mat=node.material_override
     mat.set_shader_parameter("rig_mask",7)
@@ -327,8 +368,18 @@ func dress(g,b,view):
     mat.set_shader_parameter("livery",Vector4(1.,1.,1.,99.) if tone==null else Vector4(tone.r,tone.g,tone.b,1.))
     view.mirror.material_override.set_shader_parameter("atlas",load("res://art/mirror_%s.png"%b.look))
 
+# They strike their colours: white sails.
+func surrender(g):
+    for e in g.enemies:
+        if e.has("yielded") and g.views.has(e.id) and g.views[e.id].has("dressed"):
+            g.views[e.id].node.material_override.set_shader_parameter("livery",Vector4(.96,.96,.92,1.))
+
 func marks(g,feel):
     if not on:return
+    for e in g.enemies:
+        # The flagship lies in a double ring of gold that nothing else has.
+        if e.has("flagship") and e.hp>0:
+            for k in 2:feel.put(e.p,Vector2.from_angle(e.dir),Vector2(9.+1.5*k,5.4+1.5*k)*e.size,Color(5.,1.,-1.,.85-.35*k),Color(Color("ffcf5a"),.10*(1-k)))
     for b in g.r.boats:
         if not b.has("ally") or b.hp<=0 or b.p.distance_squared_to(g.player.p)>625.:continue
         feel.put(b.p,Vector2.from_angle(b.dir),Vector2(8.4,4.8)*b.size,Color(5.,1.,-1.,.78),Color(Color("7fe0ff"),.07))

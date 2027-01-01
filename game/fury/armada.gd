@@ -6,7 +6,7 @@ extends RefCounted
 # What the captain does that nobody else can: break a knot of enemies, rescue a burning friend by coming close, cut through the
 # enemy line, take crippled ships for his own reserve, and call every friendly gun at once with the salvo.
 const NAMES=["Trận Vịnh San Hô","Trận Mắt Bão","Trận Sao Rơi"]
-const STORY=["Hải tặc chặn cửa vịnh, hai hạm đội dàn hàng","Ba mươi cánh buồm đen chui ra từ tâm bão","Trận lớn nhất mà biển từng thấy"]
+const STORY=["Hải tặc chặn cửa vịnh, hai hạm đội dàn hàng","Bốn mươi cánh buồm lao ra từ tâm bão","Trận lớn nhất mà biển từng thấy"]
 const CHIEFS=["Hắc Kỳ","Phong Ba","Thiên Uy"]
 const GATES=[20,50,80]      # stages won before each one opens
 const LEVELS=[24,52,82]
@@ -19,15 +19,19 @@ const SPOILS=[120,160,220]  # gold for the first win of a day
 const AGAIN=40              # and for any other
 const PLANS=[6,7,8]
 const ENTER=4.6
-const END=5.4               # from the flagship's last spark to the victory screen
+const END=7.2               # from the flagship's last spark to the victory screen
 const FLAG=["iron_5","thunder_5","emperor_5"]
 const FLAG_HULL=[18.,20.,21.]
-# Who comes, in turn. Numbers are roles of combat.gd, words are kinds of fury/foes.gd.
-const ORDER=[[0,1,0,0,4,1],[0,1,0,4,0,"mortar",1,0,2,8],[0,4,1,0,"whaler",0,2,8,1,"mortar",0,4]]
+const FIERCE=[2.6,1.75,1.65]  # how hard every blow at the captain lands here
+# Who comes, in turn. Numbers are roles of combat.gd, words are kinds of fury/foes.gd: each battle has its own.
+# The bay: mines and harpoons. The eye of the storm: lightning, mortars and icebreakers. The starfall: beams out of the dark, and all the rest.
+const ORDER=[[0,1,"miner",0,4,1,0,"whaler",1,0],[0,"volt",1,4,0,"mortar",1,"breaker",0,8,2],["lantern",0,4,"volt",1,2,"mortar",0,8,"whaler",1,4,"lantern",0,"miner",2]]
+const ODD=[1,2,2]           # most of those kinds about at once: all of them go for the captain
 # Hired ships fill the line of a captain with few of his own.
-const GUARD=[4,6,7]         # the last of the reserve comes in with the flagship
+const GUARD=[8,11,14]       # the last of the reserve stays with the flagship and comes in with it
 const HIRED=[[0,1,5],[1,5,7,0],[7,5,9,1]]
 const BLUE=Color("6fb7ff")
+const ROUND=[6,8,9]         # enemies that fight on round their flagship
 const DEPTH=4.4             # the two lines stand this far from the middle
 var id=0
 var pool=[]                 # own ships still in port, best first
@@ -55,7 +59,8 @@ func begin(g):
     var r=g.r
     var s=g.sides
     s.begin()
-    s.hunters=[3,3,4][id]
+    s.hunters=3
+    r.fierce=FIERCE[id]
     r.armada={"ours":RESERVE[id][0],"theirs":RESERVE[id][1],"all":[RESERVE[id][0]+LINE[id][0],RESERVE[id][1]+LINE[id][1]+1],"front":0.,"next":0,
         "call":[0.,0.],"lost":0,"saved":0,"cut":0,"taken":0,"own":0,"flag":0,"act":0,"ready":false,"cut_at":0.,"board":0}
     r.limit=INF
@@ -76,10 +81,10 @@ func begin(g):
     s.sting=.10
     g.enemies.clear()
     s.truce=ENTER-.3
-    # Never the colour the captain sails under.
+    # Never a colour close to the captain's.
     var skin=g.ui.worn(0)
     var mine=Color(g.Dock.Trim.ITEMS[0][skin][1]) if skin else Color(g.Dock.COLORS[g.pilot])
-    s.hostile_sail=Color("38313e") if mine.s>.5 and (mine.h<.06 or mine.h>.93) else Color("a3242c")
+    s.choose_sail(mine)
     # Merchants keep away from a day like this.
     for t in g.sea_detail.cargo:t.node.hide()
     g.sea_detail.cargo.clear()
@@ -120,8 +125,7 @@ func send_ally(g,first=false):
     a.own=own
     a.level=level
     a.joining=not first
-    if own<0:a.sail=BLUE
-    elif g.ui.worn(0):a.sail=Color(g.Dock.Trim.ITEMS[0][g.ui.worn(0)][1])
+    a.sail=BLUE
     return a
 
 func send_enemy(g,first=false):
@@ -130,12 +134,19 @@ func send_enemy(g,first=false):
     var from=Vector2(x,w.front-(17.+2.8*(w.next%3) if first else 23.))
     var what=ORDER[id][w.next%ORDER[id].size()]
     w.next+=1
+    # Whatever goes for the captain and nobody else comes a few at a time, and of the rams only one.
+    if what is String and g.enemies.filter(func(e):return e.hp>0 and e.has("foe")).size()>=ODD[id] or what is int and what==2 and g.enemies.any(func(e):return e.hp>0 and e.role==2):what=int(w.next)%2
     var e=g.spawn(0 if what is String else what,from)
     if what is String:
         var spec=g.foes.KIND[what]
         e.merge({"foe":what,"pace":spec.pace,"helm":spec.helm,"next":g.r.time+6.,"grudge":true},true)
         e.size=spec.size
         e.max=roundi(e.max*spec.hp)
+        # The first of a kind is called out, as at sea.
+        if not g.r.has("foes_met"):g.r.foes_met=[]
+        if what not in g.r.foes_met and g.r.time>ENTER:
+            g.r.foes_met.append(what)
+            g.say(g.foes.NAME[what])
     elif what==2:e.grudge=true
     # A line of battle is broken by many blows, not by one.
     e.max=roundi(e.max*2.1)
@@ -183,13 +194,13 @@ func tick(g,dt):
             w.ours-=1
             w.call[0]=r.time+.8
             send_ally(g)
-        if others<LINE[id][1] and w.theirs>(GUARD[id] if w.flag==0 else 0) and r.time>=w.call[1]:
+        if others<(LINE[id][1] if w.flag==0 else ROUND[id]) and w.theirs>held(w) and r.time>=w.call[1]:
             w.theirs-=1
             w.call[1]=r.time+.8
             send_enemy(g)
     deeds(g)
     g.sides.tick(g,dt)
-    if w.flag==0 and w.theirs<=GUARD[id] and others<=int(LINE[id][1]*.6):call_flagship(g)
+    if w.flag==0 and w.theirs<=GUARD[id] and others<=int(LINE[id][1]*.75):call_flagship(g)
     if chief!=null:command(g,chief)
     # Nobody sails off the field.
     var p=g.player.p
@@ -206,8 +217,39 @@ func tick(g,dt):
         w.broken=r.time+1.8
         g.say("Hạm đội ta đã tan vỡ")
 
+# What the flagship still keeps back: half at first, a quarter once it is hurt, nothing in its last stand.
+func held(w):return GUARD[id] if w.flag==0 else int(GUARD[id]*[.5,.25,0.][clampi(w.get("stage",1)-1,0,2)])
+
+# How each enemy draws up: a straight line, a crescent that closes round us, two columns.
+func rank_of(e):
+    if id==1:return -DEPTH-1.6+3.6*pow(absf(e.berth)/10.8,2.)
+    if id==2:return -DEPTH+(1.1 if e.id%2 else -2.3)
+    return -DEPTH
+
 func posts(g):
     var w=g.r.armada
+    var chief=g.sides.ships.get(w.chief) if w.flag==1 else null
+    if chief!=null and chief.hp>0:
+        # The last act: both sides fight round the flagship, and the water next to it is left to the captain.
+        var mine=[]
+        var others=[]
+        for b in g.r.boats:
+            if b.has("ally") and b.hp>0:mine.append(b)
+        for e in g.enemies:
+            if e.hp>0 and e.has("berth") and not e.has("flagship") and not e.has("consort"):others.append(e)
+        var mid=Vector2(clampf(chief.p.x,-7.,7.),chief.p.y)
+        for side in 2:
+            var list=others if side else mine
+            list.sort_custom(func(a,b):return a.berth<b.berth)
+            for i in list.size():
+                var turn=PI*(.02+.96*(i+.5)/list.size())
+                list[i].post=mid+Vector2(-cos(turn),(-1. if side else 1.)*sin(turn))*(8.6+1.2*(i%2))
+                list[i].drill=.16
+        for e in g.enemies:
+            if e.has("consort"):
+                e.post=chief.p+Vector2(e.consort*5.2,1.6)
+                e.drill=.34
+        return
     # Two straight lines at first. As reserves run low the lines dissolve into a melee.
     var calm=clampf(float(w.theirs)/RESERVE[id][1]*1.4-.3,0.,1.)
     for b in g.r.boats:
@@ -216,7 +258,7 @@ func posts(g):
             b.drill=lerpf(.05,.16,calm)
     for e in g.enemies:
         if e.has("berth"):
-            e.post=Vector2(e.berth,w.front-DEPTH)
+            e.post=Vector2(e.berth,w.front+rank_of(e))
             e.drill=lerpf(.05,.16,calm)
 
 func enter(g):
@@ -294,68 +336,154 @@ func signal_guns(g):
         n+=1
     if n:g.feel.shake=maxf(g.feel.shake,.36)
 
-# Black, whatever the rest of the fleet wears. Red only against a captain with black sails.
-func flag_sail(g):return Color("a3242c") if g.ui.worn(0)==7 else Color("1e1a22")
+func flag_sail(g):return g.sides.hostile_sail
 
 # --- the flagship ----------------------------------------------------------------------------
+# It comes down the middle with two consorts at its sides and the last of the reserve behind. Three stages by its hull:
+# whole, hurt (its own great attack, and the consorts join in), and the last stand.
+const CONSORT=[4,4,8]
+const CALL=["Kỳ hạm gọi quân giữ trận!","Kỳ hạm tử chiến!"]
+const SCRIPT=[["rolling","shells","long"],["great","rolling","long","shells"],["great","rolling","great","shells","long"]]
 func call_flagship(g):
     var r=g.r
     var w=r.armada
     w.flag=1
     w.act=3
+    w.stage=1
     var e=g.spawn(8,w.flag_at)
-    e.size=1.12
+    e.size=1.26
     e.max=roundi(g.sides.unit*FLAG_HULL[id])
     e.hp=e.max
     e.dir=PI*.5
-    e.v=Vector2(0.,3.)
+    e.v=Vector2(0.,4.2)
     e.merge({"flagship":true,"hull":FLAG[id],"grudge":true,"quarry":0,"tack":1.,"post":w.flag_at,"punch":1.4,"berth":0.,"armament":Vector2i(5,0),
-        "sail":flag_sail(g),"next_act":r.time+5.2,"turn":0,"salute":r.time+4.},true)
+        "sail":flag_sail(g),"next_act":r.time+4.4,"turn":0,"salute":r.time+1.1},true)
     w.chief=e.id
     w.flag_from=r.time
+    # From here on the flagship's own blows are what the captain has to answer. Fewer of the rest turn on him.
+    g.sides.hunters=2
+    for side in [-1,1]:
+        var from=w.flag_at+Vector2(side*5.2,1.6)
+        var c=g.spawn(CONSORT[id],from)
+        if id==1:c.hull="thunder_4"
+        c.size=.86
+        c.max=roundi(g.sides.unit*3.4)
+        c.hp=c.max
+        c.dir=PI*.5
+        c.v=Vector2(0.,4.2)
+        c.merge({"consort":side,"quarry":0,"tack":float(side),"post":from,"punch":1.25,"berth":side*5.,"joining":false})
+    g.sides.orders_at=0.
     g.met_boss=-1
     g.boss_age=0.
+    g.strike=maxf(g.strike,.3)
     if not g.test and not g.ui.calm():g.chain_slow=1.2
     g.powder.emit(g,"horn",e.p.lerp(g.player.p,.5),-6.,.62,.9)
+    g.powder.at(g,"thunder",g.player.p,1.,.8)
 
 # It stands in the middle of its line and lays down fire that nobody may ignore. Every blow shows on the water first.
 func command(g,e):
     var r=g.r
     var w=r.armada
     w.flag_hp=e.hp/float(e.max)
+    var stage=1 if w.flag_hp>.66 else (2 if w.flag_hp>.33 else 3)
+    if stage>w.stage:
+        w.stage=stage
+        g.say(CALL[stage-2])
+        e.turn=0
+        e.next_act=r.time+1.5
+        g.powder.emit(g,"horn",e.p.lerp(g.player.p,.5),-5.,.62 if stage==2 else .5,.9)
+        g.signal_wave(e.p,10.,"ffb04a")
+        g.feel.shake=maxf(g.feel.shake,.5)
+        g.strike=maxf(g.strike,.25)
+        for i in 3:g.effect(e.p+Vector2.from_angle(e.dir)*(i-1)*1.7*e.size,"blast" if i==1 else "burst")
+        # A consort that still floats is free to go for the captain.
+        for c in g.enemies:
+            if c.has("consort"):c.provoked=r.time+9.
+    # It does not wait to be found: out of range it comes on under full sail.
+    e.pace=5.4 if e.p.distance_to(g.player.p)>9.5 else 2.6
     if r.time<e.next_act or e.ice>0. or g.buff("freeze"):return
-    var me=g.player
-    var t=1.55
-    match e.turn%3:
-        0:
-            # A rolling broadside: wedges that walk past the ship, clear water behind them.
-            var aim=e.p.direction_to(me.p+me.v*.9).angle()
-            var way=1. if e.turn%2 else -1.
-            for i in 4+int(id>0):
-                var angle=aim+way*(i-2)*.25
-                g.kings.fan(g,e.p,angle,15.,.125,t+.30*i,24)
-                w.fire=w.get("fire",[])+[[r.time+t+.30*i,angle]]
-            e.still_until=r.time+t+1.3
-            e.next_act=r.time+6.4
-        1:
-            var course=Vector2.from_angle(me.v.angle() if me.v.length()>1. else me.dir)
-            for i in 4+id:
-                var wait=1.7+.24*i
-                g.danger(me.p+me.v*.7+course*[0.,3.9,-1.6,6.6,2.4,-4.][i]+course.orthogonal()*[0.,1.2,3.5,-2.2,-4.2,-1.6][i],1.9,wait,24)
-                r.zones[-1].merge({"shell":"flag%d_%d"%[e.turn,i],"from":e.p})
-            g.effect(e.p,"gun")
-            g.effects[-1].merge({"axis":Vector2.UP,"enemy":true,"pitch":.7,"weight":1.4})
-            g.powder.at(g,"thump",e.p.lerp(me.p,.4),2.,.75)
-            e.next_act=r.time+5.
-        2:
-            # Two long balls, one after the other.
-            for i in 2:
-                var aim=e.p.direction_to(me.p+me.v*(t*.55+.5*i)).angle()
-                g.kings.lane(g,e.p,aim,18.,1.,t+.55*i,26)
-                w.fire=w.get("fire",[])+[[r.time+t+.55*i,aim]]
-            e.still_until=r.time+t+.6
-            e.next_act=r.time+5.4
+    var script=SCRIPT[w.stage-1]
+    var what=script[e.turn%script.size()]
     e.turn+=1
+    e.next_act=r.time+call(what,g,e)*(1. if w.stage<3 else .84)
+
+func ahead(g,t):return g.player.p+g.player.v*t
+func flash_at(w,t,from,angle,who=0):w.fire=w.get("fire",[])+[[t,from,angle,who]]
+
+# A rolling broadside: wedges that walk past the ship, clear water behind them.
+func rolling(g,e):
+    var w=g.r.armada
+    var t=1.5
+    var aim=e.p.direction_to(ahead(g,.9)).angle()
+    var way=1. if g.rng.randf()<.5 else -1.
+    for i in 4+int(id>0)+int(w.stage==3):
+        var angle=aim+way*(i-2)*.25
+        g.kings.fan(g,e.p,angle,15.,.125,t+.28*i,24)
+        flash_at(w,g.r.time+t+.28*i,e.p,angle)
+    e.still_until=g.r.time+t+1.3
+    return 5.8
+
+# Shells along the course, high in the air for a while.
+func shells(g,e):
+    var me=g.player
+    var course=Vector2.from_angle(me.v.angle() if me.v.length()>1. else me.dir)
+    for i in 4+id+int(g.r.armada.stage>1):
+        g.danger(ahead(g,.7)+course*[0.,3.9,-1.6,6.6,2.4,-4.,8.2][i]+course.orthogonal()*[0.,1.2,3.5,-2.2,-4.2,-1.6,1.6][i],1.9,1.7+.24*i,24)
+        g.r.zones[-1].merge({"shell":"flag%d_%d"%[e.turn,i],"from":e.p})
+    g.effect(e.p,"gun")
+    g.effects[-1].merge({"axis":Vector2.UP,"enemy":true,"pitch":.7,"weight":1.4})
+    g.powder.at(g,"thump",e.p.lerp(me.p,.4),2.,.75)
+    return 4.6
+
+# Long balls, one after the other. From the second stage on each consort adds one of its own.
+func long(g,e):
+    var w=g.r.armada
+    var t=1.5
+    for i in 2:
+        var aim=e.p.direction_to(ahead(g,t*.55+.5*i)).angle()
+        g.kings.lane(g,e.p,aim,18.,1.,t+.55*i,26)
+        flash_at(w,g.r.time+t+.55*i,e.p,aim)
+    e.still_until=g.r.time+t+.6
+    if w.stage>1:
+        for c in g.enemies:
+            if not c.has("consort") or c.hp<=0 or c.p.distance_to(g.player.p)>15.:continue
+            var aim=c.p.direction_to(ahead(g,t*.7)).angle()
+            g.kings.lane(g,c.p,aim,16.,.8,t+1.1,20)
+            flash_at(w,g.r.time+t+1.1,c.p,aim,c.id)
+            c.still_until=g.r.time+t+1.1
+    return 5.
+
+# Its own great attack, another one in every battle. Each leaves a way out, and the way out is shown.
+func great(g,e):
+    var w=g.r.armada
+    w.greats=w.get("greats",0)+1
+    match id:
+        0:
+            # The Black Flag: every gun on one ring of water round the captain.
+            if w.greats==1:g.say("Thoát qua khe hở")
+            var before=g.r.zones.size()
+            g.kings.circle(g,ahead(g,.5),4.6,8,1.8,1.95,.05,25,{"from":e.p})
+            for i in range(before,g.r.zones.size()):g.r.zones[i].shell="great%d_%d"%[w.greats,i-before]
+            g.danger(ahead(g,.5),2.2,2.9,25)
+            g.r.zones[-1].merge({"shell":"greatm%d"%w.greats,"from":e.p})
+            e.still_until=g.r.time+1.2
+            return 5.
+        1:
+            # The Storm: a wall of water with one gap, then another from the side.
+            if w.greats==1:g.say("Sóng lớn  ·  Lái vào khe hở")
+            var way=e.p.direction_to(g.player.p).angle()
+            g.kings.tide_from(g,e.p,way,1.9)
+            e.still_until=g.r.time+2.
+            return 5.6
+        _:
+            # Heaven's Wrath: pressure runs outward from the flagship in rings with two gaps.
+            if w.greats==1:g.say("Lọt qua khe hở")
+            var base=e.p.direction_to(ahead(g,1.2)).angle()+g.rng.randf_range(.3,.6)*(1. if g.rng.randf()<.5 else -1.)
+            for i in 1+int(w.stage==3):
+                var ring=g.kings.ring(g,e.p,base+i*.8,.56,5.2,1.7+1.5*i,24,Color("ff6a3a"))
+                ring.until=ring.go+22./ring.speed
+            e.still_until=g.r.time+3.2
+            return 6.2
 
 # Muzzle flashes for the wedges and lanes, at the moment they hurt; and the flagship's other side speaks to our line.
 func chief_guns(g):
@@ -370,9 +498,10 @@ func chief_guns(g):
     var list=w.get("fire",[])
     for i in range(list.size()-1,-1,-1):
         if r.time<list[i][0]-.04:continue
-        var axis=Vector2.from_angle(list[i][1])
-        for k in 2:
-            g.effect(e.p+axis*1.3+axis.orthogonal()*(k*2-1)*1.1,"gun")
+        var axis=Vector2.from_angle(list[i][2])
+        var gone=list[i][3] and not (g.sides.ships.has(list[i][3]) and g.sides.ships[list[i][3]].hp>0)
+        for k in (0 if gone else 2):
+            g.effect(list[i][1]+axis*1.3+axis.orthogonal()*(k*2-1)*1.1,"gun")
             g.effects[-1].merge({"axis":axis,"enemy":true,"pitch":.72,"weight":1.5})
         g.powder.at(g,"broadside",e.p.lerp(g.player.p,.5),0.,.85)
         list.remove_at(i)
@@ -442,17 +571,35 @@ func aftermath(g):
         if t>.9 and g.views.has(b.id):g.views[b.id].cheer_at=w.over+1.
     for e in g.enemies:
         if e.has("yielded"):e.dir=rotate_toward(e.dir,e.v.angle(),g.step_now*.9)
-    # The flagship goes up piece by piece; then every ship fires into the air.
-    var n=int(t/.24)
-    if n>w.get("sparks",-1):
-        w.sparks=n
-        var at=w.get("grave",g.player.p)
-        if n<11:
-            g.effect(at+Vector2.from_angle(n*2.4)*(.4+.16*n),"blast" if n%3==0 else "burst")
-            g.effects[-1].merge({"element":0,"h":.5+.2*(n%4)},true)
-            if n%2==0:g.powder.at(g,"boom",at.lerp(g.player.p,.5),-2.,.8+.05*(n%4))
-        elif n<20:
-            var b=r.boats[n%maxi(1,r.boats.size())] if r.boats else g.player
+    # Fire runs along the flagship, then its magazine goes and the sea jumps. The rest haul down their colours, and every friendly
+    # ship fires into the air.
+    var at=w.get("grave",g.player.p)
+    var n=int(t/.22)
+    while n>w.get("sparks",-1):
+        var k=w.get("sparks",-1)+1
+        w.sparks=k
+        if k<11:
+            g.effect(at+Vector2.from_angle(k*2.4)*(.4+.16*k),"blast" if k%3==0 else "burst")
+            g.effects[-1].merge({"element":0,"h":.5+.2*(k%4)},true)
+            g.feel.shake=maxf(g.feel.shake,.25)
+            if k%2==0:g.powder.at(g,"boom",at.lerp(g.player.p,.5),-2.,.8+.05*(k%4))
+        elif k==12:
+            for i in 9:
+                g.effect(at+(Vector2.from_angle(i*TAU/8.)*(1.6+.8*(i%2)) if i else Vector2.ZERO),"wreck" if i%3==0 else "blast")
+                g.effects[-1].merge({"element":0,"h":.6+.5*(i%3)},true)
+            for i in 10:g.effect(at+Vector2.from_angle(i*TAU/10.)*(3.4+.9*(i%2)),"spout")
+            g.battery.wave(g,at,7.)
+            g.signal_wave(at,17.,"ffce7a")
+            g.feel.shake=maxf(g.feel.shake,1.1)
+            g.strike=maxf(g.strike,.4)
+            g.powder.at(g,"thunder",g.player.p,3.,.7)
+            g.ui.buzz(120)
+            if not g.test and not g.ui.calm():g.chain_slow=maxf(g.chain_slow,.7)
+        elif k==15:
+            g.sides.surrender(g)
+            g.powder.at(g,"cheer",g.player.p,3.)
+        elif k>15 and k<29:
+            var b=r.boats[k%maxi(1,r.boats.size())] if r.boats else g.player
             g.effect(b.p,"gun")
             g.effects[-1].merge({"axis":Vector2.UP,"h":1.4,"escort":true,"weight":.9},true)
 
@@ -497,14 +644,18 @@ func draw(g):
             var key="rank%d_%d"%[side,i]
             var fresh_one=not g.extras.has(key)
             g.visual_extra(key,look,at,.58,.03+.05*sin(sway+i*1.7),(PI*.5+.35*sin(i*2.3)) if side==0 else (-PI*.5+.2*sin(i*1.9)))
-            if fresh_one:g.extras[key].material_override=cloth_of(g,side)
+            if fresh_one:
+                g.extras[key].mesh=g.sides.light(g.models,look.trim_prefix("lod_"))
+                g.extras[key].material_override=cloth_of(g,side)
             g.extras[key].rotation.x=.05*sin(sway*.9+i)
     if w.flag==0:
         w.flag_at=Vector2(1.5*sin(sway*.15),w.front-24.5)
         if absf(w.flag_at.y-g.player.p.y)<30.:
             var fresh_one=not g.extras.has("rankflag")
             g.visual_extra("rankflag","tier_"+FLAG[id],w.flag_at,1.12,.04+.05*sin(sway),PI*.5)
-            if fresh_one:g.extras.rankflag.material_override=cloth_of(g,2)
+            if fresh_one:
+                g.extras.rankflag.mesh=g.sides.light(g.models,"tier_"+FLAG[id])
+                g.extras.rankflag.material_override=cloth_of(g,2)
 
 # Listed with the other daylight materials, so night, weather and lightning reach it.
 func cloth_of(g,side):

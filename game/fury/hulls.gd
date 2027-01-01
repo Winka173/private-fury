@@ -237,10 +237,14 @@ func by_wreck(g,ship):
 func gather(g,wrecks=false):
     bodies.clear()
     if solid(g,g.player):bodies.append(body(g,g.player,0))
+    # In a fleet, ships away from the captain are worked apart every other step.
+    var near=100. if g.sides.on and g.sides.beat%2 else INF
     for e in g.enemies:
+        if near<INF and e.p.distance_squared_to(g.player.p)>near:continue
         if wrecks and not by_wreck(g,e):continue
         if solid(g,e):bodies.append(body(g,e,1))
     for b in g.r.get("boats",[]):
+        if near<INF and b.p.distance_squared_to(g.player.p)>near:continue
         # Boats pass over hulks.
         if wrecks and not b.has("ally"):continue
         if wrecks and not by_wreck(g,b):continue

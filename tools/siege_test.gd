@@ -26,92 +26,30 @@ func port_at(cleared,hull,tier,level):
     port.kits[hull]=[0,1,mini(4,int(cleared/15))]
     return port
 
-func screen(angle):
-    var v=Vector2.from_angle(angle)
-    return Vector2(v.x,v.y*sin(deg_to_rad(g.PITCH))).normalized()
+const Captain=preload("res://../tools/captain.gd")
+const Table=preload("res://../tools/skill_table.gd")
+var him
+func captain():
+    if him==null or him.g!=g:him=Captain.new(g)
+    return him
+func screen(angle):return captain().screen(angle)
+func threat(p,t):return captain().threat(p,t)
+func helm(way):
+    captain().awake=true
+    return captain().helm_front(way)
 
-# What is known to hurt at a place and a time, read off the marks on the water.
-func threat(p,t):
-    var r=g.r
-    var bad=0.
-    for z in r.zones:
-        var near=p.distance_to(z.p)<z.radius+.7
-        if near and absf(z.end-t)<.16:bad+=10.
-        elif near and z.end>t and z.end<t+1.2:bad+=.7
-    if r.has("sea"):
-        for s in r.sea.lanes:
-            var q=(p-s.p).rotated(-s.dir)
-            var hit=q.length()<s.span and absf(q.angle())<s.wide+.07 if s.has("wide") else q.x>-.5 and q.x<s.span+.5 and absf(q.y)<s.half+.6
-            if hit and absf(s.end-t)<.16:bad+=10.
-            elif hit and s.end>t and s.end<t+1.2:bad+=.7
-        for s in r.sea.rings:
-            if t>=s.go and absf(p.distance_to(s.p)-g.kings.reach_of(s,t))<.9 and not g.kings.in_gap(s,(p-s.p).angle()):bad+=8.
-        for s in r.sea.walls:
-            var q=(p-g.kings.wall_at(s,t)).rotated(-s.dir)
-            if absf(q.y-s.gap)>s.open-.3 and q.x<8. and q.x>-1.:bad+=1.2 if absf(q.x)>.9 or t<s.go else 10.
-        for f in r.sea.fields:
-            if f.kind in ["fire","floe"] and p.distance_to(f.p)<f.radius+.5:bad+=3.
-    if r.has("siege"):
-        for k in r.siege.rollers:
-            var at=g.siege.here(Vector2(0.,.2))+Vector2.from_angle(k.dir)*(k.far+maxf(0.,t-maxf(k.go,r.time))*g.siege.KEG_SPEED)
-            if p.distance_to(at)<2.3:bad+=8.
-        var c=r.siege.chain
-        if not c.is_empty() and t>c.up and t<c.until:
-            var q=(p-c.p).rotated(-c.dir)
-            if q.x>0. and q.x<c.span and absf(q.y)<1.3:bad+=5.
-    for m in r.get("mines_laid",[]):
-        if p.distance_to(m.p)<2.2:bad+=5.
-    for e in g.enemies:
-        if e.has("fort"):continue
-        if e.has("shock_at") or e.rush>0.:
-            var q=(p-e.p).rotated(-(e.strike_dir if e.has("strike_dir") else e.dir))
-            if q.x>-1. and q.x<13. and absf(q.y)<e.size*2.3+1.4:bad+=5.
-        if e.get("aim_at",0.)>r.time and absf(angle_difference(e.aim_dir,(p-e.p).angle()))<e.aim_wide+.12 and p.distance_to(e.p)<12.:bad+=2.
-        if e.get("aim_until",0.)>r.time:
-            var q=(p-e.p).rotated(-e.lane_dir)
-            if q.x>0. and q.x<14. and absf(q.y)<1.8:bad+=3.
-        if p.distance_to(e.p)<e.size*2.3+2.:bad+=4.
-    for shot in g.shots:
-        if not shot.good and p.distance_to(shot.p+shot.v*(t-r.time))<1.5:bad+=5.
-    return bad
+# The same simulated captains as tools/skill_table.gd, a few voyages each. How many of them are won.
+func wins(job,skill,many):
+    var won=0
+    for k in many:won+=int(Table.sail(g,job,skill,k+1).won)
+    note("skill %s %s: %d of %d"%[job,skill,won,many])
+    return won
 
-func helm(side):
-    var me=g.player.p
-    var want=0.
-    if g.r.has("siege"):
-        # To and fro along the front, a broadside to the wall.
-        var x=me.x-g.siege.AT.x
-        var z=me.y-g.siege.AT.y
-        var goal=g.siege.PARTS[mini(g.r.siege.at,6)].p.x*.75
-        want=(Vector2(side,0.)+Vector2(0.,clampf((8.5-z)*.16,-.7,.7))).angle()
-    else:
-        var king=null
-        for e in g.enemies:
-            if e.boss and e.hp>0:king=e
-        if king==null:
-            want=g.player.dir+.02
-            for box in g.r.loot:
-                if box.p.distance_to(me)<14.:want=me.direction_to(box.p).angle()
-        else:
-            var away=me-king.p
-            var hold=7. if not king.model.begins_with("beast") else 7.4
-            want=(away.orthogonal().normalized()*side+away.normalized()*(1. if away.length()<hold-1. else (-.9 if away.length()>hold+1. else 0.))).angle()
-    var best=want
-    var low=INF
-    for k in 12:
-        var goal=want+k*TAU/12.
-        var p=me
-        var a=g.player.dir
-        var cost=absf(angle_difference(goal,want))*.55
-        for j in 9:
-            a=rotate_toward(a,goal,2.3*.18)
-            p+=Vector2.from_angle(a)*5.4*.18
-            if g.constrain(p,1.2).distance_to(p)>.1:cost+=1.5
-            cost+=threat(p,g.r.time+(j+1)*.18)
-        if cost<low:
-            low=cost
-            best=goal
-    return best
+func skills():
+    check(wins("fort0","poor",3)>=2,"a poor captain can take the first fortress")
+    check(wins("fort2","good",4)>=2,"a good one can take the third")
+    check(wins("fort2","poor",4)<=2,"and a poor one seldom does")
+    check(wins("hunt5","fair",3)>=2,"the short hunt is for anybody with some skill")
 
 var side=1.
 var beat=0
@@ -143,6 +81,8 @@ func storm(n,hull,tier,level):
         sail_step()
         if g.mode!="play":break
         low=minf(low,float(g.player.hp)/g.player.max)
+        # How hard it is, is asked in skills(). Here only the course of the siege counts.
+        g.player.hp=maxi(g.player.hp,int(g.player.max*.5))
         check(g.enemies.filter(func(e):return e.has("fort")).size()<=1,"one part at a time")
         for key in g.r.siege.down:
             if falls.has(key):continue
@@ -252,7 +192,28 @@ func fairness():
             check(bad.is_empty(),"fort %d %s at part %d cannot be left from %s"%[n,pair[0],pair[1],bad])
             note("fair fort %d part %d %-13s %d/18"%[n,pair[1],pair[0],18-bad.size()])
 
+# The tip of the keep under the bars, the ship above the thumb, on every shape of phone.
+func framing():
+    var was=root.size
+    for n in 6:
+        root.size=Vector2i(720,1280 if n<3 else 1600)
+        g.ui.bounds=Vector2(root.size)
+        port_at([20,50,80][n%3],5,3,40)
+        g.sail(false,-1,"fort%d"%(n%3))
+        g.r.start=true
+        g.r.time=12.
+        for x in [-11.,0.,11.]:
+            for z in [4.,8.5,12.]:
+                g.player.p=g.siege.here(Vector2(x,z))
+                g.visuals(0.)
+                var tip=g.project(g.siege.here(Vector2(0.,g.siege.TIP.x)),g.siege.TIP.y)
+                var ship=g.project(g.player.p,0.)
+                check(ship.y<g.ui.bounds.y*.79 and ship.y>g.ui.bounds.y*.4,"the ship stays in the lower middle: %.2f"%(ship.y/g.ui.bounds.y))
+                if z<9.:check(tip.y>g.ui.roof+190.,"fort %d: the keep is seen whole from %s: %.0f"%[n%3,Vector2(x,z),tip.y])
+    root.size=was
+
 func sieges():
+    framing()
     # Locked until its stage is won.
     for n in 3:
         port_at(g.siege.GATES[n]-1,5,2,20)
@@ -331,6 +292,11 @@ func sieges():
     for i in 300:g.siege.animate(g)
     print("SIEGE step: fortress %.0f us of %.0f us a step, longest %d us; its pictures %.0f us a frame"%[float(g.siege.spent)/g.siege.steps,whole/1200.,g.siege.peak,(Time.get_ticks_usec()-began)/300.])
 
+class Later:
+    var cleared=100
+    var BOOK={"BOSSES":range(12)}
+    func lair(k):return [9,19,29,39,49,59,69,79,89,84,94,99][k]
+
 # --- the hunt -----------------------------------------------------------------------
 func chase(many,hull,tier,level,cap):
     g.sail(false,-1,"hunt%d"%many)
@@ -344,7 +310,7 @@ func chase(many,hull,tier,level,cap):
     for i in int(cap/STEP):
         if g.mode=="breather":
             check(g.r.rulers.patched>=0 and g.player.hp==g.r.rulers.from+g.r.rulers.patched,"the hull carries over and is patched")
-            check(g.player.hp<=g.player.max and (g.r.rulers.patched>=int(g.player.max*.34) or g.player.hp==g.player.max),"by a third")
+            check(g.player.hp<=g.player.max and (g.r.rulers.patched>=int(g.player.max*.24) or g.player.hp==g.player.max),"by a quarter")
             var boost=g.r.boost.duplicate()
             var hp=g.player.hp
             for k in 200:
@@ -360,6 +326,7 @@ func chase(many,hull,tier,level,cap):
                 if met.is_empty() or met.back()!=int(e.zone):met.append(int(e.zone))
             elif not e.has("guardian47"):others+=1
         low=minf(low,float(g.player.hp)/g.player.max)
+        g.player.hp=maxi(g.player.hp,int(g.player.max*.5))
         if i%60==0:g.visuals(STEP)
         if g.mode=="result":break
     var r=g.r
@@ -380,6 +347,14 @@ func hunts():
                 if not g.chase.open(story,many):continue
                 var list=g.chase.order(story,many,week)
                 check(list.size()==many and list.all(func(k):return cleared>story.lair(k)) and range(10).all(func(k):return list.count(k)<=1),"only rulers he has met, each once: %s"%[list])
+    # Two more rulers in a tenth sea: the hunt finds them by itself, and the last of them comes last.
+    var later=Later.new()
+    var seen={}
+    for week in 60:
+        var list=g.chase.order(later,10,week)
+        check(list.size()==10 and list.back()==11 and range(12).all(func(k):return list.count(k)<=1),"twelve rulers, ten places: %s"%[list])
+        for k in list:seen[k]=true
+    check(seen.size()==12,"every ruler is met sooner or later: %s"%[seen.keys()])
     story.hunt_best=[0,0,0,0]
     story.hunt_week=[-1,-1]
     var gems=story.diamonds
@@ -429,6 +404,7 @@ func run():
     if not "only=hunt" in words:
         if not "only=fair" in words:sieges()
         if not "only=storm" in words:fairness()
+        if not words.any(func(w):return w in ["only=siege","only=fair","only=storm"]):skills()
     if not words.any(func(w):return w in ["only=siege","only=fair","only=storm"]):hunts()
     g.home()
     # The save keeps what was won.

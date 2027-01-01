@@ -156,6 +156,7 @@ func begin(node):
     if not r.start:taken.append(Rect2(30,ui.bounds.y*.62-80.,ui.bounds.x-60,160))
     if lesson>=0 or g.boss_age<2.6 and r.get("boss",false):taken.append(card())
     if r.has("armada") and g.boss_age<2.6:taken.append(Rect2(0,ui.bounds.y*.60-142.,ui.bounds.x,284))
+    if r.has("siege") and ui.act_age()<2.6:taken.append(Rect2(0,ui.act_line().y-74.,ui.bounds.x,148))
     if r.streak>1 or r.chain>1:taken.append(Rect2(ui.bounds.x-150.,ui.roof+282.,150.,110.))
 
 # --- edge of the screen -------------------------------------------------------
@@ -508,6 +509,8 @@ func combo():
 func known(id):return learned & (1<<id)!=0
 
 func card():
+    # In a siege the ship lies lower: the card goes between the wall and her masts.
+    if r.has("siege") and g.project(g.player.p,0.).y/ui.bounds.y>.67:return Rect2(ui.c.x-306.,ui.bounds.y*.56-46.,612.,92.)
     return Rect2(ui.c.x-306.,ui.bounds.y-ui.sill-(430. if r.units.size()>2 else 350.)-(54. if r.units.size()>4 else 0.),612.,92.)
 
 # What the sea offers right now that the player has not been told yet.

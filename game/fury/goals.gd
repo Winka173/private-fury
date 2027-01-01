@@ -147,6 +147,26 @@ func news(port):
 		told[d[0]]=maxi(n,told.get(d[0],0))
 	return list
 
+# Cosmetics that are earned, not bought. "told" keeps how far each has come: 0 not earned, 1 announced, 2 looked at.
+func earned_trims(port):
+	var list=[]
+	for kind in port.Trim.ITEMS.size():
+		for n in port.Trim.ITEMS[kind].size():
+			if port.Trim.rule(kind,n):list.append([kind,n,"trim%d_%d"%[kind,n]])
+	return list
+
+func new_trims(port):
+	var list=[]
+	if not port.coral:return list
+	for row in earned_trims(port):
+		if told.get(row[2],0)==0 and port.has_trim(row[0],row[1]):
+			told[row[2]]=1
+			list.append(row[2])
+	return list
+
+func unseen_trims(port):
+	return earned_trims(port).filter(func(row):return told.get(row[2],0)==1) if port.coral else []
+
 # Pays every step of one achievement that is reached and not yet collected.
 func claim(port,id):
 	var d=row(id)
@@ -276,3 +296,6 @@ func load_from(f,port):
 	for d in DEEDS:
 		paid[d[0]]=mini(paid.get(d[0],0),d[5].size())
 		if not told.has(d[0]):told[d[0]]=reached(port,d)
+	# So does a cosmetic that was earned before there was news of it.
+	for row in earned_trims(port):
+		if not told.has(row[2]):told[row[2]]=2*int(port.has_trim(row[0],row[1]))

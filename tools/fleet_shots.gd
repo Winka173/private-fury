@@ -149,12 +149,17 @@ func run():
                 await snap("sink%d"%k)
         "chief":
             war(n)
-            ahead(float(env("AT","40")))
-            g.r.armada.theirs=0
-            for k in g.enemies.size():
-                if k>3:g.enemies[k].hp=0
+            # The line is spent: the last of the reserve and the flagship.
+            while g.r.armada.flag==0 and g.mode=="play":
+                g.r.armada.theirs=mini(g.r.armada.theirs,g.armada.GUARD[n])
+                ahead(g.r.time+.5)
+            # HURT=share: how much of it is left, to see its later stages.
+            if env("HURT","")!="":
+                await roll(3.)
+                for e in g.enemies:
+                    if e.has("flagship"):e.hp=int(e.max*float(env("HURT","")))
             for k in 12:
-                await roll(1.1)
+                await roll(float(env("STEP","1.1")))
                 await snap("chief%d"%k)
         "card":
             # Low over the water, no words. 960 by 720.
@@ -175,9 +180,13 @@ func run():
                     e.dir=.62
                     for o in g.enemies:
                         if o.id!=e.id:o.p=e.p+Vector2([-6.,5.,1.][o.id%3],[-5.,-4.,-8.][o.id%3])
+                    for b in g.r.boats:b.p+=Vector2(0.,40.)
+                    g.player.p=e.p+Vector2(0.,16.)
+                    g.feel.node.hide()
                     g.r.armada.erase("flag_from")
                     g.visuals(.03)
-                    await pose(e.p+Vector2(.4,0.),-20.,7.6,"chief%d"%k)
+                    await pose(e.p+Vector2(.4,-1.),-20.,9.4,"chief%d"%k)
+                    g.feel.node.show()
         "cost":
             for job in ["story","armada0","armada1","armada2"]:
                 if job=="story":
@@ -203,15 +212,23 @@ func run():
                 print("SHEET COST %s: %d draws (most %d), %d thousand faces, %d ships"%[job,draws/many,most,faces/many/1000,g.enemies.size()+g.r.boats.size()+1])
             quit()
             return
+        "sails":
+            # The same moment under every sail the captain can wear.
+            for skin in 10:
+                OS.set_environment("SKIN",str(skin))
+                war(n)
+                ahead(float(env("AT","16")))
+                await roll(3.6)
+                await snap("sail%d"%skin)
         "ends":
             for how in 3:
                 war(n)
                 ahead(20.)
                 if how==0:
-                    g.r.armada.theirs=0
-                    for k in g.enemies.size():
-                        if k>2:g.enemies[k].hp=0
-                    ahead(28.)
+                    while g.r.armada.flag==0 and g.mode=="play":
+                        g.r.armada.theirs=mini(g.r.armada.theirs,g.armada.GUARD[n])
+                        ahead(g.r.time+.5)
+                    ahead(g.r.time+6.)
                     for e in g.enemies:
                         if e.has("flagship"):
                             e.hp=1
@@ -230,7 +247,7 @@ func run():
                     for b in g.r.boats:b.hp=0
                     await roll(7.)
                 await snap("end%d"%how)
-    sheet("fleet_%s_%d"%[shot,n])
+    sheet("fleet_%s_%d%s"%[shot,n,env("HURT","")],5 if shot=="sails" else 4)
     print("SHOTS done")
     bot.free()
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]+g.ui.voices.values():a.stop()

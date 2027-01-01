@@ -14,7 +14,8 @@ const TIME=240.
 const ENTER=4.4             # the entrance: haze, name card, then the guns
 const END=7.6               # from the last spark to the victory screen
 const AT=Vector2(0.,-12.)   # where the quay before the gate lies
-const LIFE=[82.,180.,105.]
+const LIFE=[86.,205.,110.]
+const FIERCE=[2.8,2.6,2.5]   # how hard every blow lands here
 # key, name, target point, half size of what shells meet, how far the target follows the ship along the wall, height, share of LIFE
 const PARTS=[
     {"key":"tw","name":"Tháp súng cối","p":Vector2(-11.6,2.9),"box":Rect2(-13.7,.8,4.2,4.2),"slide":0.,"h":3.9,"hp":.8,"act":0},
@@ -107,6 +108,7 @@ func begin(g):
     r.calls=[]
     r.calls_done=0
     r.level_foe=LEVELS[id]
+    r.fierce=FIERCE[id]
     r.boost.fill(1)
     g.player.p=here(Vector2(0.,18.5))
     g.player.dir=-.35
@@ -935,27 +937,38 @@ func particles(g,fx):
         if t>2.9:
             for i in 3:fx.fire.feed(1010+i,Vector3(AT.x-2.+2.*i,5.6,AT.y-9.6),2.6,1.)
 
-# The lens: the whole fortress when it shows itself and when it goes, a wider sea and more of the north in between.
+# The lens: the whole fortress when it shows itself and when it goes. In between the frame is laid by the two things that must be
+# seen: the tip of the keep just under the bars at the top, and the ship with clear water under her keel.
+const TIP=Vector2(-11.2,19.2)   # where the flag of the keep stands: along the bay, and how high
+const BARS=258.                 # what the bars take at the top, below the notch
 func lens(g):
     var r=g.r
     if not r.has("siege") or g.mode=="result":return
-    # The deeper the breach, the further the eye goes in.
-    var deep=0.
-    if r.siege.at>=5:deep=smoothstep(0.,2.5,r.time-r.siege.wake)
-    var north=6.4+3.2*deep
-    g.cam.size*=1.27
-    g.cam.position+=g.to3(Vector2(0.,-north))
+    var flat=sin(deg_to_rad(g.PITCH))
+    var tall=cos(deg_to_rad(g.PITCH))
+    var top=.5-(g.ui.roof+BARS)/g.ui.bounds.y
+    var p=g.player.p
+    # Wide enough for a ship that lies at gun range; on a tall phone little more than usual.
+    var span=(8.5-TIP.x)*flat+TIP.y*tall
+    g.cam.size=clampf(span/(top+.25),g.cam.size*1.27,g.cam.size*1.46)
+    var size=g.cam.size
+    # Once the keep has lost its roofs the eye comes down with it.
+    var high=TIP.y
+    if r.siege.at>=6:high=lerpf(TIP.y,13.,smoothstep(0.,2.5,r.time-r.siege.stand))
+    var north=AT.y+TIP.x+(top*size-high*tall)/flat
+    # The ship never sinks below three quarters of the screen, whatever that costs at the top.
+    north=maxf(north,p.y-.26*size/flat)
+    var focus=Vector2(p.x+clampf((AT.x-p.x)*.28,-3.,3.),north)
+    g.cam.position+=g.to3(focus-(p-Vector2(0.,1.4)))
     var look=0.
     var wide=1.
     var to=here(Vector2(0.,-1.))
     if r.start and r.time<ENTER:look=1.-smoothstep(2.5,ENTER-.2,r.time)
-    elif r.start and r.time<ENTER+.1:look=0.
     if r.has("fall"):
         var t=r.time-r.fall.born
         look=smoothstep(0.,.9,t)
         wide=1.-.14*smoothstep(0.,1.2,t)+.10*smoothstep(2.6,3.2,t)
-        to=here(Vector2(0.,.8))
+        to=here(Vector2(0.,-5.6))
     if look<=0. or g.ui.calm() and not r.has("fall"):return
-    var focus=g.player.p-Vector2(0.,1.4+north)
     g.cam.position+=g.to3((to-focus)*look)
-    g.cam.size*=lerpf(1.,(.99 if r.time<ENTER else wide*.95),look)
+    g.cam.size*=lerpf(1.,(.91 if r.time<ENTER else wide*.87),look)

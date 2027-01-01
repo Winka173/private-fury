@@ -113,6 +113,48 @@ func run():
     print("TRIM failed=",failed," of ",done)
     quit(1 if failed else 0)
 
+# A piece that is earned is announced once, outside the fight, and carries a red dot until it has been on the shelf.
+func told(g):
+    var port=g.dock
+    port.goals.told.clear()
+    port.coral.cleared=9
+    g.home()
+    check(port.goals.new_trims(port).is_empty(),"nothing earned, nothing said")
+    g.ui.toasts.clear()
+    port.coral.cleared=10
+    g.ui.herald(port.goals.news(port))
+    check(g.ui.toasts.count("trim1_5")==1,"the crossbones are announced: %s"%[g.ui.toasts])
+    g.ui.herald(port.goals.news(port))
+    check(g.ui.toasts.count("trim1_5")==1,"and only once")
+    check(port.goals.unseen_trims(port).map(func(row):return row[2])==["trim1_5"],"the dot is on")
+    # The save keeps both, and an old save starts quietly.
+    var file=ConfigFile.new()
+    port.goals.save_to(file)
+    var copy=load("res://fury/goals.gd").new()
+    copy.load_from(file,port)
+    check(copy.told.get("trim1_5",-1)==1 and copy.new_trims(port).is_empty(),"kept in the save")
+    var old=load("res://fury/goals.gd").new()
+    old.load_from(ConfigFile.new(),port)
+    check(old.new_trims(port).is_empty() and old.unseen_trims(port).is_empty(),"what was earned long ago is not news")
+    # Three looks at the right shelf put it out, the wrong shelf does not.
+    for row in [["shop_wear0",1],["shop_wear1",2]]:
+        g.ui.select_item("shop_depot")
+        g.ui.select_item(row[0])
+        for i in 4:
+            g.clock+=1.
+            g.ui.look_at_trims()
+        check(port.goals.told["trim1_5"]==row[1],"the dot after %s"%row[0])
+    g.ui.sheet=""
+    g.ui.toasts.clear()
+    # Not one toast over a fight.
+    g.ui.toasts.append("trim1_5")
+    g.sail(false)
+    g.ui.toast_at=-9.
+    g.ui.toast_draw()
+    check(g.ui.toasts.size()==1 and g.ui.toast_at<0.,"never over a fight")
+    g.ui.toasts.clear()
+    g.home()
+
 # Through the real page: try, ask, buy, wear, sail.
 func page():
     var g=load("res://fury/main.tscn").instantiate()
@@ -123,6 +165,7 @@ func page():
     g.switch_port()
     var port=g.dock
     port.path=""
+    told(g)
     port.coral.cleared=12
     port.coral.selected=12
     port.coral.diamonds=40

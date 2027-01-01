@@ -4,7 +4,8 @@ extends RefCounted
 const SHORT=5
 const GATES={5:50,10:90}            # stages won: enough rulers for the hunt have then been met
 const LEVELS={5:[42,2.],10:[72,2.]} # the first ruler's level, and how much each next one adds
-const PATCH=.35                     # share of the hull mended in a rest
+const PATCH=.25                     # share of the hull mended in a rest
+const FIERCE=[4.6,2.7]               # how hard every blow lands here, in the short hunt and in the long one
 const REST=7.                       # the rest ends by itself after this many seconds
 const COMING=4.2                    # from the start of a sea to its ruler
 const SHARDS={5:2,10:3}             # full reward, once a week for each hunt
@@ -17,7 +18,7 @@ static func fresh(story,many,week):return story.hunt_week[int(many==10)]!=week
 
 # Every week another order, the same for everybody. Only rulers the captain has beaten; the strongest of them comes last.
 static func order(story,many,week):
-    var met=range(story.KINGS).filter(func(k):return story.cleared>story.lair(k))
+    var met=range(story.BOOK.BOSSES.size()).filter(func(k):return story.cleared>story.lair(k))
     var last=met.reduce(func(a,b):return a if story.lair(a)>story.lair(b) else b)
     var dice=RandomNumberGenerator.new()
     dice.seed=week*7919+many
@@ -36,6 +37,7 @@ func begin(g,list):
     var r=g.r
     r.rulers={"list":list,"at":0,"won":0,"came":r.time+COMING,"patched":0,"from":0,"waited":0.,"built":true,"took":[]}
     r.limit=INF
+    r.fierce=FIERCE[int(list.size()>SHORT)]
     settle_sea(g)
     r.boost.fill(1)
 

@@ -1176,7 +1176,7 @@ func hostile(e,dt):
 func damage(amount,point=null,axis=Vector2.ZERO,arrow=false):
     if pilot==7 and point!=null and (point-player.p).rotated(-player.dir).x>.5:amount*=.5
     var before=player.hp
-    super.damage(amount*pow(1.2,rank_foe())*(1.+.1*r.curses)/(1.+.03*r.zone),point,axis,arrow)
+    super.damage(amount*pow(1.2,rank_foe())*(1.+.1*r.curses)/(1.+.03*r.zone)*r.get("fierce",1.),point,axis,arrow)
     if player.hp<before:sail_skill(false)
 
 func closed_loop(poly):
@@ -1209,7 +1209,12 @@ func on_contact(a,b,n,point,closing,graze):
     if b.rank==3:
         if a.rank==0:wreck_rub(b.trader,point)
         return
-    if a.rank==0 and b.rank==1:meet(b.ship,n,point,closing,graze)
+    if a.rank==0 and b.rank==1:
+        # In a crowd of ships hulls rub all the time. Only a charge, which shows on the water first, hurts in full.
+        var fierce=r.get("fierce",1.)
+        if sides.on and b.ship.rush<=0.:r.fierce=.3
+        meet(b.ship,n,point,closing,graze)
+        if r.has("fierce"):r.fierce=fierce
     elif a.rank==1 and b.rank==1:
         # A charge that misses you can still end in a friend.
         for pair in [[a.ship,b.ship,n],[b.ship,a.ship,-n]]:

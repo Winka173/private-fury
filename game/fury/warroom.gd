@@ -36,7 +36,7 @@ func hunts_page(port):
     shelf(y)
     heading("Săn vua liên tiếp","Mỗi tuần một thứ tự mới",y-6)
     y+=88.
-    fit("Không có tàu thường xen giữa. Sau mỗi trùm, tàu được vá 35%.",Vector2(L,y+6),R-L,21,Color("eadfc6"),-1)
+    fit("Không có tàu thường xen giữa. Sau mỗi trùm, tàu được vá 25%.",Vector2(L,y+6),R-L,21,Color("eadfc6"),-1)
     fit("Chìm là hết chuyến, nhưng vàng và bản vẽ vẫn được giữ.",Vector2(L,y+36),R-L,21,Color("eadfc6"),-1)
     y+=66.
     for many in [5,10]:
@@ -145,14 +145,20 @@ func sea_ui(port):
         var at=Vector2(c.x+(i-3)*30.,roof+236)
         var gone=i<s.at
         stamp("nail",at,20,Color(.55,1.3,.6) if gone else (Color(1.5,1.35,1.) if i==s.at else Color(.45,.52,.6)))
-    var since=r.time-s.get("act_at",-9.)
+    var since=act_age()
     if since>=0. and since<2.6 and s.at<War.PARTS.size():
         var show=smoothstep(0.,.25,since)*(1.-smoothstep(2.1,2.6,since))
-        var at=Vector2(c.x,bounds.y*(.735 if signs.lesson<0 else .48))
+        var at=act_line()
         shade_on(self,Rect2(0,at.y-70,bounds.x,70),Color(.01,.03,.06,.80*show),true)
         shade_on(self,Rect2(0,at.y,bounds.x,70),Color(.01,.03,.06,.80*show),false)
         text_at("HỒI %d"%(War.PARTS[s.at].act+1),at-Vector2(0,26),21,Color(OCHRE,show),0,5)
         bold(War.ACTS[War.PARTS[s.at].act],at+Vector2(0,12),640,42,Color(PAPER,show),Color(.2,.05,0.,show))
+
+# The title of an act: under the ship on a tall screen, between the wall and her masts on a short one, over a lesson if there is one.
+func act_age():return r.time-r.siege.get("act_at",-9.) if r.has("siege") else 99.
+func act_line():
+    var low=g.project(g.player.p,0.).y/bounds.y>.67
+    return Vector2(c.x,bounds.y*((.58 if low else .735) if signs.lesson<0 else .44))
 
 # Over the wall that can be hit now: a gold arrow that beats. Out of sight, a mark at the edge.
 func wall_mark(e,screen):

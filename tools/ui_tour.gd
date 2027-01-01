@@ -478,6 +478,28 @@ func scenes():
             end_run(true)
             ui.toasts.clear()
             ui.herald(["treasures"]),34],
+        ["toast-trim",func():
+            end_run(true)
+            ui.toasts.clear()
+            g.dock.goals.told["trim1_5"]=0
+            ui.herald([]),34],
+        ["trim-dots",func():
+            fresh()
+            g.dock.goals.told["trim1_5"]=1
+            g.dock.goals.told["trim3_4"]=1
+            ui.look_at_trims(),16],
+        ["trim-dots-depot",func():
+            fresh()
+            g.dock.goals.told["trim1_5"]=1
+            g.dock.goals.told["trim3_4"]=1
+            ui.look_at_trims()
+            press(["shop_depot"]),16],
+        ["trim-dots-shelf",func():
+            fresh()
+            g.dock.goals.told["trim1_5"]=1
+            g.dock.goals.told["trim3_4"]=1
+            ui.look_at_trims()
+            press(["shop_depot","shop_wear1"]),16],
         ["toast-many",func():
             end_run(true)
             ui.toasts.clear()

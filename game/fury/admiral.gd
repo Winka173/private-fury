@@ -98,20 +98,22 @@ func strength_bar():
     ghosts.tug=share
     draw_style_box(flat(Color(.01,.05,.08,.86),13),box.grow(3))
     var meet=box.position.x+box.size.x*share
-    draw_style_box(flat(THEIRS,11),box)
+    draw_style_box(flat(g.sides.hostile_tone(),11),box)
     draw_style_box(flat(OURS,11),Rect2(box.position,Vector2(maxf(22.,box.size.x*share),box.size.y)))
     draw_style_box(flat(Color(1,1,1,.22),5),Rect2(box.position+Vector2(8,3),Vector2(box.size.x-16,8)))
     draw_line(Vector2(meet,box.position.y-7),Vector2(meet,box.end.y+7),Color("06202c"),9.,true)
     draw_line(Vector2(meet,box.position.y-5),Vector2(meet,box.end.y+5),PAPER,4.,true)
     for side in 2:
         var at=Vector2(box.position.x-34 if side==0 else box.end.x+34,box.get_center().y)
-        var tone=OURS if side==0 else THEIRS
+        var tone=OURS if side==0 else g.sides.hostile_tone()
         draw_style_box(flat(Color(.01,.05,.08,.9),16),Rect2(at-Vector2(33,24),Vector2(66,48)))
         draw_style_box(flat(tone.darkened(.45),14),Rect2(at-Vector2(30,21),Vector2(60,42)))
         bold(str(ours if side==0 else theirs),at,58,30,PAPER,Color("06141b"))
     if w.flag==1 and g.boss_age>=2.:
         text_at(Fleet.CHIEFS[g.armada.id],Vector2(c.x,roof+236),21,Color("ffd88e"),0,5)
         life_bar(Rect2(c.x-226,roof+198,452,20),w.get("flag_hp",1.),RED,"chief")
+        # Where it changes its way of fighting.
+        for share_at in [.33,.66]:draw_line(Vector2(c.x-224+448*share_at,roof+200),Vector2(c.x-224+448*share_at,roof+216),Color(.01,.05,.08,.85),3.)
 
 # Signs over the ships. Friends: a thin blue bar. Foes: red, and only those the captain can reach say more.
 # Returns the crippled ship that can be taken now.
@@ -138,7 +140,7 @@ func line_signs(screen):
         else:
             var wide=34.*e.hp/float(e.max)
             draw_rect(Rect2(pt-Vector2(19,4),Vector2(38,8)),Color(.01,.05,.08,.8))
-            draw_rect(Rect2(pt-Vector2(17,2),Vector2(wide,4)),THEIRS)
+            draw_rect(Rect2(pt-Vector2(17,2),Vector2(wide,4)),g.sides.hostile_tone())
     var cry=w.get("cry")
     for b in r.boats:
         if not b.has("ally") or b.hp<=0:continue

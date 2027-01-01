@@ -1448,7 +1448,7 @@ const LABELS={
     "Chưa có kỷ lục": "No record yet",
     "Chưa ai phá được": "Nobody has broken it yet",
     "Mỗi tuần một thứ tự mới": "A new order every week",
-    "Không có tàu thường xen giữa. Sau mỗi trùm, tàu được vá 35%.": "No ordinary ships in between. After each boss 35% of the hull is mended.",
+    "Không có tàu thường xen giữa. Sau mỗi trùm, tàu được vá 25%.": "No ordinary ships in between. After each boss 25% of the hull is mended.",
     "Chìm là hết chuyến, nhưng vàng và bản vẽ vẫn được giữ.": "Sinking ends the hunt, but the gold and plans are yours to keep.",
     "Chặng ngắn  ·  5 trùm": "Short hunt  ·  5 bosses",
     "Chặng dài  ·  10 trùm": "Full hunt  ·  10 bosses",
@@ -1667,7 +1667,6 @@ const LABELS={
     "Trận Mắt Bão": "Battle of the Storm's Eye",
     "Trận Sao Rơi": "Battle of Falling Stars",
     "Hải tặc chặn cửa vịnh, hai hạm đội dàn hàng": "Pirates bar the bay, two fleets form their lines",
-    "Ba mươi cánh buồm đen chui ra từ tâm bão": "Dark sails pour out of the heart of the storm",
     "Trận lớn nhất mà biển từng thấy": "The largest battle the sea has seen",
     "Tàu ta:": "Ours:",
     "Tàu địch:": "Theirs:",
@@ -1705,6 +1704,11 @@ const LABELS={
     "Cứu %s tàu bạn đang cháy": "Save %s burning friendly ships",
     "Cả hạm đội ra trận, hạ kỳ hạm địch": "The whole fleet fights; sink the enemy flagship",
     "Đêm trước trận, hai bên cùng thắp đèn và cùng hát một bài. Sáng ra chẳng ai nhớ ai hát sai nhịp trước.": "The night before, both fleets lit their lamps and sang the same song. By morning nobody remembered who lost the beat first.",
+    "Món trang trí mới": "New decoration",
+    "Bốn mươi cánh buồm lao ra từ tâm bão": "Forty sails burst from the eye of the storm",
+    "Kỳ hạm gọi quân giữ trận!": "The flagship calls its fleet to hold!",
+    "Kỳ hạm tử chiến!": "The flagship makes its last stand!",
+    "Sóng lớn  ·  Lái vào khe hở": "Great wave  ·  Steer into the gap",
     "Cảm ơn thuyền trưởng": "Thank you, Captain"
 }
 

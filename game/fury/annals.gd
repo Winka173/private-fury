@@ -72,6 +72,7 @@ func tick(dt):
     deeds_ready=g.dock.goals.waiting(g.dock)
     # Ships bought, guns raised and gifts taken in port count at once.
     herald(g.dock.goals.news(g.dock))
+    look_at_trims()
 
 func reset_touch():
     super.reset_touch()
@@ -372,6 +373,9 @@ func tale_sea(entry):
 # --- the toast -------------------------------------------------------------------------
 # Shown over the result screen and the open port, never over a fight or a page.
 func herald(list):
+    var looks=g.dock.goals.new_trims(g.dock)
+    toasts.append_array(looks)
+    if looks:unseen=g.dock.goals.unseen_trims(g.dock)
     if list.is_empty():return
     # Many at once are told in one line.
     if list.size()>3:toasts.append(list.size())
@@ -391,16 +395,41 @@ func toast_draw():
         toast_at=-9.
         return
     var y=(roof+192. if g.mode=="home" else roof+5.)-(0. if calm() else 30.*(1.-show))
-    var d=Goals.row(news) if news is String else []
-    var name_of=d[2] if d else loc("%d thành tựu mới")%news
+    var look=news is String and news.begins_with("trim")
+    var what=[news.trim_prefix("trim").get_slice("_",0).to_int(),news.get_slice("_",1).to_int()] if look else []
+    var d=Goals.row(news) if news is String and not look else []
+    var name_of=Trim.name_of(what[0],what[1]) if look else (d[2] if d else loc("%d thành tựu mới")%news)
     var wide=clampf(serif.get_string_size(loc(name_of),HORIZONTAL_ALIGNMENT_LEFT,-1,24).x+124.,300.,520.)
     var box=Rect2(c.x-wide*.5,y,wide,68)
     draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
     strip_of("scroll",box.grow_individual(18,7,18,7),Color(1,1,1,show))
     if show<.6:return
-    medallion(box.position+Vector2(40,34),28,d[1] if d else "ic_crown",metal_of(g.dock.goals.reached(g.dock,d),d) if d else 3)
-    text_at("Thành tựu mới" if d else "Sổ chiến tích",box.position+Vector2(82,19),18,QUILL_SOFT,-1,0)
+    if look:trim_art(what[0],what[1],box.position+Vector2(42,34),62)
+    else:medallion(box.position+Vector2(40,34),28,d[1] if d else "ic_crown",metal_of(g.dock.goals.reached(g.dock,d),d) if d else 3)
+    text_at("Món trang trí mới" if look else ("Thành tựu mới" if d else "Sổ chiến tích"),box.position+Vector2(82,19),18,QUILL_SOFT,-1,0)
     bold(name_of,box.position+Vector2(82,46),wide-100,24,QUILL,Color(0,0,0,0),-1)
+
+# A red dot on every door that leads to a cosmetic just earned, and on the piece itself until it has been on the shelf for a moment.
+var unseen=[]
+var shelf_at={}
+func trim_dots():
+    if unseen.is_empty() or sheet not in ["","depot","wear"] or stage.busy():return
+    for b in buttons:
+        var hot=b[1]=="shop_depot" or b[1].begins_with("shop_wear") and unseen.any(func(row):return row[0]==b[1].right(1).to_int()) \
+            or sheet=="wear" and b[1].begins_with("shop_try") and unseen.any(func(row):return row[0]==wear_tab and row[1]==b[1].to_int())
+        if hot:new_dot(Vector2(b[0].end.x-14,b[0].position.y+14))
+
+func look_at_trims():
+    unseen=g.dock.goals.unseen_trims(g.dock)
+    if g.mode!="home" or sheet!="wear":
+        shelf_at.clear()
+        return
+    for row in unseen:
+        if row[0]!=wear_tab:continue
+        if not shelf_at.has(row[2]):shelf_at[row[2]]=g.clock
+        elif g.clock-shelf_at[row[2]]>2.5:
+            g.dock.goals.told[row[2]]=2
+            g.persist()
 
 # --- Play Games -----------------------------------------------------------------------------
 # The two strips that have a ladder give up their right end to it.
@@ -436,6 +465,7 @@ func _draw():
             "goals":goals_page(g.dock)
             "album":album_page(g.dock)
             "tale":tale_page(g.dock)
+        trim_dots()
     toast_draw()
 
 func parent_sheet():
