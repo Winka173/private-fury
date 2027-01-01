@@ -108,7 +108,6 @@ func run():
     port.tiers[5]=2
     g.home()
     ui.select_item("shop_depot")
-    ui.select_item("shop_cloth2")
     await snap("z0-depot",30)
     ui.select_item("shop_gold")
     check(port.gold==5320 and port.coral.diamonds==13,"gold purchase")
@@ -117,6 +116,8 @@ func run():
     ui.select_item("shop_print0")
     check(port.coral.diamonds==11,"plan purchase")
     await snap("z3-prints",29)
+    ui.select_item("shop_wear0")
+    ui.select_item("shop_try2")
     ui.select_item("shop_hoist")
     check(port.gold==4570 and port.skin==2 and port.skins==1,"sail purchase")
     await snap("z4-sail",20)

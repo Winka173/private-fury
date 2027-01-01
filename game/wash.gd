@@ -6,6 +6,7 @@ var arcs=MeshInstance3D.new()
 var surges=[]
 var last_stamp=-1.
 var count=0
+var dye=0
 const COLORS=["86fb9b","abfaff","74acff","ff9656","b762cc"]
 
 func register(g,node,type):
@@ -104,6 +105,7 @@ func update(g,active):
         mat.set_shader_parameter("clock",g.clock)
         mat.set_shader_parameter("night",g.tides.night)
         mat.set_shader_parameter("tone",Color(COLORS[g.r.path]))
+        mat.set_shader_parameter("dye",dye)
     else:last_stamp=-1.
     dome.visible=active and g.buff("shield")
     if dome.visible:

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded,blend_mix,cull_disabled,depth_draw_never;
 #include "res://sea_tone.gdshaderinc"
+#include "res://wake_dye.gdshaderinc"
 uniform sampler2D noise_map:repeat_enable,filter_linear_mipmap;
 uniform float clock;
 uniform float night;
@@ -9,11 +10,18 @@ varying float age;
 varying float strength;
 varying float kind;
 varying vec2 world;
+varying float dye;       // 1 plain water, above it a wake the player bought
 void vertex(){
+    dye=INSTANCE_CUSTOM.w;
     kind=INSTANCE_CUSTOM.y;
     strength=INSTANCE_CUSTOM.z;
     float seconds=max(0.,clock-INSTANCE_CUSTOM.x);
     float life=kind>6.5?1.83:(kind>5.5?.94:(kind==4.?3.2:(kind==3.?1.56:(kind==2.?1.04:(.78+2.16*strength)))));
+    if(dye>5.5){
+        // Mist lies wider and stays longer than foam.
+        life*=1.3;
+        VERTEX.xz*=1.22;
+    }
     age=min(seconds/life,1.);
     float drift=1.-exp(-seconds*.72);
     if(kind==0.)VERTEX.x+=drift*(.25+.88*strength);
@@ -83,5 +91,12 @@ void fragment(){
     if(kind==6.)ALBEDO=mix(vec3(.018,.125,.17),ALBEDO,smoothstep(.06,.37,edge+.27*age));
     if(kind==8.)ALBEDO=vec3(.64,.88,.95)*(1.-.45*night);
     ALBEDO=at_sea(ALBEDO);
+    if(dye>1.5){
+        int k=int(dye+.5)-1;
+        float glint=wake_glint(k,world,clock);
+        if(k==5)opacity=mix(opacity,cover*cover*(.04+.15*smoothstep(.35,.95,noise)),.80);
+        ALBEDO=mix(wake_dye(k,.12+.95*foam,night),vec3(1.,.99,.92),glint);
+        opacity=max(opacity*1.12,min(1.,glint*2.2)*smoothstep(0.,.5,cover));
+    }
     ALPHA=opacity*strength*(1.-smoothstep(.23,1.,age))*smoothstep(.0,.054,age);
 }

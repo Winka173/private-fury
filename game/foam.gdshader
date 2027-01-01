@@ -1,12 +1,14 @@
 shader_type spatial;
 render_mode unshaded,blend_mix,depth_draw_never,cull_disabled;
 #include "res://sea_tone.gdshaderinc"
+#include "res://wake_dye.gdshaderinc"
 uniform sampler2D turbulence:repeat_enable,filter_linear_mipmap;
 uniform float clock;
 uniform float night;
 uniform vec3 tone;
 uniform int kind;
 uniform float strength;
+uniform int dye=0;
 varying vec3 world;
 void vertex(){
     world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -42,6 +44,11 @@ void fragment(){
         tint=mix(tone,vec3(1.),n.g*.52);
     }
     ALBEDO=at_sea(tint);
+    if(kind==0 && dye>0){
+        float glint=wake_glint(dye,world.xz,clock);
+        ALBEDO=mix(wake_dye(dye,.30+alpha,night),vec3(1.,.99,.92),glint);
+        alpha=min(1.,alpha*1.2+glint*(1.-abs(UV.x-.5)*2.)*smoothstep(.0,.2,UV.y)*.8);
+    }
     ALPHA=alpha;
 }
 

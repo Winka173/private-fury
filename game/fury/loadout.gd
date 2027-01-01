@@ -89,6 +89,14 @@ var arrow_grade=0
 var records=[0,0,0,0]
 var skins=0
 var skin=0
+# Flags, wakes and prow ornaments, kept the way sails are: a bit for each one bought, and the one in use. See fury/trim.gd.
+const Trim=preload("res://fury/trim.gd")
+var flags=0
+var flag=0
+var wakes=0
+var wake=0
+var prows=0
+var prow=0
 # One captain leads the whole fleet. A bit for each one hired; -1 while nobody has the helm.
 const CAPTAINS=[["Lão Bạch","Thân tàu +10%"],["Tay Móc","Vàng mỗi chuyến +20%"],["Bà Đồng","Kinh nghiệm tàu +25%"],["Cô Ba Lửa","Sát thương pháo +8%"],["Gió Đông","Tốc độ +6%"]]
 const CAPTAIN_FEE=[0,40,40,80,80]
@@ -178,7 +186,15 @@ func restore():
                     continue
                 var cap=10000000 if key=="prints" else (1 if key=="grade" or i==2 and key in ["wood","eagle"] else 3)
                 list[i]=clampi(array[i],0,cap)
-    if coral:goals.load_from(f,self)
+    if coral:
+        goals.load_from(f,self)
+        # Read last: what is earned is counted from everything above.
+        for kind in [Trim.FLAG,Trim.WAKE,Trim.PROW]:
+            var size=Trim.ITEMS[kind].size()
+            for pair in [[BOUGHT[kind],(1<<size)-1],[WORN[kind],size-1]]:
+                var n=f.get_value("fleet",pair[0],0)
+                if n is int:set(pair[0],clampi(n,0,pair[1]))
+            if not has_trim(kind,get(WORN[kind])):set(WORN[kind],0)
 
 func save():
     if not path:return OK
@@ -194,7 +210,7 @@ func save():
         cycle.save_to(f)
         duties.save_to(f)
         goals.save_to(f)
-        for k in ["kits","extra","tiers","levels","xp","tuning","fork","arrow","arrow_grade","records","preset","skins","skin","captains","captain"]:
+        for k in ["kits","extra","tiers","levels","xp","tuning","fork","arrow","arrow_grade","records","preset","skins","skin","captains","captain","flags","flag","wakes","wake","prows","prow"]:
             f.set_value("fleet",k,get(k))
     f.set_value("journal","entries",journal.entries)
     return f.save(path)
@@ -205,6 +221,44 @@ func owned(i):
     if ((int(shop.ships)>>i)&1)==1:return true
     if PREMIUM.has(i):return false
     return records[-OPEN[i]-1]>=1 if OPEN[i]<0 else coral.cleared>=OPEN[i]
+
+const BOUGHT=["skins","flags","wakes","prows"]
+const WORN=["skin","flag","wake","prow"]
+
+# The sails came first and keep their own places in the save.
+static func trim_bit(kind,n):
+    return 1<<(n if kind else (n-2 if n<4 else n-3))
+
+# How far an earned piece has come.
+func trim_count(kind,n):
+    var rule=Trim.rule(kind,n)
+    if rule.is_empty() or not coral:return 0
+    match rule[1]:
+        "cleared":return coral.cleared
+        "season":return int(cycle.sail)
+    return goals.value(self,rule[1])
+
+func has_trim(kind,n):
+    if n==0:return true
+    if n<0 or n>=Trim.ITEMS[kind].size():return false
+    var rule=Trim.rule(kind,n)
+    if rule:return trim_count(kind,n)>=rule[2]
+    return (get(BOUGHT[kind])&trim_bit(kind,n))!=0
+
+func trim_short(kind,n):
+    return maxi(0,Trim.price(kind,n)-(gold if Trim.currency(kind,n)=="coin" else coral.diamonds)) if coral else 0
+
+func buy_trim(kind,n):
+    if not coral or has_trim(kind,n) or n>=Trim.ITEMS[kind].size() or Trim.rule(kind,n) or trim_short(kind,n)>0:return false
+    if Trim.currency(kind,n)=="coin":gold-=Trim.price(kind,n)
+    else:coral.diamonds-=Trim.price(kind,n)
+    set(BOUGHT[kind],get(BOUGHT[kind])|trim_bit(kind,n))
+    return true
+
+func put_trim(kind,n):
+    if not has_trim(kind,n):return false
+    set(WORN[kind],n)
+    return true
 
 func has_captain(i):return i>=0 and i<CAPTAINS.size() and ((captains>>i)&1)==1
 

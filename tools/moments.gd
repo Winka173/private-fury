@@ -52,7 +52,7 @@ func run():
     port.path=""
     story=port.coral
     for row in [["gun",46,["slot0","shop_rank"],132],["ship",66,["shop_fleet","shop_upgrade"],168],["gold",46,["shop_depot","shop_gold"],72],
-        ["plans",46,["shop_depot","shop_ware2","shop_print1"],80],["sail",46,["shop_depot","shop_cloth3","shop_hoist"],72],
+        ["plans",46,["shop_depot","shop_ware2","shop_print1"],80],["sail",46,["shop_wear0","shop_try3","shop_hoist","shop_hoist"],72],
         ["fit",46,["shop_outfit","slot0","shop_gun2","shop_mount"],80],["unique",46,["shop_outfit","slot2","shop_unique7","equip7"],80],["tool",80,["shop_outfit","shop_pick1","shop_option1"],48]]:
         fresh(row[1])
         await strip(row[0],row[2],row[3])

@@ -82,6 +82,9 @@ func pose(g,dt):
         hold=maxf(0.,hold-dt)
     if sheet=="fleet":
         if not handling and hold<=0.:yaw+=dt*.25
+    elif sheet=="wear" and g.ui.wear_tab==Trim.PROW and not handling and hold<=0.:
+        # Bow toward the eye, so the ornament is in front.
+        yaw=lerp_angle(yaw,.50+.10*sin(g.clock*.46),1.-exp(-dt*4.))
     elif sheet!="outfit" and not handling and hold<=0.:
         var goal=(-PI+.075 if aim%2==0 else -.075) if fitting else -.26+.095*sin(g.clock*.46)
         yaw=lerp_angle(yaw,goal,1.-exp(-dt*6.5))
@@ -110,7 +113,7 @@ func paint(g,node):
     if not node.has_meta("trim"):
         node.mesh=g.models.make_mesh(hull)
     var mat=node.material_override
-    var skin=(g.ui.sail_pick if g.ui.sheet=="depot" and g.ui.sail_pick>=0 else g.dock.skin) if home or g.r.get("kind","")!="day" else 0
+    var skin=g.ui.worn(Trim.SAIL) if home or g.r.get("kind","")!="day" else 0
     var color=Color(g.Dock.COLORS[id]) if not skin else Color(["","93caff","e55938","ecd176","af85ff","3fc9a0","ff8fa3","3a4152","f2f6ff","2f55d4"][skin])
     mat.set_shader_parameter("livery",Vector4(color.r,color.g,color.b,1. if skin else 99.))
     if home:
@@ -199,6 +202,7 @@ func paint(g,node):
         prop.material_override=bronze(g,false)
         prop.position=spot
         prop.scale=Vector3.ONE*1.05
+    Trim.show(g,g.views[g.player.id],id,tier,home)
     var glad=(g.clock if home else g.r.get("time",0.))-g.views[g.player.id].get("cheer_at",-9.)
     var hurt=g.r.get("time",0.)-g.views[g.player.id].get("impact_at",-50.)
     Crew.act(g,watch,"cheer" if glad>=0. and glad<2.2 else ("brace" if not home and hurt>=0. and hurt<.5 else "spy"),g.get_process_delta_time())
@@ -213,6 +217,7 @@ func paint(g,node):
                 part.position.y=5.5*pow(1.-clampf((cast.t-.5)/.55,0.,1.),2.)
 
 const Crew=preload("res://crew.gd")
+const Trim=preload("res://fury/trim.gd")
 const Deck=preload("res://deck_data.gd")
 var metal={}
 func bronze(g,selected):
@@ -260,6 +265,8 @@ func frame(g,dt):
     var cast=g.ui.stage
     var cine=cast.kind in ["ship","sail"]
     if cine:target_width=maxf(8.2,g.Dock.meters(display,rank_shown(g))/5.*1.36)*(1.-.10*float(cast.kind=="ship" and cast.t>cast.REVEAL.ship))
+    # A flag or an ornament stands out over the ends of the hull.
+    if cine and sheet=="wear" and g.ui.wear_tab:target_width*=1.3
     if cine and cast.data.get("stay",false):target_width=maxf(5.4,g.Dock.meters(display,rank_shown(g))/5.*1.24)
     if cast.kind=="gun":target_width=(1.75-.10*cast.heat)*g.player.size if cast.t<cast.REVEAL.gun else 1.5*g.player.size
     var flight=g.clock-burst
@@ -279,7 +286,7 @@ func frame(g,dt):
     center=center.lerp(aim_at,blend)
     g.cam.rotation_degrees.x=-pitch
     g.cam.size=width*size.y/size.x
-    var dock_top=size.y-(648 if fleet else (470 if fitting else (500 if plan else (616 if sheet=="depot" else (486 if sheet=="" and g.dock.coral else 700)))))
+    var dock_top=size.y-(648 if fleet else (470 if fitting else (500 if plan else (616 if sheet=="depot" else (704 if sheet=="wear" else (486 if sheet=="" and g.dock.coral else 700))))))
     if cine:dock_top=size.y*.86
     if cast.kind=="gun":
         dock_top=size.y*.86

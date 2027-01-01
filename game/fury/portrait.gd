@@ -267,6 +267,7 @@ func _draw():
         elif sheet=="outfit":outfit(g.dock)
         elif sheet=="voyages":voyages(g.dock)
         elif sheet=="depot":depot(g.dock)
+        elif sheet=="wear":wear_page(g.dock)
         elif sheet=="market":market_page(g.dock)
         elif sheet=="duty":duty_page(g.dock)
         elif sheet=="crew":crew_page(g.dock)
@@ -321,6 +322,7 @@ func records_book(_port):pass
 func outfit(_port):pass
 func voyages(_port):pass
 func depot(_port):pass
+func wear_page(_port):pass
 func market_page(_port):pass
 func rescue_ui():pass
 func duty_page(_port):pass

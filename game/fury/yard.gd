@@ -25,14 +25,11 @@ var gold_free=true
 var purse_shake=-10.
 var pops={}
 var reach_seen=18.
-var sail_pick=-1
+const Trim=preload("res://fury/trim.gd")
+# What lies tried on in the wardrobe, one of each kind, and the shelf that is open.
+var picks=[0,0,0,0]
+var wear_tab=0
 const MARGIN={"disc":78,"frame":72,"plaque":40,"tile":18,"rim":18,"rim_bold":18,"track":12,"fill":9,"pill":22,"btn_gold":26,"btn_green":26,"btn_wood":26,"btn_red":26,"btn_off":26}
-const SAILS=["Buồm gốc","Buồm Ánh Trăng","Buồm Đỏ","Buồm Mặt Trời","Buồm Tinh Vân","Buồm Ngọc Bích","Buồm San Hô","Buồm Hắc Kỳ","Buồm Bạch Kim","Buồm Hoàng Gia"]
-const SAILCOL=[Color("e9dcc0"),Color("93caff"),Color("e55938"),Color("ecd176"),Color("af85ff"),Color("3fc9a0"),Color("ff8fa3"),Color("3a4152"),Color("f2f6ff"),Color("2f55d4")]
-# The shelf shows four sails and a key to the next four.
-const SAILROW=[0,2,3,1,4,5,6,7,8,9]
-const SAILFEE={2:750,3:10,5:15,6:15,7:20,8:20,9:30}
-var sail_page=0
 const TOOLART=[["ram","gun0"],["mine","buoy"],["sail0","sail1"]]
 
 func _ready():
@@ -310,7 +307,7 @@ func tick(dt):
 
 # --- shared rules -----------------------------------------------------------
 func parent_sheet():
-    return "outfit" if sheet=="gear" and from_yard else ""
+    return "outfit" if sheet=="gear" and from_yard else ("depot" if sheet=="wear" else "")
 
 func can_raise(gun):
     var port=g.dock
@@ -462,9 +459,15 @@ func workshop(action_id,n):
     var h=port.hull
     var story=port.coral
     if action_id=="outfit":picked=-1
-    if action_id=="depot":
-        sail_pick=port.skin
-        ware=0
+    if action_id=="depot":ware=0
+    if action_id.begins_with("wear"):
+        if sheet!="wear":
+            for kind in 4:picks[kind]=port.get(Kit.WORN[kind])
+            sheet="wear"
+        wear_tab=clampi(n,0,3)
+        g.studio.hold=0.
+        sound("page")
+        return
     if action_id.begins_with("ware"):
         ware=n
         pop("w"+str(n))
@@ -554,44 +557,38 @@ func workshop(action_id,n):
         unique_pick=n
         pop("up")
         sound("switch",1.1,-7.)
-    elif action_id.begins_with("cloth"):
-        sail_pick=n
-        ware=10+n
-        g.studio.sweep_at=g.clock
+    elif action_id.begins_with("try"):
+        if n<0 or n>=Trim.ITEMS[wear_tab].size():return
+        picks[wear_tab]=n
+        hire_for=-1
         pop("s"+str(n))
-        sound("sail",1.1)
-    elif action_id=="sailpage":
-        sail_page=(sail_page+1)%3
-        sound("stick36",1.2,-10.)
+        if wear_tab==Trim.SAIL:
+            g.studio.sweep_at=g.clock
+            sound("sail",1.1)
+        else:sound(["","sail","splash","iron"][wear_tab],1.1,-6.)
     elif action_id=="hoist":
+        var kind=wear_tab
+        var pick=picks[kind]
         var paid=""
-        if not sail_owned(sail_pick):
-            paid="coin" if sail_pick==2 else "gem"
-            if sail_pick==2:
-                if port.gold<750:
-                    poor("Thiếu %d vàng"%(750-port.gold))
-                    return
-                port.gold-=750
-                port.skins|=1
-            elif sail_pick==3:
-                if story.diamonds<10:
-                    poor("Thiếu %d kim cương  ·  Hạ trùm lần đầu để nhận"%(10-story.diamonds))
-                    return
-                story.diamonds-=10
-                port.skins|=2
-            elif sail_pick>=5:
-                var fee=SAILFEE[sail_pick]
-                if story.diamonds<fee:
-                    poor("Thiếu %d kim cương"%(fee-story.diamonds))
-                    return
-                story.diamonds-=fee
-                port.skins|=1<<(sail_pick-3)
-            else:
-                poor("Vượt tầng 5 Biển Vô Tận" if sail_pick==1 else "Cần 12 vé mùa")
+        if not port.has_trim(kind,pick):
+            var rule=Trim.rule(kind,pick)
+            if rule:
+                poor(rule[0])
                 return
-        port.skin=sail_pick
+            paid=Trim.currency(kind,pick)
+            var short=port.trim_short(kind,pick)
+            if short>0:
+                poor(("Thiếu %d vàng" if paid=="coin" else "Thiếu %d kim cương")%short)
+                return
+            if paid=="gem" and (hire_for!=wear_ask() or g.clock-hire_at>3.):
+                hire_for=wear_ask()
+                hire_at=g.clock
+                return
+            hire_for=-1
+            port.buy_trim(kind,pick)
+        port.put_trim(kind,pick)
         g.persist()
-        stage.play("sail",{"name":SAILS[sail_pick],"col":SAILCOL[sail_pick],"paid":paid})
+        stage.play("sail",{"name":Trim.name_of(kind,pick),"col":Trim.color_of(kind,pick),"paid":paid})
     elif action_id.begins_with("setbarrel"):
         preview_barrel=n
         sound("switch",1.+.08*n)
@@ -663,10 +660,11 @@ func demo_tool(j,v):
         3:g.effect(ship.p+fore.orthogonal()*2.5,"splash")
     if g.effects and g.effects[-1].kind=="gun":g.effects[-1].merge({"axis":fore,"weight":.6,"h":1.,"element":-1})
 
-func sail_owned(k):
-    var port=g.dock
-    if k>=5:return bool(port.skins & (1<<(k-3)))
-    return [true,port.coral.depth>=5,bool(port.skins & 1),bool(port.skins & 2),port.cycle.sail][k]
+# What the ship in port shows: the piece being tried in the wardrobe, else the one in use.
+func worn(kind):
+    return picks[kind] if g.mode=="home" and sheet=="wear" else g.dock.get(Kit.WORN[kind])
+
+func wear_ask():return 200+wear_tab*20+picks[wear_tab]
 
 # --- pieces -----------------------------------------------------------------
 func up_mark(p,s=1.):
@@ -1650,13 +1648,7 @@ func depot(port):
         if not port.available(0,gun):note="Có bán sau ải %d"%[0,1,11,21][gun]
         elif port.grade[gun]>=3:note="Súng này đã đạt phẩm cao nhất"
         else:note="Đang có %d / %d  ·  Phẩm tiếp: %s"%[port.prints[gun],Kit.COST[port.grade[gun]],Kit.QUALITY[port.grade[gun]+1]]
-    elif ware==0:name_of=name_of[0]
-    else:
-        sail_pick=ware-10
-        name_of=SAILS[sail_pick]
-        note=["Vải mộc của xưởng, không đổi màu tàu","Vượt tầng 5 Biển Vô Tận","Đang thử trên tàu của bạn","Đang thử trên tàu của bạn","Cần 12 vé mùa"][sail_pick] if sail_pick<5 else "Đang thử trên tàu của bạn"
-        if sail_owned(sail_pick):note="Đã có trong kho buồm"
-    if ware<10:sail_pick=port.skin
+    else:name_of=name_of[0]
     bold(name_of,Vector2(L,y+14),460,42,PAPER,Color("04141b"),-1)
     fit(note,Vector2(L,y+58),456,21,Color("b9d0d0"),-1)
     quiet_button(Rect2(col_r()-176,y-12,176,88),"Cửa hàng","shop_market",22,Color("ffd76a"))
@@ -1684,50 +1676,34 @@ func depot(port):
         if i and open and can_raise(i-1):up_mark(Vector2(box.end.x-18,box.position.y+18),.9)
         buttons.append([box,"shop_ware"+str(i)])
     thread(y+247)
-    for k in 5:
-        var box=Rect2(L+w*k,y+254,w,154)
+    # Four doors to the wardrobe, each with the piece in use.
+    var d=(col_r()-L-30.)/4.
+    for k in 4:
+        var box=Rect2(L+(d+10.)*k,y+262,d,150)
+        draw_style_box(flat(Color(1,1,1,.14 if press_of(box) else .06),18),box)
         var mid=box.get_center()
-        if k==4 or sail_page*4+k>=SAILROW.size():
-            if k<4:continue
-            # The last place on the shelf turns it to the next four sails.
-            if press_of(box):draw_style_box(flat(Color(1,1,1,.10),20),box.grow(-3))
-            var tip=mid-Vector2(0,24)
-            draw_polyline(PackedVector2Array([tip+Vector2(-9,-20),tip+Vector2(11,0),tip+Vector2(-9,20)]),Color("ffd88e"),6.,true)
-            fit("Thêm",mid+Vector2(0,30),w-10,20,PAPER)
-            text_at("%d / 3"%(sail_page+1),mid+Vector2(0,58),18,Color("b9d0d0"),0,0)
-            buttons.append([box,"shop_sailpage"])
-            continue
-        var id=SAILROW[sail_page*4+k]
-        var on=ware==10+id
-        var own=sail_owned(id)
-        if on or press_of(box):draw_style_box(flat(Color(1.,.83,.5,.22) if on else Color(1,1,1,.10),20),box.grow(-3))
-        turn_to(mid-Vector2(0,28),0.,Vector2.ONE*popped("s"+str(id)))
-        paint_art("sail1",Vector2(4,0),112 if on else 100,SAILCOL[id].lightened(.12) if id else Color.WHITE)
-        turn_to(Vector2.ZERO)
-        var word=loc(SAILS[id]).split(" ")
-        fit(("Gốc" if id==0 else " ".join(word.slice(1))) if not port.english else word[0],mid+Vector2(0,30),w-10,20,PAPER)
-        if id==port.skin:text_at("Đang dùng",mid+Vector2(0,58),18,Color("ffd88e"),0,0)
-        elif own:text_at("Đã có",mid+Vector2(0,58),18,LEAF.lightened(.2),0,0)
-        elif id==2:price_tag(mid+Vector2(-6,58),"coin",750,port.gold>=750)
-        elif SAILFEE.has(id):price_tag(mid+Vector2(4,58),"gem",SAILFEE[id],story.diamonds>=SAILFEE[id])
-        else:paint_art("lock",mid+Vector2(0,56),36)
-        buttons.append([box,"shop_cloth"+str(id)])
+        trim_art(k,port.get(Kit.WORN[k]),mid-Vector2(0,28),84)
+        fit(Trim.KINDS[k],mid+Vector2(0,30),d-12,21,PAPER)
+        text_at("%d / %d"%[range(Trim.ITEMS[k].size()).filter(func(i):return port.has_trim(k,i)).size(),Trim.ITEMS[k].size()],mid+Vector2(0,56),18,Color("ffd88e"),0,0)
+        buttons.append([box,"shop_wear%d"%k])
     var foot=base()-122.
     chevron(Rect2(L,foot,92,92))
     var act=Rect2(L+104,foot,544,92)
-    if ware<10:
-        if gun>=0 and not port.available(0,gun):
-            fit("Có bán sau ải %d"%[0,1,11,21][gun],act.get_center(),500,23,Color("ffd88e"))
-            return
-        if gun>=0 and can_raise(gun):
-            quiet_button(Rect2(act.position,Vector2(190,92)),"Mua thêm","shop_print"+str(gun),22)
-            bold("Nâng luôn",solid_button(Rect2(act.position+Vector2(200,0),Vector2(344,92)),"green","shop_smith"+str(gun)),310,31,Color.WHITE,Color("1d4d19"))
-            return
-        buy_button(act,"gem",3 if ware==0 else 2,story.diamonds,"shop_gold" if ware==0 else "shop_print"+str(gun))
-    elif sail_pick==port.skin:fit("Đang treo trên tàu",act.get_center(),500,23,Color("d3e2e2"))
-    elif sail_owned(sail_pick):bold("Kéo buồm này lên",solid_button(act,"gold","shop_hoist"),500,30,Color("4a2505"))
-    elif sail_pick in [1,4]:fit("Vượt tầng 5 Biển Vô Tận" if sail_pick==1 else "Cần 12 vé mùa",act.get_center(),500,23,Color("ffd88e"))
-    else:buy_button(act,"coin" if sail_pick==2 else "gem",SAILFEE[sail_pick],port.gold if sail_pick==2 else story.diamonds,"shop_hoist")
+    if gun>=0 and not port.available(0,gun):
+        fit("Có bán sau ải %d"%[0,1,11,21][gun],act.get_center(),500,23,Color("ffd88e"))
+        return
+    if gun>=0 and can_raise(gun):
+        quiet_button(Rect2(act.position,Vector2(190,92)),"Mua thêm","shop_print"+str(gun),22)
+        bold("Nâng luôn",solid_button(Rect2(act.position+Vector2(200,0),Vector2(344,92)),"green","shop_smith"+str(gun)),310,31,Color.WHITE,Color("1d4d19"))
+        return
+    buy_button(act,"gem",3 if ware==0 else 2,story.diamonds,"shop_gold" if ware==0 else "shop_print"+str(gun))
+
+# --- the wardrobe -------------------------------------------------------------
+# Sails, flags, wakes and prow ornaments. A tap tries one on the ship outside, one raised key buys or wears it.
+func trim_art(kind,n,at,side):
+    var file=Trim.picture(kind,n)
+    if kind==Trim.SAIL:paint_art(file,at+Vector2(3,0),side*1.06,Trim.color_of(0,n).lightened(.12) if n else Color.WHITE)
+    else:draw_texture_rect(painting(file),Rect2(at-Vector2.ONE*side*.5,Vector2.ONE*side),false)
 
 # A board across the shelf, so goods stand on something.
 func plank(y):

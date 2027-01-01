@@ -225,14 +225,16 @@ func run():
     # Sails: five more, for diamonds.
     port.coral.diamonds=16
     g.ui.select_item("shop_depot")
-    g.ui.select_item("shop_sailpage")
-    g.ui.select_item("shop_cloth7")
+    g.ui.select_item("shop_wear0")
+    g.ui.select_item("shop_try7")
     g.ui.select_item("shop_hoist")
-    check(not g.ui.sail_owned(7) and port.skin!=7,"too poor for the black sail")
-    g.ui.select_item("shop_cloth5")
+    check(not port.has_trim(0,7) and port.skin!=7,"too poor for the black sail")
+    g.ui.select_item("shop_try5")
+    g.ui.select_item("shop_hoist")
+    check(not port.has_trim(0,5) and port.coral.diamonds==16,"the first tap only asks")
     g.ui.select_item("shop_hoist")
     g.ui.stage.close()
-    check(g.ui.sail_owned(5) and port.skin==5 and port.coral.diamonds==1,"jade sail bought and hoisted")
+    check(port.has_trim(0,5) and port.skin==5 and port.coral.diamonds==1,"jade sail bought and hoisted")
     g.ui.sheet=""
     # The save keeps it.
     book.roll(now)
@@ -254,7 +256,7 @@ func run():
     port.restore()
     check(port.duties.done==[3,1,2] and port.duties.paid==[1,0,0] and port.duties.step==4 and port.duties.gift_day==now,"gifts and jobs restored")
     check(port.coral.elite[4]==1 and port.coral.elite[9]==1 and port.coral.elite[5]==0,"elite marks restored")
-    check(port.captain==4 and port.has_captain(1) and port.skin==5 and g.ui.sail_owned(5),"captain and sail restored")
+    check(port.captain==4 and port.has_captain(1) and port.skin==5 and port.has_trim(0,5),"captain and sail restored")
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://content_test.cfg"))
     port.path=""
     print("CONTENT failed=",failed)

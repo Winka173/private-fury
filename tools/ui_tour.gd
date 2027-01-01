@@ -70,6 +70,7 @@ func fresh(cleared=46,selected=-1):
     port.arrow_grade=1 if cleared>20 else 0
     port.skins=1
     port.skin=0
+    for k in ["flags","flag","wakes","wake","prows","prow"]:port.set(k,0)
     port.tiers.fill(1)
     port.preset=[]
     port.cycle.claims=1
@@ -258,7 +259,7 @@ func scenes():
             press(["shop_depot"]),24],
         ["market-sail",func():
             fresh()
-            press(["shop_depot","shop_cloth3"]),24],
+            press(["shop_depot","shop_wear0","shop_try3"]),24],
         ["market-poor",func():
             fresh(5)
             story.diamonds=0
@@ -457,10 +458,49 @@ func scenes():
         ["sails-more",func():
             fresh()
             port.coral.diamonds=60
-            press(["shop_depot","shop_sailpage","shop_cloth6"]),24],
+            press(["shop_depot","shop_wear0","shop_try6","shop_hoist"]),24],
         ["sails-last",func():
             fresh()
-            press(["shop_depot","shop_sailpage","shop_sailpage","shop_cloth9"]),24],
+            press(["shop_depot","shop_wear0","shop_try9"]),24],
+        ["wear-win",func():
+            end_run(true)
+            for row in [["flag",7],["wake",3],["prow",3]]:port.set(row[0],row[1]),70],
+        ["wear-yard",func():
+            fresh()
+            for row in [["flag",6],["prow",2]]:port.set(row[0],row[1])
+            press(["shop_fleet"]),40],
+        ["wear-doors",func():
+            fresh()
+            port.flag=5
+            press(["shop_depot"]),24],
+        ["wear-flag",func():
+            fresh()
+            story.diamonds=60
+            port.flag=5
+            press(["shop_depot","shop_wear1","shop_try7"]),40],
+        ["wear-flag-earned",func():
+            fresh()
+            port.flag=0
+            press(["shop_depot","shop_wear1","shop_try8"]),40],
+        ["wear-wake",func():
+            fresh()
+            port.gold=900
+            press(["shop_depot","shop_wear2","shop_try1"]),60],
+        ["wear-wake-poor",func():
+            fresh()
+            story.diamonds=4
+            press(["shop_depot","shop_wear2","shop_try3"]),60],
+        ["wear-prow",func():
+            fresh()
+            story.diamonds=60
+            press(["shop_depot","shop_wear3","shop_try3","shop_hoist"]),24],
+        ["wear-prow-own",func():
+            fresh()
+            press(["shop_depot","shop_wear3","shop_try4"]),60],
+        ["wear-bought",func():
+            fresh()
+            port.gold=900
+            press(["shop_depot","shop_wear1","shop_try1","shop_hoist"]),20],
         ["duty",func():
             fresh(46)
             port.duties.step=3
@@ -723,7 +763,7 @@ func scenes():
             press(["shop_depot","shop_print1"]),30],
         ["m-sail",func():
             fresh()
-            press(["shop_depot","shop_cloth3","shop_hoist"]),20],
+            press(["shop_depot","shop_wear0","shop_try3","shop_hoist","shop_hoist"]),20],
         ["sailing",func():
             fresh(80,29)
             press(["short"])

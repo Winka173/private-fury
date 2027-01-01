@@ -28,7 +28,7 @@ func run():
     g.home()
     var act={35:"shop_outfit",90:"slot0",125:"shop_gun2",155:"shop_sample",190:"shop_gun0",215:"shop_drawer",235:"shop_setbarrel1",260:"shop_setbarrel2",285:"shop_setbarrel0",305:"shop_drawer",325:"shop_rank",
         478:"tap",500:"shop_gun3",525:"shop_pair",585:"shop_pick3",605:"shop_option1",640:"slot2",690:"shop_unique9",715:"equip9",
-        765:"shop_fleet",810:"shop_upgrade",978:"tap",1000:"back",1030:"shop_depot",1060:"shop_gold",1140:"shop_print3",1225:"shop_cloth2",1255:"shop_hoist",1335:"back"}
+        765:"shop_fleet",810:"shop_upgrade",978:"tap",1000:"back",1030:"shop_depot",1060:"shop_gold",1140:"shop_print3",1200:"shop_wear0",1225:"shop_try2",1255:"shop_hoist",1335:"back"}
     for i in 1385:
         if act.has(i):
             if act[i]=="tap":g.ui.stage.tap()

@@ -36,6 +36,9 @@ func run():
         port.tiers[port.hull]=3
         port.levels[port.hull]=mini(60,port.coral.selected+1)
         port.kits[port.hull]=[0,2,0]
+        # FLAG, WAKE, PROW and SKIN: what the ship wears, by number. See fury/trim.gd.
+        for row in [["FLAG","flag"],["WAKE","wake"],["PROW","prow"],["SKIN","skin"]]:
+            if OS.get_environment(row[0])!="":port.set(row[1],int(OS.get_environment(row[0])))
         g.home()
         g.test=false
         await roll(10)
@@ -77,6 +80,13 @@ func run():
             print("PROBE zone ",g.r.zone," time ",g.r.time," limit ",g.r.limit," rough ",g.r.get("rough")," storm ",g.storm," night ",g.tides.night," amber ",g.tides.amber)
             await RenderingServer.frame_post_draw
             root.get_texture().get_image().save_png("res://../tmp/probe_%s.png"%OS.get_environment("PROBE"))
+            # STRIP=n: that many more pictures of the ship, a tenth of a second apart.
+            for k in int(OS.get_environment("STRIP")):
+                await sail(.1)
+                await RenderingServer.frame_post_draw
+                var shot=root.get_texture().get_image()
+                var at=g.cam.unproject_position(g.to3(g.player.p,.5))*Vector2(shot.get_size())/g.ui.bounds
+                shot.get_region(Rect2i(Vector2i(at)-Vector2i(300,300),Vector2i(600,600)).intersection(Rect2i(Vector2i.ZERO,shot.get_size()))).save_png("res://../tmp/probe_%s_s%d.png"%[OS.get_environment("PROBE"),k])
             for k in ["night","amber","storm","tint","calm","sea_state","region","engagement","aurora"]:print("PROBE ",k," = ",m.get_shader_parameter(k))
     elif OS.get_environment("SEG")=="A":
         port.coral.cleared=9

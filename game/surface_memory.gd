@@ -9,6 +9,7 @@ var memory={}
 var last_clock=-1.
 var next_gust=0.
 var gust_index=0
+var dye=0        # the wake the player chose, see fury/trim.gd
 
 func setup(g):
     var quad=PlaneMesh.new()
@@ -28,14 +29,21 @@ func clear():
     gust_index=0
     bed.visible_instance_count=0
 
-func stamp(p,axis,size,width,style,weight):
+func stamp(p,axis,size,width,style,weight,color=0):
     var forward=Vector3(axis.x,0.,axis.y)
     var across=Vector3(-axis.y,0.,axis.x)
     var basis=Basis(forward*size,Vector3.UP,across*width)
     bed.set_instance_transform(cursor,Transform3D(basis,Vector3(p.x,.029,p.y)))
-    bed.set_instance_custom_data(cursor,Color(last_clock,style,weight,1.))
+    bed.set_instance_custom_data(cursor,Color(last_clock,style,weight,1.+color))
     cursor=(cursor+1)%LIMIT
     written=mini(written+1,LIMIT)
+
+# Makes the last stamp older than it is, for water shown already running.
+func age_last(seconds):
+    var at=posmod(cursor-1,LIMIT)
+    var data=bed.get_instance_custom_data(at)
+    data.r-=seconds
+    bed.set_instance_custom_data(at,data)
 
 func lay(g,b):
     var axis=Vector2.from_angle(b.dir)
@@ -49,12 +57,13 @@ func lay(g,b):
     var length=step.length()
     var elapsed=g.clock-prev.t
     var main=b.id==g.player.id
+    var color=dye if main else 0
     var spacing=(.27 if main else .48)*maxf(.55,scale)
     if length<spacing and elapsed<(.084 if main else .14):return
     var speed=clampf(b.water_speed/8.,0.,1.)
     var slowing=maxf(0.,prev.get("pace",speed)-speed)
     if slowing>.025 and scale>.51:
-        stamp(point-axis*.46*scale,axis,2.39*scale,2.05*scale,1.,minf(.82,slowing*4.45))
+        stamp(point-axis*.46*scale,axis,2.39*scale,2.05*scale,1.,minf(.82,slowing*4.45),color)
     prev.pace=speed
     if speed>.06 and length>.025:
         # At the stern the cross-flow from yaw can be stronger than forward motion.
@@ -71,9 +80,9 @@ func lay(g,b):
                 var outside=side*clampf(b.get("yaw",0.)*.51,-1.,1.)
                 var shoulder=p+n*(side*scale*(.89+.16*outside))
                 var turbulence=(.91+.09*sin(g.clock*5.73+side))*(1.+.53*outside)
-                stamp(shoulder,n*side,(2.16+.63*outside)*size,1.7*size,0.,minf(1.26,weight*turbulence))
+                stamp(shoulder,n*side,(2.16+.63*outside)*size,1.7*size,0.,minf(1.26,weight*turbulence),color)
             if main or g.d.quality>1:
-                stamp(p,along,1.82*size,1.52*size,1.,weight)
+                stamp(p,along,1.82*size,1.52*size,1.,weight,color)
         prev.normal=normal
     else:prev.normal=axis.orthogonal()
     prev.point=point

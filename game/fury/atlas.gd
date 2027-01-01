@@ -571,7 +571,7 @@ func sail(dt):
         ship.mesh=mesh_of(id)
         var b=ship.mesh.get_aabb()
         ship.scale=Vector3.ONE*4.2/maxf(6.,b.size.x)
-        var cloth=Color(["ffffff","93caff","e55938","ecd176","af85ff"][port.skin])
+        var cloth=ui.Trim.color_of(0,port.skin)
         mats.ship.set_shader_parameter("dye",Color(cloth,1. if port.skin else 0.))
     var was=ship.position
     if leg<1.:

@@ -544,7 +544,7 @@ func orders(port):
         if lit:draw_texture_rect(tex("glow"),Rect2(at-Vector2.ONE*26,Vector2.ONE*52),false,Color(1.,.75,.3,.6))
         draw_circle(at,10,Color("ffd27a") if lit else Color("14343f"),true,-1,true)
         draw_arc(at,10,0,TAU,24,Color("d1ab6c"),2.,true)
-    paint_art("sail1",Vector2(R-34,row+38),86,SAILCOL[4] if cycle.sail else Color(.42,.36,.52))
+    paint_art("sail1",Vector2(R-34,row+38),86,Trim.color_of(0,4) if cycle.sail else Color(.42,.36,.52))
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
     var at=solid_button(Rect2(L+104,foot,R-L-104,92),"gold","shop_order4")
@@ -693,6 +693,62 @@ func crew_page(port):
                 bold(str(fee),mid+Vector2(-4,0),100,28,Color("4a2505") if port.coral.diamonds>=fee else Color("a3200f"),Color(0,0,0,0),-1)
         y+=134.
     chevron(Rect2(L,B-122.,92,92))
+
+# The wardrobe: sails, flags, wakes and prow ornaments. A tap tries one on the ship outside, one raised key buys or wears it.
+func wear_page(port):
+    var story=port.coral
+    var L=col_l()
+    var R=col_r()
+    var y=base()-660.
+    var kind=wear_tab
+    var pick=picks[kind]
+    var own=port.has_trim(kind,pick)
+    var rule=Trim.rule(kind,pick)
+    header("NGOẠI TRANG","",port)
+    shelf(y)
+    bold(Trim.name_of(kind,pick),Vector2(L,y+14),R-L,42,PAPER,Color("04141b"),-1)
+    fit("Đã có trong kho" if own else "Đang thử trên tàu của bạn",Vector2(L,y+58),R-L,21,Color("b9d0d0"),-1)
+    tabs(Trim.KINDS,["shop_wear0","shop_wear1","shop_wear2","shop_wear3"],kind,y+86)
+    var w=129.6
+    for k in Trim.SHELF[kind].size():
+        var id=Trim.SHELF[kind][k]
+        var box=Rect2(L+w*(k%5),y+186+168*int(k/5),w,164)
+        var mid=box.get_center()-Vector2(0,4)
+        var on=id==pick
+        var mine=port.has_trim(kind,id)
+        if on or press_of(box):draw_style_box(flat(Color(1.,.83,.5,.22) if on else Color(1,1,1,.10),20),box.grow(-3))
+        turn_to(mid-Vector2(0,30),0.,Vector2.ONE*popped("s"+str(id)))
+        trim_art(kind,id,Vector2.ZERO,104 if on else 94)
+        turn_to(Vector2.ZERO)
+        # The shelf already says what kind it is.
+        fit(short_name(kind,id),mid+Vector2(0,34),w-8,20,PAPER)
+        if id==port.get(Kit.WORN[kind]):text_at("Đang dùng",mid+Vector2(0,62),18,Color("ffd88e"),0,0)
+        elif mine:text_at("Đã có",mid+Vector2(0,62),18,LEAF.lightened(.2),0,0)
+        elif Trim.rule(kind,id):paint_art("lock",mid+Vector2(0,61),34)
+        else:
+            var art=Trim.currency(kind,id)
+            price_tag(mid+Vector2(-6 if art=="coin" else 4,62),art,Trim.price(kind,id),port.trim_short(kind,id)==0)
+        buttons.append([box,"shop_try%d"%id])
+    var foot=base()-122.
+    chevron(Rect2(L,foot,92,92))
+    var act=Rect2(L+104,foot,544,92)
+    if pick==port.get(Kit.WORN[kind]):fit("Đang dùng trên tàu",act.get_center(),500,23,Color("d3e2e2"))
+    elif own:bold("Dùng món này",solid_button(act,"gold","shop_hoist"),500,30,Color("4a2505"))
+    elif rule:
+        var have=mini(port.trim_count(kind,pick),rule[2])
+        fit(rule[0],act.get_center()-Vector2(0,16 if rule[2]>1 else 0),520,23,Color("ffd88e"))
+        if rule[2]>1:text_at("%d / %d"%[have,rule[2]],act.get_center()+Vector2(0,20),21,Color("b9d0d0"),0,0)
+    elif hire_for==wear_ask() and g.clock-hire_at<3.:bold("Chạm lần nữa để mua",solid_button(act,"green","shop_hoist"),500,30,Color.WHITE,Color("173c12"))
+    else:
+        var art=Trim.currency(kind,pick)
+        buy_button(act,art,Trim.price(kind,pick),port.gold if art=="coin" else story.diamonds,"shop_hoist")
+
+# The kind is on the tab above, so the tile keeps the rest of the name.
+func short_name(kind,id):
+    if id==0:return "Gốc"
+    var word=loc(Trim.name_of(kind,id))
+    for extra in ["Buồm ","Cờ ","Sóng "," sails"," sail"," Sail"," Flag"," Wake"]:word=word.trim_prefix(extra) if extra.ends_with(" ") else word.trim_suffix(extra)
+    return word
 
 var duty_tab=0
 # Gifts and jobs: one page, three leaves.
