@@ -26,6 +26,12 @@ func roll(n,step=.05):
         if i>=n-2 or i%6==0:await process_frame
 
 var hold_pause=false
+# A ship at a tier, with a level near the stage reached and inside that tier's cap.
+func rank(h,tier):
+    port.tiers[h]=tier
+    port.levels[h]=clampi(story.cleared+(1 if h==port.hull else -8),1,port.level_cap(h))
+    port.xp[h]=int(port.level_need(port.levels[h])*.6) if port.levels[h]<port.level_cap(h) else 0
+
 func fresh(cleared=46,selected=-1):
     if g.mode!="home":g.home()
     if ui.stage.busy():ui.stage.close()
@@ -76,6 +82,7 @@ func fresh(cleared=46,selected=-1):
         port.kits[0]=[0,1,0 if cleared>3 else -1]
         port.extra[5][0]=2
         port.extra[5][1]=1
+    for h in port.tiers.size():rank(h,port.tiers[h] if port.tiers[h]>1 else clampi(1+int(cleared/20),1,3) if h==port.hull else 1)
     port.left_handed=false
     g.home()
     ui.page=0
@@ -94,7 +101,8 @@ func fight_setup(guns,boss=false,zone=2):
     fresh(80,zone*10+(9 if boss else 4))
     var h={2:0,4:7,6:5}[guns]
     port.hull=h
-    port.tiers[h]={2:1,4:3,6:5}[guns]
+    rank(h,{2:1,4:3,6:5}[guns])
+    port.levels[h]=mini(port.level_cap(h),zone*10+6)
     port.kits[h]=[0,3,10]
     port.extra[h]=[2,1,0,3,0,0,0,9]
     g.home()
@@ -137,7 +145,7 @@ func scenes():
         ["port-late",func():
             fresh(80)
             port.hull=16
-            port.tiers[16]=5
+            rank(16,5)
             g.home(),24],
         ["outfit",func():
             fresh()
@@ -196,12 +204,19 @@ func scenes():
         ["yard",func():
             fresh(66)
             press(["shop_fleet"]),24],
+        ["yard-train",func():
+            fresh()
+            press(["shop_fleet"]),24],
+        ["yard-spare",func():
+            fresh()
+            port.gold=600
+            press(["shop_view1"]),24],
         ["yard-locked",func():
             fresh()
             press(["shop_view16"]),24],
         ["yard-max",func():
             fresh(80)
-            port.tiers[5]=5
+            rank(5,5)
             press(["shop_fleet"]),24],
         ["roster",func():
             fresh()
@@ -248,7 +263,7 @@ func scenes():
             press(["chart"]),24],
         ["chart-new",func():
             fresh(0)
-            press(["chart"]),24],
+            press(["chart"]),90],
         ["toast",func():
             fresh()
             press(["shop_store"]),2],
@@ -441,13 +456,13 @@ func audit():
     for i in ink.size():
         var a=ink[i]
         if a.size<18:fault("text '%s' is %d"%[a.text,a.size])
+        if port.english and plain.search(a.text):fault("no English for '%s'"%a.text)
         if a.world:continue
         if not area.grow(4).encloses(a.rect):fault("text '%s' leaves the screen %s"%[a.text,a.rect])
         for j in i:
             if ink[j].world:continue
             var cut=a.rect.intersection(ink[j].rect)
             if cut.size.x>3. and cut.size.y>4.:fault("text '%s' runs into '%s'"%[ink[j].text,a.text])
-        if port.english and plain.search(a.text):fault("no English for '%s'"%a.text)
 
 var plain=RegEx.create_from_string("[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵĂÂĐÊÔƠƯÀÁẢÃẠẰẮẲẴẶẦẤẨẪẬÈÉẺẼẸỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤỪỨỬỮỰỲÝỶỸỴ]")
 

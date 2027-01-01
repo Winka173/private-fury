@@ -904,8 +904,10 @@ func finish(won):
     if r.has("level_me") and r.kind!="day":
         # The ship that sailed learns from the voyage, more from a win.
         var earned=roundi((40+12*r.level_foe)*(1. if won else .4))
-        var rose=dock.gain_xp(pilot,earned)
-        r.gifts.append("Lên cấp %d"%dock.levels[pilot] if rose else "+%d kinh nghiệm tàu"%earned)
+        # At the cap of its tier a ship has nothing more to learn until the tier rises.
+        if dock.levels[pilot]<dock.level_cap(pilot):
+            var rose=dock.gain_xp(pilot,earned)
+            r.gifts.append("Lên cấp %d"%dock.levels[pilot] if rose else "+%d kinh nghiệm tàu"%earned)
         dock.muster()
     dock.voyages+=1
     if dock.coral:dock.cycle.played+=1

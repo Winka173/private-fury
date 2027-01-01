@@ -1481,7 +1481,8 @@ func fleet(port):
     var y=B-(620. if spare else 520.)
     shade(Rect2(0,0,bounds.x,roof+170),Color("021420c8"),true)
     purse(port)
-    text_at("%d / 20"%(h+1),Vector2(c.x,roof+58),24,Color("ffe3a8"))
+    draw_style_box(flat(Color(.01,.09,.13,.60),20),Rect2(c.x-54,roof+37,108,40))
+    text_at("%d / 20"%(h+1),Vector2(c.x,roof+56),22,Color("ffe3a8"),0,0)
     for sign_x in [-1,1]:
         var point=Vector2(c.x+sign_x*(c.x-54),(roof+y)*.5)
         var box=Rect2(point-Vector2.ONE*46,Vector2.ONE*92)
@@ -1522,18 +1523,25 @@ func fleet(port):
     var top=port.level_cap(h)
     stat_bar(Vector2(L,y+236),648,"Thân tàu",Kit.life_at(h,lv),Kit.life_at(h,mini(lv+1,top)),Kit.life_at(h,80))
     stat_bar(Vector2(L,y+270),648,"Tốc độ",100+port.speed_bonus(h,tier),100+port.speed_bonus(h,next_tier),140.,"%")
-    # The level, what it has learnt towards the next one, and the coin that buys the rest.
+    # The level on the same columns as the bars above, and the coin that buys the next one.
     var can_train=own and lv<top
-    bold("Cấp %d"%lv,Vector2(L,y+330),150,32,PAPER,Color("04141b"),-1)
-    text_at("/ %d"%top,Vector2(L+4,y+362),18,ICE,-1,0)
-    var bar=Rect2(L+138,y+318,(R-L-138-250) if can_train else (R-L-138),26)
+    bold("Cấp %d"%lv,Vector2(L,y+326),130,27,PAPER,Color("04141b"),-1)
+    text_at("Trần cấp %d"%top,Vector2(L,y+356),18,ICE,-1,0)
+    var bar=Rect2(L+138,y+313,342,26)
     nine("track",bar)
     var share=1. if lv>=top else float(port.xp[h])/port.level_need(lv)
     if share>.03:nine("fill",Rect2(bar.position+Vector2(4,4),Vector2(maxf(18.,share*(bar.size.x-8.)),18)),Color("e8b75a") if lv>=top else Color("7fd4ff"))
-    fit("Nâng bậc để mở cấp %d"%port.CAPS[mini(4,tier)] if lv>=top and tier<5 else ("Cấp cao nhất" if lv>=top else "%d / %d kinh nghiệm"%[port.xp[h],port.level_need(lv)]),Vector2(L+140,y+362),bar.size.x,18,Color("b9d0d0"),-1)
+    fit("Nâng bậc để mở cấp %d"%port.CAPS[mini(4,tier)] if lv>=top and tier<5 else ("Cấp cao nhất" if lv>=top else "%d / %d kinh nghiệm"%[port.xp[h],port.level_need(lv)]),Vector2(L+138,y+356),bar.size.x if can_train else R-L-138,18,Color("b9d0d0"),-1)
     if can_train:
         var fee=port.train_price(h)
-        quiet_button(Rect2(R-236,y+300,236,84),"Luyện  ·  %d vàng"%fee,"shop_train",21,PAPER if port.gold>=fee else Color("8fabad"))
+        var key=Rect2(R-156,y+297,156,84)
+        var mid=key.get_center()
+        quiet_button(key,"","shop_train")
+        bold("Luyện",mid-Vector2(0,16),132,22)
+        var sum=coins_text(fee)
+        var wide=serif.get_string_size(sum,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x
+        paint_art("coin",mid+Vector2(-wide*.5-4,18),30)
+        bold(sum,mid+Vector2(16-wide*.5,17),100,20,PAPER if port.gold>=fee else Color("ff9b86"),Color(0,0,0,0),-1)
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
     var act=Rect2(L+104,foot,544,92)
@@ -1583,7 +1591,7 @@ func depot(port):
         name_of="Bản vẽ "+Kit.GUN[gun]
         if not port.available(0,gun):note="Có bán sau ải %d"%[0,1,11,21][gun]
         elif port.grade[gun]>=3:note="Súng này đã đạt phẩm cao nhất"
-        else:note="Đang có %d, cần %d để lên %s"%[port.prints[gun],Kit.COST[port.grade[gun]],Kit.QUALITY[port.grade[gun]+1]]
+        else:note="Đang có %d / %d  ·  Phẩm tiếp: %s"%[port.prints[gun],Kit.COST[port.grade[gun]],Kit.QUALITY[port.grade[gun]+1]]
     elif ware==0:name_of=name_of[0]
     else:
         sail_pick=ware-10
@@ -1609,7 +1617,7 @@ func depot(port):
             paint_art("gun"+str(i-1),Vector2(12,12),88 if on else 80,Color.WHITE if open else Color(.17,.24,.29))
         turn_to(Vector2.ZERO)
         if open:
-            bold("+120" if i==0 else "+5",mid+Vector2(-34,54),62,22,Color("ffd76a") if i==0 else PAPER,Color("04141b"))
+            bold("+120" if i==0 else "+5",mid+Vector2(-31 if i==0 else -34,54),62,20 if i==0 else 22,Color("ffd76a") if i==0 else PAPER,Color("04141b"))
             price_tag(mid+Vector2(40,54),"gem",3 if i==0 else 2,story.diamonds>=(3 if i==0 else 2))
         else:
             paint_art("lock",mid-Vector2(0,24),46)
@@ -1681,6 +1689,7 @@ func spoil_art(text):
         if text==Kit.HULLS[i]:return ["hull",i]
     for i in Kit.UNIQUE.size():
         if text.begins_with(Kit.UNIQUE[i]):return ["unique"+str(i),0]
+    if "Lên cấp" in text or "kinh nghiệm" in text:return ["level",0]
     if "kim cương" in text:return ["gem",0]
     if "bản vẽ" in text:return ["scroll",0]
     for i in Kit.GUN.size():
@@ -1691,6 +1700,18 @@ func spoil_art(text):
     if "gió" in text or "buồm" in text.to_lower():return ["sail1",0]
     if "mảnh" in text:return ["shard",0]
     return ["chest1",0]
+
+# The ship's level on a round seal. The blue ring is what it has learnt towards the next one.
+func level_seal(p,r,h):
+    var port=g.dock
+    var lv=int(port.levels[h])
+    var share=1. if lv>=port.level_cap(h) else float(port.xp[h])/port.level_need(lv)
+    draw_circle(p,r,Color("04141b"),true,-1,true)
+    draw_circle(p,r*.76,Color("8a4d12"),true,-1,true)
+    draw_circle(p,r*.70,Color("c98a35"),true,-1,true)
+    draw_arc(p,r*.88,0.,TAU,48,Color(1,1,1,.16),r*.14,true)
+    if share>.02:draw_arc(p,r*.88,-PI*.5,-PI*.5+TAU*share,48,Color("ffd27a") if share>=1. else Color("7fd4ff"),r*.14,true)
+    bold(str(lv),p-Vector2(0,1),r*1.3,roundi(r*.68),Color("fff2d7"),Color("4a2505"))
 
 func fireworks(t):
     for i in 7:
@@ -1740,7 +1761,6 @@ func boss_card(t):
     var mid=bounds.y*.60
     # Nearly solid: labels on the water must not show through behind the name.
     var ink=Color(.01,.02,.04,minf(1.,1.12*show)*.985)
-    draw_rect(Rect2(0,0,bounds.x,46*show),Color(.01,.02,.04,show))
     draw_polygon(PackedVector2Array([Vector2(0,mid-92),Vector2(bounds.x,mid-136),Vector2(bounds.x,mid+104),Vector2(0,mid+136)]),PackedColorArray([ink,ink,ink,ink]))
     var slide=(1.-show)*420.
     draw_line(Vector2(-slide,mid-92),Vector2(bounds.x-slide,mid-136),Color(RED,show),5.,true)

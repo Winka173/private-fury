@@ -818,8 +818,8 @@ func tick(p,r):
 func title(story):
     var b=ui.bounds
     var s=ui.sea_index
-    ui.shade_on(ui,Rect2(-4,-80,b.x+8,300),Color(.01,.07,.11,.86),false)
-    ui.shade_on(ui,Rect2(-4,-80,b.x+8,250),Color(.01,.07,.11,.60),false)
+    ui.shade_on(ui,Rect2(-4,-80,b.x+8,300+ui.roof),Color(.01,.07,.11,.86),false)
+    ui.shade_on(ui,Rect2(-4,-80,b.x+8,250+ui.roof),Color(.01,.07,.11,.60),false)
     ui.text_at("Hải vực %d / 8"%(s+1),Vector2(b.x*.5,ui.roof+48),20,GOLD)
     ui.bold(Coral.BOOK.SEAS[s],Vector2(b.x*.5,ui.roof+92),b.x-220.,50,Color("fff1cf"),Color(.02,.07,.10,.85))
     if s*10<=story.cleared:

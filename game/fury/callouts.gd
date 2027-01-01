@@ -21,6 +21,8 @@ var ui
 var g
 var r
 var taken=[]
+# Level tags and hull bars of ships. Words and other tags keep clear of them, prompts do not.
+var tagged=[]
 # Lessons already given, as bits, and the two reading options.
 var learned=0
 var big=false
@@ -126,6 +128,7 @@ func begin(node):
         if crate_news(heard):read_crate(heard)
     if g.remaining<=0.:heard=""
     var low=ui.bounds.y-ui.sill
+    tagged.clear()
     taken=[Rect2(0,0,ui.bounds.x,ui.roof+(236. if g.enemies.any(func(e):return e.boss) else 152.)),
         Rect2(0,low-250.,232.,250.),Rect2(ui.bounds.x-232.,low-250.,232.,250.)]
     if r.units.size()>2:taken.append(Rect2(0 if not g.dock.left_handed else ui.bounds.x-210.,low-(330. if r.units.size()<5 else 390.),210.,150.))
@@ -209,6 +212,9 @@ func rank_ink(e):
 func rank_tag(p,e):
     var lv=int(e.get("level",0))
     if lv<=0 or g.boss_age<2.6 and r.get("boss",false) or not free_spot(Rect2(p-Vector2(28,14),Vector2(56,28))):return false
+    var spot=Rect2(p-Vector2(20,12),Vector2(40,24))
+    if tagged.any(func(q):return q.intersects(spot)):return false
+    tagged.append(spot)
     if e.role==8:
         var wide=24. if lv<100 else 30.
         var d=PackedVector2Array([p+Vector2(0,-20),p+Vector2(wide,0),p+Vector2(0,20),p+Vector2(-wide,0)])
@@ -288,9 +294,9 @@ func sea():
         if not screen.has_point(pt):continue
         if e.hp<e.max:
             ui.life_bar(Rect2(pt-Vector2(36,6),Vector2(72,12)),e.hp/float(e.max),GOLDEN if art else ui.RED,str(e.id))
-            rank_tag(pt-Vector2(58,0),e)
+            rank_tag(pt-Vector2(64 if e.role==8 else 58,0),e)
         elif not rank_tag(pt,e) and not art:ui.poly([pt.x-10,pt.y-8,pt.x+10,pt.y-8,pt.x,pt.y+7],ui.RED)
-        if art:token(pt-Vector2(0,40),art,GOLDEN,(e.bullion-r.time)/30. if prize else -1.)
+        if art:token(pt-Vector2(0,50 if e.role==8 else 42),art,GOLDEN,(e.bullion-r.time)/30. if prize else -1.)
     # Flags first: the loot tag then steps aside for them.
     for i in r.fork.size():
         var pt=g.project(r.fork[i])
@@ -359,7 +365,9 @@ func gate(pt,i):
     var sway=0. if ui.calm() else 3.*sin(g.clock*2.+i)
     ui.draw_line(pt,pt-Vector2(0,104),Color("2a1608"),8.,true)
     ui.draw_line(pt,pt-Vector2(0,104),Color("d9a860"),4.,true)
-    var w=132. if i else 92.
+    var word="DỮ" if i else "ÊM"
+    var wide=ui.serif.get_string_size(ui.loc(word),HORIZONTAL_ALIGNMENT_LEFT,-1,24).x
+    var w=wide+(108. if i else 40.)
     var left=pt.x>ui.bounds.x-w-20.
     var x0=pt.x-w if left else pt.x
     var top=pt.y-108.
@@ -368,10 +376,11 @@ func gate(pt,i):
     taken.append(Rect2(x0,top-4.,w,62.))
     ui.draw_colored_polygon(cloth,col.darkened(.12))
     var ink=Color("2a0802") if i else Color("06301c")
-    ui.bold("DỮ" if i else "ÊM",Vector2(x0+(42. if i else w*.5),top+27.+sway*.5),60,24,ink)
+    var from=x0+(24. if left else 12.)
+    ui.bold(word,Vector2(from,top+27.+sway*.5),wide+2.,24,ink,Color(0,0,0,0),-1)
     if i:
-        ui.paint_art("scroll",Vector2(x0+78.,top+26.+sway*.6),40)
-        ui.bold("×2",Vector2(x0+106.,top+27.+sway*.7),40,18,ink)
+        ui.paint_art("scroll",Vector2(from+wide+24.,top+26.+sway*.6),38)
+        ui.bold("×2",Vector2(from+wide+44.,top+27.+sway*.7),40,18,ink,Color(0,0,0,0),-1)
     ui.gem_at(pt,10,col)
 
 # Damage in three sizes. What hurts the player is red, what helps is green.
@@ -405,7 +414,11 @@ func floaters(screen):
             size=24 if s.length()>4 else 21
             col=GOLDEN
         var p=g.project(fx.p,.7)+Vector2(0,-34.-(0. if ui.calm() else fx.t*(46. if not words else 30.)))
-        if words:p.y-=26.
+        if words:
+            p.y-=26.
+            var half=ui.serif.get_string_size(ui.loc(s),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*.5
+            for q in tagged:
+                if q.intersects(Rect2(p-Vector2(half,13),Vector2(half*2.,26))):p.y=q.position.y-15.
         if not screen.has_point(p):continue
         if not ui.calm():size=int(size*(1.+.5*maxf(0.,1.-fx.t*9.)))
         col.a=1.-smoothstep(.66,.91,fx.t)
@@ -418,10 +431,10 @@ func hull(rect):
     if age<.35 and hp_step<0. and not ui.calm():jolt.x=sin(age*75.)*6.*(1.-age/.35)
     if age<.8 and hp_step>0.:ui.draw_style_box(ui.flat(Color(GOOD,.55*(1.-age/.8)),24),rect.grow(4.+8.*age))
     ui.hull_bar(Rect2(rect.position+jolt,rect.size),g.player.hp,g.player.max)
-    if r.has("level_me"):ui.text_at("Cấp %d"%r.level_me,Vector2(rect.end.x-4,rect.end.y+20.),18,ui.ICE,1,4)
+    if r.has("level_me"):ui.text_at("Cấp %d"%r.level_me,Vector2(rect.position.x+6,rect.end.y+20.),18,ui.PAPER,-1,4)
     if age<1.3 and absf(hp_step)>=1.:
         var a=1.-smoothstep(.9,1.3,age)
-        ui.bold(("+%d" if hp_step>0. else "−%d")%absi(roundi(hp_step)),Vector2(rect.get_center().x,rect.end.y+22.),180,22,Color(GOOD if hp_step>0. else Color("ff9a84"),a),Color(.01,.05,.08,a))
+        ui.bold(("+%d" if hp_step>0. else "−%d")%absi(roundi(hp_step)),Vector2(rect.end.x-50.,rect.end.y+22.),96,22,Color(GOOD if hp_step>0. else Color("ff9a84"),a),Color(.01,.05,.08,a))
 
 # The voyage as one line: how far, where it forks, what waits at the end.
 func course(mid):
@@ -569,4 +582,15 @@ func paragraph(s,box,size,col):
     if lines.size()>2 and size>19:
         paragraph(s,box,size-1,col)
         return
+    if lines.size()==2:
+        # Two lines of about the same length: a lone last word looks broken.
+        var words=s.split(" ")
+        var least=INF
+        for k in range(1,words.size()):
+            var a=" ".join(words.slice(0,k))
+            var b=" ".join(words.slice(k))
+            var longest=maxf(f.get_string_size(a,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x,f.get_string_size(b,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x)
+            if longest<least:
+                least=longest
+                lines=[a,b]
     for i in lines.size():ui.text_at(lines[i],Vector2(box.position.x,box.get_center().y+(i-(lines.size()-1)*.5)*size*1.28),size,col,-1)

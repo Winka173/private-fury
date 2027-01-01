@@ -375,7 +375,7 @@ func sea_ui(port):
         elif port.coral:
             soft_card(Rect2(c.x-261,roof+168,522,129))
             typeface(("Biển Vô Tận" if r.kind=="deep" else ("Thử thách ngày" if r.kind=="day" else "%02d   %s"%[r.stop+1,Coral.ROUTES[r.stop][0]])),Vector2(c.x,roof+210),35)
-            text_at(("Mỗi 5 tầng thêm một lời nguyền" if r.kind=="deep" else ("Sống sót 3 phút" if not g.boss_trip else "Hạ "+Coral.BOOK.BOSSES[r.zone]))+(("  ·  "+"Địch cấp %d"%g.level_foe()) if r.has("level_foe") else ""),Vector2(c.x,roof+261),22,OCHRE)
+            fit(("Mỗi 5 tầng thêm một lời nguyền" if r.kind=="deep" else ("Sống sót 3 phút" if not g.boss_trip else "Hạ "+Coral.BOOK.BOSSES[r.zone]))+(("  ·  "+"Địch cấp %d"%g.level_foe()) if r.has("level_foe") else ""),Vector2(c.x,roof+261),490,22,OCHRE)
         var here=Vector2(c.x,bounds.y*.62)
         if port.coral and port.coral.cleared>0:
             # An old hand only needs to be told that the ship waits.

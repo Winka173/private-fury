@@ -209,7 +209,7 @@ func slot_card(port,i,box):
     draw_style_box(flat(Color(col,.32 if down else .20) if rank or i==2 and item>=0 else Color(1,1,1,.16 if down else .09),20),box)
     var mid=box.get_center()+Vector2(0,2 if down else 0)
     draw_texture_rect(tex("glow"),Rect2(mid-Vector2(80,84),Vector2(160,150)),false,Color(col,.30))
-    if i<2:paint_art("gun"+str(item),mid-Vector2(0,6),112)
+    if i<2:paint_art("gun"+str(item),mid+Vector2(0,1),96)
     elif item>=0:paint_art("unique"+str(item),mid-Vector2(0,6),100)
     elif g.dock.available(2,0) or g.dock.coral and range(15).any(func(k):return g.dock.available(2,k)):
         turn_to(mid-Vector2(0,6),0.,Vector2.ONE*1.5)
@@ -239,8 +239,8 @@ func roster(port):
     var L=col_l()
     var B=base()
     var w=162.
-    var tall=125.
-    var y=B-(5*tall+212.)
+    var tall=138.
+    var y=B-(5*tall+188.)
     purse(port)
     shelf(y)
     var count=0
@@ -260,18 +260,18 @@ func roster(port):
         # A pool of water under each hull.
         draw_texture_rect(tex("glow"),Rect2(mid-Vector2(88,30),Vector2(176,60)),false,Color(.25,.82,.88,.50 if own else .16))
         var rise=10.*(1.-smoothstep(0.,1.,clampf(show_up*1.8-i*.04,0.,1.)))
-        fleet_icon(i,mid-Vector2(0,(28 if rank<3 else 22)-rise),224 if rank<3 else 176,Color.WHITE if own or roster_rank else Color(.30,.44,.52),rank)
-        fit(Kit.HULLS[i],mid+Vector2(0,29),w-10,20,Color("ffd88e") if here else (PAPER if own else Color("8fabad")))
+        fleet_icon(i,mid-Vector2(0,(26 if rank<3 else 23)-rise),224 if rank<3 else 154,Color.WHITE if own or roster_rank else Color(.30,.44,.52),rank)
+        fit(Kit.HULLS[i],mid+Vector2(0,35),w-10,20,Color("ffd88e") if here else (PAPER if own else Color("8fabad")))
         var note="Bậc "+Kit.ROMAN[rank-1]
         if roster_rank:note="%.0f m  ·  %d ô"%[Kit.meters(i,rank),Kit.slot_count(i,rank)]
         elif not own:note="Ải %d"%Kit.OPEN[i] if Kit.OPEN[i]>0 else "Chiến tích"
-        text_at(note,mid+Vector2(0,51),18,Color("ffd88e") if here else Color("8fabad"),0,0)
+        text_at(note,mid+Vector2(0,56),18,Color("ffd88e") if here else Color("8fabad"),0,0)
         if own and can_refit(i) and not roster_rank:up_mark(box.position+Vector2(w-24,22),.8)
         buttons.append([box,"shop_view"+str(i)])
     var foot=y+5*tall+66.
     chevron(Rect2(L,foot,92,92))
     for j in 6:
-        var box=Rect2(L+104+j*91,foot+2,89,88)
+        var box=Rect2(L+104+(j*88+16 if j else 0),foot+2,88 if j else 104,88)
         var on=j==roster_rank
         if on:draw_style_box(flat(Color(1.,.83,.5,.22),18),box.grow_individual(0,-10,0,-10))
         bold("Hiện tại" if j==0 else Kit.ROMAN[j-1],box.get_center(),84,19 if j==0 else 24,Color("ffd88e") if on else Color("b9d0d0"))
@@ -341,11 +341,11 @@ func crowns_book(port):
             draw_style_box(flat(Color("ffd27a") if mine else Color("3b5a63"),12),frame.grow(3))
             fill_with(self,portrait,frame,Color.WHITE if met else Color(.10,.18,.23),.35)
         else:fleet_icon(20+i,mid-Vector2(0,26),160,Color.WHITE if met else Color(.10,.20,.26))
-        fit(Coral.BOOK.BOSSES[i] if met else "Ải %d"%(i*10+10),mid+Vector2(0,44),w-12,20,PAPER if met else Color("8fabad"))
-        if mine:text_at("Đã hạ",mid+Vector2(0,78),18,Color("ffd88e"),0,0)
+        fit(Coral.BOOK.BOSSES[i] if met else "Ải %d"%(i*10+10),mid+Vector2(0,53),w-12,20,PAPER if met else Color("8fabad"))
+        if mine:text_at("Đã hạ",mid+Vector2(0,84),18,Color("ffd88e"),0,0)
         elif down or met:
-            paint_art("gem",mid+Vector2(-18,78),30)
-            text_at("+5",mid+Vector2(4,78),20,PAPER,-1,0)
+            paint_art("gem",mid+Vector2(-18,84),26)
+            text_at("+5",mid+Vector2(2,84),20,PAPER,-1,0)
         buttons.append([box,"shop_boss"+str(i)])
     fit("Đang tính cho "+Kit.HULLS[port.hull],Vector2(col_l()+112,base()-76),520,21,Color("b9d0d0"),-1)
 
@@ -405,6 +405,12 @@ func strip(box,zone,title,note,tail,key,open=true,ship=-1,rank=1):
         fleet_icon(ship,Vector2.ZERO,206,Color.WHITE if open else Color(.16,.24,.30),rank)
         turn_to(Vector2.ZERO)
     else:paint_art("lock",Vector2(box.position.x+92,mid),64)
+    # Words need dark water behind them, also on ice and lava.
+    var dusk=Color(.01,.05,.09,.58)
+    var a=box.position.x+130
+    var b=box.position.x+230
+    draw_polygon(PackedVector2Array([Vector2(a,box.position.y),Vector2(b,box.position.y),Vector2(b,box.end.y),Vector2(a,box.end.y)]),PackedColorArray([Color(dusk,0.),dusk,dusk,Color(dusk,0.)]))
+    draw_polygon(PackedVector2Array([Vector2(b,box.position.y),Vector2(box.end.x-40,box.position.y),Vector2(box.end.x-40,box.end.y),Vector2(b,box.end.y)]),PackedColorArray([dusk,Color(dusk,0.),Color(dusk,0.),dusk]))
     bold(title,Vector2(box.position.x+188,mid-26),box.size.x-206,29,PAPER,Color(.02,.07,.10,.9),-1)
     text_at(note,Vector2(box.position.x+188,mid+8),20,PAPER,-1,4) if font.get_string_size(loc(note),HORIZONTAL_ALIGNMENT_LEFT,-1,20).x<box.size.x-206 else fit(note,Vector2(box.position.x+188,mid+8),box.size.x-206,20,PAPER,-1)
     if tail:text_at(tail,Vector2(box.position.x+188,mid+36),20,Color("ffe08a"),-1,4)
@@ -607,7 +613,7 @@ func picker(y,label,list,active,key):
         var box=Rect2(L+170+w*i,y,w,88)
         var on=i==active
         if on:draw_style_box(flat(Color(1.,.83,.5,.26),18),box.grow_individual(-3,-15,-3,-15))
-        bold(list[i],box.get_center(),w-14,21,Color("ffd88e") if on else Color("b9d0d0"))
+        bold(list[i],box.get_center(),w-28,21,Color("ffd88e") if on else Color("b9d0d0"))
         buttons.append([box,key+str(i)])
 
 # Who made the music and the recordings. The licences ask for it to be readable in the game.
@@ -670,9 +676,9 @@ func settings():
     fit(tail,Vector2(L+170,y+570),R-L-170,19,Color("8fabad"),-1)
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
-    if g.mode=="home":quiet_button(Rect2(L+104,foot+2,250,88),"Xem lại chỉ dẫn","set_lessons",21)
-    quiet_button(Rect2(L+362,foot+2,128,88),"Ghi công","set_credits",21)
-    text_at("Pirate Fury "+str(ProjectSettings.get_setting("application/config/version")),Vector2(R,foot+46),19,Color("8fabad"),1,0)
+    if g.mode=="home":quiet_button(Rect2(L+104,foot,256,92),"Xem lại chỉ dẫn","set_lessons",21)
+    quiet_button(Rect2(L+(370 if g.mode=="home" else 104),foot,166,92),"Ghi công","set_credits",21)
+    text_at("v"+str(ProjectSettings.get_setting("application/config/version")),Vector2(R,foot+46),19,Color("8fabad"),1,0)
 
 func set_level(key,x):
     var own=prefs()
@@ -879,7 +885,7 @@ func report_panel(done):
         row+=74.
     if gifts:
         var n=mini(5,gifts.size())
-        var w=minf(170.,(R-L)/n)
+        var w=minf(216.,(R-L)/n)
         for i in n:
             var u=clampf((t-1.3-.18*i)/.32,0.,1.)
             if u<=0.:continue
@@ -888,6 +894,7 @@ func report_panel(done):
             var hop=stage.bounce(u)
             draw_texture_rect(tex("glow"),Rect2(at-Vector2.ONE*76,Vector2.ONE*152),false,Color(1.,.78,.35,.55*u))
             if art[0]=="hull":fleet_icon(art[1],at,164*hop,Color.WHITE,3)
+            elif art[0]=="level":level_seal(at,40*hop,g.pilot)
             else:paint_art(art[0],at,92*hop)
             fit(gifts[i],at+Vector2(0,64),w-8,19,PAPER)
         row+=134.
