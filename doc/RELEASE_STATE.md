@@ -41,6 +41,9 @@ Theo `C:\Users\Winka\Projects\Handy-Suite\docs\RELEASE_PLAYBOOK_FOR_AGENTS.md`, 
 - [x] Play Console: appId `4975607852079715750`, Trò chơi · Miễn phí · Hành động; nội dung ứng dụng 11/11; trang cửa hàng vi + en-US; kênh Alpha 178 quốc gia, nhóm `testers-community@googlegroups.com` và `winka-tester@googlegroups.com`.
 - [x] 1.0.0 (1) được duyệt 01/01/2027. Link tham gia thử: https://play.google.com/apps/testing/com.apps.winka.piratefury
 - [x] 1.0.3 (4): AAB `F:\ship-work\build\PirateFury-1.0.3.aab`, APK thử `F:\ship-work\build\PirateFury-1.0.3-test.apk`; đã tải lên alpha và gửi duyệt 01/01/2027.
+- [x] 1.0.4 (5) đã build và thử trên emulator ẩn 01/01/2027, CHƯA tải lên: AAB `F:\ship-work\build\PirateFury-1.0.4.aab`, APK thử `F:\ship-work\build\PirateFury-1.0.4-test.apk`, ký hiệu gỡ lỗi `F:\ship-work\dl\symbols\native-debug-symbols.zip`, ghi chú `F:\ship-work\release\notes104.json`. Gồm: buồm giữ màu ở mọi hướng, Song Kình đổi màu, đâm trùm không kẹt, chữ mốc bậc V (ải 70), bỏ file thừa khỏi bản build (nhẹ hơn 6 MB), 8 ảnh cửa hàng có chú thích mỗi ngôn ngữ (đã ở `store/metadata`, chưa đẩy lên Play). Giữ lại để gộp với bản sau, tránh làm lượt duyệt 1.0.3 chạy lại.
+- [ ] Đang làm (nhánh riêng trong repo tích hợp, chưa gộp): `beasts2` làm lại trùm thủy quái (thử trước Cá Mập và Kraken; cách làm ghi ở `F:\ship-work\beasts2_files\PIPELINE.md`), `ships23` thêm 3 tàu chỉ mua bằng kim cương (Bạch Hổ 300, Kỳ Lân 400, Chu Tước 500). Khi gộp: sửa chữ "20 tàu" trong `store/metadata`, `F:\ship-work\release\tools\captions.py` và `doc/gameplay/noi_dung.py`.
+- Hồ sơ gameplay: `output/pdf/Pirate-Fury-1.0.4-Tong-quan-gameplay.pdf`, dựng bằng `doc/gameplay/build.py`.
 - Lưu ý: `tools/play.py` commit sẽ tự gửi các thay đổi đang chờ đi duyệt; gửi khi đang có lượt duyệt thì Play hủy lượt cũ và bắt đầu lại.
 
 ## Chờ chủ app
