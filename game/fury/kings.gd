@@ -983,11 +983,13 @@ func draw(g):
         elif s.has("coil") and t>-.75:
             var up=smoothstep(-.75,0.,t)*(1.-smoothstep(.1,.45,t))
             for i in 3:
-                var node=stand(g,"coil%d_%d"%[n,i],"atlas_coil",s.p+axis*(3.6+i*6.2),.92,-3.2+3.1*up,s.dir)
-                node.rotation.x=0.
+                var node=stand(g,"coil%d_%d"%[n,i],"king_coil%d"%i,s.p+axis*(3.6+i*6.2),.92,-3.4+3.3*smoothstep(0.,1.,clampf(up*1.25-.12*i,0.,1.)),s.dir)
+                node.rotation.x=.10*sin(g.clock*2.2+i*1.7)*up
                 if not g.models.daylight.has("coil"):
                     g.models.daylight.coil=ShaderMaterial.new()
                     g.models.daylight.coil.shader=preload("res://abyss_coil.gdshader")
+                    g.models.daylight.coil.set_shader_parameter("grain",preload("res://art/atlas_noise.png"))
+                g.models.daylight.coil.set_shader_parameter("clock",g.clock)
                 node.material_override=g.models.daylight.coil
         elif s.has("arm") and t>-.95:
             for i in 2:g.abyss.slam(g,"slam%d_%d"%[n,i],s.p+axis*(.4+i*8.6),s.dir,t)
@@ -1032,6 +1034,21 @@ func draw(g):
                 var node=stand(g,"rock%d"%n,"titan_rock",z.from.lerp(z.p,s),1.25,4.2*(1.-s)+6.*sin(PI*s),n*1.3)
                 node.rotation=Vector3(g.clock*5.+n,n*1.3,g.clock*4.)
                 node.material_override=living(g,"turtle")
+                # Earth and splinters stream off it
+                if not g.models.daylight.has("king_dust"):
+                    g.models.daylight.king_dust=ShaderMaterial.new()
+                    g.models.daylight.king_dust.shader=preload("res://king_dust.gdshader")
+                    g.models.daylight.king_dust.set_shader_parameter("grain",preload("res://art/atlas_noise.png"))
+                for k in (4 if g.d.quality>=2 else 2):
+                    var b=s-.055*(k+1)
+                    if b<=.02:continue
+                    var place=z.from.lerp(z.p,b)+Vector2.from_angle(k*2.4+n)*.16*k
+                    var high=4.2*(1.-b)+6.*sin(PI*b)-.10*k*k
+                    var puff=stand(g,"rockdust%d_%d"%[n,k],"king_dust",place,.42+.19*k,high,n+k)
+                    puff.material_override=g.models.daylight.king_dust
+                    if k<2:
+                        var bit=stand(g,"rockbit%d_%d"%[n,k],"titan_rock",place+Vector2.from_angle(n*1.9+k*3.)*.55,.20+.07*((n+k)%3),high-.35,g.clock*6.+k)
+                        bit.material_override=living(g,"turtle")
         elif z.has("young"):
             var swell_=smoothstep(z.lock,z.end,r.time)
             var node=stand(g,"young%d"%n,"titan_jelly_mini",z.p,(1.05+.85*swell_)*(1.+.07*sin(g.clock*(6.+14.*swell_)+n)),.62+.14*sin(g.clock*2.6+n*1.9),g.clock*.6+n)

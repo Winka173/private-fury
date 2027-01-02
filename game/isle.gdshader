@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled;
 // Battle islands. Sun, sky and bounce are baked in the corners by tools/isles.py, as on the chart.
-// Alpha: 1-80 sways, 128 falling water, 140 still water of a lagoon, 160 lava, 200 own light.
+// Alpha: 1-80 sways (1 stands still: made by hand, no ice look), 128 falling water, 132 water strip, 140 still water of a lagoon, 160 lava (r heat), 180 lava strip, 200 own light.
 uniform sampler2D grain:filter_linear_mipmap,repeat_enable;
 uniform sampler2D sources:filter_nearest,repeat_disable;
 uniform float clock=0.;
@@ -15,6 +15,8 @@ uniform float blast_age=8.;
 uniform vec2 blast_origin;
 uniform vec3 player_clear=vec3(0.);
 uniform int biome=0;
+// Small things afloat never open for the player: their lamp stays lit.
+uniform bool whole=false;
 // The Living Chart: where the reader is. Land further off is only a drawing; it stands up as he comes near.
 uniform vec3 reader=vec3(0.);
 // Lanterns of the home port: x, z, height, reach. Zero of them in battle.
@@ -22,6 +24,7 @@ uniform vec3 reader=vec3(0.);
 uniform bool panes=true;
 uniform int lamp_count=0;
 uniform vec4 lamps[16];
+#include "res://places.gdshaderinc"
 const vec3 FOAM[12]={vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.62,.30),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.55,1.,.92),vec3(1.,.93,.88),vec3(.92,1.,.96),vec3(.17,.24,.50)};
 varying vec3 wp;
 varying float sketch;
@@ -39,7 +42,7 @@ void vertex(){
     }
     wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     float w=COLOR.a*255.;
-    if(w>.5 && w<81.){
+    if(w>1.5 && w<81.){
         float s=w/80.;
         float jolt=sin(blast_age*16.)*exp(-blast_age*3.5)*(1.-smoothstep(0.,9.,distance(wp.xz,blast_origin)));
         float sway=(.55+breeze)*sin(clock*1.9+wp.x*.8+wp.z*.6)+.4*sin(clock*3.9+wp.z*2.);
@@ -55,14 +58,21 @@ void fragment(){
         own=1.;
         col*=1.05+.22*sin(clock*2.1+wp.x*1.7+wp.z*1.3);
         col+=col*col*.35;
+    }else if(w>172.){
+        own=1.;
+        float edge=min(COLOR.r,1.-COLOR.r)*2.;
+        col=melt(grain,vec2(COLOR.r*.26,COLOR.g*4.2),smoothstep(-.10,.75,edge)*(1.-.6*COLOR.b),clock,-clock*.085);
     }else if(w>150.){
         own=1.;
-        float f=texture(grain,vec2(wp.x*.22+wp.z*.12,wp.y*.20+wp.z*.10+clock*.05)).a;
-        col=mix(vec3(.80,.13,.03),vec3(1.,.80,.28),smoothstep(.34,.70,f));
+        col=melt(grain,vec2(wp.x+wp.y*.5,wp.z-wp.y*.7)*.36,COLOR.r,clock,clock*.012);
     }else if(w>134.){
         vec4 n=texture(grain,wp.xz*.13+vec2(clock*.012,-clock*.016));
         float net=texture(grain,wp.zx*.17+n.ga*.08+vec2(-clock*.010,clock*.007)).r;
         col=col*(.80+.30*n.g)+vec3(.20,.26,.24)*smoothstep(.45,.85,net+.3*(n.a-.5));
+    }else if(w>130.){
+        float hole;
+        col=falls(grain,COLOR.rgb,clock,hole);
+        if(hole>.5)discard;
     }else if(w>100.){
         float f=texture(grain,vec2((wp.x-wp.z*.6)*.36,wp.y*.13+clock*.30)).a;
         float g=texture(grain,vec2((wp.x-wp.z*.5)*.7,wp.y*.10+clock*.42)).g;
@@ -82,7 +92,7 @@ void fragment(){
         float edge=smoothstep(.10,.26,fwidth(lum));
         col=mix(col,mix(vec3(.90,.78,.55),vec3(.115,.170,.400),clamp(max(pen,edge)*.85,0.,1.)),sketch);
     }
-    if(biome==3 && w<.5){
+    if(biome==3 && w<.5 && !whole){
         // Ice has no black in it: what is in the shade is deep blue-green, and light comes through the thin edges.
         float lum=dot(col,vec3(.30,.55,.15));
         float cold=smoothstep(.05,-.02,col.r-col.b);
@@ -92,12 +102,8 @@ void fragment(){
         col+=vec3(.30,.42,.42)*cold*(1.-smoothstep(.004,.022,flaw))*(1.-smoothstep(.80,.97,lum));
         col+=vec3(.03,.12,.13)*cold*(1.-smoothstep(.0,.9,wp.y))*smoothstep(.95,.6,lum);
     }
-    if(player_clear.z>.01 && wp.y>.5){
-        // Whatever hides the player opens in a round window.
-        vec2 projected=wp.xz-player_clear.xy-vec2(0.,.9*wp.y);
-        float dist=length(projected*vec2(.87,1.));
-        float dither=fract(52.982*fract(dot(floor(FRAGCOORD.xy*.5),vec2(.06711,.00583))));
-        if(dither<.84*(1.-smoothstep(1.36,3.12,dist/player_clear.z)))discard;
+    if(!whole && player_clear.z>.01 && wp.y>.5){
+        if(veiled(wp,player_clear,FRAGCOORD.xy))discard;
     }
     col=mix(col,col*vec3(.70,.74,.86),storm*(1.-own));
     col*=mix(vec3(1.),vec3(1.14,.82,.62),amber*(1.-own));
@@ -107,14 +113,15 @@ void fragment(){
     dusk=mix(dusk,vec3(1.,.78,.34),glass*step(.45,COLOR.r)*step(w,1.)*.85*float(panes));
     col=mix(col,mix(dusk,col*1.12,own),night);
     col+=vec3(.34,.49,.71)*bolt*.35;
-    col+=COLOR.rgb*vec3(1.,.50,.18)*.9*(glow(texelFetch(sources,ivec2(0,0),0))+glow(texelFetch(sources,ivec2(1,0),0))+glow(texelFetch(sources,ivec2(2,0),0)));
+    vec3 skin=w>130. && w<190. ? col:COLOR.rgb;
+    col+=skin*vec3(1.,.50,.18)*.9*(glow(texelFetch(sources,ivec2(0,0),0))+glow(texelFetch(sources,ivec2(1,0),0))+glow(texelFetch(sources,ivec2(2,0),0)));
     if(lamp_count>0 && night>.01){
         float warm=0.;
         for(int i=0;i<lamp_count;i++){
             vec3 q=wp-vec3(lamps[i].x,lamps[i].z,lamps[i].y);
             warm+=1./(1.+dot(q,q)*5./(lamps[i].w*lamps[i].w));
         }
-        col+=COLOR.rgb*vec3(1.35,.80,.34)*warm*(.92+.08*sin(clock*7.+wp.x))*night*.62*(1.-own);
+        col+=skin*vec3(1.35,.80,.34)*pooled(warm)*(.92+.08*sin(clock*7.+wp.x))*night*.62*(1.-own);
     }
     ALBEDO=col;
 }

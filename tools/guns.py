@@ -90,7 +90,7 @@ def swivel(c,band,n=11):
 def flame(x,y,z,s=1.,d=(1,.35,0)):
     stuff(GLOW);d=np.array(d,float);p=v(x,y,z)
     for a,b,c in((0,.17,'ff6a1c'),(.05,.12,'ffb03a'),(.08,.07,'fff0a0')):rod(p+d*a*s,p+d*(.12+a)*s,b*.62*s,c,6,b*.75*s,caps=False);rod(p+d*(.12+a)*s,p+d*(.42-a)*s,b*.75*s,c,6,.004,caps=False)
-def u0():pivot();stuff(BRASS);lathe([(-.26,.10),(-.25,.13),(-.02,.12),(.10,.07),(.24,.055),(.28,.075),(.30,.072)],'d39a42',11,.35);stuff(IRON);[lathe([(x-.02,.136),(x+.02,.134)],'44464f',11,.35) for x in(-.18,-.06)];flame(.29,.35,0,.9)
+def u0():pivot();stuff(BRASS);lathe([(-.26,.10),(-.25,.13),(-.02,.12),(.10,.07),(.24,.055),(.28,.075),(.30,.072)],'d39a42',11,.35);stuff(IRON);[lathe([(x-.02,.136),(x+.02,.134)],'44464f',11,.35) for x in(-.18,-.06)]   # the flame is fury/hearths.gd
 def u1():
     stuff(ICE);rod((0,.02,0),(0,.14,0),.15,'8fd4ee',10,.24);rod((0,.14,0),(0,.30,0),.24,'a9e4f7',10,.13);rod((0,.30,0),(0,.48,0),.075,'c4f0fb',9,.070);stuff(BRASS);rod((0,.29,0),(0,.33,0),.10,'d8a53c',9);stuff(WOOD);rod((0,.47,0),(0,.57,0),.062,'b87545',8);stuff(ICE)
     for i in range(6):a=i*tau/6;rod((.14*cos(a),.05,.14*sin(a)),(.34*cos(a),.18+.08*(i%2),.34*sin(a)),.055,'eafaff',5,.004)
@@ -139,7 +139,7 @@ def u10():
 def u11():
     pivot('6b2a1a');stuff(BRASS);swivel('e0a02c','fff0b0');stuff(SOFT)
     for i in range(9):a=(i-4)*.26;rod((-.10,.42,.02*(i-4)),(-.36-.02*(i%3),.66-.05*abs(i-4),.34*sin(a)),.030,('ff5a1c','ffb52e','e02f16')[i%3],4,.004)
-    flame(.31,.35,0,.72)
+    pass # the flame is fury/hearths.gd
 def u12():
     stuff(IRON);rod((0,0,0),(0,.07,0),.17,'3a3c48',9,.15);rod((0,.46,0),(0,.60,0),.20,'4a4d5a',9,.05);stuff(BRASS);[rod((.125*cos(a),.07,.125*sin(a)),(.125*cos(a),.46,.125*sin(a)),.014,'d8a53c',5) for a in np.arange(5)*tau/5];curve([v(0,.66+.055*cos(a),.055*sin(a)) for a in np.linspace(0,tau,8)],.014,'d8a53c',5)
     stuff(GLOW);rod((0,.10,0),(0,.22,0),.02,'5fe8d8',7,.085);rod((0,.22,0),(0,.42,0),.085,'8ffff0',7,.004)

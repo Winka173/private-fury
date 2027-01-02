@@ -11,6 +11,7 @@ uniform float storm=0.;
 uniform float bolt=0.;
 uniform vec3 player_clear=vec3(0.);
 uniform int biome=0;
+#include "res://places.gdshaderinc"
 const vec3 FOAM[12]={vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.62,.30),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.55,1.,.92),vec3(1.,.93,.88),vec3(.92,1.,.96),vec3(.17,.24,.50)};
 varying vec3 wp;
 float glow(vec4 source){
@@ -29,10 +30,7 @@ void fragment(){
     // Cloud shadows drift over the land as they do over the sea.
     col*=1.-.15*smoothstep(.56,.74,texture(grain,wp.xz*.017+vec2(clock*.0042,clock*.0016)).g);
     if(player_clear.z>.01 && wp.y>.5){
-        vec2 projected=wp.xz-player_clear.xy-vec2(0.,.9*wp.y);
-        float dist=length(projected*vec2(.87,1.));
-        float dither=fract(52.982*fract(dot(floor(FRAGCOORD.xy*.5),vec2(.06711,.00583))));
-        if(dither<.84*(1.-smoothstep(1.36,3.12,dist/player_clear.z)))discard;
+        if(veiled(wp,player_clear,FRAGCOORD.xy))discard;
     }
     col=mix(col,col*vec3(.70,.74,.86),storm);
     col*=mix(vec3(1.),vec3(1.14,.82,.62),amber);

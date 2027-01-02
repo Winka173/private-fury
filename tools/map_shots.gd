@@ -91,7 +91,7 @@ func run():
     quit(1 if failed else 0)
 
 func pictures():
-    await window(540,960)
+    await window(int(OS.get_environment("WIDE")) if OS.get_environment("WIDE") else 540,int(OS.get_environment("WIDE"))*16/9 if OS.get_environment("WIDE") else 960)
     var bend=[4,16,25,33,46,54,63,76,84,95,106,116]
     for s in bend.size():
         if OS.has_environment("SEA") and int(OS.get_environment("SEA"))!=s:continue

@@ -159,10 +159,10 @@ func draw(g,holder,b,hot,shown):
         beam=painted(CONE)
         var metal=painted("shader_type spatial;\nrender_mode unshaded,cull_disabled,depth_draw_always,shadows_disabled;\nuniform float night=0.;\nvoid fragment(){ALBEDO=pow(COLOR.rgb,vec3(2.2))*(1.-.35*night);ALPHA=1.;}")
         set_meta("metal",metal)
-    var disc=part(holder,"Glass",glass,coat,28)
+    var disc=part(holder,"Glass",glass,coat,32) # after the hands (30): a hand under the glass may not cut the picture in two
     disc.scale=Vector3.ONE*R_GLASS
     var metal=get_meta("metal")
-    part(holder,"Rim",rim,metal,31)
+    part(holder,"Rim",rim,metal,33)
     metal.set_shader_parameter("night",g.tides.night)
     var cone=part(holder,"Cone",light,beam,27)
     # From the glass down to the mark, whatever the hand does.

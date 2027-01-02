@@ -258,6 +258,18 @@ func enter_sea(i):
     land.material_override=skin("land","land")
     land.position.z=-i*L
     home.add_child(land)
+    if i==10:
+        # The glass of the bottle stands round this sea. Only the higher settings bend what is behind it.
+        var glass=MeshInstance3D.new()
+        glass.mesh=mesh_of("atlas_jar")
+        glass.material_override=skin("jar","jar")
+        if ui.g.d.quality>=2 and not glass.material_override.has_meta("bend"):
+            var bent=Shader.new()
+            bent.code=load("res://atlas_jar.gdshader").code.replace("shader_type spatial;","shader_type spatial;\n#define BEND")
+            glass.material_override.shader=bent
+            glass.material_override.set_meta("bend",true)
+        glass.position.z=-i*L
+        home.add_child(glass)
     var o=i*L
     var cast={"node":home,"boats":[],"born":clock}
     if i in [0,1,6,9]:cast.gulls=flock("atlas_gull",skin("gull","actor",{"gait":6}),home)

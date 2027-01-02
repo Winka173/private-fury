@@ -6,7 +6,9 @@ import sys
 from math import sin,cos,pi,tau
 import numpy as np
 import geometry as geo
-from geometry import v,box,rod,face,X,Y,Z
+from geometry import v,box,rod,face,rgb,X,Y,Z
+import foes_places
+from foes_places import siren,croc
 from foes import hull,ball,cloth,jit,pieces,shadow,rng,INK,IRON,STEEL,BRASS,RED,BONE
 HIDE,FIN,HORN,EYE,GLOW,MOUTH,METAL=range(7)
 T=lambda stuff,part=0:(stuff*4+part)*6
@@ -50,34 +52,6 @@ def flyer():
             with geo.at(o,0,s):
                 for z in(-1,1):box(v(.48,.07,z*.15),(.13,.13,.06),INK)
 
-# --- second sea: a crocodile -----------------------------------------------------
-def croc():
-    G,D,L='4f9a3a','33702f','e9d98a'
-    top=lambda i,k:(G if k in(1,2) else D) if k<4 else L
-    with tagged(HIDE):
-        loft([(-4.3,.18,.05,.06,.05),(-3.4,.20,.18,.20,.14),(-2.4,.24,.34,.34,.24),(-1.5,.28,.66,.50,.36),(-.5,.30,.90,.60,.42),(.4,.30,.84,.56,.42),(1.05,.34,.62,.50,.36),(1.45,.36,.60,.40,.30)],top)
-        for x in(-1.25,.45):
-            for z in(-1,1):rod((x,.30,z*.7),(x+.34,.16,z*1.36),.20,jit(D),5,.15);rod((x+.34,.16,z*1.36),(x+.74,.02,z*1.50),.16,jit(G),5,.20)
-    with tagged(FIN):
-        # Two rows of plates that meet in one on the tail
-        for i,x in enumerate(np.arange(-3.9,.95,.42)):
-            h=.20+.16*sin(pi*(i+1)/13);y=np.interp(x,[-4.3,-3.4,-2.4,-1.5,-.5,.4,1.05],[.24,.40,.58,.78,.90,.86,.84])-.05
-            for z in((-.26,.26) if x>-2. else (0,)):
-                p=[v(x-.20,y,z-.10),v(x+.20,y,z-.10),v(x+.20,y,z+.10),v(x-.20,y,z+.10)];a=v(x-.10,y+h,z)
-                for m in range(4):face(jit('a8d04a' if i%2 else '7fb83e'),p[m],a,p[(m+1)%4])
-    # Jaws: the upper one swings up about (1.2,.5), the lower one down
-    with tagged(HIDE,1):
-        loft([(1.15,.52,.60,.34,.08),(1.75,.54,.50,.28,.06),(2.5,.50,.38,.18,.06),(3.3,.50,.36,.20,.06),(3.62,.50,.20,.12,.05)],lambda i,k:(G if k in(1,2) else D) if k<4 else 'c8485a')
-        for z in(-1,1):ball((3.35,.68,z*.14),.10,D,5,4)
-    with tagged(EYE,1):
-        for z in(-1,1):ball((1.45,.90,z*.36),.24,'ffd53a',8,5,lambda d:INK if abs(d[2]*z-.45)<.30 and d[1]<.75 and d[0]>-.2 else None)
-    with tagged(HIDE,2):loft([(1.15,.28,.58,.06,.22),(1.9,.26,.46,.06,.20),(2.8,.28,.34,.06,.16),(3.48,.30,.22,.05,.12)],lambda i,k:'c8485a' if k<4 else L)
-    for part,y,d in((1,.50,-1),(2,.32,1)):
-        with tagged(HORN,part):
-            for i in range(6):
-                x=1.55+i*.36;w=np.interp(x,[1.15,2.5,3.6],[.54,.34,.22])
-                for z in(-1,1):cone(v(x,y,z*w),v(x+.03,y+d*(.26 if i%2 else .19),z*(w+.03)),.085,'fffdf0',4)
-
 # --- fifth sea: a hermit crab that lives in a small volcano -----------------------
 def spitter():
     R,Rl,C,H,F='e2552f','ff8a5a','3b2f3a','57434c','ffab2e'
@@ -114,40 +88,6 @@ def spitter():
                 for s,l in((-1,.95),(1,1.15)):
                     q=[v(.20,.02,s*.34),v(.62,.04,s*.40),v(l,.02,s*.10)]
                     for (a,b),r0,r1 in zip(zip(q,q[1:]),(.24,.19),(.19,.03)):rod(a,b,r0,jit('ffe9c8'),6,r1)
-
-# --- seventh sea: a siren on her rock ----------------------------------------------
-def siren():
-    with tagged(HIDE):
-        # A low island of slabs, darker at the water
-        for i,(x,z,r,h,a) in enumerate([(0,0,1.25,1.15,.2),(-1.15,.55,.85,1.75,.9),(-1.0,-.80,.80,1.25,.1),(1.05,.75,.75,.70,1.4),(1.15,-.65,.80,.60,.5),(-.1,1.35,.65,.55,2.),(.1,-1.45,.62,.60,2.6),(-1.95,-.1,.62,.9,.3)]):
-            n=6;lo=[v(x+1.22*r*cos(a+tau*k/n),-.12,z+1.22*r*sin(a+tau*k/n)) for k in range(n)];mi=[v(x+r*1.02*cos(a+tau*k/n),h*.62+.10*(k%2),z+r*1.02*sin(a+tau*k/n)) for k in range(n)];hi=[v(x+r*.62*cos(a+tau*k/n),h,z+r*.62*sin(a+tau*k/n)) for k in range(n)]
-            for k in range(n):m=(k+1)%n;face(jit('4a5a78',.10),lo[k],mi[k],mi[m],lo[m]);face(jit('7487a8',.08),mi[k],hi[k],hi[m],mi[m])
-            face(jit('aebfd6' if i else 'c8d6e6'),*hi[::-1])
-    with tagged(FIN):
-        for x,z,h,c in((1.35,1.25,.95,'ff5f8f'),(-1.55,1.35,1.1,'ff8a4a'),(1.6,-1.15,.9,'ff8a4a'),(-.9,-1.75,.95,'ff5f8f')):
-            for dx,dz in((-.28,.1),(0,-.1),(.28,.16)):rod((x,.1,z),(x+dx,h*(1-.3*abs(dx)),z+dz),.10,jit(c),5,.07)
-    SKIN,HAIR,TAIL,GOLD='ffd0a8','ff4f86','22c7b4','ffd53a'
-    with tagged(HIDE):
-        # Tail: from the lap over the edge of the rock and up again
-        L=[v(-.10,1.35,0),v(.50,1.45,.06),v(1.05,1.15,.10),v(1.50,.72,.10),v(1.95,.62,.05)];W=[.36,.33,.26,.18,.10]
-        for i in range(4):rod(L[i],L[i+1],W[i],jit(TAIL if i%2 else '18a596'),7,W[i+1])
-        rod((-.10,1.30,0),(-.18,1.98,0),.27,jit(SKIN),7,.23);rod((-.16,1.72,0),(-.20,2.02,0),.28,jit(GOLD),7,.25)
-        rod((-.19,2.02,0),(-.19,2.30,0),.20,jit(SKIN),7,.10);ball((-.15,2.58,0),.33,SKIN,8,6)
-        for z in(-1,1):rod((-.14,2.02,z*.24),(.28,1.84,z*.44),.085,jit(SKIN),5,.075);rod((.28,1.84,z*.44),(.55,2.02,z*.16),.075,jit(SKIN),5,.06)
-    with tagged(FIN):
-        for z in(-1,1):leaf('7ff0d8',v(1.90,.62,.05),v(2.35,1.05,.05+z*.62),v(2.72,.98,.05+z*.30),v(2.25,.72,.05))
-        # Hair: a cap and a long fall down her back
-        ball((-.24,2.66,0),.38,HAIR,8,6);H=[v(-.42,2.72,0),v(-.66,2.25,0),v(-.74,1.70,0),v(-.95,1.25,.05)]
-        for i,w in enumerate((.36,.36,.26)):rod(H[i],H[i+1],w,jit(HAIR if i%2 else 'e83a74'),7,(.36,.26,.05)[i])
-        for z in(-1,1):rod((-.22,2.62,z*.30),(-.28,1.92,z*.42),.13,jit(HAIR),5,.04)
-    with tagged(EYE):
-        for z in(-1,1):box(v(.15,2.58,z*.14),(.05,.12,.09),INK)
-    with tagged(METAL):
-        # Harp, large enough to be read from the mast
-        q=[v(.45,1.50,0),v(.62,2.20,0),v(.72,2.95,0),v(1.00,3.12,0),v(1.28,2.86,0),v(1.20,2.30,0)];
-        for a,b in zip(q,q[1:]):rod(a,b,.085,jit(GOLD),5,.085)
-        rod(q[0],q[-1],.11,jit(GOLD),5,.09)
-        for i in range(4):a=q[1]*(1-i/3)+q[2]*i/3+X*.02;b=q[0]*(.72-.22*i)+q[-1]*(.28+.22*i);rod(a,b,.02,'fffdf0',3)
 
 # --- eighth sea: an eel, and an angler with a crate for bait --------------------------
 def eel():
@@ -258,16 +198,39 @@ def lantern():
     # A thin dark boat under a lantern far too large for it.
     P=[(-3.1,.16,1.55),(-2.5,.50,1.02),(-1.4,.78,.74),(0.,.86,.66),(1.3,.72,.72),(2.3,.42,1.02),(2.9,.16,1.55),(3.1,.07,1.95)]
     hull(P,[INK,'1f3a3a','2c5250','54807a'],'6b7a70','16292a')
-    q=[v(2.95,1.7,0),v(3.05,2.9,0),v(2.55,3.9,0),v(1.65,4.25,0),v(.85,4.05,0)]
-    for (a,b),r in zip(zip(q,q[1:]),(.13,.12,.10,.08)):rod(a,b,r,jit('3a2c24'),6,r*.85)
-    rod((.95,4.05,0),(.95,3.75,0),.03,INK,4)
-    # Paper lantern: eight ribs, a cap above and below, a tassel
-    o=v(.95,2.95,0);H=[(.78,.36),(.55,.72),(.18,.92),(-.22,.92),(-.58,.70),(-.80,.36)]
-    for i,((y0,r0),(y1,r1)) in enumerate(zip(H,H[1:])):rod(o+Y*y1,o+Y*y0,r1,jit(('d8ffb0','c0ff8a','f4ffd8','c0ff8a','9be86a')[i],.03),9,r0,caps=False)
-    for y in(.84,-.86):rod(o+Y*(y-.07),o+Y*(y+.07),.42,jit('7a2a2a'),8)
-    rod(o-Y*.9,o-Y*1.45,.07,jit('d84a3a'),5,.11)
+    q=[v(2.95,1.7,0),v(3.10,2.9,0),v(2.85,3.95,0),v(2.15,4.62,0),v(1.35,4.68,0),v(.92,4.42,0),v(1.06,4.20,0)]
+    for (a,b),r in zip(zip(q,q[1:]),(.14,.13,.11,.10,.08,.06)):rod(a,b,r,jit('3a2c24'),6,r*.85)
+    for t,y in((.35,2.1),(.0,2.75)):rod((3.0+t*.1,y,0),(3.0+t*.1,y+.10,0),.19,jit('a8803a'),7)
+    o=v(1.02,2.95,0)
+    for i in range(3):rod(o+Y*(1.02+.085*i),o+Y*(1.10+.085*i),.05 if i%2 else .035,jit('a8803a'),5)
+    # The paper: ten panels drawn in between their ribs, brightest round the flame. Code 250: a light of its own, and it flickers.
+    H=[(.80,.40),(.58,.70),(.24,.93),(-.12,.98),(-.46,.84),(-.80,.42)];n=10;low=rgb('8fc84e');mid=rgb('c8f47c');hot=rgb('fbffd2')
+    def warm(y,edge):h=np.exp(-((y+.10)/.34)**2);return (low*(1-h)+(mid*(1-h)+hot*h)*h)*(1-.30*edge)
+    def at_(i,k,half):y,r=H[i];a=tau*(k+.5*half)/n;return o+v(0,y,0)+r*(.93 if half else 1.)*v(cos(a),0,sin(a))
+    from carve import vface
+    for i in range(len(H)-1):
+        for k in range(n):
+            for h in(0,1):
+                a,b=(at_(i,k,h),at_(i,k+(h==1),1-h));c,d=(at_(i+1,k,h),at_(i+1,k+(h==1),1-h));e=[1-h,h];vface([a,b,d,c],[warm(H[i][0],e[0]),warm(H[i][0],e[1]),warm(H[i+1][0],e[1]),warm(H[i+1][0],e[0])],250)
+        for k in range(n):rod(at_(i,k,0),at_(i+1,k,0),.030,rgb('3a2c24'),3,caps=False)
+    for y,r in((.24,.945),(-.46,.855)):
+        for k in range(n):a,b=tau*k/n,tau*(k+1)/n;rod(o+v(r*cos(a),y,r*sin(a)),o+v(r*cos(b),y,r*sin(b)),.026,rgb('3a2c24'),3,caps=False)
+    # A skull brushed on the paper, ahead and to both sides
+    for A in(0,2*tau/5,-2*tau/5):
+        w=lambda u,y,out=.03:o+v(0,y,0)+(np.interp(-y,[-h[0] for h in H],[h[1] for h in H])+out)*v(cos(A+u),0,sin(A+u));ink=rgb('1e3a24');s_=len(geo.colors)
+        for s in(-1,1):Q=[w(s*.10,.20),w(s*.34,.24),w(s*.36,.02),w(s*.14,-.04)];face(ink,*(Q if s>0 else Q[::-1]));face(ink,*(Q[::-1] if s>0 else Q))
+        for Q in([w(-.05,-.10),w(.05,-.10),w(0,-.02)],)+tuple([w(u-.035,-.24),w(u+.035,-.24),w(u+.03,-.44),w(u-.03,-.44)] for u in(-.20,-.07,.07,.20)):face(ink,*Q);face(ink,*Q[::-1])
+    # Caps with turned-up eaves, and the tassel
+    for y,r,s in((.84,.60,1),(-.86,.52,-1)):
+        rod(o+Y*(y-.06),o+Y*(y+.06),r*.86,jit('7a2a2a'),10,r*.74 if s>0 else r*.86);rod(o+Y*(y+.05*s),o+Y*(y+.15*s),r*.5,jit('a8803a'),8)
+        for k in range(5):a=tau*(k+.5)/5;e=v(cos(a),0,sin(a));rod(o+Y*y+e*r*.72,o+Y*(y+.13)+e*r*1.12,.055,jit('a8803a'),4,.02)
+    rod(o-Y*.98,o-Y*1.16,.06,jit('a8803a'),6);ball(o-Y*1.20,.10,'d84a3a',6,4)
+    for k in range(5):a=tau*k/5;rod(o-Y*1.26+v(.03*cos(a),0,.03*sin(a)),o-Y*1.72+v(.10*cos(a),0,.10*sin(a)),.03,jit('d84a3a',.12),3,.015)
+    # Ribs of the boat, a coil and a chest on the bare deck
+    for x in(-1.6,-.8,0.):box((x,.72,0),(.09,.06,1.40),'2c3a36')
+    box((-.25,.92,.24),(.50,.34,.36),'3a2c24');box((-.25,1.11,.24),(.54,.07,.40),'a8803a')
     # Two bare posts with rags aft
-    rod((-1.2,.6,0),(-1.35,3.1,0),.075,'3a2c24',5,.04)
+    rod((-1.2,.6,0),(-1.35,3.1,0),.075,'3a2c24',5,.04);rod((-1.33,2.95,-.9),(-1.33,2.95,.9),.05,'3a2c24',5)
     def rag(u,q):s=u*2-1;return v(-1.25-.22*sin(pi*q),2.95-1.55*q-.22*abs(sin(u*9))*q,s*(.85-.12*q))
     cloth(rag,lambda u,q:None if (u>.62 and .35<q<.62) or (u<.28 and q>.78) else ('8fb0a8' if int(q*5)%2 else '6a8a86'),8,5)
 
@@ -293,6 +256,7 @@ if __name__=='__main__':
     for name,make in CREATURE.items():
         if only and name not in only:continue
         make();geo.save('titan_'+name)
+        if name in('siren','croc'):foes_places.Q=.42;make();geo.save('low_titan_'+name);foes_places.Q=1.
     for name,make,beam in(('volt_1',volt,1.10),('breaker_1',breaker,1.32),('lantern_1',lantern,.84)):
         if only and name[:-2] not in only:continue
         make();geo.save('tier_'+name);pieces(name,beam);shadow(name)

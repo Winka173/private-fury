@@ -43,31 +43,44 @@ def hand_parts(F,T,ring=True):
             P.append((limb(a,b,[(-.06,r*.92),(.18,r*1.02),(.55,r*.92),(.86,r*.98),(1.02,r*.84)] if not last else [(-.06,r*.94),(.25,r*1.0),(.70,r*.90),(.95,r*.62),(1.06,r*.22)],C,hide,8),'F%d_%d'%(k,i)))
             d=unit(b-a);side=unit(np.cross(d,A(0,1,0)));up=np.cross(side,d)
             if last:
-                m=a+(b-a)*.62+up*r*.72;P.append((shard(m-d*.24,m+d*.34+up*-.06,r*.56,up,(NAIL,NAIL,'f3cdb4'),horn_,.35,.5),'F%d_%d'%(k,i)))
+                m=a+(b-a)*.62+up*r*.84;P.append((shard(m-d*.24,m+d*.34+up*-.06,r*.56,up,(NAIL,NAIL,'f3cdb4'),horn_,.35,.5),'F%d_%d'%(k,i)))
             elif i==1:
                 for s in(-.10,.06):P.append((shard(a+d*s+up*r*.96-side*r*.6,a+d*s+up*r*.96+side*r*.6,.045,up,(FOLD,TAN,FOLD),hide,.5,.5),'F%d_%d'%(k,i)))
     if ring:
         a,b=F[2][0],F[2][1];d=unit(b-a);P.append((limb(a+d*.40,a+d*.66,[(0,THICK[2]*1.12),(.5,THICK[2]*1.18),(1,THICK[2]*1.12)],[[SUN,GOL,HON,HON]],metal,8),'F2_0'));m=a+d*.53+A(0,THICK[2]*1.15,0);P.append((shard(m-A(.24,0,0),m+A(.24,0,0),.24,(0,1,0),('8ff0e0','39b8b0','1f7f86'),tag(GLOW),.8,.5),'F2_0'))
     for i in range(2):
         a,b=T[i],T[i+1];r=(.50,.42)[i];P.append((limb(a,b,[(-.16,r*.9),(.25,r*1.08),(.7,r*.96),(1.02,r*.84)] if i==0 else [(-.06,r*.95),(.3,r*1.05),(.72,r*.90),(.95,r*.62),(1.06,r*.22)],C,hide,8),'T_%d'%i))
-        if i==1:d=unit(b-a);side=unit(np.cross(d,A(0,1,0)));up=np.cross(side,d);m=a+(b-a)*.62+up*r*.74;P.append((shard(m-d*.26,m+d*.36,r*.58,up,(NAIL,NAIL,'f3cdb4'),horn_,.35,.5),'T_1'))
+        if i==1:d=unit(b-a);side=unit(np.cross(d,A(0,1,0)));up=np.cross(side,d);m=a+(b-a)*.62+up*r*.86;P.append((shard(m-d*.26,m+d*.36,r*.58,up,(NAIL,NAIL,'f3cdb4'),horn_,.35,.5),'T_1'))
     return P
 def sleeve(far=17.,bend=0.):
     """Cuff, lace, cufflink and a velvet sleeve that runs away from the wrist along -x."""
     P=[];cloth_,metal=tag(FIN),tag(METAL);hide=tag(HIDE);n=12
     P.append((limb((-.2,0,0),(-1.5,0,0),[(0,.62),(.5,.66),(1,.80)],[[FAIR,SKIN,TAN,FOLD]],hide,10),'Arm'))
-    # Lace: a frill in two rows of points
-    for x0,x1,r0,r1,c in((-1.35,-.55,.95,1.30,IVO),(-1.75,-1.05,1.0,1.45,LACE)):
-        T=[];C=[]
-        for k in range(18):
-            a,b=tau*k/18,tau*(k+1)/18;m=(a+b)/2;q=lambda a,r,x:A(x,r*cos(a),r*sin(a));tip=q(m,r1*1.05,x1+.22)
-            for tr in((q(a,r0,x0),q(b,r0,x0),q(a,r1,x1)),(q(b,r0,x0),q(b,r1,x1),q(a,r1,x1)),(q(a,r1,x1),q(b,r1,x1),tip)):T.append(tr);C.append((*hexa(c if k%2 else mix(c,LACE,.5)),cloth_))
+    # Lace: three falls of it, gathered in folds, every second fold in the shade, with a scalloped hem
+    for x0,x1,r0,r1,c,w,ph in((-1.15,-.38,.86,1.12,IVO,.12,0),(-1.50,-.78,.95,1.38,'f2e4c6',.16,.5),(-1.85,-1.20,1.02,1.56,IVO,.18,.25)):
+        m_=60;T=[];C=[]
+        for k in range(m_):
+            a_,b_=tau*(k+ph)/m_,tau*(k+1+ph)/m_;f=lambda a,u:A(x0+(x1-x0)*u+.10*u*u*cos(a*3+1),(r0+(r1-r0)*u**1.5+w*u*cos(10*a))*cos(a),(r0+(r1-r0)*u**1.5+w*u*cos(10*a))*sin(a));deep=.90+.10*cos(10*(a_+b_)/2)
+            for u0,u1 in((0,.5),(.5,1)):
+                for tr in((f(a_,u0),f(b_,u0),f(a_,u1)),(f(b_,u0),f(b_,u1),f(a_,u1))):T.append(tr);C.append((*(hexa(c)*deep*(.82+.18*u1)),cloth_))
+            T.append((f(a_,1),f(b_,1),f((a_+b_)/2,1.07)));C.append((*(hexa(c)*deep),cloth_))
         P.append(((np.array(T),np.array(C)),'Arm'))
-    L=[(-1.5,1.12),(-2.0,1.22),(-2.05,1.30),(-2.5,1.34),(-2.55,1.26),(-4.2,1.50),(-7.,1.78),(-10.,2.05),(-far,2.5)]
-    col=lambda i,j:band(j,n,([[IVO,IVO,LACE,LACE],[SUN,GOL,GOL,HON],[SUN,GOL,HON,HON],[GOL,HON,HON,DEEP,DEEP]]+[[PLUM,mix(PLUM,WINE,.5),WINE,mix(WINE,DEEP,.5),DEEP,DEEP]]*4)[i])
-    P.append((loft([[A(x,r*cos((k+.5)/n*tau)+bend*max(0,-x-3)**2*.01,r*sin((k+.5)/n*tau)) for k in range(n+1)] for x,r in L],col,cloth_),'Arm'))
-    for s in(-1,1):P.append((blob((-1.78,.55,s*1.10),(.20,.20,.16),SUN,metal,7,5),'Arm'))
-    for x in(-3.1,-3.8,-4.5):P.append((blob((x,1.42+.03*(-x-3),.35),(.17,.15,.17),GOL,metal,7,5),'Arm'))
+    # A turned-back cuff with braid on both edges, then velvet that falls in folds: they wind round the arm and gather at the elbow
+    n=22;B_=[mix(GOL,HON,.5),SUN,GOL,HON,'7a4c14'];V_=['8d4a98',PLUM,WINE,DEEP,'2c1338'];E_=['a8589f','8d4a98',PLUM,WINE,DEEP]
+    L=[(-1.42,1.06,0,V_),(-1.50,1.50,0,B_),(-1.66,1.56,0,B_),(-1.72,1.50,.02,E_),(-2.55,1.72,.03,E_),(-2.62,1.80,0,B_),(-2.78,1.80,0,B_),(-2.84,1.66,0,V_),(-2.90,1.34,.05,V_)]
+    L+=[(x,np.interp(-x,[2.9,4.2,7.,10.,far],[1.36,1.52,1.84,2.10,2.55]),q,V_) for x,q in((-3.4,.07),(-4.0,.11),(-4.7,.13),(-5.5,.15),(-6.4,.17),(-7.5,.17),(-9.,.16),(-11.,.14),(-14.,.12),(-far,.10))]
+    def fold(x,a,q):return 1+q*(.62*sin(3*a+x*1.15+.6*sin(x*.9))+.38*sin(7*a-x*1.7))
+    def col(i,j):
+        a_=tau*(j+1)/n;x=(L[i][0]+L[i+1][0])/2;c=L[i][3];k=(1-cos(a_))*.5*(len(c)-1.001);t=mix(c[int(k)],c[int(k)+1],k%1)
+        return np.clip(t*(1+.16*(fold(x,a_,1.)-1)) if c is V_ else t*(1.05 if j%2 else .95),0,255)
+    P.append((loft([[A(x,r*fold(x,(k+.5)/n*tau,q)*cos((k+.5)/n*tau)+bend*max(0,-x-3)**2*.01,r*fold(x,(k+.5)/n*tau,q)*sin((k+.5)/n*tau)) for k in range(n+1)] for x,r,q,_ in L],col,cloth_),'Arm'))
+    # Embroidery on the cuff: a row of lozenges; buttons with a raised rim down the arm, each in its loop of braid
+    for k in range(9):
+        a_=-1.5+3.0*k/8;q=lambda x,da,o=0.:A(x,(1.66+(x+2.13)*-.25+o)*cos(a_+da),(1.66+(x+2.13)*-.25+o)*sin(a_+da));m_=q(-2.13,0,.09)
+        for u,w in((q(-1.86,0),q(-2.13,.105)),(q(-2.13,.105),q(-2.40,0)),(q(-2.40,0),q(-2.13,-.105)),(q(-2.13,-.105),q(-1.86,0))):P.append(((np.array([(u,w,m_),(w,u,m_)]),np.array([(*hexa(SUN if w[0]>u[0] else GOL),metal)]*2)),'Arm'))
+    for s in(-1,1):P.append((blob((-2.13,.30,s*1.68),(.21,.21,.15),SUN,metal,9,6),'Arm'))
+    for x in(-3.5,-4.25,-5.0,-5.75):
+        r_=np.interp(-x,[2.9,4.2,7.],[1.36,1.52,1.84]);o=A(x,r_*1.04*cos(.30),r_*1.04*sin(.30));P.append((blob(o,(.20,.13,.20),GOL,metal,9,5),'Arm'));P.append((blob(o+A(0,.08,.02),(.11,.10,.11),SUN,metal,7,4),'Arm'));P.append((limb(o+A(0,.02,-.1),o+A(.0,-.10,-.62),[(0,.06),(1,.035)],[[SUN,GOL,HON]],metal,5),'Arm'))
     return P
 def tweezers(nip=5.):
     """Two brass blades from a joint at the origin; they meet at x 4.4."""
@@ -144,7 +157,7 @@ def clips():
 # ---- the errand hands: one mesh each, in alpha tags of rigged.gdshader. They come down from above: the point that strikes is the origin
 def props():
     def out(name,parts,power=.30):
-        m=join([(p[0],p[1]) for p,_ in dress(parts,.55,power)]) if False else join([p for p,_ in parts]);save(name,m,floor=None,plain=True)
+        m=join([p for p,_ in parts]);save(name,m,floor=None,plain=name=='jar_bust')
     O=(0,0,0);I=np.eye(3)
     def set_(parts,M,o):return place(parts,M,o)
     # Tweezers that point straight down: tips at the origin. The hand sits above and behind them

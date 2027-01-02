@@ -6,9 +6,11 @@ Every later piece brings its own paving, so no shadow lies on the ground before 
 import sys
 import atlas_world as W
 from atlas_world import *
-W.ROUGH=.05;W.DEPTH=.85;W.room=lambda x,d:9.;W.sea=0
+W.ROUGH=.05;W.DEPTH=.85;W.FINE=.15;W.room=lambda x,d:9.;W.sea=0
 from coast import cottage,lighthouse,crate,lamp,treasure,skiff
 from PIL import Image,ImageDraw
+from shore import land
+from carve import vface,MELT
 STONE,PALE,DARKST,TIMBER,PLANK,DECK='a79a8c','d8cbb2','6f6a72','6b4226','b98149','a5713f'
 G=.90
 def r(a,b):return W.rng.uniform(a,b)
@@ -43,10 +45,14 @@ def glasspane(x,y,z,w,h):
 def barrel(x,z,y=G,s=.24,c='9a5c31'):
     for a,b,q,p in((0,.35,.80,1.),(.35,.75,1.,1.),(.75,1.1,1.,.80)):rod(v(x,y+a*2*s,z),v(x,y+b*2*s,z),s*q,shade(c),9,s*p,wind=0)
     for t in(.42,1.62):rod(v(x,y+t*s,z),v(x,y+(t+.14)*s,z),s*1.03,'4c4a52',9)
-def bollard(x,z):rod(v(x,G-.05,z),v(x,G+.24,z),.085,'6a6878',7,.070);rod(v(x,G+.22,z),v(x,G+.29,z),.115,'8a8898',7,.095)
+def bollard(x,z):
+    H=[(-.02,.13),(.03,.13),(.06,.085),(.17,.075),(.21,.13),(.27,.125),(.31,.05)];c=('5a6078','6e7590','565c74','646b86','8d95b2','a3abc6')
+    for k,((a,p),(b,q)) in enumerate(zip(H,H[1:])):rod(v(x,G+.04+a,z),v(x,G+.04+b,z),p,c[k],8,q,caps=k==5)
+    for k in range(2):
+        for i in range(8):a,b=i*tau/8,(i+1)*tau/8;rod(v(x+.10*cos(a),G+.12+.045*k,z+.10*sin(a)),v(x+.10*cos(b),G+.12+.045*k,z+.10*sin(b)),.026,('d9c08c','c9ad76')[k],4,caps=False)
 def flagpole(x,z,y,h,c,c2=None):
     rod(v(x,y,z),v(x,y+h,z),.05,'8a5a34',6,.03);lump(v(x,y+h+.05,z),(.08,.08,.08),'f0c04e',7)
-    n=6
+    n=10
     for i in range(n):
         a,b=i/n,(i+1)/n;f=lambda t,q:v(x+.04+t*1.05,y+h-.10-q*(.62-.12*t)-.05*sin(t*5),z+.10*sin(t*6))
         for k,(q0,q1) in enumerate(((0,.34),(.34,.67),(.67,1))):face(c2 if c2 and k==1 else c,f(a,q0),f(b,q0),f(b,q1),f(a,q1),wind=int(12+50*b))
@@ -60,14 +66,45 @@ def garland(a,b,k=9,sag=.45):
             if i%2:rod(P[i]-Y*.22,P[i]-Y*.02,.085,c,7,.075,wind=GLOW)
             else:face(('e2453a','2f8fc4','f0c04e')[i%3],P[i]-X*.09,P[i]+X*.09,P[i]-Y*.24,wind=22)
 # ------------------------------------------------------------------ always there
+def ashlar(x0,x1,y0,y1,z,c,deep=.05,chip=True):
+    """One dressed stone of a wall that looks at the reader: a bevelled face, now and then a broken corner."""
+    b=.028;q=r(-.025,.025);f=[v(x0+b,y0+b,z+deep+q),v(x1-b,y0+b,z+deep+q*.4),v(x1-b,y1-b,z+deep-q*.3),v(x0+b,y1-b,z+deep+q*.6)];o=[v(x0,y0,z),v(x1,y0,z),v(x1,y1,z),v(x0,y1,z)];k=shade(c,.07)
+    if chip and W.rng.random()<.22:
+        j=int(W.rng.integers(4));p,n_=f[j-1],f[(j+1)%4];a,d=f[j]+(p-f[j])*r(.15,.35),f[j]+(n_-f[j])*r(.3,.5);g=[w for i,w in enumerate(f) if i!=j];g.insert(j,a);g.insert(j+1,d);face(k,*g);face(k*.70,a,d,o[j])
+    else:face(k,*f)
+    for i,m in enumerate((.66,.84,1.14,.90)):face(k*m,o[i],o[(i+1)%4],f[(i+1)%4],f[i])
+def tuft(x,y,z,s=.12,c=('5f9a3f','7fb34a','4a7f38'),hang=False):
+    """Grass in a joint, or weed that hangs from one."""
+    for i in range(6):a=-1.1+.44*i+r(-.1,.1);t=v(x+s*.9*sin(a),y+(-1.5 if hang else 1)*s*r(.7,1.25)*(.6+.4*cos(a)),z+.05+.03*r(0,1));face(shade(c[i%3],.08),v(x+s*.16*(i-3),y,z),v(x+s*.16*(i-2),y,z),t,wind=8)
+def coil(x,y,z,q=.17):
+    for k in range(3):
+        for i in range(9):a,b=i*tau/9,(i+1)*tau/9;e=q*(1-.13*k);rod(v(x+e*cos(a),y+.05*k,z+e*sin(a)),v(x+e*cos(b),y+.05*k,z+e*sin(b)),.034,('d9c08c','c9ad76')[i%2],4,caps=False)
 def quaywall(x0,x1,z):
-    n=int((x1-x0)/.75)
+    """Old harbour wall: courses of odd stones, a worn coping, iron rings, rope fenders, a ladder, weed on the wet course."""
+    B((x0+x1)/2,.30,z-.10,x1-x0,1.1,.44,'35323a');H=[(-.20,.13),(.13,.38),(.38,.60),(.60,.80)]
+    for k,(a,b) in enumerate(H):
+        x=x0-r(0,.15)
+        while x<x1-.06:
+            w=r(.34,.72);e=min(x+w,x1);e=x1 if x1-e<.18 else e;ashlar(max(x,x0)+.008,e-.008,a+.008,b-.008,z+.12+.022*(3-k),('a79a8c','8f8579','9b9388','b3a796','857d78')[int(W.rng.integers(5))] if k else ('6d7468','5f6a5c')[int(W.rng.integers(2))]);x=e
+    x=x0
+    while x<x1-.05:
+        e=min(x+r(.50,.85),x1);e=x1 if x1-e<.3 else e;c=shade(('d8cbb2','cbbd9f','e0d4bb')[int(W.rng.integers(3))],.03);h=G+.04+r(-.01,.01);Q=lambda u,w,y:v(u,y,w);f0,f1=z+.34+r(-.015,.015),z-.40;g=.009
+        face(c,Q(x+g,f1,h),Q(e-g,f1,h),Q(e-g,f0-.04,h),Q(x+g,f0-.04,h));face(c*1.06,Q(x+g,f0-.04,h),Q(e-g,f0-.04,h),Q(e-g,f0,h-.045),Q(x+g,f0,h-.045));face(c*.86,Q(x+g,f0,h-.045),Q(e-g,f0,h-.045),Q(e-g,f0,h-.15),Q(x+g,f0,h-.15));face(c*.5,Q(x+g,f0,h-.15),Q(e-g,f0,h-.15),Q(e-g,z+.12,h-.15),Q(x+g,z+.12,h-.15))
+        for u in(x+g,e-g):face(c*.7,Q(u,f1,h),Q(u,f0-.04,h),Q(u,f0,h-.15),Q(u,f1,h-.15))
+        x=e
+    n=int((x1-x0)/.5)
     for i in range(n):
-        a,b=x0+(x1-x0)*i/n,x0+(x1-x0)*(i+1)/n
-        for k in range(3):B((a+b)/2+(.09 if k%2 else -.06),-.12+.34*k,z+.02*k,(b-a)*.97,.33,.55,STONE if (i+k)%3 else '8f8579')
-        B((a+b)/2,G-.02,z-.04,(b-a)*.985,.12,.72,PALE)
-        # Weed on the wet course
-        if i%2==0:B((a+b)/2,.10,z+.30,(b-a)*.7,.16,.05,'4d7a4a')
+        x=x0+(i+.5)*(x1-x0)/n+r(-.1,.1);r(0,1)<.75 and tuft(x,.12,z+.24,r(.10,.16),('3f6f3a','56853f','2f5a38'),True)
+        if r(0,1)<.45:tuft(x+r(-.2,.2),.60+r(-.2,0),z+.20,r(.07,.11))
+        if r(0,1)<.5:[lump(v(x+r(-.2,.2),r(.0,.1),z+.25),(.035,.03,.03),'d9d2c0',6) for _ in range(3)]
+    for i,x in enumerate(np.arange(x0+.55,x1-.2,1.45)):
+        # A ring with a rope end, or a fender of plaited rope
+        if i%2==0:
+            for k in range(8):a,b=k*tau/8,(k+1)*tau/8;rod(v(x+.085*cos(a),.58+.085*sin(a),z+.24),v(x+.085*cos(b),.58+.085*sin(b),z+.24),.018,'4a4652',4,caps=False)
+            rod(v(x,.665,z+.18),v(x,.665,z+.27),.03,'4a4652',5);P=[v(x,.50,z+.26),v(x+.10,.30,z+.30),v(x+.30,.24,z+.30),v(x+.46,.42,z+.29),v(x+.50,.80,z+.33)];[rod(a,b,.022,'d9c08c',4,caps=False) for a,b in zip(P,P[1:])]
+        else:
+            for k in range(5):rod(v(x,.62-.10*k,z+.30),v(x,.52-.10*k,z+.30),.075+.012*(1-abs(k-2)/2),('c9ad76','b3945e')[k%2],7,.075+.012*(1-abs(k-1)/2))
+            rod(v(x,.62,z+.30),v(x,G+.05,z+.33),.02,'d9c08c',4)
 def pier(x,z0,z1):
     n=int((z1-z0)/.30)
     for i in range(n):z=z0+(z1-z0)*(i+.5)/n;B(x+r(-.03,.03),G-.02,z,1.62+r(-.06,.06),.09,.27,(DECK,PLANK,'96643a')[i%3])
@@ -133,9 +170,19 @@ def foundry():
         # Furnace mouth
         B(-.30,G+.50,.45,1.02,1.0,.12,DARKST)
         for a in np.linspace(0,pi,9):B(-.30+.47*cos(a),G+.72+.36*sin(a),.53,.17,.17,.12,PALE)
-        face('ff8a22',v(-.70,G+.06,.525),v(.10,G+.06,.525),v(.10,G+.74,.525),v(-.70,G+.74,.525),wind=LAVA);face('ffc44a',v(-.62,G+.72,.53),v(.02,G+.72,.53),v(-.14,G+1.0,.53),v(-.46,G+1.0,.53),wind=GLOW)
+        # A vault of fire: the brick glows from the bottom, coal lies heaped in the mouth. hearths.gd adds the flames.
+        arch_=[(-.70,.05),(.10,.05),(.10,.72),(.02,.90),(-.13,1.02),(-.30,1.06),(-.47,1.02),(-.62,.90),(-.70,.72)];hot=lambda y:(255,118+70*max(0,1-y/.5),30+40*max(0,1-y/.5)) if y<.3 else (235-130*min(1,(y-.3)/.7),88-58*min(1,(y-.3)/.7),24)
+        for i in range(1,len(arch_)-1):q=[arch_[0],arch_[i],arch_[i+1]];vface([v(a_,G+h_,.518) for a_,h_ in q],[hot(h_) for _,h_ in q],GLOW)
+        for i in range(8):x_=-.66+.105*i;rod(v(x_,G+.02,.56),v(x_,G+.20,.60),.016,'2b2830',4)
+        B(-.30,G+.20,.60,.86,.03,.04,'2b2830')
+        for i in range(17):x_=-.62+.075*(i%9)+r(-.02,.02);y_=G+.09+.085*(i//9)+r(-.01,.02);lump(v(x_,y_,.55+.03*(i%2)),(.062,.055,.05),'3a2226' if i%3 else 'ff9a32',7)
+        k_=[m for m in range(len(geo.colors)) if geo.colors[m][0]>215 and geo.colors[m][1]<175 and geo.colors[m][2]<75 and geo.colors[m][3]==0]
+        for m in k_:geo.colors[m]=geo.colors[m][:3]+bytes([GLOW])
         # Melt runs down a gutter into a cannon mould
-        face('ff9a2e',v(-.42,G+.09,.55),v(-.20,G+.09,.55),v(-.12,G+.07,1.22),v(-.34,G+.07,1.22),wind=LAVA)
+        P_=[(v(-.31,G+.10,.60),.20),(v(-.28,G+.085,.90),.19),(v(-.23,G+.07,1.24),.20)]
+        for i in range(2):
+            (p0,w0),(p1,w1)=P_[i],P_[i+1]
+            for j in range(4):vface([p0+X*w0*(j/4-.5),p0+X*w0*((j+1)/4-.5),p1+X*w1*((j+1)/4-.5),p1+X*w1*(j/4-.5)],[(j*64,i*9,0),(j*64+63,i*9,0),(j*64+63,i*9+9,40),(j*64,i*9+9,40)],MELT)
         for s in(-1,1):B(-.27+.15*s,G+.09,.88,.05,.12,.66,DARKST)
         B(-.24,G+.08,1.32,.72,.14,.26,'5b4a42');face('ffc24a',v(-.54,G+.155,1.26),v(.06,G+.155,1.26),v(.06,G+.155,1.38),v(-.54,G+.155,1.38),wind=GLOW)
         # Chimney
@@ -168,7 +215,8 @@ def tavern():
         for q in(-1.0,1.02):lump(v(q,G+.92,1.26),(.07,.09,.07),'ffc45a',7)
         rod(v(-.62,G+2.1,-.3),v(-.62,G+2.95,-.3),.16,'9b8f86',6,.14)
 def nature():
-    isle(1.5,.55,4.75,.86,seed=2,sx=1.24)
+    land([(-.45,.55,4.55),(1.5,.55,4.75),(3.5,.55,4.55)],.79,seed=2,wob=.10,paths=[[(-.9,-1.2),(-.9,.6),(.6,1.6),(3.2,1.9),(5.2,1.6)]])
+    for k in range(26):tuft(r(-2.6,6.2),G-.06,-r(1.4,4.2),r(.12,.20),('b6e26a','9ad04e','cdf08a'))
     for x,d,s in((-2.7,1.2,1.25),(-3.3,-1.4,1.1),(6.9,2.5,1.2),(3.9,3.7,1.35),(-.9,3.9,1.3),(2.0,4.4,1.2),(5.3,4.1,1.15)):palm(x,d,G-.05,s)
     for x,d in((-1.7,-.2),(1.95,.6),(4.35,.9),(-2.4,-2.3),(6.35,1.1),(.2,1.3)):bush(x,d,G,.34)
     boulders=[(-4.3,-1.6),(-3.9,1.6),(7.4,-1.9),(7.7,.4),(7.4,2.6),(-3.2,-3.0),(6.9,-3.4)]
@@ -185,11 +233,25 @@ def base():
     for x,z,q,s in((-1.95,3.2,.3,.62),(-1.5,3.5,.9,.5),(5.2,3.42,.2,.5),(-1.72,2.62,.1,.55)):part(crate,x,-z,G,q,s)
     for x,z in((-1.05,3.3),(7.0,3.45),(6.85,3.1),(-2.1,2.55)):barrel(x,z)
     for z in(5.3,9.2):barrel(-1.45,z,s=.20)
+    # Life of a working quay: an iron ladder, coils, sacks, a hand cart, lobster pots, nets to dry
+    for q in(-1,1):rod(v(3.35+.15*q,-.3,4.46),v(3.35+.15*q,G+.22,4.46),.024,'4a4652',4);rod(v(3.35+.15*q,G+.22,4.46),v(3.35+.15*q,G+.10,4.18),.024,'4a4652',4)
+    for k in range(6):rod(v(3.20,.02+.17*k,4.46),v(3.50,.02+.17*k,4.46),.018,'5c5866',4)
+    for x,z,q in((2.60,3.66,.17),(5.72,4.02,.14),(-1.0,3.86,.16)):coil(x,G+.09,z,q)
+    for x,z,a in((4.72,3.28,0.),(4.95,3.18,.5),(4.84,3.24,1.)):y=G+.13+(.19 if a==1. else 0);lump(v(x,y,z),(.17,.12,.12),('cdb482','bfa371','d8c294')[int(a*2)],12);rod(v(x+.13,y+.05,z),v(x+.20,y+.09,z),.035,'a98a58',5,.05)
+    for x,z in((-.62,3.62),(-.62,3.30)):
+        for k in range(5):a=pi*k/4;[rod(v(x-.20*cos(a),G+.04+.22*sin(a),z+.12*q),v(x-.20*cos(a+pi/4),G+.04+.22*sin(a+pi/4),z+.12*q),.016,'b98149',4,caps=False) for q in(-1,0,1)] if k<4 else None
+        for k in range(4):a=pi*(k+.5)/4;rod(v(x-.20*cos(a),G+.04+.22*sin(a),z-.14),v(x-.20*cos(a),G+.04+.22*sin(a),z+.14),.012,'8d7a5a',3,caps=False)
+    with at(5.75,-3.30,G+.02,.35):
+        B(0,.24,0,.66,.05,.38,PLANK);[B(0,.33,.18*q,.66,.12,.03,DECK) for q in(-1,1)];[rod(v(-.32,.26,.13*q),v(-.80,.30,.15*q),.022,DECK,4) for q in(-1,1)];rod(v(.18,.15,-.24),v(.18,.15,.24),.025,TIMBER,5)
+        for q in(-.24,.24):[rod(v(.18+.15*cos(k*tau/9),.15+.15*sin(k*tau/9),q),v(.18+.15*cos((k+1)*tau/9),.15+.15*sin((k+1)*tau/9),q),.024,TIMBER,4,caps=False) for k in range(9)];[rod(v(.18,.15,q),v(.18+.14*cos(k*pi/3),.15+.14*sin(k*pi/3),q),.014,PLANK,3) for k in range(6)]
+        for k in range(7):lump(v(-.22+.12*(k%4),.33+.08*(k//4),-.08+.13*(k%2)),(.075,.07,.075),('ff9a3a','f0b53a')[k%2],7)
     # A rowing boat pulled up by the pier, nets on a rack
     with at(-2.5,-4.95,.02,1.45,.62):skiff()
     islet()
 def islet():
-    isle(8.25,-4.35,1.32,.80,True,seed=5)
+    land([(8.25,-4.35,1.34)],.74,True,seed=5,wob=.06,step=.42)
+    for a in range(9):tuft(8.25+.85*cos(a*2.4),.74,4.35+.85*sin(a*2.4),r(.12,.18),('b6e26a','9ad04e','cdf08a'))
+    bush(7.65,-3.85,.76,.22);bush(8.95,-3.95,.76,.18)
     # Footbridge from the quay
     for i in range(8):t=(i+.5)/8;B(6.55+.92*t,G-.05+.16*sin(pi*t),3.72+.28*t,.13,.07,.62,(PLANK,DECK)[i%2])
     for s in(-1,1):
@@ -200,7 +262,7 @@ def beacon():
     x,z,y=8.25,4.4,.80
     for a in np.arange(4)*pi/2+.78:rod(v(x+.42*cos(a),y,z+.42*sin(a)),v(x+.16*cos(a),y+1.75,z+.16*sin(a)),.055,TIMBER,5)
     B(x,y+1.78,z,.62,.07,.62,PLANK);rod(v(x,y+1.80,z),v(x,y+2.02,z),.14,'41404c',8,.22)
-    for i in range(5):a=i*1.26;rod(v(x+.09*cos(a),y+2.0,z+.09*sin(a)),v(x+.04*cos(a),y+2.42-.05*(i%2),z+.04*sin(a)),.08,('ffb03a','ff7a2a')[i%2],5,.01,wind=GLOW)
+    rod(v(x,y+1.98,z),v(x,y+2.05,z),.20,'ff8a2a',8,wind=GLOW);[lump(v(x+.12*cos(i*1.26),y+2.05,z+.12*sin(i*1.26)),(.06,.05,.06),'3a2a2a',7) for i in range(5)]
 def tower():
     x,z,y=8.25,4.4,.80
     rod(v(x,y-.1,z),v(x,y+.32,z),.62,DARKST,12,.56);n=7
@@ -266,11 +328,10 @@ def bake():
         T=np.concatenate([t0,ground[0][far]]);C=np.concatenate([c0,ground[1][far]]);sc=light_keep(T,C,len(t0));write('haven_'+name,*sc)
     return sh,got
 def light_keep(T,C,k):
-    """light() slices long faces first. They are cut already, so the first k stay the first k."""
+    """The neighbours throw their shade, but only the first k faces are kept."""
     real=W.slice_long;W.slice_long=lambda t,c,most=.8:(t.astype('f'),c)
-    try:t,c=light(T.astype('f'),C,0,trim=False)
+    try:return light(T.astype('f'),C,0,trim=False,own=k)
     finally:W.slice_long=real
-    return t[:k],c[:k]
 def shelf(sh,got):
     """Shore distance and the shadow on the water round home_center, painted into shelf.png."""
     f=ART/'shelf.png';im=np.asarray(Image.open(f)).astype(float).copy();n=len(im);u=96/n;cx,cz=-15.54,2.13;R=15.

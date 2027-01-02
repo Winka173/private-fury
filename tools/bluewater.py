@@ -69,25 +69,7 @@ for j,col in enumerate(['168994','78402b','435775','9bd9f0','522f39','513c62','0
     rod((0,1.79,.12),(0,1.79,.41),.28,brass,10)
     rod((0,1.79,.42),(0,1.79,.45),.19,trim,8)
     save('blue_gate'+str(j))
-# Tapered cetaceans. Tail movement is weighted by distance from the shoulders.
-for idx in range(3):
-    fish=idx==2
-    back=['37769a','203b52','195363'][idx]
-    def point(x,w,t):
-        return v(x,w*cos(t),w*.89*sin(t))
-    rings=[(-1.31,.035),(-1.1,.069),(-.52,.166),(.1,.31),(.48,.325),(.75,.243),(1.,.058)]
-    for (a,w),(b,W) in zip(rings,rings[1:]):
-        for i in range(10):
-            t=i*tau/10
-            u=(i+1)*tau/10
-            face(back if cos(t+.31)>-.35 else ('f1cf48' if fish else 'cbe6df'),point(a,w,t),point(a,w,u),point(b,W,u),point(b,W,t))
-    if idx==0:rod((.76,-.085,0),(1.23,-.074,0),.121,back,8,.045)
-    for s in [-1,1]:
-        face(back,v(-.88,0,0),v(-1.32,0,s*.44),v(-1.24,.024,0))
-        face(back,v(.36,0,s*.19),v(-.34,-.2,s*.67),v(-.08,-.1,s*.19))
-        lump(v(.689,.021,s*.234),(.045,.048,.034),ink)
-        face(back,v(-.45,.16,0),v(-.34,.59,0),v(.11,.26,.047*s))
-    save('blue_swim'+str(idx))
+# Whale, dolphin and fish: tools/swimmers.py
 for s in [-1,1]:
     face('ffffef',v(-.29,0,0),v(.17,.04,0),v(.07,.14,s*.57),v(-.12,.15,s*.59))
     face('d5e3e8',v(.07,.14,s*.57),v(-.12,.15,s*.59),v(-.19,.02,s*.96))

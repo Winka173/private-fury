@@ -1,6 +1,7 @@
 extends SceneTree
 # The models alone, from the angle of the fight camera and from the side: tmp/look.png. Arguments: kinds (all if none).
 # S/godot --resolution 540x960 --path game --script ../tools/foes_look.gd -- croc eel
+var CELL=int(OS.get_environment("CELL")) if OS.get_environment("CELL") else 420
 func _initialize():call_deferred("run")
 func run():
     var g=load("res://fury/main.tscn").instantiate()
@@ -9,7 +10,7 @@ func run():
     g.set_process(false)
     await process_frame
     var stage=SubViewport.new()
-    stage.size=Vector2i(420,420)
+    stage.size=Vector2i(CELL,CELL)
     stage.own_world_3d=true
     stage.render_target_update_mode=SubViewport.UPDATE_ALWAYS
     root.add_child(stage)
@@ -24,7 +25,7 @@ func run():
     cam.far=90.
     var kinds=Array(OS.get_cmdline_user_args())
     if kinds.is_empty():kinds=["flyer","croc","volt","breaker","spitter","lantern","siren","eel","angler","comet","owl","chime","foe_mine","foe_floe","foe_orb","deep47_mine"]
-    var sheet=Image.create(420*mini(7,kinds.size()),420*2*ceili(kinds.size()/7.),false,Image.FORMAT_RGBA8)
+    var sheet=Image.create(CELL*mini(7,kinds.size()),CELL*2*ceili(kinds.size()/7.),false,Image.FORMAT_RGBA8)
     for i in kinds.size():
         var kind=kinds[i]
         var node
@@ -48,7 +49,7 @@ func run():
             await RenderingServer.frame_post_draw
             var shot=stage.get_texture().get_image()
             shot.convert(Image.FORMAT_RGBA8)
-            sheet.blit_rect(shot,Rect2i(0,0,420,420),Vector2i(420*(i%7),420*(k+2*int(i/7))))
+            sheet.blit_rect(shot,Rect2i(0,0,CELL,CELL),Vector2i(CELL*(i%7),CELL*(k+2*int(i/7))))
         node.queue_free()
         await process_frame
     sheet.save_png(ProjectSettings.globalize_path("res://../tmp/look.png"))

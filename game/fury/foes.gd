@@ -1165,7 +1165,7 @@ static func rig(g,head,model):
     mat.set_shader_parameter("grain",preload("res://art/atlas_noise.png"))
     mat.set_shader_parameter("seam",SKIN[kind].seam)
     mat.set_shader_parameter("aura",SKIN[kind].aura)
-    head.mesh=g.models.make_mesh("titan_"+kind)
+    head.mesh=g.models.make_mesh(("low_" if kind in ["siren","croc"] and not g.ui.desktop and g.tiers.level<2 else "")+"titan_"+kind)
     head.material_override=mat
     head.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     head.extra_cull_margin=4.
@@ -1286,6 +1286,11 @@ static func swim(g,boat,body,dt,light,frozen):
             for side in [-1.,1.]:g.surface.stamp(boat.p+Vector2(-.2,side*1.5).rotated(boat.dir)*size,Vector2.from_angle(boat.dir),wide,1.5*size,4.,.40)
         elif kind=="eel":
             for at in [2.2,0.,-2.2]:g.surface.stamp(boat.p+Vector2.from_angle(boat.dir)*at*size,Vector2.from_angle(boat.dir),wide,1.4*size,4.,.38)
+        elif kind=="croc":
+            # Foam at the shoulders, and a wake the tail beats from side to side.
+            var fast=clampf(speed/4.,.35,1.)
+            for side in [-1.,1.]:g.surface.stamp(boat.p+Vector2(.9,side*.85).rotated(boat.dir)*size,Vector2.from_angle(boat.dir+side*.5),wide*.7,.55*size,5.,.55*fast)
+            g.surface.stamp(boat.p+Vector2(-3.4,.9*sin(body.beat-2.5)).rotated(boat.dir)*size,Vector2.from_angle(boat.dir),wide*1.1,1.3*size,7.,.80*fast)
         elif kind!="owl" and (kind!="flyer" or body.lift<.5):g.surface.stamp(boat.p,Vector2.from_angle(boat.dir),wide*1.2,wide,5.,.38)
 
 # For a picture: set the drives by hand.
@@ -1305,6 +1310,9 @@ static func paint(g,body,light,dying,pain,ice):
         "ray":mat.set_shader_parameter("flap",Vector4(.62*left,body.beat,body.lift*1.1-1.5*dying,1.))
         "eel":mat.set_shader_parameter("flap",Vector4(body.sway,body.beat,body.lift*left,2.))
         "flyer":mat.set_shader_parameter("flap",Vector4(1.,body.beat,maxf(body.lift,smoothstep(0.,.15,dying))*(1.-smoothstep(.3,.7,dying)),3.))
+        "siren":
+            mat.set_shader_parameter("flap",Vector4(1.,body.beat,body.glow*left,5.))
+            mat.set_shader_parameter("limb",Vector4(-.67,.27,(.10+.16*sin(body.beat*(2.2+2.*body.glow)))*left,0.))
         _:mat.set_shader_parameter("flap",Vector4(body.sway*left*(.34 if kind!="comet" else .22),body.beat,0.,4.))
     if look.has("hinge"):
         var open=maxf(body.open,smoothstep(0.,.25,dying))

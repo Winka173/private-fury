@@ -18,14 +18,20 @@ uniform float rage;
 uniform float ink; // 1: still a drawing on the chart (fury/chart.gd presses it flat as well)
 uniform float own; // how much of the colour is light of its own
 // The small ones of fury/foes.gd have no bones. x size of the beat, y where in it, z a lift of its own, w who:
-// 1 a ray, 2 an eel (the whole body runs in waves), 3 a shoal (every fish by itself), 4 a body with a tail.
+// 1 a ray, 2 an eel (the whole body runs in waves), 3 a shoal (every fish by itself), 4 a body with a tail, 5 the siren: 1 her playing arm, 2 what sways from the hip, 3 her fluke.
 uniform vec4 flap=vec4(0.);
 // Parts on a hinge: x and y of the hinge, how far part 1 swings up, how far part 2 swings down. Part 3 bobs.
 uniform vec4 limb=vec4(0.);
 varying vec3 world;
 varying flat float stuff;
 varying flat float part;
+#ifdef COLLECTOR
+varying vec3 place;
+#endif
 void vertex(){
+#ifdef COLLECTOR
+    place=VERTEX;
+#endif
     float id=floor(COLOR.a*42.5+.5);
     stuff=floor(id*.25+.01);
     part=id-stuff*4.;
@@ -38,7 +44,33 @@ void vertex(){
         // The lids of the owl: limb.xy is the way off the eye, limb.z how far.
         if(flap.w<1.5 && part>.5 && part<1.5)VERTEX.xy+=limb.xy*limb.z;
     }
-    if(flap.w>1.5){
+    if(flap.w>4.5){
+        vec2 hip=vec2(-.64,.84);
+        if(part>.5&&part<1.5){
+            vec2 arm=VERTEX.xz-limb.xy;
+            VERTEX.xz=limb.xy+vec2(arm.x*cos(limb.z)-arm.y*sin(limb.z),arm.x*sin(limb.z)+arm.y*cos(limb.z));
+        }
+        if(part>.5&&part<2.5){
+            float tall=VERTEX.y-hip.y;
+            if(stuff>.5&&stuff<1.5){
+                // Hair runs in slow waves and rises while she sings.
+                float d=max(0.,2.35-VERTEX.y);
+                VERTEX.z+=.13*d*sin(flap.y*1.1-d*2.6)+VERTEX.z*.30*d*flap.z;
+                VERTEX.x-=.05*d*(1.+sin(flap.y*.9-d*2.1))+.34*d*flap.z;
+                VERTEX.y+=.26*d*d*flap.z;
+            }
+            // One breath: the chest fills, then she leans over the strings.
+            float chest=exp(-pow((VERTEX.y-1.45)*3.2,2.));
+            VERTEX.x+=.030*chest*sin(flap.y*.9);
+            float lean=-.085*sin(flap.y*.45)+.20*flap.z;
+            VERTEX.xy=hip+vec2((VERTEX.x-hip.x)*cos(lean)-tall*sin(lean),(VERTEX.x-hip.x)*sin(lean)+tall*cos(lean));
+            VERTEX.z+=tall*.10*sin(flap.y*.45+1.);
+        }else{
+            // The tail lifts from the lip of the shell, the fluke follows.
+            float free=max(0.,VERTEX.x-1.55)*step(.5,1.-step(2.35,abs(VERTEX.z)*2.));
+            if(part>2.5||stuff<.5&&VERTEX.y>.45&&COLOR.g>COLOR.r)VERTEX.y+=free*(.16*sin(flap.y*.7)+.12*flap.z)+(part>2.5?.34*max(0.,VERTEX.x-2.5)*sin(flap.y*.7-.9):0.);
+        }
+    }else if(flap.w>1.5){
         if(part>.5&&part<2.5){
             float turn=part<1.5?limb.z:-limb.w;
             vec2 arm=VERTEX.xy-limb.xy;
@@ -87,11 +119,45 @@ void fragment(){
     float gloss=pow(max(0.,dot(n,normalize(sun+eye))),26.);
     vec3 col=COLOR.rgb;
     vec3 lit=mix(vec3(.70,.71,.79),vec3(.86,.855,.87),n.y*.5+.5)+vec3(.46,.415,.330)*lam+vec3(.15,.15,.16)*max(0.,dot(n,eye)); // the last term: he faces the viewer, so the front never goes dull
+#ifdef COLLECTOR
+    // An old man's hands over the sea: the candle of the study from the right, the cold window from the left, and never white.
+    float key=max(0.,dot(n,normalize(vec3(.60,.74,.42))));
+    float window=max(0.,dot(n,normalize(vec3(-.72,.62,.12))));
+    lit=vec3(.36,.32,.36)+vec3(.54,.45,.33)*key+vec3(.13,.18,.24)*window;
+    float facing=max(0.,dot(n,eye));
+    vec4 fine=texture(grain,place.xz*.55+place.yy*vec2(.31,.17));
+    if(stuff<.5){
+        col=pow(col,vec3(1.35))*vec3(.96,.86,.80);
+        col*=.90+.16*fine.g;
+        // Veins under the skin, spots of age, blood where light goes through the edge of a finger
+        float vein=1.-smoothstep(.0,.055,abs(texture(grain,place.xz*.13+place.yy*.05).r-.5));
+        col=mix(col,col*vec3(.74,.80,.94),vein*.40);
+        col*=1.-.22*smoothstep(.70,.80,texture(grain,place.zx*.42+.3).a);
+        lit+=vec3(.20,.045,.02)*smoothstep(.0,.28,key)*(1.-smoothstep(.28,.62,key));
+    }else if(stuff<1.5){
+        if(dot(col,vec3(.33))>.58){
+            // Lace: a net of knots, open between them
+            vec2 net=vec2(atan(place.z,place.y)*9.,place.x*9.);
+            float knot=sin(net.x)*sin(net.y);
+            col=mix(col,col*vec3(.80,.76,.74),smoothstep(.45,.75,abs(knot)));
+            col=pow(col,vec3(1.1))*vec3(1.02,.99,.94);
+            lit+=.20;
+        }else{
+            // Velvet: dark when it faces you, a bloom of light along the turn of every fold
+            col=pow(col,vec3(1.12))*(.72+.14*fine.a)+vec3(.50,.24,.58)*pow(1.-facing,1.6)*(.24+.42*key+.20*window);
+        }
+    }else if(stuff>5.5)col=pow(col,vec3(1.3))*vec3(.98,.92,.84);
+    else if(stuff<2.5)col=col*vec3(.90,.76,.68);
+#endif
     float light=0.;
     if(stuff<1.5){
         float net=texture(grain,world.xz*.16+vec2(clock*.02,clock*.03)).r;
         col*=lit;
+#ifdef COLLECTOR
+        col+=aura*rim*.07;
+#else
         col+=aura*(net*(1.-smoothstep(0.,1.5,world.y))*.22+rim*.20)+vec3(.8,.95,1.)*gloss*.16;
+#endif
         float crack=smoothstep(.06,.0,abs(rough.g-.5))*hurt;
         col=mix(col,col*.5,hurt*.7*smoothstep(.35,.65,rough.a));
         col+=seam*crack*(.9+.4*sin(clock*5.));

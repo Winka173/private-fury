@@ -24,6 +24,7 @@ func roll(seconds,steer):
         if i%3==0:await process_frame
 
 func snap(label):
+    if OS.get_environment("BARE"):g.ui.hide()
     g.ui.queue_redraw()
     await process_frame
     await RenderingServer.frame_post_draw
@@ -163,6 +164,14 @@ func run():
         await strip(e,"shake",3,[1.5,2.,4.6],Vector2(.3,.1))
         await strip(e,"sweep",3,[1.4,2.1,2.7],Vector2(.1,.1))
         sheet("hands",6)
+    if "lens" in words:
+        var e=await king(109)
+        await strip(e,"scorch",1,[1.2],Vector2.ZERO)
+        for k in 5:
+            if g.r.has("beam"):g.r.beam.p=g.player.p+Vector2(-2.4+1.2*k,-.6)
+            await roll(.1,Vector2.ZERO)
+            await snap("lens %d"%k)
+        sheet("lens",5)
     if "last" in words or "fall" in words:
         var e=await king(109)
         e.king.act=3

@@ -15,6 +15,9 @@ W.ROUGH=.055;W.DEPTH=1.0
 W.SUN=np.array([-.62,1.,.60],"f");W.SUN/=np.linalg.norm(W.SUN)
 W.room=lambda x,d:9.
 import trinkets as T
+import wonders as N
+from carve import run,FALL,MELT
+W.FINE=.22
 import papercraft as P_
 from coast import lighthouse,treasure,crate,windmill,skiff
 KINDS=('port','village','lagoon','arch','palma','palmb')
@@ -32,7 +35,11 @@ def stack(x,d,q,h,c=None,k=5):
     """A rock tower that stands in the sea by itself."""
     also(x,d,q);spire(x,d,q*1.02,h,c,k);rock(x+q*.8,d-q*.5,q*.45,c)
 def skerry(x,d,q,h=.35,**k):also(x,d,q);land([(x,d,q)],h,seed=x,**k)
-def G(x,d):return g_(x,d)
+CONES=[]
+def G(x,d):
+    y=g_(x,d)
+    for a,b,q,h in CONES:y=max(y,float(np.interp(hypot(x-a,d-b)/q,(.0,.30,.38,.58,.8,1.),(h*.97,h*.97,h,h*.55,h*.22,0.))))
+    return y
 def who(role,path,work='walk',dress=0,face=None,lift=0.):
     """path[0] is the door people run to. One point: stands there and faces that way."""
     P=[]
@@ -43,12 +50,16 @@ def smoke(x,y,z,s=1.):p=geo.base+geo.rot@np.array([x,y,z]);D['smoke'].append([ro
 def glowing(x,d,h,reach=1.4):D['lamps'].append([round(x,2),round(-d,2),round(h,2),reach])
 def ridge_(x,y,z):p=geo.base+geo.rot@np.array([x,y,z]);D['perch'].append([round(float(q),2) for q in p])
 def perch(*q):D['perch']+=[[round(x,2),round(h,2),round(-d,2)] for x,d,h in q]
+def flame(x,y,z,s=.3,tone=None):
+    """An open fire. game/fury/hearths.gd draws it. Coal below it is the builder's affair."""
+    p=geo.base+geo.rot@np.array([x,y,z]);k=np.linalg.norm(geo.rot[:,1]);D['fires'].append([round(float(q),2) for q in p]+[round(float(s*k),3),(.5 if W.sea==5 else 0.) if tone is None else tone])
+N.flame=flame;T.flame=lambda x,y,z,s:flame(x,y,z,s,0.)
 # ------------------------------------------------------------------ small things
 def part(fn,x,d,yaw=0,s=1.,*k,y=None,**kw):
     with at(x,d,G(x,d) if y is None else y,yaw,s):fn(*k,**kw)
 def pane(x,y,z,w,h):
     B(x,y,z,w+.10,h+.10,.05,WOOD);face('c98f45',v(x-w/2,y-h/2,z+.03),v(x+w/2,y-h/2,z+.03),v(x+w/2,y+h/2,z+.03),v(x-w/2,y+h/2,z+.03),wind=GLOW);B(x,y,z+.035,.03,h,.02,WOOD)
-def house(wall='efdcb6',roof='d5553a',w=1.7,h=1.,l=1.3,foot='8f8579',beam=WOOD,smk=True,awn=None,two=False):
+def plaster(wall='efdcb6',roof='d5553a',w=1.7,h=1.,l=1.3,foot='8f8579',beam=WOOD,smk=True,awn=None,two=False):
     """Plaster, beams, tiles, lit panes. The door looks at the reader."""
     B(0,.06,0,w+.14,.26,l+.14,foot);B(0,.12+h/2,0,w,h,l,wall)
     for s in(-1,1):B(s*w/2,.12+h/2,l/2,.09,h,.07,beam)
@@ -59,6 +70,134 @@ def house(wall='efdcb6',roof='d5553a',w=1.7,h=1.,l=1.3,foot='8f8579',beam=WOOD,s
     [ridge_(q*w*.42,top+.80*l*.8,.02) for q in(-1,1)]
     if smk:B(w*.27,top+.62*l*.8,-l*.18,.22,.62,.22,foot);smoke(w*.27,top+.62*l*.8+.42,-l*.18,.42)
     if awn:awning(0,.12+h*.86,l/2,w*1.02,.52,awn)
+def door(x,y,z,w=.34,h=.66,c='6a3c22',step=None):B(x,y+h/2,z,w,h,.06,c);B(x,y+h+.03,z+.01,w+.12,.07,.08,WOOD);step and B(x,y-.28,z+.16,w+.14,.10,.26,step)
+def sheet(c,a,b,n,m,k=.10,bend=None,wind=0):
+    """A roof slope of shingles: a and b are its lower and upper edges, each two corners. bend(t) lifts it."""
+    a0,a1,b0,b1=(np.asarray(q,float) for q in(*a,*b));up=np.cross(a1-a0,b0-a0);up/=np.linalg.norm(up);up*=1 if up[1]>0 else -1;f=lambda u,t,z=0.:(a0+(a1-a0)*u)*(1-t)+(b0+(b1-b0)*u)*t+up*((bend(t) if bend else 0)+z)
+    for j in range(m):
+        for i in range(n):face(shade(c,k),f(i/n,j/m,.045),f((i+1)/n,j/m,.045),f((i+1)/n,(j+1)/m+.02),f(i/n,(j+1)/m+.02),wind=wind)
+        face(rgb(c)*.55,f(0,j/m,-.02),f(1,j/m,-.02),f(1,j/m,.045),f(0,j/m,.045))
+def crooked(wall,roof,w,h,l,foot,beam,smk,two):
+    """Storm and mist: thin, tall, leaning into the wind under a witch's roof."""
+    H_=h*(1.9 if two else 1.45);w*=.86;k=.13;B(0,.06,0,w+.2,.3,l+.2,foot)
+    c=[v(sx*w/2,.12,sz*l/2) for sx,sz in((-1,1),(1,1),(1,-1),(-1,-1))];t=[q+v(k,H_,0)+v(q[0]*.16,0,q[2]*.14) for q in c]
+    for i in range(4):face(shade(wall,.05),c[i],c[(i+1)%4],t[(i+1)%4],t[i])
+    for i in(0,1):rod(c[i],t[i],.055,beam,4)
+    rod((c[0]+t[0])/2,(c[1]+t[1])/2,.045,beam,4);rod(c[0]+Y*H_*.52,t[1]-Y*.05,.035,beam,4)
+    e=[q*v(1.24,1,1.26)-Y*.06 for q in t];r0,r1=v(k-.30,.12+H_+l*.98,0),v(k*2.2+.34,.12+H_+l*1.12,0);ben=lambda q:-.16*sin(pi*q)
+    sheet(roof,(e[0],e[1]),(r0,r1),5,5,.12,ben);sheet(roof,(e[2],e[3]),(r1,r0),5,5,.12,ben);face(wall,t[1],t[2],r1);face(wall,t[3],t[0],r0);rod(r0-X*.16,r1+X*.16,.055,rgb(roof)*.62,5);rod(r1+X*.14,r1+v(.34,.20,0),.05,rgb(roof)*.62,5,.01)
+    door(-w*.22+.03,.12,l/2+.04,.30,.62,'4a3226',foot);pane(w*.24+.04,.62,l/2+.05,.26,.34);pane(.10,.12+H_*.80,l/2+.09,.24,.34);two and pane(-.30,.12+H_*.62,l/2+.07,.20,.28)
+    # A dormer that looks out to sea
+    o=(e[0]+e[1])/2*.52+(r0+r1)/2*.48+v(.30,.06,.10);B(*o,.34,.40,.34,wall);pane(o[0],o[1]+.02,o[2]+.18,.18,.22);[face(rgb(roof)*q_,o+v(z*.27,.14,.24),o+v(0,.44,.24),o+v(0,.44,-.35),o+v(z*.27,.14,-.35)) for z,q_ in((-1,1.1),(1,.86))]
+    [ridge_(*(r0*(1-q)+r1*q+Y*.06)) for q in(.2,.8)]
+    if smk:p=v(-w*.40,.12+H_*.7,-l*.1);rod(p,p+v(-.06,.62,0),.13,foot,5,.11);rod(p+v(-.06,.62,0),p+v(.05,1.25,0),.11,foot,5,.10);smoke(*(p+v(.05,1.4,0)),.42)
+def crafted(k0):
+    """Ice sea: what hands have made since face k0. Code 1 stands still, and isle.gdshader keeps its blue shade and its cracks off it."""
+    if W.sea!=3:return
+    for k in range(k0,len(geo.colors)):
+        if geo.colors[k][3]==0:geo.colors[k]=geo.colors[k][:3]+b'\x01'
+def logs(wall,roof,w,h,l,foot,smk,two,awn):
+    """Ice: round logs, a porch, and a blanket of snow that hangs over the eaves."""
+    B(0,.03,0,w+.34,.22,l+.34,foot);n=5 if not two else 7;hh=h*(1.35 if two else 1.)/n
+    for i in range(n):
+        y=.16+hh*(i+.5);c=('b5764a','9a6038')[i%2]
+        for s in(-1,1):rod(v(-w/2-.12,y,s*l/2),v(w/2+.12,y,s*l/2),hh*.54,shade(c,.05),6);rod(v(s*w/2,y+hh*.3,-l/2-.12),v(s*w/2,y+hh*.3,l/2+.12),hh*.54,shade(c,.05),6)
+    top=.16+hh*n;rg=top+.86*l;E_=l/2+.24
+    for s in(-1,1):
+        sheet('8a5a38',(v(-w/2-.22,top-.10,s*E_),v(w/2+.22,top-.10,s*E_)),(v(-w/2-.22,rg,0),v(w/2+.22,rg,0)),4,3,.06)
+        # The snow: a thick slab with a soft edge, torn in one place
+        P=[(0,-.02),(.10,.16),(.45,.20),(.80,.18),(1.,.10)];g=lambda u,t,z:v(u*(w/2+.27),top-.10+(rg-top+.10)*t+z,s*E_*(1-t)*1.03)
+        for j,((t0,z0),(t1,z1)) in enumerate(zip(P,P[1:])):
+            for i in range(5):
+                u0,u1=-1+2*i/5,-1+2*(i+1)/5;q=lambda u,t,z:g(u,t+(.05*sin(u*7+s) if j==0 and t<.05 else 0),z);face(shade('dfeaf3' if j else 'a9cfe6',.025),q(u0,t0,z0),q(u1,t0,z0),q(u1,t1,z1),q(u0,t1,z1))
+        for i in range(6):x=-w/2+w*i/5;ln=r(.10,.30);s>0 and rod(v(x,top-.08,s*E_*1.02),v(x,top-.08-ln,s*E_*1.02),.035,'c9efff',4,.004,caps=False)
+        face('c08a58',v(s*w/2,top,-l/2),v(s*w/2,top,l/2),v(s*w/2,rg-.05,0))
+    rod(v(-w/2-.26,rg+.10,0),v(w/2+.26,rg+.10,0),.10,'f7fcff',6);door(-w*.22,.14,l/2+.12,.36,.66,'7a3f22',foot);pane(w*.22,.60,l/2+.12,.38,.34);two and pane(0,top+.22,l/2-.02,.24,.24)
+    [ridge_(q*w*.42,rg+.18,0) for q in(-1,1)]
+    if awn:B(-w*.22,.98,l/2+.34,.7,.05,.5,rgb(awn));[rod(v(-w*.22+q*.3,.1,l/2+.54),v(-w*.22+q*.3,.96,l/2+.54),.03,WOOD,4) for q in(-1,1)]
+    if smk:B(w*.30,rg-.02,-l*.12,.28,.66,.28,'8f8f98');B(w*.30,rg+.34,-l*.12,.34,.09,.34,'f7fcff');smoke(w*.30,rg+.5,-l*.12,.46)
+def kiln(wall,roof,w,h,l,foot,smk,two,awn):
+    """Fire: a round house of black stone that shares its warmth with the mountain."""
+    q=w*.56;n=10;P=[(1.10,.0),(1.04,.34),(.98,h*.95*(1.35 if two else 1)),(1.16,h*1.0*(1.35 if two else 1)),(.80,h*1.42*(1.25 if two else 1)),(.34,h*1.80*(1.2 if two else 1)),(.26,h*2.25*(1.15 if two else 1))];C_=[foot,wall,rgb(roof)*.7,roof,rgb(roof)*.86,'57434a']
+    for k,((a,y0),(b,y1)) in enumerate(zip(P,P[1:])):
+        for i in range(n):t,u=(i+.5*(k%2)*0)*tau/n,(i+1)*tau/n;g=lambda t_,r_,y:v(r_*q*cos(t_),.06+y,r_*q*.94*sin(t_));face(shade(C_[k],.09),g(t,a,y0),g(u,a,y0),g(u,b,y1),g(t,b,y1))
+    y=.06+P[-1][1];rod(v(0,y-.02,0),v(0,y+.06,0),q*.30,DARK,8);rod(v(0,y+.03,0),v(0,y+.075,0),q*.18,'ff8a2a',7,wind=GLOW);smoke(0,y+.15,0,.55)
+    for i in range(n):t=(i+.5)*tau/n;i%2==0 and rod(v(1.02*q*cos(t),.06,1.0*q*sin(t)),v(1.0*q*cos(t),P[2][1],.94*q*sin(t)),.05,DARK,4)
+    z=q*.94;B(-.30,.42,z*.86,.46,.80,.34,foot);door(-.30,.10,z*.86+.18,.30,.58,'5a2f22');pane(.36,.62,z*.90,.28,.30);two and pane(.0,P[2][1]-.28,z*1.0,.26,.26)
+    if awn:awning(-.30,.92,z*.86+.16,.9,.50,awn)
+    ridge_(q*.5,.06+P[4][1],q*.2);ridge_(-q*.5,.06+P[4][1],q*.2)
+def whitehouse(wall,roof,w,h,l,foot,two):
+    """Temple: lime-washed cubes, an outside stair, a blue dome or a roof garden."""
+    B(0,.05,0,w+.16,.24,l+.16,foot);B(0,.12+h*.52,0,w,h*1.04,l,wall);B(0,.12+h*1.06,0,w+.10,.10,l+.10,'cdbd98');D_=rgb(roof)[2]>rgb(roof)[0];x=w*.20 if two else 0.;yy=.17+h*1.06
+    for s in(-1,1):B(s*(w/2-.03),yy+.10,0,.08,.16,l+.06,wall)
+    B(0,yy+.10,-l/2+.03,w,.16,.08,wall)
+    if two or D_:
+        q=min(w,l)*.36;B(x,yy+.22,-.04,q*2.1,.44,q*2.1,wall);two and pane(x,yy+.24,-.04+q*1.07,.24,.26);o=v(x,yy+.44,-.04);n=9;c=roof if D_ else '2f9fb0'
+        for k,(a,b) in enumerate(((1.,.90),(.90,.62),(.62,.0))):
+            for i in range(n):t,u=i*tau/n,(i+1)*tau/n;g=lambda t_,r_:o+v(r_*q*cos(t_),q*.92*(1-r_*r_)**.5,r_*q*sin(t_));face(shade(c,.05),g(t,a),g(u,a),g(u,b),g(t,b))
+        rod(o+Y*q*.9,o+Y*(q*.9+.26),.03,'e0b04a',5);lump(o+Y*(q*.9+.28),(.06,.06,.06),'f0c050',7);ridge_(*(o+Y*(q*.9+.34)))
+    if not D_ or two:
+        # Roof garden: a pergola with vines
+        px=-w*.26 if two else 0.
+        for a in(-1,1):
+            for b in(-1,1):rod(v(px+a*.34,yy,b*.36+.06),v(px+a*.34,yy+.56,b*.36+.06),.03,'e8dcc0',5)
+        for i in range(5):B(px-.36+.18*i,yy+.58,.06,.05,.05,.95,'b98a58');N.leafy(v(px-.36+.18*i,yy+.62,.3-.12*i),.15,('4fa87c','6cc294','8fd8a8','f27a9a'),9,i,.34,core=False)
+    for i in range(6):B(w/2+.16,.06+.16*i*h/1.,l/2-.10-.15*i,.30,.12+.32*i*h*.5,.16,'d8cbae')
+    door(-w*.22,.12,l/2+.02,.34,.66,'2f7f9a',foot);pane(w*.22,.66,l/2+.01,.26,.34);B(w*.22,.44,l/2+.10,.38,.08,.14,'b0683f');[lump(v(w*.22-.12+.12*i,.52,l/2+.12),(.06,.06,.05),('f2648a','ffd25a','f2648a')[i],7) for i in range(3)]
+    ridge_(-w*.4,yy+.24,l*.2)
+def shellhouse(wall,roof,w,h,l,foot,two):
+    """Abyss: somebody moved into the shells of something large. A spiral with a door."""
+    k=9;n=9;s=w*.60;c=(rgb(roof),rgb(roof)*1.22,rgb(wall)*.92);pr=None;tall=1.25 if two else 1.
+    for j in range(k+1):
+        t=j/k;q=s*(1-t)**.80*(1.+.10*(j%2));o=v(.34*s*sin(t*5.5)*t,.06+(h*1.95*tall)*t,-.24*s*t);ring=[o+v(q*cos(a+t*2.2),.10*s*sin(a+t*2.2)*(1-t),q*.92*sin(a+t*2.2)) for a in np.arange(n)*tau/n]
+        if pr:
+            for i in range(n):face(shade(c[j%3],.06),pr[i-1],pr[i],ring[i],ring[i-1])
+        pr=ring
+    for i in range(7):a=i*tau/7+.4;rod(v(s*1.0*cos(a),.0,s*.92*sin(a)),v(s*1.28*cos(a),-.10,s*1.2*sin(a)),.11,foot,5,.04)
+    z=s*.90;B(-.02,.36,z*.94,.60,.74,.26,rgb(wall)*.86);rod(v(-.02,.72,z*.82),v(-.02,.72,z*1.09),.31,rgb(wall)*.80,9);door(-.02,.04,z*1.08+.02,.32,.60,'2a1f4d');pane(.50*s,h*.72,z*.72,.20,.24);pane(-.50*s,h*.86,z*.66,.18,.22);two and pane(.16,h*1.25,z*.50,.18,.22)
+    for a,hh in((.5,.5),(2.6,.35),(3.7,.6)):rod(v(s*1.12*cos(a),0,s*1.0*sin(a)),v(s*1.2*cos(a),hh,s*1.06*sin(a)),.07,'8fe6ff',5,.01,wind=GLOW)
+    ridge_(.2,h*1.6*tall,0);ridge_(-.3,h*.9,.2)
+def watchhouse(wall,roof,w,h,l,foot,two):
+    """Starfall: round walls, a split copper dome, a glass on the sky."""
+    q=w*.50;n=11;hh=h*(1.30 if two else .86);rod((0,-.08,0),(0,.16,0),q*1.14,foot,n,q*1.10);rod((0,.14,0),(0,.14+hh,0),q,wall,n,q*.94,caps=False);rod((0,.14+hh,0),(0,.24+hh,0),q*1.10,'c98f3e',n);o=v(0,.24+hh,0)
+    for a,b in((1.,.88),(.88,.58),(.58,.0)):
+        for i in range(n):t,u=i*tau/n,(i+1)*tau/n;g=lambda t_,r_:o+v(r_*q*cos(t_),q*.90*(1-r_*r_)**.5,r_*q*sin(t_));face('101c2c' if i==3 else shade(roof,.07),g(t,a),g(u,a),g(u,b),g(t,b))
+    for t in(3*tau/n,4*tau/n):[rod(o+v(a*q*cos(t),q*.90*(1-a*a)**.5+.02,a*q*sin(t)),o+v(b*q*cos(t),q*.90*(1-b*b)**.5+.02,b*q*sin(t)),.035,'e2b04e',4) for a,b in((1.,.88),(.88,.58),(.58,.05))]
+    m=3.5*tau/n;d_=v(cos(m),0,sin(m));rod(o+Y*q*.30+d_*q*.3,o+Y*q*.95+d_*q*1.02,.085,'c98f3e',7,.12);rod(o+Y*q*.95+d_*q*1.02,o+Y*q*.975+d_*q*1.05,.10,'aef7ff',7,wind=GLOW)
+    z=q*.98;door(-.22,.12,z*.95,.30,.62,'6a4428',foot);pane(.30,.66,z*.93,.24,.30);two and pane(.02,hh-.05,z*.98,.24,.28)
+    # A lean-to for charts and nets
+    B(-q*1.16,.34,-.04,.60,.56,.72,'8f6a48');sheet('6a7f8c',(v(-q*1.16-.38,.60,.38),v(-q*1.16-.38,.60,-.46)),(v(-q*.86,.98,.38),v(-q*.86,.98,-.46)),3,3);ridge_(0,o[1]+q*.95,0)
+def pagoda(wall,roof,w,h,l,foot,two):
+    """Sky: two light roofs with turned-up corners, paper windows, a bell."""
+    B(0,.04,0,w+.36,.18,l+.36,foot);B(0,.16,0,w+.18,.10,l+.18,'fff0de');y=.20
+    for k,(s,hh) in enumerate(((1.,h*.86),(.62,h*.62),(.40,h*.46))[:3 if two else 2]):
+        a,b=w*s*.5,l*s*.5;B(0,y+hh/2,0,a*1.84,hh,b*1.84,wall)
+        for p in(-1,1):
+            for q in(-1,1):rod(v(p*a,y,q*b),v(p*a,y+hh,q*b),.05,'a8643c',5)
+        top=y+hh;e=.34*(.72+.28*s);last=k==(2 if two else 1);u,t=(a+e,b+e),((a*.10,.02) if last else (a*.66,b*.66));rise=.52*l if last else .36
+        C_=lambda p,q,f:v(p*(u[0]*(1-f)+t[0]*f),top-.04+rise*f**1.45+.20*(1-f)**3*(abs(p)*abs(q)),q*(u[1]*(1-f)+t[1]*f))
+        for sd in range(4):
+            for i in range(4):
+                i0,i1=-1+i*.5,-1+(i+1)*.5
+                for f0,f1,kk in((0,.38,1.06),(.38,.72,.97),(.72,1.,.90)):
+                    g=(lambda i_,f:C_(i_,1,f)) if sd==0 else (lambda i_,f:C_(1,-i_,f)) if sd==1 else (lambda i_,f:C_(-i_,-1,f)) if sd==2 else (lambda i_,f:C_(-1,i_,f));face(shade(roof,.05)*kk,g(i0,f0),g(i1,f0),g(i1,f1),g(i0,f1))
+        for p in(-1,1):
+            for q in(-1,1):P_=[C_(p,q,f)+Y*.02 for f in(0,.38,.72,1.)];[rod(m0,m1,.032,'f0c050',4,caps=False) for m0,m1 in zip(P_,P_[1:])];rod(P_[0],P_[0]+v(p*.10,.14,q*.10),.03,'f0c050',4,.005)
+        if k==0:door(-w*.20,.20,l/2+.02,.34,.60,'a8643c');pane(w*.22,.66,l/2+.01,.36,.34)
+        elif k==1:pane(0,y+hh*.5,b*.92+.01,.26,.24)
+        y=top+rise*(.62 if not last else 1.)
+    rod(v(0,y-.05,0),v(0,y+.30,0),.045,'f0c050',5,.01);lump(v(0,y+.08,0),(.09,.07,.09),'f0c050',7);ridge_(0,y+.32,0);ridge_(w*.5,.2+h*.95,l*.3)
+def house(wall='efdcb6',roof='d5553a',w=1.7,h=1.,l=1.3,foot='8f8579',beam=WOOD,smk=True,awn=None,two=False):
+    """Every sea builds in its own way; the door always looks at the reader."""
+    z=W.sea
+    if z in(2,5):crooked(wall,roof,w,h,l,foot,beam,smk,two)
+    elif z==3:k=len(geo.colors);logs(wall,roof,w,h,l,foot,smk,two,awn);crafted(k)
+    elif z==4:kiln(wall,roof,w,h,l,foot,smk,two,awn)
+    elif z==6:whitehouse(wall,roof,w,h,l,foot,two)
+    elif z==7:shellhouse(wall,roof,w,h,l,foot,two)
+    elif z==8:watchhouse(wall,roof,w,h,l,foot,two)
+    elif z==9:pagoda(wall,roof,w,h,l,foot,two)
+    else:plaster(wall,roof,w,h,l,foot,beam,smk,awn,two)
 def awning(x,y,z,w,o,c):
     n=6
     for i in range(n):a=x-w/2+w*i/n;face(c if i%2 else 'fff3d8',v(a,y,z),v(a+w/n,y,z),v(a+w/n,y-.22,z+o),v(a,y-.22,z+o),wind=8)
@@ -78,18 +217,17 @@ def roundhut(wall='d9a066',roof='e0b45a',s=1.,stilts=0.):
         for q in(-1,1):
             for t in(-1,1):rod(v(q*.62*s,-.5,.12+t*.62*s),v(q*.62*s,stilts,.12+t*.62*s),.06,WOOD,5)
 def lampost(x,d,h=1.15,c='ffc45a',reach=1.5,y=None):
-    y=G(x,d) if y is None else y;rod(v(x,y-.1,-d),v(x,y+h,-d),.045,DARK,5);B(x,y+h+.02,-d,.22,.05,.22,DARK);rod(v(x,y+h+.05,-d),v(x,y+h+.25,-d),.085,c,6,.10,wind=GLOW);rod(v(x,y+h+.25,-d),v(x,y+h+.38,-d),.16,DARK,6,.02);glowing(x,d,y+h,reach)
+    y=G(x,d) if y is None else y;k=len(geo.colors);rod(v(x,y-.1,-d),v(x,y+h,-d),.045,DARK,5);B(x,y+h+.02,-d,.22,.05,.22,DARK);rod(v(x,y+h+.05,-d),v(x,y+h+.25,-d),.085,c,6,.10,wind=GLOW);rod(v(x,y+h+.25,-d),v(x,y+h+.38,-d),.16,DARK,6,.02);glowing(x,d,y+h,reach);crafted(k)
 def torch(x,d,c='ffb04a',h=.95):
-    y=G(x,d);rod(v(x,y-.1,-d),v(x,y+h,-d),.05,WOOD,5,.07);lump(v(x,y+h+.14,-d),(.10,.17,.10),c,8)
-    for m in range(len(geo.colors)-1,-1,-1):
-        if tuple(geo.colors[m][:3])!=tuple(np.clip(rgb(c),0,255).astype('u1')):break
-        geo.colors[m]=geo.colors[m][:3]+bytes([GLOW])
-    glowing(x,d,y+h+.1,1.5)
+    """An iron basket on a pole."""
+    y=G(x,d);rod(v(x,y-.1,-d),v(x,y+h-.06,-d),.05,WOOD,5,.06);rod(v(x,y+h-.10,-d),v(x,y+h-.04,-d),.09,DARK,7);rod(v(x,y+h-.04,-d),v(x,y+h+.09,-d),.07,'3a3034',7,.125,caps=False);rod(v(x,y+h-.02,-d),v(x,y+h+.07,-d),.10,c,7,wind=GLOW)
+    for i in range(4):a=i*pi/2+.5;rod(v(x+.10*cos(a),y+h,-d+.10*sin(a)),v(x+.14*cos(a),y+h+.15,-d+.14*sin(a)),.014,DARK,3,caps=False)
+    flame(x,y+h+.07,-d,.30);glowing(x,d,y+h+.1,1.5)
 def fire_(x,d):
     y=G(x,d)
     for i in range(7):a=i*tau/7;lump(v(x+.24*cos(a),y+.04,-d+.24*sin(a)),(.08,.07,.08),'7a7078',7)
-    for i in range(4):a=i*1.6;rod(v(x+.10*cos(a),y,-d+.10*sin(a)),v(x,y+.46-.06*i,-d),.08,('ffb03a','ff7a2a')[i%2],5,.01,wind=GLOW)
-    glowing(x,d,y+.3,1.6);D['smoke'].append([x,y+.45,-d,.30])
+    for i in range(4):a=i*1.6;rod(v(x+.20*cos(a),y+.02,-d+.20*sin(a)),v(x-.06*cos(a),y+.16,-d-.06*sin(a)),.045,'4a2c1c',5)
+    rod(v(x,y+.01,-d),v(x,y+.07,-d),.15,'ff8a2a',7,.10,wind=GLOW);flame(x,y+.08,-d,.34);glowing(x,d,y+.3,1.6);D['smoke'].append([x,y+.45,-d,.30])
 def fence(path,c='a5713f',h=.34):
     P=shore.dense(path,.46);P=[v(x,G(x,d),-d) for x,d in P]
     for p in P:rod(p-Y*.05,p+Y*h,.035,c,4)
@@ -150,7 +288,7 @@ def pier(kind='boats',c='ffc45a'):
     for i in range(n):z=z0+(z1-z0)*(i+.5)/n;B(r(-.02,.02),.34,z,.92+r(-.05,.05),.08,.21,(PLANK,'96643a','a5713f')[i%3])
     for s in(-1,1):
         for z in np.linspace(z0+.4,z1-.1,4):rod(v(s*.46,-.4,z),v(s*.46,.66,z),.07,WOOD,6)
-    if kind=='deck':B(0,.34,R+1.75,2.5,.09,1.3,PLANK);[rod(v(s*1.15,-.4,R+q),v(s*1.15,.36,R+q),.07,WOOD,5) for s in(-1,1) for q in(1.2,2.3)];kegs_at=[(-.9,2.05),(.95,1.35)];[barrel(x,R+z,y=.38,s=.17) for x,z in kegs_at];lampost(1.05,-(R+2.2),.9,c,1.6,y=.36);rod(v(-.75,.38,R+1.5),v(-1.15,.95,R+2.7),.018,PLANK,4,.008);D['folk'].append({'role':'hand','dress':D['dress'][0],'work':'idle','face':pi/2,'path':[[-.72,round(R+1.6,2),.38]]})
+    if kind=='deck':[B(-1.25+.25*i+.125+r(-.01,.01),.34+r(-.008,.008),R+1.75,.235,.08,1.3+r(-.07,.07),('a5713f','96643a','b98149','8d5c36')[int(W.rng.integers(4))]) for i in range(10)];[B(0,.27,R+1.75+q,2.45,.08,.10,WOOD) for q in(-.45,.45)];[rod(v(s*1.18,.34,R+q),v(s*1.18,.62,R+q),.055,WOOD,5) for s in(-1,1) for q in(1.2,2.3)];[rod(v(s*1.15,-.4,R+q),v(s*1.15,.36,R+q),.07,WOOD,5) for s in(-1,1) for q in(1.2,2.3)];kegs_at=[(-.9,2.05),(.95,1.35)];[barrel(x,R+z,y=.38,s=.17) for x,z in kegs_at];lampost(1.05,-(R+2.2),.9,c,1.6,y=.36);rod(v(-.75,.38,R+1.5),v(-1.15,.95,R+2.7),.018,PLANK,4,.008);D['folk'].append({'role':'hand','dress':D['dress'][0],'work':'idle','face':pi/2,'path':[[-.72,round(R+1.6,2),.38]]})
     else:
         lampost(.40,-(z1-.12),.9,c,1.6,y=.36)
         for q,z,yaw in((-1,R+1.35,1.5),(1,R+1.75,1.66)):
@@ -162,7 +300,9 @@ def aglow(k):
 def beacon(x,d):
     """Every sea builds the light of its harbour in its own way."""
     y=G(x,d);z=W.sea;t=0.
-    def burn(h,q,c,k=9):rod(v(x+t,h,-d),v(x+t,h+q*2,-d),q,c,k,q*.8,wind=GLOW)
+    def burn(h,q,c,k=9):
+        if z in(3,9,2):rod(v(x+t,h,-d),v(x+t,h+q*2,-d),q,c,k,q*.8,wind=GLOW)
+        else:rod(v(x+t,h,-d),v(x+t,h+.10,-d),q*1.1,c,k,q*.9,wind=GLOW);flame(x+t,h+.08,-d,q*1.9)
     if z==0:k=len(geo.colors);part(lighthouse,x,d,0,.50);aglow(k);t=0.;top=y+2.9
     elif z==1: # a watchtower of trunks
         for a in np.arange(4)*pi/2+.78:rod(v(x+.62*cos(a),y-.1,-d+.62*sin(a)),v(x+.36*cos(a),y+2.4,-d+.36*sin(a)),.08,WOOD,5)
@@ -206,45 +346,42 @@ def beacon(x,d):
     D['light']=[round(x+t,2),round(-d,2),round(top,2)];perch((x+t,d,top+.7))
 def cone(x,d,r0,h):
     """A small cone with a burning mouth."""
-    n=16;a=np.arange(n)*tau/n;pr=None
+    CONES.append((x,d,r0,h));n=16;a=np.arange(n)*tau/n;pr=None
     for k,(w,y) in enumerate(((1.,.0),(.8,h*.22),(.58,h*.55),(.38,h),(.29,h*.95),(0,h*.9))):
         q=[v(x+r0*w*(1+.08*sin(5*t))*cos(t),y+(r(-.06,.06) if 0<k<4 else 0),-d-r0*w*(1+.08*sin(5*t))*sin(t)) for t in a]
         if pr:
-            for i in range(n):hot=k>3 or (k in(1,2,3) and i in(11,12));face('ff8a22' if hot else shade(('3b2d33','4a353c','2f2530')[i%3],.1),pr[i-1],pr[i],q[i],q[i-1],wind=LAVA if hot else 0)
+            for i in range(n):hot=False;face('ff8a22' if hot else shade(('3b2d33','4a353c','2f2530')[i%3],.1),pr[i-1],pr[i],q[i],q[i-1],wind=LAVA if hot else 0)
         pr=q
-    D['smoke'].append([x,h*.95,-d,.85]);glowing(x,d,h*.9,1.6)
+    meltpool(x,d,r0*.30,h*.97);D['smoke'].append([x,h*.95,-d,.85]);glowing(x,d,h*.9,1.6)
 STILL=140
+def meltpool(x,d,q,y):
+    """A lake of fire: bright in the middle, skinned over at the shore. Red carries the heat."""
+    n=24;a=np.arange(n)*tau/n;f=lambda w,i:v(x+q*w*(1+.07*sin(3*a[i])+.05*sin(5*a[i]+1))*cos(a[i]),y+.05*(w>.97),-d-q*w*(1+.07*sin(3*a[i])+.05*sin(5*a[i]+1))*sin(a[i]));P=((1.,5),(.84,60),(.55,125),(.0,175))
+    for (w,h),(u,k) in zip(P,P[1:]):
+        for i in range(n):N.vface([f(w,i-1),f(w,i),f(u,i),f(u,i-1)],[(h,0,0),(h,0,0),(k,0,0),(k,0,0)],LAVA)
+    for i in range(11):t=i*2.4;e=q*(.96 if i%3 else .52)*r(.9,1.06);rock(x+e*cos(t),d+e*sin(t),r(.13,.26),'2c1e22',y=y-.10,wet=False)
 def pool(x,d,q,y,c='39c9c4',edge='c9f6ee',code=STILL,wob=.06):
     n=22;a=np.arange(n)*tau/n;f=lambda w,i:v(x+q*w*(1+wob*sin(3*a[i])+wob*.5*sin(5*a[i]+1))*cos(a[i]),y,-d-q*w*(1+wob*sin(3*a[i])+wob*.5*sin(5*a[i]+1))*sin(a[i]))
     for i in range(n):face(edge,f(1,i-1),f(1,i),f(.84,i),f(.84,i-1),wind=code);face(c,f(.84,i-1),f(.84,i),v(x,y,-d),wind=code)
-def cascade(x,d,y0,x2,d2,y1,w=.7,c='c9f6ff',code=FLOW):
-    """Falling water, or lava, from a lip down to a lower point."""
-    a=v(x,y0,-d);b=v(x2,y1,-d2);u=b-a;e=unit(np.cross(u,Y))*w*.5;pr=None
-    for t in np.linspace(0,1,8):
-        p=a+v(u[0]*(1-(1-t)**2),u[1]*t*t,u[2]*(1-(1-t)**2))+Y*.05;cur=[p+e*q*(1+.2*t) for q in(-1,-.3,.35,1)]
-        if pr:
-            for i in range(3):face(c,pr[i],pr[i+1],cur[i+1],cur[i],wind=code)
-        pr=cur
-def stream(path,w=.4,c='c9f6ff',code=FLOW):
-    P=[v(x,G(x,d)+.05,-d) for x,d in shore.dense(path,.4)]
-    for i,(a,b) in enumerate(zip(P,P[1:])):
-        e=unit(np.cross(b-a,Y))*w*.5;f=unit(np.cross((P[i+2] if i+2<len(P) else b+b-a)-b,Y))*w*.5;face(c,a-e,a+e,b+f,b-f,wind=code)
+def fall(path,wide,code=FALL,splash=True,**k):
+    """Water, or melt, from a spring over every edge down to the end of the path. Mist and a ring of foam where it lands."""
+    L=run(path,wide,G,code,**k)
+    for p in L:
+        q=float(np.max(wide))
+        if code==FALL:
+            if splash:
+                for a in(-1,1):rock(p[0]+a*q*.72,-p[2]-.10,q*.26,y=p[1]-.08,wet=False)
+            D['smoke'].append([round(float(p[0]),2),round(float(p[1])+.10,2),round(float(p[2])+.08,2),round(q*.85,2),1])
+        else:glowing(p[0],-p[2],p[1]+.3,1.5)
+    return L
 def cliff(cs,h,y=0.,**k):return land(cs,h,True,y,**k)
 # ------------------------------------------------------------------ landmarks, one for each sea
 def turtle():
-    """Coral: a sea turtle that slept so long that palms grew on it."""
-    base([(0,0,2.5),(2.95,-.75,.85)],.30,seed=2,wob=.03)
-    for k,(w,y) in enumerate(((2.22,.32),(1.95,.95),(1.35,1.45),(.65,1.72))):
-        nxt=((1.95,.95),(1.35,1.45),(.65,1.72),(.0,1.80))[k];n=12
-        for i in range(n):
-            a,b=i*tau/n,(i+1)*tau/n;p=lambda t,q,yy:v(q*1.06*cos(t),yy,-q*sin(t));P=[p(a,w,y),p(b,w,y),p(b,nxt[0],nxt[1]),p(a,nxt[0],nxt[1])];m=sum(P)/4
-            face('e0c37a',*P);face(shade(('5f9e3a','7fb53c','4f8a3a')[(i+k)%3],.06),*[m+(q-m)*.80+v(0,.05,0)+unit(m*v(1,.8,1))*.03 for q in P])
-    lump(v(2.75,.42,.72),(.95,.52,.62),'c9b26a',18);lump(v(3.15,.55,.86),(.52,.42,.46),'d8c27c',16)
-    for s in(-1,1):lump(v(3.34,.74,.80+.26*s),(.09,.11,.07),'2a2420',8)
-    for x,d,a in((1.4,-1.95,-.7),(-1.4,-1.8,-2.3),(1.5,1.75,.8),(-1.55,1.65,2.3)):
-        with at(x,d,.12,-a):lump(v(0,.06,0),(.82,.16,.40),'c9b26a',14)
-    for x,d,s in((-.3,.5,1.05),(.5,.1,.85),(-.8,-.2,.7)):palm(x,d,1.45,s)
-    chest(1.95,-1.05,.34,.4)
+    """Coral: a sea turtle that slept so long that palms grew on it. Its head is a mesh of its own, and it still breathes."""
+    base([(0,0,2.5),(2.95,-.75,.85)],.16,seed=2,wob=.03);N.turtle();D['turtle']=[1.95,.34,.50,-.24]
+    for x,d,s in((-.3,.35,1.0),(.45,.05,.8),(-.75,-.15,.65)):palm(x,d,1.58,s)
+    bushes_=[(-.1,-.35,.20),(.85,.35,.17),(-1.,.45,.2)];[bush(x,d,1.52,q) for x,d,q in bushes_];part(treasure,.20,-.60,.3,.30,y=1.50)
+    D['perch']=[[-.9,1.45,.9],[1.2,1.3,.6],[0,1.5,.9]]
 def ziggurat(x,d,y,s=1.):
     """Jungle: a stepped pyramid with a burning altar."""
     with at(x,d,y,0,s):
@@ -254,9 +391,7 @@ def ziggurat(x,d,y,s=1.):
         for q in(-1,1):B(q*.50,1.22,1.05,.16,2.5,.20,'8c8060');lump(v(q*.50,.35,1.85),(.22,.30,.22),'b8ac84',10)
         for q in(-1,1):
             for t in(-1,1):B(q*.40,2.72,t*.28,.13,.64,.13,'a59a78')
-        B(0,3.08,0,1.15,.13,.92,'8c8060');lump(v(0,2.62,0),(.20,.26,.20),'ff9a2e',9)
-        for m in range(len(geo.colors)-3*14,len(geo.colors)):
-            if geo.colors[m][0]>240:geo.colors[m]=geo.colors[m][:3]+bytes([GLOW])
+        [B(q*.40,3.02,0,.26,.13,.86,'8c8060') for q in(-1,1)];B(0,3.03,-.34,.6,.13,.2,'8c8060');rod((0,2.38,0),(0,2.56,0),.18,DARK,8,.26);rod((0,2.52,0),(0,2.60,0),.22,'ff9a2e',8,wind=GLOW);flame(0,2.58,0,.46)
     glowing(x,d,y+2.6*s,2.6);perch((x-.4,d,y+3.15*s),(x+.4,d,y+3.15*s))
 def stormspire(x,d,y,s=1.):
     """Storm: a cracked tower that drinks lightning."""
@@ -287,16 +422,14 @@ def rotunda(x,d,y,s=1.,ruin=True):
         for q,h,c in((2.35,.14,'ece2c6'),(2.12,.28,'f6edd8'),(1.90,.40,'fff6e2')):rod(v(0,-.2,0),v(0,h,0),q,c,20,q)
         for i in range(n):
             a=i*tau/n+.31;br=ruin and i in(7,8);column(1.68*cos(a),1.68*sin(a),.38,1.0 if br else 1.75,.15,broken=br)
-        for i in range(n*2):
-            a,b=.31+i*tau/n/2,.31+(i+1)*tau/n/2
-            if ruin and 13<=i<=17:continue
-            for q0,y0,q1,y1,c in((1.88,2.28,1.88,2.58,'f4ead2'),(1.88,2.58,1.46,2.62,'f0c04e'),(1.46,2.62,1.46,2.28,'e4d8ba')):face(c,v(q0*cos(a),y0,-q0*sin(a)),v(q0*cos(b),y0,-q0*sin(b)),v(q1*cos(b),y1,-q1*sin(b)),v(q1*cos(a),y1,-q1*sin(a)))
+    N.ringbeam(x,d,y+2.28*s,s,(13,17))
+    N.fallen(x+.35*s,d-1.9*s,y+.40*s,.9*s,3);N.fallen(x-1.05*s,d-1.75*s,y+.30*s,.6*s,9)
     pool(x,d,1.18*s,y+.44*s,'35c6e0','e8fbff');crystal(x,d,y+.42*s,.42*s,'8ff4ff',4);glowing(x,d,y+1.1*s,2.4);perch((x-1.6*s,d,y+2.7*s),(x+1.6*s,d,y+2.7*s))
 def eye(x,d,y,s=1.):
     """Abyss: shards that lean over a hole with no floor. One hangs in the air."""
-    pool(x,d,1.45*s,y+.05,'0a0418','8a4cff',GLOW,.03)
+    N.maw(x,d,y,s)
     for i in range(9):
-        a=i*tau/9+.2;h=1.3+1.7*(.5+.5*sin(a+.6));p=v(x+1.85*s*cos(a),y-.1,-d-1.85*s*sin(a));t=v(x+1.05*s*cos(a),y+h*s,-d-1.05*s*sin(a));m=(p+t)*.5+v(cos(a),0,-sin(a))*.28*s
+        a=i*tau/9+.2;h=1.3+1.7*(.5+.5*sin(a+.6));h*=.62 if sin(a)<-.1 else 1.;p=v(x+1.80*s*cos(a),y-.1,-d-1.80*s*sin(a));t=v(x+1.20*s*cos(a),y+h*s,-d-1.20*s*sin(a));m=(p+t)*.5+v(cos(a),0,-sin(a))*.28*s
         rod(p,m,.34*s,shade('4a3a86',.10),5,.26*s,caps=False);rod(m,t,.26*s,shade('5a48a0',.10),5,.02,caps=False)
     c=v(x,y+1.9*s,-d)
     for q,h in((-1,.55),(1,.95)):
@@ -335,7 +468,7 @@ def jungle(k):
     T=lambda ps,s=1.1:trees(tree,ps,s,c=J);b=J
     if k=='port': # a hill of terraces
         base([(0,0,4.3),(3.6,1.7,2.3)],.5,seed=1,paths=[[(0,-3.9),(0,-1.6)],[(-2.8,-1.6),(2.6,-1.3)]]);cliff([(-.3,1.3,2.9),(2.9,1.7,1.7)],1.4,seed=2,paths=[[(-2.4,1.),(2.6,.9)]]);cliff([(-.6,2.3,1.75)],1.2,1.4,seed=4)
-        beacon(-.7,2.5);stairs(0,-1.7,0,-.7);stairs(.8,.1,.6,.9);cascade(3.9,.55,1.45,4.4,-.3,.02,.7);stream([(3.2,1.6),(3.9,.6)],.45)
+        beacon(-.7,2.5);stairs(0,-1.7,0,-.7);stairs(.8,.1,.6,.9);fall([(3.1,1.9),(3.5,1.1),(3.9,.5),(4.6,-.75)],(.34,.50,.62))
         part(house,-2.2,-1.4,.3,.95,'b98149','7f9b45',beam='4a2c1c');part(house,1.9,-1.4,-.2,.9,'a5713f','a98b4a',beam='4a2c1c',smk=False);part(roundhut,-1.9,.5,.2,.9,'8a6a45','7f9b45');part(roundhut,2.1,1.2,-.2,.95,'8a6a45','a98b4a')
         T([(-2.6,1.9),(-1.6,3.3),(.4,3.4),(1.6,2.7),(3.6,2.6),(4.9,1.6),(-3.6,-.4),(3.5,-1.2)]);pier('deck','ffb04a');torch(-.8,-3.);torch(.8,-3.);boxes(-1.5,-2.9,3);kegs(1.8,-2.8);boat(-3.,-2.6,.9)
         who('porter',[(-1.9,-2.2),(0,-2.4),(0,-3.8)],dress=18);who('woman',[(-1.6,-.3),(1.8,.4)],dress=14);who('archer',[(.3,1.7)],'idle',18,face=1.);bushes([(-1.,-1.9),(4.4,.9),(-3.9,.5),(1.1,-2.)],b);foot(9,.4)
@@ -351,9 +484,9 @@ def jungle(k):
         base([(0,0,4.),(-3.4,2.3,1.5),(3.9,-.6,1.3)],.5,seed=4,paths=[[(0,-3.7),(0,-1.2)]]);ziggurat(0,1.2,.5,1.05);T([(-3.3,.9),(-3.8,2.6),(-2.6,3.1),(2.8,2.3),(3.6,-.2),(-2.9,-1.4),(2.6,3.),(4.2,-1.)],1.15);pier('rocks')
         torch(-.9,-1.6);torch(.9,-1.6);[lump(v(q*1.6,G(q*1.6,-2.3)+.35,2.3),(.36,.48,.36),'a59a78',12) for q in(-1,1)];bushes([(-1.7,-1.2),(2.1,-1.5),(-2.4,-.3)],b);boat(-1.9,-2.9,.5,.45);who('archer',[(-.6,-2.2)],'idle',18,face=-1.4);who('archer',[(.7,-2.2)],'idle',14,face=-1.8);foot(9,.4)
     elif k=='arch': # two stacks and a rope bridge
-        base([(0,0,1.75),(3.7,.9,1.35),(2.,.45,.75)],.25,seed=5);cliff([(-.1,.1,1.5)],2.3,seed=1);cliff([(3.8,1.,1.1)],1.9,seed=2);bridge(1.05,.25,3.0,.75,.5,.35);part(roundhut,-.3,.2,.2,.85,'8a6a45','7f9b45');T([(-1.,.9),(3.9,1.4),(4.3,.7)],.95);cascade(-.6,-1.1,2.25,-.9,-1.75,.0,.55);torch(3.5,.6);who('hand',[(.5,-.2),(1.1,.25)],dress=14);foot(6,.38);glowing(0,-.5,2.6,1.2)
+        base([(0,0,1.75),(3.7,.9,1.35),(2.,.45,.75)],.25,seed=5);cliff([(-.1,.1,1.5)],2.3,seed=1);cliff([(3.8,1.,1.1)],1.9,seed=2);bridge(1.05,.25,3.0,.75,.5,.35);part(roundhut,-.3,.2,.2,.85,'8a6a45','7f9b45');T([(-1.,.9),(3.9,1.4),(4.3,.7)],.95);fall([(-.35,-.1),(-.6,-.9),(-.95,-2.05)],(.30,.44,.55));torch(3.5,.6);who('hand',[(.5,-.2),(1.1,.25)],dress=14);foot(6,.38);glowing(0,-.5,2.6,1.2)
     elif k=='palma': # a sugarloaf
-        base([(0,0,2.),(1.8,-1.1,.8)],.3,seed=2);cliff([(-.2,.3,1.45)],1.7,seed=3);cliff([(-.35,.5,.95)],1.5,1.7,seed=6);T([(-.3,.6),(-.9,.3),(.5,.1),(.9,.8)],.95);cascade(-.1,-.35,3.15,.05,-.95,1.7,.4);cascade(.1,-1.05,1.7,.2,-1.65,.02,.55);palm(1.7,-1.,.3,.9);foot(5,.34)
+        base([(0,0,2.),(1.8,-1.1,.8)],.3,seed=2);cliff([(-.2,.3,1.45)],1.7,seed=3);cliff([(-.35,.5,.95)],1.5,1.7,seed=6);T([(-.3,.6),(-.9,.3),(.5,.1),(.9,.8)],.95);fall([(-.20,.35),(-.14,-.2),(.02,-.9),(.14,-1.35),(.36,-2.3)],(.24,.34,.46,.54,.66));palm(1.7,-1.,.3,.9);foot(5,.34)
     else: # bones of something that came ashore
         base([(0,0,1.7),(1.9,.35,1.15),(-1.5,-.7,.7)],.35,seed=7);ribs(.7,.15,.32,.78,.18);palm(-.9,.9,.3,1.15);T([(-1.4,-.6)],.8);bushes([(1.9,1.),(-.4,-1.)],b,.34);foot(5,.32)
 def storm(k):
@@ -383,7 +516,7 @@ def ice(k):
     elif k=='village': # a bay with a frozen floor
         base([(0,0,3.5),(-3.3,-1.4,1.8),(3.,2.2,1.9),(4.8,3.4,1.1)],.5,seed=1,paths=[[(0,-3.1),(0,-.7),(2.8,2.)],[(0,-.7),(-3.1,-1.3)]]);cliff([(3.1,2.5,1.4),(4.7,3.4,.8)],1.2,seed=3);berg(-1.5,2.,1.2,3.4,4);berg(-.2,2.5,.9,2.2,7);H(-1.6,.6,.25,1.05,awn='e2453a');H(1.4,.4,-.2,.95);H(-3.2,-1.,.4,.8)
         for x,d in((1.5,-1.6),):
-            y=G(x,d);[lump(v(x,y+h,-d),(q,q,q),'f7fcff',14) for q,h in((.36,.25),(.26,.70),(.18,1.04))];rod(v(x+.14,y+1.04,-d+.1),v(x+.2,y+1.02,-d+.42),.05,'ff8a3a',5,.01);rod(v(x,y+1.18,-d),v(x,y+1.38,-d),.13,DARK,7);rod(v(x,y+1.17,-d),v(x,y+1.2,-d),.22,DARK,8)
+            y=G(x,d);k0=len(geo.colors);[lump(v(x,y+h,-d),(q,q,q),'f7fcff',14) for q,h in((.36,.25),(.26,.70),(.18,1.04))];rod(v(x+.14,y+1.04,-d+.1),v(x+.2,y+1.02,-d+.42),.05,'ff8a3a',5,.01);rod(v(x,y+1.18,-d),v(x,y+1.38,-d),.13,DARK,7);rod(v(x,y+1.17,-d),v(x,y+1.2,-d),.22,DARK,8);crafted(k0)
         N([(2.6,2.6),(3.5,3.1),(4.7,3.5),(-4.2,-1.3),(-3.8,-2.4),(2.7,-.6)]);pier('deck');lampost(-.8,-2.4);lampost(2.1,1.);who('hand',[(-1.3,-.2),(0,-.9),(2.4,1.6)],dress=13);who('woman',[(1.2,-.3),(.9,-1.5)],dress=6);foot(5,.4,W3);fence([(-2.6,-2.4),(-1.4,-2.2),(-.9,-1.5)],'8a5a34')
     elif k=='lagoon': # the frozen galleon
         base([(0,0,3.6),(3.5,.9,1.4),(-3.3,1.2,1.2)],.45,seed=2);icebound(0,1.,.35,1.15);N([(3.3,1.4),(3.9,.6),(-3.4,1.5),(-2.4,-1.3)]);part(roundhut,1.9,-1.8,-.2,.9,'dcefff','f7fcff');lampost(1.,-2.4);fire_(.2,-2.2);pier('rocks');crystal(-1.4,-1.9,.45,.5,'8fe9ff',4);who('gunner',[(1.5,-2.4),(.6,-2.3)],dress=6);foot(6,.42,W3);perch((0,1.,2.4))
@@ -400,13 +533,13 @@ def ice(k):
 def fire(k):
     Q='4a3238';dead=lambda ps,s=1.1:trees(deadtree,ps,s,c='2c2024');L='ff8a2a';H=lambda x,d,q,s=.95,rf='7d3a2c',**kw:part(house,x,d,q,s,'8f6a5a',rf,foot=Q,beam='2a1c1e',**kw)
     if k=='port': # wharf under a ridge that glows
-        base([(0,0,3.7),(-3.4,1.6,1.9),(3.2,2.1,1.9),(-5.,.1,1.05)],.5,seed=2,paths=[[(0,-3.4),(0,-.8),(-1.8,-.4)],[(0,-.8),(2.,-.4)]],track='5a4644');cliff([(-3.2,1.9,1.5),(-.6,2.6,1.4),(1.4,2.7,1.2),(3.2,2.3,1.4)],1.9,seed=3);cone(.2,2.6,1.35,3.4);stream([(-.0,1.5),(.3,.6),(1.,-.2),(3.2,-1.2)],.42,'ff8a22',LAVA)
+        base([(0,0,3.7),(-3.4,1.6,1.9),(3.2,2.1,1.9),(-5.,.1,1.05)],.5,seed=2,paths=[[(0,-3.4),(0,-.8),(-1.8,-.4)],[(0,-.8),(2.,-.4)]],track='5a4644');cliff([(-3.2,1.9,1.5),(-.6,2.6,1.4),(1.4,2.7,1.2),(3.2,2.3,1.4)],1.9,seed=3);cone(.2,2.6,1.35,3.4);fall([(.16,2.35),(.10,1.9),(.14,1.2),(.3,.5),(1.,-.25),(2.3,-.75),(3.5,-1.7)],(.34,.42,.48,.54,.54,.5,.42),MELT,lift=.09)
         beacon(-5.,.1);H(-1.9,-.3,.25,1.,awn='ff8a2a');H(2.6,.2,-.3,.85,'6b2d28');dead([(-3.4,2.),(3.3,2.6),(-3.2,-1.3)]);pier('deck',L);torch(-.8,-2.9,L);torch(.8,-2.9,L);kegs(-1.8,-2.2,4);boxes(1.7,-2.4,2);who('smith',[(-1.7,-1.2)],'hammer',10,face=.3);who('porter',[(2.2,-.7),(0,-1.1),(0,-3.1)],dress=10);B(-1.45,G(-1.4,-1.2)+.12,1.2,.34,.24,.22,DARK);foot(10,.46,Q,1.4)
     elif k=='village': # split by a river of fire
-        base([(0,0,3.3),(3.9,1.2,2.1),(-3.,2.1,1.4),(2.7,2.5,1.4)],.6,seed=6,track='5a4644',paths=[[(-.3,-3.),(-.3,-.6),(-1.6,.4)]]);cliff([(2.7,2.6,1.3),(4.3,1.8,1.2)],1.7,seed=1);cascade(2.6,1.45,2.2,2.3,.8,.7,.6,'ff8a22',LAVA);stream([(2.3,.9),(1.9,0.),(2.1,-1.),(2.4,-2.3)],.55,'ff8a22',LAVA);bridge(1.35,-.9,2.75,-.6,.55,-.15);H(-1.6,.5,.25,1.);H(-.2,1.9,0,.9,'6b2d28',two=True);H(4.,-.1,-.3,.8,'6b2d28');glowing(2.1,-.6,.8,2.4)
+        base([(0,0,3.3),(3.9,1.2,2.1),(-3.,2.1,1.4),(2.7,2.5,1.4)],.6,seed=6,track='5a4644',paths=[[(-.3,-3.),(-.3,-.6),(-1.6,.4)]]);cliff([(2.7,2.6,1.3),(4.3,1.8,1.2)],1.7,seed=1);fall([(2.7,2.3),(2.55,1.5),(2.2,.7),(1.9,0.),(2.1,-1.),(2.4,-2.5)],(.40,.55,.66,.66,.60,.5),MELT);bridge(1.35,-.9,2.75,-.6,.55,-.15);H(-1.6,.5,.25,1.);H(-.2,1.9,0,.9,'6b2d28',two=True);H(4.,-.1,-.3,.8,'6b2d28');glowing(2.1,-.6,.8,2.4)
         dead([(-3.4,2.2),(3.,3.1),(4.9,1.4)]);pier('boats',L);torch(-1.,-2.4,L);torch(1.2,-1.6,L);kegs(-2.2,-1.2);who('hand',[(-1.3,-.3),(.3,-.9),(1.3,-.9)],dress=10);who('woman',[(-.3,-.7),(-.3,-2.8)],dress=16);foot(9,.46,Q,1.5)
     elif k=='lagoon': # a broken crater with a lake of fire
-        base([(0,0,3.9),(-3.7,1.6,1.4),(3.6,1.9,1.4)],.5,seed=7);cs=[(-2.4,.2,1.25),(-1.9,1.9,1.4),(0,2.8,1.5),(1.9,2.,1.4),(2.5,.3,1.2)];cliff(cs,2.2,seed=2,wob=.16);cliff([(-1.8,2.2,.9),(-.2,3.,1.05),(1.6,2.4,.8)],1.1,2.2,seed=5);pool(0,.35,1.75,.72,'ff8a22','ffb04a',LAVA);stream([(0,-1.1),(.3,-2.),(1.,-3.7)],.75,'ff8a22',LAVA);glowing(0,.3,1.3,3.2);D['smoke']+=[[0,1.,-.8,.75]];cascade(-.3,1.75,2.1,-.2,1.3,.75,.5,'ff8a22',LAVA)
+        base([(0,0,3.9),(-3.7,1.6,1.4),(3.6,1.9,1.4)],.5,seed=7);cs=[(-2.4,.2,1.25),(-1.9,1.9,1.4),(0,2.8,1.5),(1.9,2.,1.4),(2.5,.3,1.2)];cliff(cs,2.2,seed=2,wob=.16);cliff([(-1.8,2.2,.9),(-.2,3.,1.05),(1.6,2.4,.8)],1.1,2.2,seed=5);meltpool(0,.35,1.85,.70);fall([(0,-.9),(.22,-2.),(1.,-3.9)],(.95,.80,.72,.5),MELT);glowing(0,.3,1.3,3.2);D['smoke']+=[[0,1.,-.8,.75]];fall([(-.35,2.9),(-.3,1.9),(-.2,1.1)],(.42,.6,.7),MELT)
         dead([(-3.6,1.7),(3.7,1.9),(-1.9,-2.4)]);pier('rocks');stack(5.2,-.3,.55,1.8,Q);torch(-1.6,-2.6,L);who('hand',[(-1.9,-1.9)],'idle',10,face=.8);foot(9,.48,Q,1.5);perch((-.2,3.,3.4))
     elif k=='arch': # steps of basalt that walk into the sea
         base([(0,0,1.8),(2.2,-.8,1.15),(3.8,-1.6,.8),(-1.8,.9,1.)],.3,seed=3)
@@ -418,7 +551,7 @@ def fire(k):
                 h=max(.25,2.5-.62*(x+1.4)-.25*abs(d-.3)+r(-.28,.28));rod(v(x,-.1,-d),v(x,h,-d),.235,shade(('4a3a44','5a4650','3d3039')[(i+j)%3],.08),6)
         crack(.3,-1.5,.32,1.4,.3);torch(3.8,-1.6,L);foot(5,.36,Q,1.4);perch((-1.6,.6,2.8),(-.6,.2,2.5))
     elif k=='palma': # a young volcano
-        base([(0,0,2.),(1.6,-1.2,.8)],.4,seed=2);cone(-.1,.3,1.6,2.9);stream([(.2,-.9),(.6,-1.5),(1.5,-1.7)],.4,'ff8a22',LAVA);dead([(-1.4,-.6)],.8);foot(6,.36,Q,1.4)
+        base([(0,0,2.),(1.6,-1.2,.8)],.4,seed=2);cone(-.1,.3,1.6,2.9);fall([(-.08,-.08),(-.02,-.5),(.18,-1.1),(.6,-1.6),(1.7,-2.1)],(.30,.34,.42,.46,.40),MELT,lift=.09);fall([(-.45,.45),(-.9,.40),(-1.4,.1),(-1.75,-.3)],(.24,.26,.30,.16),MELT,lift=.09);dead([(-1.4,-.6)],.8);foot(6,.36,Q,1.4)
     else: # black fangs
         base([(0,0,1.4),(1.8,.55,1.),(-1.7,-.5,.95)],.45,seed=5)
         for x,d,h,q in((0,.2,3.,.55),(1.7,.7,2.2,.45),(-1.6,-.4,1.9,.42),(.8,-.3,1.4,.32),(-.8,.5,1.7,.36),(2.4,.3,1.1,.28)):
@@ -435,11 +568,11 @@ def ghost(k):
     elif k=='village': # a chapel, and a causeway to its dead
         base([(0,0,3.4),(-5.4,.8,1.9),(-3.6,.5,.7)],.5,seed=3,paths=[[(0,-3.1),(0,-.6),(-3.4,.5),(-5.3,.8)]],dome=.3)
         with at(.9,1.3,G(.9,1.3),-.1):
-            house('a3aea2','4d6660',1.5,1.25,1.9,Q,'3a4440',False);B(-.95,1.25,.4,.72,2.5,.72,'98a398');rod(v(-.95,2.5,.4),v(-.82,4.0,.35),.56,'4d6660',4,.03);pane(-.95,1.9,.77,.2,.34);B(-.81,4.15,.35,.05,.34,.05,'c9d6c4');B(-.81,4.2,.35,.22,.05,.05,'c9d6c4')
+            plaster('a3aea2','4d6660',1.5,1.25,1.9,Q,'3a4440',False);B(-.95,1.25,.4,.72,2.5,.72,'98a398');rod(v(-.95,2.5,.4),v(-.82,4.0,.35),.56,'4d6660',4,.03);pane(-.95,1.9,.77,.2,.34);B(-.81,4.15,.35,.05,.34,.05,'c9d6c4');B(-.81,4.2,.35,.22,.05,.05,'c9d6c4')
         perch((0,1.6,4.));graves([(-6.3+.72*(i%4)+r(-.08,.08),.1+.75*(i//4)) for i in range(11)]);fence([(-6.5,-.5),(-5.3,-.9),(-4.2,-.2)],'3a4440');dead([(-6.4,1.9),(-4.5,2.2),(2.7,.2)]);H(2.2,-1.1,-.3,.8,'5d7a6d');pier('rocks');lampost(-.8,-2.2,1.2,L);lampost(-3.6,.1,1.1,L);lampost(-5.5,-.3,1.1,L)
         who('captain',[(.2,.0),(-3.4,.5),(-5.2,.7)],dress=11);who('woman',[(0,-1.),(0,-2.8)],dress=11);foot(9,.42,Q)
     elif k=='lagoon': # the skull
-        base([(0,0,3.8),(-3.6,-1.3,1.4),(3.4,1.6,1.6)],.4,seed=5,paths=[[(0,-3.4),(0,-1.)]]);skullrock(-.2,.9,1.05,'8f9a90','86ffae');glowing(-.2,-.6,2.4,2.6);graves([(-3.9,-1.),(-3.2,-.9),(-3.5,-1.8),(3.,1.3),(3.8,1.4)]);dead([(3.4,2.1),(-2.9,.9)]);torch(-1.2,-2.,L);torch(1.2,-2.,L);pier('bar');stack(5.3,.4,.5,1.5,Q);ribs(1.9,-1.9,.35,.45,.3);who('gunner',[(.6,-1.6)],'idle',11);foot(9,.42,Q);perch((-.2,.9,4.))
+        base([(0,0,3.8),(-3.6,-1.3,1.4),(3.4,1.6,1.6)],.4,seed=5,paths=[[(0,-3.4),(0,-1.)]]);N.skull(-.2,.9,G(-.2,-.4)-.12,.98);glowing(-.2,-.6,2.4,2.6);graves([(-3.9,-1.),(-3.2,-.9),(-3.5,-1.8),(3.,1.3),(3.8,1.4)]);dead([(3.4,2.1),(-2.9,.9)]);torch(-1.2,-2.,L);torch(1.2,-2.,L);pier('bar');stack(5.3,.4,.5,1.5,Q);ribs(1.9,-1.9,.35,.45,.3);who('gunner',[(.6,-1.6)],'idle',11);foot(9,.42,Q);perch((-.2,.9,4.))
     elif k=='arch': # a ship broken across two rocks
         base([(0,0,1.7),(2.7,.4,1.15),(-2.1,-.7,.9)],.3,seed=3);wreck(1.4,.3,.25,.25,.1,1.,.42);spire(-.6,.7,.8,2.9,Q,5);spire(3.,.8,.55,1.9,Q,4);rod(v(.6,.8,-.2),v(.1,3.4,-.5),.08,'4a4540',5,.05);[face('8fa398',v(.15+.02*i,3.2-.35*i,-.45),v(1.1+.1*i,3.-.4*i,-.3),v(1.,2.5-.4*i,-.3),v(.2,2.8-.35*i,-.42),wind=30) for i in range(2)];lampost(-2.,-.7,1.,L);foot(6,.4,Q,1.2);perch((-.6,.7,2.7))
     elif k=='palma': # a small graveyard round one tree
@@ -460,15 +593,18 @@ def temple_sea(k):
         for i in range(6):[column(q*.85,-1.7+1.0*i,G(q*.85,-1.7+1.*i)-.05,1.6 if (i*3+q)%5 else .8,.15,broken=(i*3+q)%5==0) for q in(-1,1)]
         cliff([(0,4.,1.3)],.9,seed=1);trident(0,4.2,1.3,2.3,.62);glowing(0,4.,2.6,1.8);H(-2.,.6,.3,.95);H(2.1,.8,-.3,.95,'f0c04e',two=True);TP([(-2.9,-.8),(2.7,-.8),(1.5,4.4),(-1.5,4.2),(-1.9,2.1)]);bushes([(1.9,-1.4),(-1.7,-1.6),(1.6,2.3)],b);pier('deck',L);lampost(-1.5,-2.2,1.1,L);part(stall,2.,-1.7,-.2,.8,'2f9fb0',('8ff4ff','f0c04e'));who('woman',[(-1.8,-.3),(0,-.2),(0,2.8)],dress=15);who('hand',[(1.9,-.2),(0,-.6),(0,-2.8)],dress=17);foot(8,.38,M)
     elif k=='lagoon': # the round hall
-        base([(0,0,3.6),(3.6,1.4,1.5),(4.9,2.9,.9)],.4,seed=3,wob=.06,paths=[[(0,-3.3),(0,-1.4)],[(1.8,.6),(3.6,1.4)]]);cliff([(0,.6,2.7)],.7,seed=4,wob=.05);rotunda(0,.7,.72,1.);stairs(0,-2.5,0,-1.6,1.1,'f4ead2');TP([(3.7,1.9),(3.2,.6),(4.9,3.),(-2.9,-1.2)]);[column(q*2.6,-1.6,G(q*2.6,-1.6)-.05,1.3 if q>0 else .6,.16,broken=q<0) for q in(-1,1)];pier('bar');cascade(-1.9,-1.05,.75,-2.3,-1.7,.4,.5);stream([(-2.3,-1.7),(-2.7,-2.5)],.45);bushes([(-1.5,-2.3),(1.7,-2.2)],b);who('captain',[(.5,-2.2)],'idle',15);who('woman',[(1.4,-1.8),(3.,.6)],dress=17);foot(8,.38,M)
+        base([(0,0,3.6),(3.6,1.4,1.5),(4.9,2.9,.9)],.4,seed=3,wob=.06,paths=[[(0,-3.3),(0,-1.4)],[(1.8,.6),(3.6,1.4)]]);cliff([(0,.6,2.7)],.7,seed=4,wob=.05);rotunda(0,.7,.72,1.);stairs(0,-2.5,0,-1.6,1.1,'f4ead2');TP([(3.7,1.9),(3.2,.6),(4.9,3.),(-2.9,-1.2)]);[column(q*2.6,-1.6,G(q*2.6,-1.6)-.05,1.3 if q>0 else .6,.16,broken=q<0) for q in(-1,1)];pier('bar');fall([(-1.55,-.6),(-1.95,-1.1),(-2.35,-1.8),(-2.9,-2.9)],(.30,.44,.50,.55),splash=False);bushes([(-1.5,-2.3),(1.7,-2.2)],b);who('captain',[(.5,-2.2)],'idle',15);who('woman',[(1.4,-1.8),(3.,.6)],dress=17);foot(8,.38,M)
     elif k=='arch': # a gate for giants
         base([(0,0,2.4),(-2.8,-1.,.75),(2.8,-1.,.75)],.4,seed=5,wob=.05,paths=[[(0,-2.),(0,1.2)]],width=.7);cliff([(0,.6,1.55)],.35,seed=1,wob=.03)
-        for q in(-1,1):B(q*1.15,1.95,-.6,.62,2.7,.62,'f4ead2');B(q*1.15,.75,-.6,.80,.30,.80,M);B(q*1.15,3.2,-.6,.80,.16,.80,'f0c04e');column(q*2.8,-1.,.25,1.5 if q<0 else .7,.2,broken=q>0)
-        B(0,3.55,-.6,3.6,.46,.86,'f4ead2');B(0,3.84,-.6,3.9,.14,1.05,'f0c04e');face('5fe8ff',v(-.8,.75,-.6),v(.8,.75,-.6),v(.8,3.1,-.6),v(-.8,3.1,-.6),wind=FLOW);glowing(0,.3,1.8,2.2);bushes([(-1.7,-.2),(1.8,.1)],b);foot(5,.34,M);perch((-1.,.6,3.95),(1.,.6,3.95))
+        N.gate(0,.62,.62,.94);pool(0,-.30,.86,.60,'4fc4d8','eafcff');D['smoke'].append([0,.78,.02,.62,1]);D['smoke'].append([.5,.74,.06,.45,1])
+        for q in(-1,1):column(q*2.8,-1.,.25,1.5 if q<0 else .7,.2,c='d2c5a8',broken=q>0)
+        rod(v(-2.8,1.86,1.),v(-2.8,1.98,1.),.16,'8a6a3a',8,.27);rod(v(-2.8,1.94,1.),v(-2.8,2.0,1.),.22,'ffb04a',8,wind=GLOW);flame(-2.8,1.98,1.,.36,0.);glowing(-2.8,-1.,2.1,1.8);N.fallen(2.5,-.55,.42,.8,5);N.fallen(1.5,-1.75,.42,.6,11)
+        for i in range(5):part(lambda:B(0,.03,0,.95-.03*i,.08,.27,('c8bb9c','bcae8e')[i%2]),0,-1.12-.30*i,r(-.05,.05),1.)
+        glowing(0,.3,1.8,2.2);bushes([(-1.8,.35),(1.9,.4),(-1.5,-1.3)],b);foot(5,.34,M);perch((-1.,.6,4.25),(.4,.6,4.3),(-.3,.6,4.3))
     elif k=='palma': # a pool in a broken ring
         base([(0,0,2.1),(1.9,1.,.8)],.45,seed=6,wob=.06);pool(0,.1,1.0,.56,'35c6e0','e8fbff');[column(1.45*cos(a),.1+1.3*sin(a),.42,(1.7,.7,1.7,1.2,.5,1.7,1.7)[i],.16,broken=i in(1,3,4)) for i,a in enumerate(np.arange(7)*tau/7+.4)];crystal(0,.1,.55,.42,'6ff4ff',4);glowing(0,.1,1.1,1.8);TP([(1.9,1.1)],.95);foot(5,.32,M)
     else: # the sea god's fork, driven into a rock
-        base([(0,0,1.6),(1.7,-.9,.7)],.25,seed=2);cliff([(-.1,.1,1.25)],1.5,seed=2);trident(-.1,.2,1.5,2.7,.66);cascade(.5,-.8,1.5,.8,-1.4,.02,.5);bushes([(-.9,-.3),(.6,.7)],b,.34);glowing(0,0,2.6,1.6);foot(5,.32,M);perch((-.1,.2,4.6))
+        base([(0,0,1.6),(1.7,-.9,.7)],.25,seed=2);cliff([(-.1,.1,1.25)],1.5,seed=2);trident(-.1,.2,1.5,2.7,.66);fall([(.25,-.2),(.5,-.75),(.95,-1.8)],(.26,.38,.5));bushes([(-.9,-.3),(.6,.7)],b,.34);glowing(0,0,2.6,1.6);foot(5,.32,M);perch((-.1,.2,4.6))
 def abyss(k):
     S='4a3a86';A,P_,K=C[0],C[1],C[2];L='8fe6ff';H=lambda x,d,q,s=.95,rf='6a4ac0',**kw:part(house,x,d,q,s,'8d7fd0',rf,foot=S,beam='2a1f4d',smk=False,**kw)
     X=lambda x,d,s,c,n=4:crystal(x,d,G(x,d),s,c,n)
@@ -481,7 +617,7 @@ def abyss(k):
             y=G(x,d)-.2;a=v(x,y,-d);m=a+v(-l*.5,h*.55,0);t=a+v(l*1.6,h,0);rod(a,m,.52,shade(S,.1),6,.36,caps=False);rod(m,t,.36,shade('5a48a0',.1),6,.02,caps=False)
         H(-1.3,-.3,.2,.85);H(1.4,-.2,-.2,.85);X(0,1.6,1.2,K,7);glowing(0,1.6,1.8,2.6);X(-3.1,-1.9,.5,P_);X(3.2,-1.9,.5,A);pier('rocks');lampost(-.8,-2.2,1.1,L);lampost(.8,-2.2,1.1,L);who('captain',[(-1.1,-1.),(1.2,-.9)],dress=12);who('hand',[(1.,-1.),(0,-1.3),(0,-2.7)],dress=19);foot(8,.44,S,1.5)
     elif k=='lagoon': # the eye
-        base([(0,0,3.5),(-3.4,2.,1.1),(3.7,-.4,1.)],.5,seed=3,wob=.08);eye(0,.5,.5,1.25);spire(-3.4,2.1,.8,3.8,S,6);X(3.7,-.4,.9,P_,5);X(-2.6,-1.7,.5,K);X(2.2,-2.,.5,A);pier('bar');stack(4.7,2.2,.5,2.4,S);who('captain',[(-.8,-2.4)],'cheer',12,face=1.3);who('captain',[(.7,-2.4)],'cheer',19,face=1.8);foot(8,.44,S,1.5);perch((-3.4,2.1,3.6))
+        D['cut']=[(0,.5,1.25)];base([(0,0,3.5),(-3.4,2.,1.1),(3.7,-.4,1.)],.5,seed=3,wob=.08,cut=D['cut']);eye(0,.5,.5,1.25);spire(-3.4,2.1,.8,3.8,S,6);X(3.7,-.4,.9,P_,5);X(-2.6,-1.7,.5,K);X(2.2,-2.,.5,A);pier('bar');stack(4.7,2.2,.5,2.4,S);who('captain',[(-.8,-2.4)],'cheer',12,face=1.3);who('captain',[(.7,-2.4)],'cheer',19,face=1.8);foot(8,.44,S,1.5);perch((-3.4,2.1,3.6))
     elif k=='arch': # an arch that split, and what grew in the gap
         base([(0,0,1.9),(2.8,.8,1.3)],.4,seed=4)
         for q,o in((1,0),(-1,2.9)):
@@ -524,14 +660,14 @@ def starfall(k):
         base([(0,0,1.65),(1.8,.4,.9)],.38,seed=6);P([(-.5,.5),(.3,.8),(.1,-.1),(1.8,.5)],1.15);R(-.9,-.8,.7);R(1.,-.7,.55);R(2.3,-.1,.45);fallen(-.9,.2,.42);glowing(-.9,-.8,.5,1.2);foot(5,.32,S,1.2)
 def sky(k):
     S='d8cbbf';L='ffe1a0';A='ffd25e';H=lambda x,d,q,s=.95,rf='d97a9a',**kw:part(house,x,d,q,s,'fff4e6',rf,foot='d8c6b8',beam='c79a5a',smk=False,**kw)
-    T=lambda ps,s=1.1:trees(blossom,ps,s);C_=lambda ps:[puff(x,d,s) for x,d,s in ps];F=lambda x,d,q,n:flowers(x,d,q,n,('ffe08a','ffffff','ff9fbe'))
+    T=lambda ps,s=1.1:trees(N.cherry,ps,s);C_=lambda ps:[puff(x,d,s) for x,d,s in ps];F=lambda x,d,q,n:flowers(x,d,q,n,('ffe08a','ffffff','ff9fbe'))
     def lit(x,d,s):k=len(geo.colors);y=G(x,d);crystal(x,d,y,s,A,5) if False else None;rod(v(x,y-.1,-d),v(x,y+1.5*s,-d),.34*s,A,6,.02,wind=GLOW);rod(v(x+.3*s,y-.1,-d+.1),v(x+.55*s,y+.8*s,-d+.1),.2*s,'fff0b8',5,.02,wind=GLOW);glowing(x,d,y+.8*s,1.5)
     if k=='port': # the last harbour, on top of the sky
         base([(0,0,3.5),(4.,1.3,1.7),(-4.,.9,1.8)],.5,seed=4,paths=[[(0,-3.2),(0,-.4),(-1.6,.5)],[(0,-.4),(3.6,1.)]],track='e6cdb6');cliff([(4.1,1.5,1.25)],1.4,seed=2);cliff([(-.3,2.1,1.5)],1.2,seed=5)
         beacon(4.1,1.6);H(-1.7,.1,.2);H(1.5,.3,-.2,.9,two=True);H(-4.1,.9,.3,.75,'e0a84a');T([(-.5,2.3),(-3.,1.7),(2.5,1.8),(-3.2,-.6)]);C_([(-2.9,-2.3,1.),(3.1,-1.5,1.1),(-5.7,0.,1.),(5.5,.4,.9)]);F(.2,1.,1.3,9)
         pier('boats',L);lampost(-.8,-2.5,1.1,L);lampost(1.,-2.5,1.1,L);boxes(-1.7,-1.6,2);stairs(2.7,.5,3.3,.9);who('captain',[(-1.4,-.5),(0,-.8),(0,-2.9)],dress=17);who('woman',[(1.4,-.4),(.2,-.9)],dress=3);who('lookout',[(3.4,.9)],'spy',6,face=.6);foot(6,.38,S,1.2)
     elif k=='village': # a cloister round a white tree
-        base([(0,0,3.5),(3.3,-1.,1.5),(-3.3,-.8,1.6)],.48,seed=2,paths=[[(0,-3.2),(0,-1.4)],[(-3.,-.8),(3.,-.9)]],track='e6cdb6');part(blossom,0,1.1,0,1.,0,0,-.05,2.1);H(-2.3,-.1,.35,.85);H(2.3,-.2,-.35,.85,'e0a84a');H(-3.7,-1.1,.5,.7,'8f7ac8')
+        base([(0,0,3.5),(3.3,-1.,1.5),(-3.3,-.8,1.6)],.48,seed=2,paths=[[(0,-3.2),(0,-1.4)],[(-3.,-.8),(3.,-.9)]],track='e6cdb6');part(N.cherry,0,1.1,0,1.,0,0,-.05,2.0,0);H(-2.3,-.1,.35,.85);H(2.3,-.2,-.35,.85,'e0a84a');H(-3.7,-1.1,.5,.7,'8f7ac8')
         for i in range(7):a=pi*(.05+.9*i/6);X_,D_=2.1*cos(a),1.3+1.5*sin(a);rod(v(X_,G(X_,D_)-.1,-D_),v(X_,G(X_,D_)+1.5,-D_),.13,'fff6e8',7,.11);B(X_,G(X_,D_)+1.55,-D_,.38,.12,.38,'e2b04e')
         C_([(-1.9,-2.9,.9),(3.9,-2.1,1.),(-4.9,-.6,.9),(1.9,3.2,1.1)]);pier('deck',L);lampost(-.8,-2.3,1.1,L);lampost(.9,-2.3,1.1,L);F(0,.6,1.6,10)
         who('woman',[(-1.9,-1.),(0,-1.5),(0,-2.8)],dress=3);who('hand',[(1.9,-1.1),(0,-1.5)],dress=17);who('captain',[(-.4,-1.)],'cheer',17,face=1.5);foot(6,.36,S,1.2)
@@ -548,7 +684,7 @@ def sky(k):
         for i in range(0,n,3):a=tau*(i+.5)/n;rod(o+v(cos(a),sin(a),0)*2.05,o+v(cos(a),sin(a),0)*2.5,.11,'fff0c0',5,.02)
         C_([(-.9,-1.1,.9),(3.4,-.4,.8)]);T([(-.6,.5)],.8);lit(2.9,.7,.5);foot(5,.34,S,1.2);perch((1.25,.5,4.4))
     elif k=='palma': # one great tree in flower
-        base([(0,0,1.75),(-1.7,.7,.85)],.35,seed=1);part(blossom,.1,.2,0,1.,0,0,-.05,1.75);T([(-1.7,.8)],.8);C_([(1.1,-1.,.8),(-1.,-1.1,.9)]);F(0,0,1.3,8);foot(4,.30,S,1.1)
+        base([(0,0,1.75),(-1.7,.7,.85)],.35,seed=1);part(N.cherry,.1,.2,0,1.,0,0,-.05,1.75,1);T([(-1.7,.8)],.8);C_([(1.1,-1.,.8),(-1.,-1.1,.9)]);F(0,0,1.3,8);foot(4,.30,S,1.1)
     else: # two trees and a piece of fallen light
         base([(0,0,1.65),(1.8,.4,.9)],.38,seed=6);T([(-.5,.6),(1.8,.5)],1.05);lit(.5,.0,.75);C_([(-1.,-.9,.9),(1.9,-.7,.8)]);F(.3,.2,1.2,7);foot(4,.30,S,1.1)
 def bottle(k):
@@ -622,11 +758,11 @@ def refine(tri,col,most=1.15):
         e=np.linalg.norm(np.roll(tri,-1,1)-tri,axis=-1);k=e.argmax(1);cut=(e.max(1)>most)&(col[:,0,3]<FLOW)&(np.abs(np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])[:,1])>.12)
         if not cut.any():break
         t,j=tri[cut],k[cut];n=np.arange(len(t));a,b,c=t[n,j],t[n,(j+1)%3],t[n,(j+2)%3];m=(a+b)*.5
-        tri=np.concatenate([tri[~cut],np.stack([a,m,c],1),np.stack([m,b,c],1)]);col=np.concatenate([col[~cut],col[cut],col[cut]])
+        tri=np.concatenate([tri[~cut],np.stack([a,m,c],1),np.stack([m,b,c],1)]);col=np.concatenate([col[~cut],*W.halves(col[cut],k[cut])])
     return tri.astype('f'),col
 def draw(z,j):
-    kind=KINDS[j];W.sea=z;W.rng=np.random.default_rng(400+z*10+j);geo.R.seed(700+z*10+j);chunks.clear();shores.clear();LAND.clear();D.clear()
-    D.update(lobes=[],lamps=[],smoke=[],folk=[],perch=[],pier=0,dress=[DRESS[z]]);SETS[z](kind);take()
+    kind=KINDS[j];W.sea=z;W.rng=np.random.default_rng(400+z*10+j);geo.R.seed(700+z*10+j);chunks.clear();shores.clear();LAND.clear();CONES.clear();D.clear()
+    D.update(lobes=[],lamps=[],smoke=[],fires=[],folk=[],perch=[],pier=0,dress=[DRESS[z]]);SETS[z](kind);take()
     return np.concatenate([c[0] for c in chunks]).astype('f'),np.concatenate([c[1] for c in chunks])
 def make(z):
     book={}
@@ -635,7 +771,7 @@ def make(z):
         # Only the fixed battle pitch and the low victory shot look at these.
         tri,col=light(*refine(tri,col),z);c=col.astype(float);k=(c[:,0,3]<FLOW);c[k,:,:3]*=LIFT[z];write('isle%d_%s'%(z,kind),tri,np.clip(c,0,255).astype('u1'))
         if not D['perch']:D['perch']=[[round(x,2),.3,round(-d,2)] for x,d,q in D['shape'][:2]]
-        book['%d_%s'%(z,kind)]={'r':D['r'],'lobes':[[round(a,2),round(-b,2),q] for a,b,q in D['lobes']],**{q:D[q] for q in('lamps','smoke','folk','perch')},**({'light':D['light']} if 'light' in D else {})}
+        book['%d_%s'%(z,kind)]={'r':D['r'],'lobes':[[round(a,2),round(-b,2),q] for a,b,q in D['lobes']],**{q:D[q] for q in('lamps','smoke','fires','folk','perch')},**({'turtle':D['turtle']} if 'turtle' in D else {}),**({'light':D['light']} if 'light' in D else {})}
     return book
 def afloat():
     """A buoy with a lamp, and what a wreck leaves behind. isle_life.gd scatters them."""
@@ -646,6 +782,7 @@ def afloat():
     rod(v(0,.55,0),v(0,.60,0),.17,'fff3d8',8);rod(v(0,.90,0),v(0,1.10,0),.09,'ffc45a',6,wind=GLOW);rod(v(0,1.10,0),v(0,1.22,0),.13,DARK,6,.02);out('isle_buoy')
     rod(v(-.62,.02,.10),v(.58,.06,-.12),.10,'8d6a48',6,.07);rod(v(.10,.06,-.05),v(.34,.22,.22),.035,'8d6a48',4,.02);B(.05,.04,.36,.86,.05,.16,'a5713f')
     rod(v(-.38,-.05,-.34),v(.02,-.02,-.46),.16,'9a5c31',9);rod(v(-.31,-.045,-.36),v(-.25,-.04,-.38),.17,DARK,9);out('isle_flotsam')
+    W.sea=0;N.turtlehead();take();tri=np.concatenate([c[0] for c in chunks]).astype('f');col=np.concatenate([c[1] for c in chunks]);chunks.clear();write('isle0_turtle',*light(tri,col,0,trim=False))
     W.sea=3;floe(0,0,.62);floe(.85,.35,.26);out('isle_floe')
     reef()
 def reef():
@@ -668,6 +805,7 @@ def reef11():
     take();tri=np.concatenate([c[0] for c in chunks]).astype('f');col=np.concatenate([c[1] for c in chunks]);chunks.clear();col=col.copy();col[...,3]=0;write('craft_reef11',tri,col)
 if __name__=='__main__':
     if not sys.argv[1:]:afloat()
+    if sys.argv[1:]==['afloat']:afloat();sys.exit()
     if sys.argv[1:]==['reef']:reef();reef9();reef10();reef11();sys.exit()
     path=ART/'shores.json';book=json.loads(path.read_text()) if path.exists() else {}
     for q in sys.argv[1:] or range(len(SETS)):book.update(make(int(q)))

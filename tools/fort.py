@@ -12,10 +12,12 @@ import shore
 from haven import gable,B,barrel,flagpole
 import haven
 from coast import crate
+from carve import carve,lay,block,hewn,rough,ball,cut,join,normals,plane,V
+W.FINE=.50
 THEME=[
- dict(sea=1,stone='dcc092',dark='ab8a5e',trim='f3e5c2',roof='c9472f',cloth='d8322e',gold='ffc24a',leaf=0),
- dict(sea=3,stone='a3b6ca',dark='6d839c',trim='f2f8fc',roof='2d62a4',cloth='2f9fd0',gold='ffe08a',leaf=1),
- dict(sea=4,stone='6a5c68',dark='433845',trim='94808c',roof='a02a30',cloth='f08a2a',gold='ffb040',leaf=2)]
+ dict(sea=1,stone='dcc092',dark='ab8a5e',trim='f3e5c2',roof='c9472f',cloth='d8322e',gold='ffc24a',leaf=0,form=0),
+ dict(sea=3,stone='a3b6ca',dark='6d839c',trim='f2f8fc',roof='2d62a4',cloth='2f9fd0',gold='ffe08a',leaf=1,form=1),
+ dict(sea=4,stone='6a5c68',dark='433845',trim='94808c',roof='a02a30',cloth='f08a2a',gold='ffb040',leaf=2,form=2)]
 T=THEME[0];META={}
 WOOD,IRON='6b4226','3a3944'
 def r(a,b):return W.rng.uniform(a,b)
@@ -35,14 +37,104 @@ def drum(x,z,y0,y1,r0,r1,n=12,row=.74,cap=True,jag=0.):
             o=r(-.035,.045);f=lambda a,q,h:v(x+(q+o)*cos(a),h,z+(q+o)*sin(a));face(stone(),f(a,q0,h0),f(b,q0,h0),f(b,q1,max(h0,hb)),f(a,q1,max(h0,ha)))
     if cap:face(shade(T['trim'],.03)*.86,*[v(x+r1*cos(a),y1-jag*.6,z+r1*sin(a)) for a in A][::-1])
 def teeth(x,z,y,q,n=8,w=.52,h=.62,t=.34,c=None):
+    if T['form']==1:
+        # Ice has grown where the merlons were.
+        for i in range(n*2):
+            a=(i+.5)*tau/n/2;H_=h*(1.9 if i%2 else 1.15)*r(.85,1.2);o=v(x+q*cos(a),y,z+q*sin(a));e=v(.22*cos(a),H_,.22*sin(a));[rod(o-Y*.1,o+e*.55,w*.42,shade(('bfe3f6','e9f8ff')[i%2],.05),5,w*.34,caps=False),rod(o+e*.55,o+e,w*.34,shade('f7fdff',.03),5,.01,caps=False)]
+        return
+    if T['form']==2:
+        # Iron tusks that bend inwards.
+        for i in range(n):
+            a=(i+.5)*tau/n;o=v(x+q*cos(a),y,z+q*sin(a));u=v(cos(a),0,sin(a));p1,p2=o+u*.22+Y*h*.8,o-u*.10+Y*h*1.9
+            with geo.at(tuple(o),a+pi/2):B(0,h*.22,0,w*1.1,h*.46,t*1.1,T['stone'])
+            rod(o,p1,w*.30,shade('4a3d48',.08),5,w*.24,caps=False);rod(p1,p2,w*.24,shade('5d4b56',.08),5,.02,caps=False)
+        return
     for i in range(n):
         a=(i+.5)*tau/n
         with geo.at((x+q*cos(a),y,z+q*sin(a)),a+pi/2):B(0,h/2,0,w,h,t,c or T['stone']);B(0,h+.04,0,w+.10,.10,t+.10,T['trim'])
+def courses(P,x,z,h=.62,w=.95,deep=.05,r_=None):
+    """Joints of a round or straight wall."""
+    y=P[:,1]/h;row=np.floor(y);a=np.abs(y-np.round(y))*h;u=(np.arctan2(P[:,2]-z,P[:,0]-x)*r_ if r_ else P[:,0])/w+.5*(row%2);b=np.abs(u-np.round(u))*w;return deep*np.clip(1-np.minimum(a,b)/.07,0,1)
+def sooted(m,n,seed=0,low=0.):
+    c=rgb(T['stone'])*np.ones((len(m),1));k=rough(m,.62,seed+3);c=c*(1+.13*k[:,None]);d=np.clip(.55*rough(m,1.5,seed+5)+.62-.16*(m[:,1]-low),0,1)*(.35+.65*(rough(m,.9,seed)>-.2));c=c*(1-.58*d)[:,None]+rgb('2a2226')*(.46*d)[:,None];fresh=(n[:,1]>.55)&(k>.25);return np.where(fresh[:,None],rgb(T['trim'])*.86,c)
+def laid(mask,at_,soot=1.,around=False):
+    """Masonry as loose blocks: mask[i,k] says which stand (i along, k up). at_(u,h,w): a place in the wall, w 0 outside, 1 inside.
+    Every open side of a stone is drawn, so a breach shows how thick the wall was."""
+    n,m=mask.shape;g=W.rng;has=lambda i,k:(0<=k<m) and ((mask[i%n,k]) if around else (0<=i<n and mask[i,k]))
+    for k in range(m):
+        o=.5*(k%2)
+        for i in range(n):
+            if not mask[i,k]:continue
+            lone=not has(i,k+1);e=g.uniform(-.05,.05);tip=g.uniform(-.10,.12) if lone else 0.;q=.03;c=stone(.10)*(1-.30*soot*g.random());P_=lambda u,h,w:at_(i+o+u,k+h+(tip*(u-.5) if h>.5 else 0),w+(e if w<.5 else -e*.5))
+            A,B_,C,D_=[P_(q,q*.5,0),P_(1-q,q*.5,0),P_(1-q,1-q*.5,0),P_(q,1-q*.5,0)],[P_(q,q*.5,1),P_(1-q,q*.5,1),P_(1-q,1-q*.5,1),P_(q,1-q*.5,1)],None,None
+            face(c,*A);face(c*.72,*B_[::-1])
+            if lone:face(c*1.16,A[3],A[2],B_[2],B_[3])
+            if not has(i-1,k):face(c*.84,A[0],A[3],B_[3],B_[0])
+            if not has(i+1,k):face(c*.84,A[1],B_[1],B_[2],A[2])
+def torn(n,m,least,seed,around=False):
+    """Which stones stand after the guns: steps, a gap or two, a tooth that held."""
+    g=np.random.default_rng(seed);t=np.arange(n)/n*tau;p=g.uniform(0,tau,3);h=least+(1-least)*(.5+.34*np.sin(t+p[0])+.20*np.sin(3*t+p[1])+.14*np.sin(5*t+p[2]));H_=np.clip(np.round(h*m+g.uniform(-.6,.6,n)),max(1,round(least*m*.6)),m).astype(int);return np.arange(m)[None]<H_[:,None]
+def heap(x,z,w,d,y,h,k,s=.45,seed=1):
+    """Its own stones, where they came to rest."""
+    g=np.random.default_rng(seed);n=11;pr=None
+    for q,t in((1.,0.),(.62,.62),(0.,1.)):
+        ring=[v(x+w*q*cos(a)*g.uniform(.88,1.1),y+h*t*g.uniform(.85,1.1),z+d*q*sin(a)*g.uniform(.88,1.1)) for a in np.arange(n)*tau/n]
+        if pr:
+            for i in range(n):face(shade(T['dark'],.14)*.82,pr[i-1],pr[i],ring[i],ring[i-1])
+        pr=ring
+    for i in range(k):
+        a=i*2.4;t=np.sqrt((i+.5)/k);px,pz=x+w*t*cos(a),z+d*t*sin(a);q=s*g.uniform(.6,1.3)
+        with geo.at((px,y+h*(1-t)+q*.12,pz),g.uniform(0,3)):block_(q*1.35,q*.72,q,stone(.14)*g.uniform(.75,1.05))
+def broken_drum(x,z,y0,y1,q,t=.55,seed=1,faces=0,fill=.5):
+    n=max(11,round(tau*q/.98));m=max(3,round((y1-y0)/.52));M=torn(n,m,.30,seed,True);hh=(y1-y0)/m
+    laid(M,lambda u,h,w:v(x+(q-t*w)*cos(u*tau/n),y0+h*hh,z+(q-t*w)*sin(u*tau/n)),around=True);heap(x,z,q-t*.8,q-t*.8,y0,(y1-y0)*fill,int(9+q*4),.34+.05*q,seed)
+def broken_wall(x0,x1,y0,tops,z,t=1.5,seed=1,faces=0):
+    hh=.50;n=max(4,round((x1-x0)/.92));m=int(np.ceil((max(tops)-y0)/hh));H_=np.interp((np.arange(n)+.5)/n,np.linspace(0,1,len(tops)),tops);M=np.arange(m)[None]<np.maximum(1,np.round((H_-y0)/hh))[:,None]
+    # Two skins of stone with their joints apart, the back one broken lower here and higher there
+    M2=np.arange(m)[None]<np.maximum(1,np.round((np.roll(H_,1)*.86+.14*H_.mean()-y0)/hh))[:,None]
+    laid(M,lambda u,h,w:v(min(x1,x0+u*(x1-x0)/n),y0+h*hh,z+t/2+.10*(1-h/m)-t*.46*w));laid(M2,lambda u,h,w:v(min(x1,x0+(u+.4)*(x1-x0)/n),y0+h*hh+.06,z-t*.04-t*.46*w));g=np.random.default_rng(seed)
+    for i in range(max(2,round((x1-x0)/2.2))):heap(x0+(i+.5)*2.2+g.uniform(-.4,.4),z+t/2+.55,1.2,.62,y0,g.uniform(.45,.9),9,.42,seed+i)
+def mountain(x,d,q,h,kind=None,n=15):
+    """Cliffs behind the bay: a table, a blade or a horn. Upright layers of rock with ledges between, paler the further off."""
+    sd=int(abs(x*13+d*7))%97;kind=sd%3 if kind is None else kind;g=np.random.default_rng(sd);sk=SKIN[W.sea];F_=T['form'];far=float(np.clip((d-10.)/16.,0,1))*.50;air=rgb(('a4bfc6','c9dcea','7a5258')[F_]);o=v(x,0,-d)
+    m=(5,6,6)[kind];A=np.arange(n)*tau/n+g.uniform(-.10,.10,n);rib=1+.13*np.where(np.arange(n)%2,1,-1)*g.uniform(.3,1.,n)+.10*np.sin(2*A+sd);flatx=(1.05,1.25,1.)[kind];flatz=(.95,.62,.95)[kind];lean=g.uniform(-.25,.25)*q+(0,0,.5*q)[kind]*g.choice([-1,1])
+    prof=(lambda t:1-.30*t,lambda t:1-.66*t**1.2,lambda t:1-.84*t**.95)[kind];Yk=np.cumsum(np.r_[0,g.uniform(.7,1.4,m)]);Yk=Yk/Yk[-1]*h
+    def ring(t,y,k,w=1.,rough_=.05):r_=q*prof(t)*w*rib*(1+g.uniform(-rough_,rough_,n));up=.10*h/m*np.sin(3*A+k*1.7);return [o+v(r_[i]*cos(A[i])*flatx+lean*max(0,y/h)**1.6,y+(up[i] if 0<y<h else (.5*up[i] if y else 0)),r_[i]*sin(A[i])*flatz) for i in range(n)]
+    paint=lambda c,j=.06:(rgb(c)*(1-far)+air*far)*g.uniform(1-j,1+j);base_=rgb(sk[4]);pr=ring(0,-.3,0,1.05)
+    for k in range(m):
+        t0,t1=k/m,(k+1)/m;c=base_*(1.,1.17,.84,1.06,.92,1.14)[(k+sd)%6];foot_=ring(t0+.02,Yk[k]+(.02 if k else -.2),k,1.,.03);lip=ring(t0+.35/m,Yk[k+1],k+1,.985,.03);last=k==m-1
+        for i in range(n):
+            if k:face(paint(sk[2] if F_==0 and k<m-1 and (i+k)%3 else ('f4fbff' if F_==1 else c*1.16),.05),pr[i-1],pr[i],foot_[i],foot_[i-1])
+            j=i-1;mid0,mid1=(foot_[j]*.45+lip[j]*.55),(foot_[i]*.45+lip[i]*.55);out=unit(np.array([cos(A[i]),0,sin(A[i])]))*q*.05*(1 if i%2 else -.6);mid1=mid1+out*0
+            face(paint(c*.94),foot_[j],foot_[i],mid1,mid0);face(paint(c*1.05),mid0,mid1,lip[i],lip[j])
+        pr=lip
+    top=sum(pr)/n+Y*(.06*h/m+(.05*h if kind==2 else 0))+v(g.uniform(-.2,.2)*q,0,0);tone_=((sk[2],sk[3]),('f9fdff','e3f1fa'),(base_*.9,base_*1.05))[F_];inner=[(a_*.5+top*.5)+v(g.uniform(-.08,.08)*q,g.uniform(-.02,.05)*h/m,g.uniform(-.08,.08)*q) for a_ in pr[::2]];k_=len(inner)
+    for i in range(n):c=inner[((i-1)//2)%k_];e=inner[(i//2)%k_];face(paint(rgb(tone_[int(g.integers(2))])*.9,.07),pr[i-1],pr[i],e);(c is not e) and face(paint(rgb(tone_[int(g.integers(2))])*.92,.07),pr[i-1],e,c)
+    for i in range(k_):face(paint(rgb(tone_[int(g.integers(2))])*.96,.07),inner[i-1],inner[i],top)
+    if F_==0 and kind!=2:
+        for i in range(5):a=i*2.4+sd;p_=top*(1-.55)+pr[int(a*3)%n]*.55;bush(p_[0],-p_[2],p_[1]-.1,q*.17,('4c9a3a','6cb23f','3f8434'))
 def collar(x,z,y,q,h=.34,n=12):rod(v(x,y,z),v(x,y+h,z),q*.90,T['dark'],n,q*1.04,caps=False);rod(v(x,y+h,z),v(x,y+h+.16,z),q*1.06,T['trim'],n)
 def slit(x,y,z,yaw=0,w=.20,h=.62,lit=False):
     with geo.at((x,y,z),yaw):B(0,0,0,w+.16,h+.16,.10,T['trim']);face('ffb648' if lit else '2a2026',v(-w/2,-h/2,.07),v(w/2,-h/2,.07),v(w/2,h/2,.07),v(-w/2,h/2,.07),wind=GLOW if lit else 0)
 def cone(x,z,y,q,h,n=10,c=None,knob=True):
-    c=c or T['roof'];L=[(1.,0),(.66,.30),(.34,.62),(.02,1.)]
+    c=c or T['roof']
+    if T['form']==1:
+        # A needle of blue ice in a collar of snow.
+        k=7;h*=1.38;L=[(1.02,-.02,'f4fbff'),(.80,.10,'f4fbff'),(.62,.16,'7fc2ea'),(.46,.48,'a9dcf6'),(.20,.80,'d8f2ff'),(.0,1.,'ffffff')]
+        for (a0,h0,c0),(a1,h1,c1) in zip(L,L[1:]):
+            for i in range(k):a,b=i*tau/k,(i+1)*tau/k;f=lambda a,t,u:v(x+q*t*cos(a+u*.6),y+h*u,z+q*t*sin(a+u*.6));face(rgb(c1)*(1.,.82,.93)[i%3]*r(.96,1.03),f(a,a0,h0),f(b,a0,h0),f(b,a1,h1),f(a,a1,h1))
+        for i in range(5):a=i*tau/5+.4;o=v(x+q*.62*cos(a),y+h*.08,z+q*.62*sin(a));rod(o,o+v(.25*cos(a),h*r(.28,.44),.25*sin(a)),q*.20,shade('bfe6fa',.06),5,.01,caps=False)
+        return
+    if T['form']==2:
+        # An iron cap with ribs over a fire that never went out.
+        L=[(1.04,0),(.94,.20),(.62,.44),(.34,.52),(.30,.86),(.40,.94)]
+        for j,((a0,h0),(a1,h1)) in enumerate(zip(L,L[1:])):
+            for i in range(n):a,b=i*tau/n,(i+1)*tau/n;f=lambda a,t,u:v(x+q*t*cos(a),y+h*u,z+q*t*sin(a));face(shade(('5a3a40','7a2f30','8e3a32','453842','5a4a54')[j],.07),f(a,a0,h0),f(b,a0,h0),f(b,a1,h1),f(a,a1,h1))
+        for i in range(n):
+            if i%2:continue
+            a=i*tau/n;P_=[v(x+q*t*1.03*cos(a),y+h*u+.02,z+q*t*1.03*sin(a)) for t,u in L[:4]];[rod(m0,m1,.06*max(1,q*.6),'2f2831',4,caps=False) for m0,m1 in zip(P_,P_[1:])];rod(P_[0],P_[0]+v(.35*q*cos(a),.42*q,.35*q*sin(a)),.09*q,'4a3d48',5,.01,caps=False)
+        rod(v(x,y+h*.90,z),v(x,y+h*.95,z),q*.34,'ff8a2a',8,wind=GLOW);return
+    L=[(1.,0),(.66,.30),(.34,.62),(.02,1.)]
     for (a0,h0),(a1,h1),k in zip(L,L[1:],(.84,1.,1.12)):
         for i in range(n):
             a,b=i*tau/n,(i+1)*tau/n;f=lambda a,t,u:v(x+q*t*cos(a),y+h*u,z+q*t*sin(a));face(rgb(c)*k*r(.92,1.06),f(a,a0,h0),f(b,a0,h0),f(b,a1,h1),f(a,a1,h1))
@@ -105,13 +197,13 @@ def land_c():
     shore.land(FRONT+MOLE+BACK,.75,cliff=True,seed=2.,step=.95,wob=.10)
     shore.land([(-10,9.5,4.6),(-5,9.6,4.9),(0,9.7,5.),(5,9.6,4.9),(10,9.5,4.6),(0,14,6)],1.9,cliff=True,y=.7,seed=5.,step=.9)
     shore.land([(-3.6,12.2,4.0),(3.6,12.2,4.0),(0,11.6,4.2)],1.5,cliff=True,y=2.5,seed=1.,step=.85)
-    for x,d,q,h in((-12.5,15.5,3.,7.),(-8.4,18.6,3.6,10.5),(-3.,20.5,3.6,13.),(3.4,20.2,3.8,12.2),(8.6,18.2,3.4,9.6),(13.,15.2,3.,7.6)):spire(x,d,q,h,None,5)
+    for x,d,q,h in((-12.5,15.5,3.,7.),(-8.4,18.6,3.6,10.5),(-3.,20.5,3.6,13.),(3.4,20.2,3.8,12.2),(8.6,18.2,3.4,9.6),(13.,15.2,3.,7.6)):mountain(x,d,q*1.12,h)
     for x,d in((-15.8,2.2),(16.,2.),(-8.,.1),(8.1,.2),(-4.4,-.1),(4.6,-.1),(-14.6,-2.4),(14.7,-2.5)):rock(x,d,r(.5,.9),tall=r(.8,1.3))
     # The stair from the gate to the upper court.
     for i in range(8):B(0,2.5+.22*i,-5.0-.36*i,2.9-.06*i,.44,.44,shade(T['trim'],.05))
     for s in(-1,1):
         for i in range(4):rod(v(s*1.62,2.5+.4*i,-4.9-.74*i),v(s*1.62,3.5+.4*i,-4.9-.74*i),.17,T['trim'],6,.13);lump(v(s*1.62,3.62+.4*i,-4.9-.74*i),(.18,.18,.18),T['gold'],7)
-    for x,d,q,h in((-17.5,13.,3.2,8.),(-21.,17.,3.6,10.),(17.8,12.6,3.2,8.4),(21.5,16.6,3.6,9.6),(-15.,20.,4.,12.5),(15.4,20.,4.,12.)):spire(x,d,q,h,None,5)
+    for x,d,q,h in((-17.5,13.,3.2,8.),(-21.,17.,3.6,10.),(17.8,12.6,3.2,8.4),(21.5,16.6,3.6,9.6),(-15.,20.,4.,12.5),(15.4,20.,4.,12.)):mountain(x,d,q*1.12,h)
     # Green among the stone, stakes and stores along the quay.
     for k,(x,d) in enumerate(((-12.9,7.6),(-13.4,10.),(-8.2,11.4),(-6.6,11.9),(6.6,11.8),(8.3,11.3),(13.,7.7),(13.5,10.2),(-14.2,4.2),(-15.9,5.6),(14.2,4.3),(16.,5.4),(-5.,14.6),(5.2,14.7),(-10.4,12.6),(10.6,12.5))):
         y=I.G(x,d)
@@ -127,7 +219,7 @@ def arm(C,side):
     for x,d,q in C[:4]:shore.land([(x+side*.9,d+.9,q*.58)],1.7+.3*(abs(x)>26),cliff=True,y=.5,seed=x,step=.9)
     for k,(x,d,q) in enumerate(C):
         X0=x+side*2.6
-        if k<4:spire(X0+side*.6,d+3.0,1.9-.15*k,5.4-.8*k,None,4)
+        if k<4:mountain(X0+side*.6,d+3.0,2.3-.15*k,5.6-.8*k,None,11)
         for j in range(5):
             a=j*1.35+k;px,pd=x-side*q*.30+cos(a)*q*.52,d-q*.30+sin(a)*q*.42;y=I.G(px,pd)
             if y<.3:continue
@@ -170,8 +262,8 @@ def towers():
             collar(x,z,5.35,2.06,.40)
         piece(n+'_a',(x,1.,z))(a);piece(n+'_b',(x,4.4,z))(b)
         def stump(x=x,z=z):
-            drum(x,z,-.2,1.1,2.35,2.15,cap=False);drum(x,z,1.1,3.0,2.02,1.9,jag=1.5,cap=False);face('2b2126',*[v(x+1.8*cos(a),1.35,z+1.8*sin(a)) for a in np.arange(10)*tau/10][::-1])
-            rubble(x,z,1.5,1.5,14,.55,1.4);rubble(x,z+2.5,2.2,.8,10,.5,.1);beam(x-.5,2.2,z+.2,2.6,.6,.7);beam(x+.7,2.,z-.2,2.2,2.2,.5)
+            broken_drum(x,z,.35,3.5,2.28,.62,int(25+x),1150)
+            rubble(x,z+2.35,2.1,.7,9,.46,.25);beam(x-.5,2.0,z+.2,3.0,.6,.7);beam(x+.7,1.9,z-.2,2.6,2.2,.5);beam(x+.1,1.5,z+.9,2.2,1.4,.25);drape(x-.9,1.9,z+2.05,.8,1.0,mark=False)
         piece(n+'_r',(x,0,z))(stump)
     # West: an open top with a great mortar on it.
     x,z=-TX,TZ
@@ -205,8 +297,8 @@ def walls():
             piece('%s_%d'%(n,k),(m,1.2,-1.9))(w);gun(n,m,1.95,-.95,0.,1.);guard(n,m+.5,3.52,-1.75);guard(n,m-.45,3.52,-2.15)
         c=s*7.2
         def ruin(c=c,s=s):
-            for k in range(4):q=c+s*(-2.9+1.95*k);rampart(q-.97,q+.97,.1,[2.3,1.3,1.9,1.1][k],-2.0,1.5,jag=.9,merlon=False)
-            rubble(c,-.3,3.9,.7,26,.55,.55);rubble(c,-2.9,3.6,.6,12,.5,.6)
+            broken_wall(c-3.92,c+3.92,.1,[2.5,1.9,1.1,1.5,2.4,1.7,.9,1.3,2.2] if s>0 else [1.6,2.5,2.1,1.,.8,1.7,2.6,1.5,2.],-2.0,1.5,int(20+s),1500)
+            rubble(c,-.1,3.9,.6,16,.42,.55);rubble(c,-2.9,3.6,.6,12,.5,.6)
             for k in range(4):beam(c+r(-3.5,3.5),1.5,r(-2,0),r(1.6,2.8),r(0,3),r(.2,.8))
         piece(n+'_r',(c,0,-1.9))(ruin)
 def gate():
@@ -231,7 +323,7 @@ def gate():
             for y in(.7,1.6,2.4):B(s*.60,y,-.82,1.16,.16,.08,IRON);[lump(v(s*(.22+.4*i),y,-.76),(.06,.06,.05),T['gold'],7) for i in range(3)]
     @piece('gt_r',(0,0,-1.))
     def ruin():
-        for s in(-1,1):drum(s*2.35,-1.1,-.1,1.2,1.45,1.32,11,cap=False);drum(s*2.35,-1.1,1.2,3.6,1.28,1.2,11,jag=2.,cap=False)
+        for s in(-1,1):broken_drum(s*2.35,-1.1,-.05,3.7,1.46,.5,int(31+s),800,.5)
         for i in range(7):a=pi*i/6;lump(v(1.25*cos(a),1.7+1.0*sin(a)*r(.7,1.1),-1.9),(.42,.36,.36),stone(.12),9)
         rubble(0,.1,2.4,.8,22,.5,.5);rubble(0,-1.6,1.,.8,8,.45,.7)
         beam(-.5,1.2,.1,2.6,.3,.5,'4a2c1c');beam(.7,1.1,-.2,2.3,2.4,.4,'4a2c1c');beam(0,1.5,-.8,2.6,1.2,.9)
@@ -246,14 +338,54 @@ def inner():
     @piece('in_r',(0,0,-5.))
     def ruin():
         for s in(-1,1):
-            for k in range(3):a=s*(1.7+2.5*k);b=s*(1.7+2.5*(k+1));rampart(min(a,b),max(a,b),2.3,[3.4,2.9,3.8][k],-5.,1.1,jag=.8,merlon=False,back=False)
+            broken_wall(min(s*1.7,s*9.2),max(s*1.7,s*9.2),2.2,[3.5,2.9,3.2,4.1,3.0,2.8,3.9,3.3],-5.,1.1,int(40+s),1100)
             drum(s*9.7,-5.1,1.,4.4,1.15,1.05,10,jag=1.4)
         rubble(0,-4.,8.6,.6,30,.5,2.5)
+def dress_keep(z,G,F):
+    """Ice: the keep is swallowed by a glacier and crowned with shards. Fire: it is a furnace, with flues, a grate and horns."""
+    def more(name,fn):
+        i=[q[0] for q in P].index(name);n,p,old=P[i];P[i]=(n,p,lambda:(old(),fn()))
+    if T['form']==1:
+        def shard(a,q,y,h,w,out=.25,c=('9fd4f2','c9ecfb','eaf9ff')):
+            o=v(q*cos(a),y,z+q*sin(a));e=o+v(out*cos(a),h,out*sin(a));m=o+(e-o)*.62;rod(o-Y*.3,m,w,shade(c[0],.06),6,w*.86,caps=False);rod(m,e,w*.86,shade(c[2],.04),6,.01,caps=False)
+        def a0():
+            for i in range(13):a=.15+i*(pi-.3)/12;abs(a-pi/2)>.42 and shard(a,4.1,G-.2,r(1.8,3.6)*(1.15 if i%2 else .8),r(.42,.62),.1)
+        def b0():
+            for i in range(9):a=.1+i*(pi-.2)/8;abs(a-pi/2)>.5 and shard(a,3.4,G+2.5,r(1.6,2.8),r(.32,.5),.18)
+            for i in range(14):a=i*pi/13;o=v(3.38*cos(a),G+4.95,z+3.38*sin(a));rod(o,o-Y*r(.3,.9),.11,'d9f3ff',4,.005,caps=False)
+        def c0():
+            for i in range(16):a=i*tau/16;shard(a,2.95,G+7.0,(2.9 if i%2 else 1.7)*r(.9,1.12),.36 if i%2 else .28,.95)
+        def d0():
+            for i in range(7):a=i*tau/7+.2;shard(a,.95,G+9.2,r(2.2,3.6),.42,.75)
+            o=v(0,G+13.2,z);[rod(o+Y*.0,o+Y*q_*.9,.42,'aef0ff',6,.01,wind=GLOW) for q_ in(-1,1)]
+        for n_,f_ in(('kp_a',a0),('kp_b',b0),('kp_c',c0),('kp_d',d0)):more(n_,f_)
+    else:
+        def grate(y,w,h,zz):
+            k=len(geo.colors);face('ff7a22',v(-w,y,zz),v(w,y,zz),v(w,y+h,zz),v(-w,y+h,zz),wind=LAVA)
+            for i in range(7):q=-w+2*w*i/6;rod(v(q,y-.05,zz+.10),v(q,y+h+.05,zz+.10),.07,'2b242c',4)
+            B(0,y+h+.12,zz+.06,2*w+.5,.28,.34,T['trim']);B(0,y-.10,zz+.06,2*w+.5,.22,.34,T['trim'])
+        def flue(a,q,y0,y1,w=.42):
+            o=lambda y,e=0.:v((q+e)*cos(a),y,z+(q+e)*sin(a));rod(o(y0,.1),o(y1),w*1.15,shade('4a3d48',.06),8,w*.84);[rod(o(y),o(y+.16),w*1.18,'2f2831',8) for y in np.linspace(y0+.5,y1-.5,4)];rod(o(y1-.05),o(y1+.18),w*1.15,'2f2831',8,w*1.3);rod(o(y1+.16),o(y1+.20),w*.95,'ff8a2a',8,wind=GLOW)
+        def fin(a,q,y0,y1,w):
+            e,t=v(cos(a),0,sin(a)),v(-sin(a),0,cos(a))*w;o=v(0,0,z);p=[o+e*(q+1.5)+Y*y0,o+e*(q+.9)+Y*(y0+(y1-y0)*.45),o+e*q*.92+Y*y1,o+e*q*.85+Y*y0]
+            for s_ in(-1,1):face(shade(T['stone'],.06),*[u+t*s_ for u in p])
+            for u,w_ in zip(p,p[1:3]):face(shade(T['trim'],.05)*.8,u-t,u+t,w_+t,w_-t)
+        def a0():
+            for a in(.28,.95,pi-.95,pi-.28):fin(a,3.55,G-.3,G+3.9,.24)
+        def b0():grate(G+2.75,1.55,.72,F(3.34));[flue(a,3.25,G+2.4,G+8.4) for a in(.12,pi-.12)]
+        def c0():
+            for i in range(9):a=.0+i*pi/8;o=v(2.95*cos(a),G+7.2,z+2.95*sin(a));u=v(cos(a),0,sin(a));rod(o,o+u*.9+Y*.9,.30,'4a3d48',6,.24,caps=False);rod(o+u*.9+Y*.9,o+u*.7+Y*2.6,.24,'6a5560',6,.02,caps=False)
+        def d0():
+            grate(G+7.75,.8,.8,z+1.52);rod(v(0,G+12.0,z),v(0,G+12.9,z),.62,'3a3038',8,1.25,caps=False);rod(v(0,G+12.7,z),v(0,G+12.75,z),1.15,'ff8a2a',10,wind=GLOW)
+            for i in range(6):a=i*tau/6;o=v(1.2*cos(a),G+12.8,z+1.2*sin(a));rod(o,o+v(.35*cos(a),.9,.35*sin(a)),.14,'4a3d48',5,.01,caps=False)
+            META['fire'].append(['kp',0.,round(G+12.8,2),round(z,2),3.])
+        for n_,f_ in(('kp_a',a0),('kp_b',b0),('kp_c',c0),('kp_d',d0)):more(n_,f_)
 def keep():
     z=-11.2;G=4.1;q=3.0
+    sides=(8,8,8)[T['form']]
     def storey(y0,y1,a,b,lit,jag=0.):
-        # Eight-sided, flat side to the reader.
-        n=8;m=max(1,round((y1-y0)/.72));A=np.arange(n)*tau/n+tau/16
+        # Flat side to the reader: eight sides in the sun, six in the ice, a square furnace in the fire.
+        n=sides;m=max(1,round((y1-y0)/.72));A=np.arange(n)*tau/n+tau/n/2
         for k in range(m):
             t0,t1=k/m,(k+1)/m;r0,r1=a+(b-a)*t0,a+(b-a)*t1
             for i in range(n):
@@ -296,6 +428,7 @@ def keep():
         def turret(s=s):
             x,zz=s*3.75,z+1.3;drum(x,zz,G-.6,G+5.2,1.15,1.02,10);collar(x,zz,G+4.9,1.2,.3,10);cone(x,zz,G+5.35,1.45,2.3,9);flagpole(x,zz,G+7.6,1.4,T['cloth'],T['gold'])
             slit(x+s*.0,G+3.,zz+1.08,lit=True);slit(x,G+1.2,zz+1.12)
+    if T['form']:dress_keep(z,G,F)
     @piece('kp_h',(0,5.,F(3.9)))
     def hole():
         # Blown open: the magazine shows, stacked kegs in their own red light.
@@ -305,11 +438,12 @@ def keep():
         rubble(0,F(3.9)+1.5,2.4,.6,14,.45,G-.3)
     @piece('kp_r',(0,0,z))
     def ruin():
-        storey(G-.4,G+.9,3.9,3.75,0);drum(0,z,G+.9,G+2.9,3.5,3.3,10,jag=2.,cap=False);face('241a1e',*[v(3.3*cos(a),G+1.,z+3.3*sin(a)) for a in np.arange(10)*tau/10][::-1])
+        storey(G-.4,G+.5,3.95,3.85,0);broken_drum(0,z,G+.3,G+3.5,3.75,.8,51,1900,.55)
         drum(-2.6,z+1.2,G,G+3.6,1.1,1.,9,jag=1.6,cap=False);rubble(0,z+1.5,3.2,2.2,34,.75,G+.8);rubble(0,z+4.6,4.4,1.,22,.6,G-.2)
         for k in range(7):beam(r(-3,3),G+1.8,z+r(-1,3),r(2.2,3.6),r(0,3),r(.3,1.1))
 # ---------------------------------------------------------------- small meshes, shared
 def small():
+    W.FINE=0.
     def out(name):
         take();tri=np.concatenate([c[0] for c in chunks]).astype('f');col=np.concatenate([c[1] for c in chunks]);chunks.clear();real=W.slice_long;W.slice_long=lambda t,c,most=.8:(t.astype('f'),c);flat=col.copy();tri,col=light(tri,col,0,trim=False);W.slice_long=real
         # These tumble and turn: no side of them may be black.
@@ -344,15 +478,14 @@ def small():
     for s in(-1,1):rod(v(s*.92,0,0),v(s*1.25,0,0),.10,'565d70',6)
     out('fort_boom')
     # Loose blocks for the falls.
-    R_=W.rng
-    for i in range(3):
-        for _ in range(3):
-            with geo.at((R_.uniform(-.3,.3),R_.uniform(-.25,.25),R_.uniform(-.3,.3)),R_.uniform(0,3)):B(0,0,0,R_.uniform(.35,.7),R_.uniform(.3,.5),R_.uniform(.3,.6),shade('cdb48a',.12))
-        out('fort_stone%d'%i)
+    SH=[lambda P:np.minimum(block(P,(-.16,0,0),(.62,.40,.44),.02),block(P,(.30,.10,.12),(.34,.36,.40),.02)+.04*rough(P,.2,1)),lambda P:np.maximum(block(P,(0,0,0),(.95,.30,.62),.02),hewn(P,(.1,0,0),(.62,.5,.5),9,4)),lambda P:hewn(P,(0,0,0),(.46,.36,.40),12,7),
+        lambda P:cut(np.minimum(block(P,(0,-.12,0),(.74,.40,.48),.02),block(P,(0,.16,0),(.86,.14,.58),.02)),hewn(P,(.42,.22,.2),.34,9,2)),lambda P:np.minimum(hewn(P,(-.22,-.05,.05),(.30,.24,.26),10,3),hewn(P,(.26,.08,-.10),(.24,.20,.22),9,9))]
+    for i,f in enumerate(SH):lay(carve(f,(-.8,-.6,-.7),(.8,.6,.7),.045,(64,52,40,76,56)[i]),'cdb48a',jit=.10,rng=W.rng);out('fort_stone%d'%i)
 # ---------------------------------------------------------------- baking
 def grab():take();t=np.concatenate([c[0] for c in chunks]).astype('f');c=np.concatenate([c[1] for c in chunks]);chunks.clear();return t,c
 def make(n):
     global T
+    W.FINE=.50
     T=THEME[n];W.sea=T['sea'];P.clear();META.clear();META.update(fire=[],guards=[],guns=[],parts={})
     towers();walls();gate();inner();keep();shore.LAND.clear();shores.clear();chunks.clear();got={};pivot={}
     def one(name,fn,k,p=(0,0,0)):W.rng=np.random.default_rng(100+k);geo.R.seed(100+k);fn();got[name]=grab();pivot[name]=p
@@ -370,7 +503,7 @@ def make(n):
             fam=name[:2];rest=[got[q] for q in stood if q!=name and q not in('west','east') and not(ruin and q[:2] in(fam,{'kp':'kt'}.get(fam,fam)))]
             # Only the land near by, or every piece would weigh the whole coast.
         a=np.concatenate([t]+[q[0] for q in rest]);b=np.concatenate([c]+[q[1] for q in rest])
-        code=np.arange(len(a));o,l=light(a.astype('f'),b,W.sea,trim=False);o,l=o[:len(t)],l[:len(t)]
+        code=np.arange(len(a));o,l=light(a.astype('f'),b,W.sea,trim=False,own=len(t))
         if name in('land','west','east','town'):
             nn=np.cross(o[:,2]-o[:,0],o[:,1]-o[:,0]);nn/=np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-9)
             # Nobody ever stands behind the fort.

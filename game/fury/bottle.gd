@@ -448,7 +448,7 @@ func skin_of(g):
         # The hands pass before the glass, so they are drawn after it.
         var code=preload("res://rigged.gdshader").code.replace("cull_disabled;","cull_disabled,depth_draw_always;").replace("    ALBEDO=col;","    ALBEDO=col;\n    ALPHA=1.;")
         var shader=Shader.new()
-        shader.code=code
+        shader.code=code.replace("shader_type spatial;","shader_type spatial;\n#define COLLECTOR")
         coats.shader=shader
         coats.hand=ShaderMaterial.new()
         coats.hand.shader=shader
@@ -575,13 +575,18 @@ func draw(g):
 # The glass breaks, the cork flies, the sea runs out. The old hands let go and go home.
 func draw_fall(g,f,t):
     if g.mode in ["result","victory"] or f.zone!=13:return
-    for i in 26:
-        var u=t-1.45-.012*i
+    if not coats.has("splinter"):
+        coats.splinter=ShaderMaterial.new()
+        coats.splinter.shader=load("res://splinter.gdshader")
+        coats.splinter.render_priority=32
+    for i in 34:
+        var u=t-1.45-.009*i
         if u<0. or u>2.6:continue
         var a=i*2.4
         var out=Vector2.from_angle(a)*(3.+2.1*(i%5)+(5.+i%4)*u)
-        var node=g.kings.stand(g,"splinter%d"%i,"jar_glass",g.player.p.lerp(f.p,.4)+out,.9+.5*(i%3),9.+(3.+i%5)*u-8.5*u*u,a)
+        var node=g.kings.stand(g,"splinter%d"%i,["jar_glass","jar_glass1","jar_glass2"][i%3],g.player.p.lerp(f.p,.4)+out,[.55,1.5,.8,1.1,.45][i%5],9.+(3.+i%5)*u-8.5*u*u,a)
         node.rotation=Vector3(u*(3.+i%4),a,u*(2.+i%3))
+        node.material_override=coats.splinter
     if t>1.3 and t<4.6:
         var u=t-1.3
         var node=g.kings.stand(g,"stopper","jar_cork",f.p+Vector2(3.4*u,2.2*u-4.),2.1,maxf(-.9,5.+17.*u-9.5*u*u)+.15*sin(t*4.),t*2.)
@@ -604,6 +609,7 @@ func glass(g,dt):
         pane.material_override.shader=load(GLASS)
         pane.material_override.render_priority=20
         pane.material_override.set_shader_parameter("study",load("res://art/bottle_study.jpg"))
+        for part in ["skin.jpg","ball.jpg","iris.png","lash.png"]:pane.material_override.set_shader_parameter("eye_"+part.get_basename(),load("res://art/eye_"+part))
         pane.extra_cull_margin=16000.
         pane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         pane.sorting_offset=100.

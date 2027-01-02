@@ -76,7 +76,7 @@ func ahead(t):
         g.player.hp=maxi(g.player.hp,int(g.player.max*.5))
 
 func pose(at,pitch,size,file):
-    root.size=Vector2i(960,720)
+    root.size=Vector2i(1440,1080)
     await process_frame
     g.cam.rotation_degrees.x=pitch
     g.cam.size=size
@@ -85,7 +85,7 @@ func pose(at,pitch,size,file):
     await RenderingServer.frame_post_draw
     var img=root.get_texture().get_image()
     img.convert(Image.FORMAT_RGB8)
-    img.save_png(ProjectSettings.globalize_path("res://art/paint/%s.png"%file))
+    img.save_png(ProjectSettings.globalize_path("res://../tmp/look/raw_%s.png"%file))
     cells.append(img.duplicate())
     cells[-1].resize(405,304,Image.INTERPOLATE_LANCZOS)
     names.append(file)
@@ -169,7 +169,8 @@ func run():
                 ahead([11.,13.,13.][k])
                 await roll(.8)
                 var mid=Vector2(0.,g.r.armada.front+.5)
-                await pose(mid,-27.,15.,"fleet%d"%k)
+                g.feel.node.hide()
+                await pose(mid,-24.,17.,"fleet%d"%k)
                 g.r.armada.theirs=0
                 for e in g.enemies:e.hp=0
                 for i in 3:g.armada.send_enemy(g)
@@ -185,7 +186,11 @@ func run():
                     g.feel.node.hide()
                     g.r.armada.erase("flag_from")
                     g.visuals(.03)
-                    await pose(e.p+Vector2(.4,-1.),-20.,9.4,"chief%d"%k)
+                    g.effects.clear()
+                    # The tall red junk of the last war would stand before the flagship.
+                    for part in ["node","mirror"]:
+                        if k==2 and g.views[g.player.id].get(part):g.views[g.player.id][part].hide()
+                    await pose(e.p+Vector2(.4,-2.),-17.,13.,"chief%d"%k)
                     g.feel.node.show()
         "cost":
             for job in ["story","armada0","armada1","armada2"]:

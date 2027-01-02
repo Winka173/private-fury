@@ -5,7 +5,7 @@ import sys
 from math import sin,cos,pi,tau
 import numpy as np
 import geometry as geo
-from geometry import v,box,rod,face,X,Y,Z
+from geometry import v,box,rod,face,X,Y,Z,rgb
 from foes import hull,ball,cloth,jit,pieces,shadow,rng,INK,IRON,STEEL,BRASS,RED,BONE
 from foes_sea import cone
 unit=lambda a:np.asarray(a,float)/np.linalg.norm(a)
@@ -121,19 +121,51 @@ def model():
     for x,h,S in T:
         rod((x,.9,0),(x,h,0),.095,jit(HON),7,.05);ball((x,h+.05,0),.10,'ffe6a0',6,4);rod((x,h-.3,0),(x,h-.22,0),.12,jit(GOL),7)
         for lo,hi,w in S:
-            fx=x+.13;rod((fx,hi,-w*1.06),(fx,hi,w*1.06),.045,jit(MAH),5)
-            for s in(-1,1):
-                a,b=v(fx+.02,hi-.03,s*w),v(fx+.30,hi-.03,0);c,d=v(fx+.36,lo,0),v(fx+.05,lo+.05,s*w*1.04);q=(a,b,c,d) if s>0 else (b,a,d,c);both(jit('ffffff' if s>0 else 'f6ead2',.012),*q)
-                # A fold across the sheet and a pencil line
-                m=lambda t,o=.012:[a+(d-a)*t+X*o,b+(c-b)*t+X*o,b+(c-b)*(t+.035)+X*o,a+(d-a)*(t+.035)+X*o];q=m(.48);both('d3bf9a',*(q if s>0 else q[::-1]))
-                thread(v(fx,hi,s*w*1.04),v(x,min(h-.1,hi+.55),0),'f3e3c0',.014);thread(v(fx,lo+.05,s*w*1.02),v(fx-.02,lo-.10,s*w),'f3e3c0',.014)
+            # Sewn cloth that holds the wind it was made with: a belly, seams between the widths, a hem, reef points
+            fx=x+.13;rod((fx,hi,-w*1.10),(fx,hi,w*1.10),.045,jit(MAH),6,.045);top_=hi>h*.8
+            for s in(-1,1):ball((fx,hi,s*w*1.12),.065,'ffd970',5,3)
+            def belly(u,q):s=u*2-1;d=hi-lo;return v(fx+.03+.34*d*sin(pi*min(1,q*.92+.04))**.8*(1-.55*s*s)+.06*q,hi-.03-(d-.02)*q-.13*d*(1-s*s)*-q*0+.16*d*q*q*(1-s*s),s*w*(1.0+.05*q-.10*sin(pi*q)))
+            def hue(u,q):
+                s=abs(u*2-1);c=rgb('fff3da')*(1-.13*q)*(1-.10*s);c=c*(.93 if int(u*8)%2 else 1.)
+                if q>.88 or q<.07:c=rgb('e9cf9c')
+                if not top_ and abs(q-.52)<.10 and True:c=rgb('b8443a') if abs(u-.5)>.10 else c
+                return c
+            cloth(belly,hue,8,9)
+            for k in range(1,8):
+                u=k/8;a_=belly(u,.27)+X*.02
+                for s in(1,):rod(a_,a_+v(.03,-.17,.01),.012,rgb('c9b083'),3,caps=False)
+            for s in(-1,1):thread(v(fx,hi,s*w*1.04),v(x,min(h-.1,hi+.55),0),'e9d7b4',.014);thread(belly(.0 if s<0 else 1.,1.),v(fx-.02,lo-.10,s*w),'e9d7b4',.014)
+        # A round top with a rail where the lower mast ends, and the coat of varnish rings
+        y=S[0][1]+.06;rod((x-.02,y,0),(x-.02,y+.06,0),.26,jit(MAH),10,.30);[rod((x-.02+.27*cos(k*tau/8),y+.06,.27*sin(k*tau/8)),(x-.02+.27*cos(k*tau/8),y+.20,.27*sin(k*tau/8)),.014,rgb('ffe6a0'),3,caps=False) for k in range(8)]
+        for q in(1.25,1.55):rod((x,q,0),(x,q+.07,0),.125,jit(GOL),8)
         bm=np.interp(x,[p[0] for p in P],[p[1] for p in P])
         for s in(-1,1):
             for k in range(4):thread((x-.42+.22*k,1.08,s*bm*.98),(x,S[1][0]+.0,s*.05));
             for k in range(5):u=.16+.15*k;y=1.08+(S[1][0]-1.08)*u;w=bm*.98*(1-u);thread((x-.42*(1-u),y,s*w),(x+.24*(1-u),y,s*w),'e05a50',.014)
     for (x0,h0,_),(x1,h1,_) in zip(T,T[1:]):thread((x0,h0-.3,0),(x1,h1*.62,0));thread((x0,h0*.62,0),(x1,h1-.3,0))
     rod((2.75,1.45,0),(4.55,2.25,0),.09,jit(HON),6,.045);ball((4.58,2.27,0),.09,'ffe6a0',6,4)
-    for (a,b,c) in((v(4.45,2.28,0),v(1.85,4.9,0),v(2.35,2.10,.05)),(v(3.75,2.02,0),v(1.85,3.75,0),v(2.25,1.85,.05))):both(jit('fff6df',.01),a,b,c);thread(a,b)
+    for (a,b,c) in((v(4.45,2.28,0),v(1.85,4.9,0),v(2.35,2.10,.05)),(v(3.75,2.02,0),v(1.85,3.75,0),v(2.25,1.85,.05))):
+        # Jibs: cloth with a belly to one side, cut in long gores
+        def jib(u,q,a=a,b=b,c=c):p=b+(a-b)*q;r=b+(c-b)*q;return p+(r-p)*u+v(0,0,.34*sin(pi*u)*q*(1.2-q))
+        cloth(jib,lambda u,q:rgb('e9cf9c') if q>.86 or u<.10 else rgb('fff3da')*(.93 if int(q*7)%2 else 1.)*(1-.10*u),5,8);thread(a,b)
+    # What lies on a model's deck: gratings, a capstan, the wheel, boats on chocks, coils of thread, shot in a rack, two brass lamps
+    dk=lambda x:float(np.interp(x,[p[0] for p in P],[p[2] for p in P]))-.13
+    for x in(.85,-.85):
+        box(v(x,dk(x)+.05,0),(.62,.12,.66),jit(MAH));[box(v(x-.20+.13*k,dk(x)+.12,0),(.035,.03,.56),rgb('f0cf98')) for k in range(4)];[box(v(x,dk(x)+.125,-.2+.13*k),(.52,.03,.035),rgb('e0b878')) for k in range(4)]
+    y=dk(1.35);rod((1.35,y,0),(1.35,y+.26,0),.15,jit(HON),10,.12);rod((1.35,y+.26,0),(1.35,y+.36,0),.20,jit(MAH),10);[rod((1.35,y+.31,0),(1.35+.42*cos(k*pi/4),y+.31,.42*sin(k*pi/4)),.022,rgb('f2bd48'),4,caps=False) for k in range(8)]
+    wx,wy=-2.05,dk(-2.05)+.86
+    for k in range(10):a_,b_=k*tau/10,(k+1)*tau/10;rod((wx,wy+.24*sin(a_),.24*cos(a_)),(wx,wy+.24*sin(b_),.24*cos(b_)),.028,jit(MAH),4,caps=False);rod((wx,wy,0),(wx,wy+.33*sin(a_),.33*cos(a_)),.014,rgb('f2bd48'),3,caps=False)
+    box(v(wx-.06,wy-.24,0),(.12,.40,.12),jit(HON))
+    for s in(-1,1):
+        y=dk(0)+.16
+        bp=[v(-.52,y+.10,s*.62),v(-.30,y,s*.62),v(.28,y,s*.62),v(.54,y+.12,s*.62)];bw=[.06,.15,.16,.02]
+        for i in range(3):
+            for t in(-1,1):q=[bp[i],bp[i+1],bp[i+1]+v(0,.15,t*bw[i+1]),bp[i]+v(0,.15,t*bw[i])];both(jit('f4ead2' if i%2==0 else 'e9dcc0',.02),*q)
+        [box(v(x,y+.10,s*.62),(.05,.02,.27),rgb(MAH)) for x in(-.2,.05,.25)];[box(v(x,y-.02,s*.62),(.06,.10,.30),rgb(DK)) for x in(-.28,.24)]
+        for x in(1.75,-1.35):
+            y2=dk(x)+.03;[rod((x+.12*cos(k*tau/7),y2,s*.5+.12*sin(k*tau/7)),(x+.12*cos((k+1)*tau/7),y2+.01,s*.5+.12*sin((k+1)*tau/7)),.032,rgb('e8d6a8'),4,caps=False) for k in range(7)]
+        for k in range(4):ball((1.05+.11*k-.2,dk(1.)+.05,s*.66),.05,'ffd970',5,3)
+        o=v(-3.42,2.02,s*.62);rod(o-Y*.22,o,.03,jit(GOL),4);rod(o,o+Y*.20,.085,rgb('ffe9a8'),6,.10);rod(o+Y*.20,o+Y*.30,.12,jit(GOL),6,.02)
     # Little flags of cut paper, and the tag on its string
     for x,h,_ in T:both(jit('e2564a',.02),v(x,h,0),v(x-.95,h-.16,.05),v(x,h-.34,0))
     thread((-3.35,2.1,0),(-3.75,1.75,.75),'f3e3c0',.016);both(jit('fff0d0',.01),v(-3.70,1.80,.70),v(-4.35,1.50,1.15),v(-4.30,1.05,1.20),v(-3.62,1.35,.76));ball((-3.72,1.62,.77),.05,'c8342e',5,3)
@@ -148,12 +180,31 @@ def plane():
 def pin(c='e8402c'):
     rod((0,0,0),(0,5.2,0),.035,jit('dfe6ee'),5,.085);ball((0,5.45,0),.42,c,9,6)
 def cork():
-    """The cork, seen from above: a mountain of it."""
-    n=16;R=[(0,1.30),(.5,1.36),(1.5,1.44),(2.6,1.52),(2.9,1.44)]
-    for (y0,r0),(y1,r1) in zip(R,R[1:]):
-        for k in range(n):P_=lambda y,r,k:v(r*cos(tau*k/n),y,r*sin(tau*k/n));face(jit(('d9a866','c8935a','e0b679')[(k*7+int(y0*3))%3],.06),P_(y0,r0,k),P_(y0,r0,k+1),P_(y1,r1,k+1),P_(y1,r1,k))
-    for y,r,s in((2.9,1.44,1),(0,1.30,-1)):q=[v(r*cos(tau*k/n),y,r*sin(tau*k/n)) for k in range(n)];face(jit('e6c089' if s>0 else 'b9824c'),*(q[::-1] if s>0 else q))
-    for k in range(18):a=k*2.4;h=.3+2.3*((k*.618)%1);r=1.26+.07*h;o=v(r*cos(a),h,r*sin(a));box(o,(.14,.22,.14),'8f5f35')
+    """The cork: bark with its grain and holes, the edge worn round, the foot stained by what was in the bottle, a brand burnt in the top."""
+    from carve import vface
+    n=32;R=[(-.02,1.12),(.05,1.24),(.18,1.29),(.55,1.32),(1.0,1.36),(1.5,1.41),(2.0,1.46),(2.45,1.50),(2.74,1.50),(2.88,1.44),(2.95,1.30)];g=np.random.default_rng(8)
+    K=g.normal(size=(len(R),n));K=(K+np.roll(K,1,1)+np.roll(K,1,0)*1.2)/2.1;pt=lambda i,k:v((R[i][1]+.014*K[i,k%n])*cos(tau*k/n),R[i][0]+.01*K[i,(k+3)%n],(R[i][1]+.014*K[i,k%n])*sin(tau*k/n))
+    def hue(i,k):
+        y=R[i][0];c=rgb('cf9f63')*(1+.10*K[i,k%n])*(1+.05*sin(k*1.9+y*2.));c=c*(1-.16*(sin(k*.9+y*.6)>.72));t=np.clip((.75-y+.16*K[i,k%n])/.6,0,1)*.62;return c*(1-t)+rgb('6b2438')*t
+    for i in range(len(R)-1):
+        for k in range(n):vface([pt(i,k),pt(i,k+1),pt(i+1,k+1),pt(i+1,k)],[hue(i,k),hue(i,k+1),hue(i+1,k+1),hue(i+1,k)])
+    for y,ring,s in((2.95,[1.30,1.0,.62,.25],1),(-.02,[1.12,.8,.45,.2],-1)):
+        for a_,b_ in zip(ring,ring[1:]+[0]):
+            for k in range(0,n,2):
+                P_=lambda r,k:v(r*cos(tau*k/n),y+.012*sin(k*2.1+r*5)*(r<1.2),r*sin(tau*k/n));q=[P_(a_,k),P_(a_,k+2),P_(b_,k+2),P_(b_,k)];c=rgb('dcb075' if s>0 else '7a3040');C=[c*(1+.05*sin(r*17+k)) for r,k in((a_,k),(a_,k+2),(b_,k+2),(b_,k))]
+                vface(q[::-1] if s>0 else q,C[::-1] if s>0 else C)
+    # Pores: long dark slits that run up and down, lighter below where the light gets in
+    for i in range(54):
+        a_=i*2.39996;h=.25+2.4*((i*.618)%1);r=float(np.interp(h,[q[0] for q in R],[q[1] for q in R]))+.022;w,l=g.uniform(.03,.075),g.uniform(.06,.17);P_=lambda da,dh:v(r*cos(a_+da/r),h+dh,r*sin(a_+da/r));q=[P_(0,l),P_(w,l*.3),P_(w*.8,-l*.6),P_(0,-l),P_(-w,-l*.4),P_(-w*.7,l*.5)];vface(q[::-1],[rgb('6b4424')]*3+[rgb('8f5f35')]*3);vface(q,[rgb('6b4424')]*3+[rgb('8f5f35')]*3)
+    for i in range(16):
+        a_=i*2.4;r=1.15*np.sqrt((i+.5)/16);o=v(r*cos(a_),2.972,r*sin(a_));w=g.uniform(.03,.07);q=[o+v(w*cos(t),0,w*1.5*sin(t)) for t in np.arange(5)*tau/5];vface(q[::-1],[rgb('8a5a32')]*5)
+    # The brand: an eye in a ring
+    br=rgb('5a3218')
+    for k in range(24):a_,b_=tau*k/24,tau*(k+1)/24;q=[v(r*cos(t),2.978,r*sin(t)) for r,t in((.90,a_),(.90,b_),(.82,b_),(.82,a_))];vface(q[::-1],[br]*4)
+    for k in range(10):
+        x0,x1=-.62+1.24*k/10,-.62+1.24*(k+1)/10;f=lambda x:.36*(1-(x/.62)**2)
+        for s in(-1,1):q=[v(x0,2.98,s*f(x0)),v(x1,2.98,s*f(x1)),v(x1,2.98,s*max(0,f(x1)-.07)),v(x0,2.98,s*max(0,f(x0)-.07))];vface(q[::-1] if s>0 else q,[br]*4)
+    q=[v(.17*cos(t),2.98,.17*sin(t)) for t in np.arange(10)*tau/10];vface(q[::-1],[br]*10)
 def coin(c=('e9b43c','ffd76a','c98a24')):
     n=14;rod((0,-.12,0),(0,.12,0),1.2,jit(c[2]),n,caps=False)
     for y in(-.12,.12):
@@ -179,19 +230,27 @@ def moth():
             both(jit(c,.02),*q);m=sum(q)/4;both(jit('fff6df',.02),*[m+(p-m)*.55+Y*.02 for p in q])
     rod((-.8,.08,0),(1.05,.10,0),.09,jit('6a4a5a'),5,.05)
     for s in(-1,1):rod((1.0,.12,0),(1.55,.35,s*.35),.025,'6a4a5a',3)
-def glass():
-    """A splinter of the bottle."""
-    q=[v(-.9,0,-.3),v(.2,.05,-.75),v(1.1,0,.1),v(.1,-.05,.7)];both('d9fff6',*q);both('9fe6dc',q[0],q[1],v(.05,.10,0));both('f4fffc',q[1],q[2],v(.05,.10,0))
+def glass(kind=0):
+    """A splinter of the bottle, for splinter.gdshader: alpha is how clear it is, 60 the sheet, 255 the broken edge."""
+    from carve import vface
+    Q=([(-1.0,-.25),(-.35,-.72),(.55,-.55),(1.15,.10),(.30,.34),(-.25,.72)],[(-.95,.10),(-.10,-.62),(1.05,-.30),(.45,.10),(.10,.85)],[(-.55,-.80),(.25,-.95),(.50,.05),(.95,.55),(-.05,.90),(-.35,.25)])[kind];bend=lambda x,z:.16*x*x+.07*z
+    P=[v(x,bend(x,z),z) for x,z in Q];m=sum(P)/len(P);I=[p+(m-p)*.16/max(.4,np.linalg.norm(m-p))-Y*.02 for p in P];J=[p-Y*.10 for p in P];n=len(P)
+    for k in range(n):
+        a,b=k,(k+1)%n;d=(P[b]-P[a])/np.linalg.norm(P[b]-P[a]);t=abs(d@(v(.6,0,.8)));c=rgb('d8fff2')*(.72+.28*t);vface([P[a],P[b],I[b],I[a]],[c,c*.9,rgb('8fd8c8'),rgb('8fd8c8')],255);vface([P[a],P[b],J[b],J[a]],[rgb('ffffff'),rgb('ffffff'),rgb('5fb8a8'),rgb('5fb8a8')],235);vface([I[a],I[b],m-Y*.02],[rgb('7fd0c0'),rgb('7fd0c0'),rgb('a8e8d8')],60)
+    for s in(.35,-.1):   # two soft lights that lie across it
+        a=m+v(-.45,.01,s);b=m+v(.45,.01,s-.30);w=v(.03,0,.07);vface([a-w,b-w*.4,b+w*.4,a+w],[rgb('ffffff')]*4,120)
+glass1=lambda:glass(1)
+glass2=lambda:glass(2)
 def thread_():rod((0,0,0),(1,0,0),.5,'e2382e',5,caps=False)
 def toy():
     """A tiny copy of the Model Ship, for its squadron."""
     P=[(-1.5,.34,.62),(-.8,.48,.50),(.4,.48,.48),(1.1,.26,.56),(1.5,.03,.66)];hull(P,['4c2013','d98c3a','fff0d0','8e3f22'],'f0cf98','f2bd48','4c2013',.07)
     for x,h,w in((.55,2.1,.55),(-.45,2.4,.66)):
         rod((x,.4,0),(x,h,0),.045,'d98c3a',5)
-        for s in(-1,1):q=(v(x+.05,h-.15,s*w),v(x+.18,h-.15,0),v(x+.24,.85,0),v(x+.06,.9,s*w*1.1));both(jit('fff6df' if s>0 else 'eadcc0',.01),*(q if s>0 else q[::-1]))
+        for s in(-1,1):q=(v(x+.05,h-.15,s*w),v(x+.18,h-.15,0),v(x+.24,.85,0),v(x+.06,.9,s*w*1.1));[face(rgb('fff3da' if s>0 else 'e9dcc0'),*w_,wind=19) for w_ in (q,q[::-1])]
     both('e2564a',v(-.45,2.45,0),v(-.95,2.3,.03),v(-.45,2.2,0))
 
-SMALL=dict(key=key,plane=plane,pin=pin,cork=cork,coin=coin,button=button,die=die,moth=moth,glass=glass,thread=thread_,toy=toy)
+SMALL=dict(key=key,plane=plane,pin=pin,cork=cork,coin=coin,button=button,die=die,moth=moth,glass=glass,glass1=glass1,glass2=glass2,thread=thread_,toy=toy)
 if __name__=='__main__':
     only=sys.argv[1:];want=lambda k:not only or k in only
     for name,make,beam in(('paper_1',paper,1.02),('tin_1',tin,1.26),('model_5',model,1.15)):

@@ -6,6 +6,7 @@ extends RefCounted
 #   6 seas   twin forts, gate of honour, lanterns over the trophy square
 # Every beaten boss also stands in gold on the square (studio.gd). Ships you own ride at anchor behind.
 const Crew=preload("res://crew.gd")
+const Hearths=preload("res://fury/hearths.gd")
 const HULLS=preload("res://fury/fleet_data.gd")
 const GROUND=.92
 const LIGHT=Vector3(8.25,3.80,4.40)
@@ -51,8 +52,8 @@ func build(g):
     person(g,"porter",0,Vector2(-1.2,4.6),0.,"walk").path=[Vector2(-1.2,3.2),Vector2(-1.2,9.1)]
     person(g,"woman",12,Vector2(2.,3.3),0.,"walk").path=[Vector2(1.9,3.35),Vector2(6.3,3.35)]
     person(g,"gunner",8,Vector2(-.6,8.),0.,"idle",0.)
-    person(g,"captain",15,Vector2(7.6,1.98),1.9,"cheer")
-    person(g,"hand",9,Vector2(8.15,1.8),2.2,"idle")
+    person(g,"captain",15,Vector2(6.55,2.98),1.9,"cheer")
+    person(g,"hand",9,Vector2(5.2,3.02),2.2,"idle")
     person(g,"lookout",5,Vector2(8.30,5.42),1.1,"spy",.86-GROUND)
     if level>=1:
         person(g,"woman",3,Vector2(2.6,-.02),2.6,"idle")
@@ -67,6 +68,12 @@ func build(g):
         ferry.add_child(rower)
         rower.position=Vector3(-.42,.16,0)
         skiffs.append({"node":ferry,"rower":rower,"foam":0.})
+    # Open fires: the forge, and the basket on the rock until the lighthouse stands.
+    var flames=[[5.60,1.16,2.66,.34],[5.80,1.14,2.69,.44],[6.00,1.16,2.71,.32]]
+    if not lit:flames.append([8.25,2.84,4.40,.42])
+    var hearth=Hearths.light(g,g,flames)
+    g.props.append(hearth)
+    hearth.position=g.to3(c,0.)
     moor(g,dock)
     effects(g)
 
@@ -128,7 +135,7 @@ func effects(g):
     smoke.custom_aabb=AABB(Vector3(3,0,-3),Vector3(10,11,8))
     smoke.material_override=ShaderMaterial.new()
     smoke.material_override.shader=preload("res://haven_smoke.gdshader")
-    smoke.material_override.set_shader_parameter("puff",preload("res://art/atlas_puff.png"))
+    smoke.material_override.set_shader_parameter("puff",preload("res://art/atlas_noise.png"))
     smoke.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     put(g,smoke,Vector3.ZERO)
     beam=null

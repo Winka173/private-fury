@@ -204,6 +204,9 @@ func paint(g,node):
         if prop.get_meta("kind",-1)!=carried[i]:
             prop.set_meta("kind",carried[i])
             prop.mesh=g.models.make_mesh("unique_%d"%carried[i])
+            # Two of them keep a fire at the mouth.
+            for old in prop.get_children():old.queue_free()
+            if int(carried[i]) in [0,11]:Hearths.light(g,prop,[[.34,.40,0.,.17],[.40,.39,.03,.11]])
         prop.visible=true
         prop.material_override=bronze(g,false)
         prop.position=spot
@@ -226,6 +229,7 @@ func paint(g,node):
 const Crew=preload("res://crew.gd")
 const Trim=preload("res://fury/trim.gd")
 const Deck=preload("res://deck_data.gd")
+const Hearths=preload("res://fury/hearths.gd")
 var metal={}
 func bronze(g,selected):
     if metal.is_empty():

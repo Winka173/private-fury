@@ -177,9 +177,14 @@ func school(g,dt,focus,home):
                 var lift=maxf(0.,sin(phase))
                 y+=lift*lift*(.43 if kind==0 else .098)
                 pitch=lift*cos(phase)*(.89 if kind==0 else .16)
+                if kind==1 and lift>.9 and a.lift<=.9 and alpha>.5 and not home:
+                    # She blows as her back comes up.
+                    a.blow=t
+                    g.surface.stamp(point,Vector2.from_angle(angle),2.6,1.1,4.,.5)
                 if a.lift>.065 and lift<=.065 and alpha>.5:
                     g.surface.stamp(point,Vector2.from_angle(angle),1.35,.97,3.,.41)
                 a.lift=lift
+                if kind==1 and not home:breathe(g,a,t,point+Vector2.from_angle(angle)*.6*a.scale,air)
         a.alpha=move_toward(a.alpha,alpha,dt*1.83)
         a.p=point
         node.visible=a.alpha>.025
@@ -194,6 +199,31 @@ func school(g,dt,focus,home):
             a.shadow.scale=node.scale
             a.shadow.position=g.to3(point+Vector2(.70,-.32)*y,.021)
             a.shadow.rotation.y=-angle
+
+# Her breath: a few puffs of spray that climb, spread and drift off.
+func breathe(g,a,t,nose,air):
+    if not a.has("blow"):return
+    if not a.has("puffs"):
+        if not materials.has("breath"):
+            materials.breath=ShaderMaterial.new()
+            materials.breath.shader=preload("res://king_dust.gdshader")
+            materials.breath.set_shader_parameter("grain",preload("res://art/atlas_noise.png"))
+            materials.breath.set_shader_parameter("tint",Vector3(1.30,1.42,1.66))
+            materials.breath.set_shader_parameter("fine",.55)
+            materials.breath.set_shader_parameter("thick",.46)
+        a.puffs=[]
+        for q in 4:
+            a.puffs.append(g.prop("king_dust",nose,.2))
+            a.puffs[q].material_override=materials.breath
+            a.puffs[q].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    for q in 4:
+        var age=t-a.blow-.07*q
+        var node=a.puffs[q]
+        node.visible=age>0. and age<1.5
+        if not node.visible:continue
+        var rise=1.-exp(-age*3.)
+        node.scale=Vector3(1.,1.3,1.)*(.10+.06*(3-q)+.20*rise+.10*age)*(1.-.3*smoothstep(.9,1.5,age))
+        node.position=g.to3(nose+air*age*.5+Vector2.from_angle(q*2.4)*.16*rise,.2+rise*(1.7-.42*q))
 
 func disturb(g,p,range_limit):
     blast_origin=p

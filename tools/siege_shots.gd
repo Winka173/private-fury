@@ -117,20 +117,21 @@ func card(n):
     for e in g.enemies.duplicate():
         if not e.has("fort"):g.enemies.erase(e)
     g.r.loot.clear()
+    for b in g.r.boats:b.p+=Vector2(0.,80.)
     g.effects.clear()
     g.visuals(.01)
-    g.cam.rotation_degrees.x=-34.
-    g.cam.size=27.
-    g.cam.position=g.to3(g.siege.here(Vector2(0.,-1.2)),3.4)+g.cam.basis.z*60.
+    g.cam.rotation_degrees.x=-29.
+    g.cam.size=float(env("WIDE","31"))
+    g.cam.position=g.to3(g.siege.here(Vector2(0.,-1.2)),6.0)+g.cam.basis.z*60.
     for m in g.siege.mats.values():
         m.set_shader_parameter("haze",0.)
         m.set_shader_parameter("called",0.)
     await process_frame
     await RenderingServer.frame_post_draw
     var img=root.get_texture().get_image()
-    img.resize(960,720,Image.INTERPOLATE_LANCZOS)
     img.convert(Image.FORMAT_RGB8)
-    img.save_png(ProjectSettings.globalize_path("res://art/paint/fort%d.png"%n))
+    # tools/paint_cards.py makes the card of it
+    img.save_png(ProjectSettings.globalize_path("res://../tmp/look/raw_fort%d.png"%n))
 
 func acts(n):
     open_fort(n)

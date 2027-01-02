@@ -101,9 +101,25 @@ def isle(x,d,r,h=.5,cliff=False,kind=None,seed=None,sx=1.,n=None):
     top=v(x,rows[-1][1]+.01*r,-d)
     for i in range(n):face(shade(sk[2]),prev[i-1],prev[i],top)
     return h
+def struck(o,r,c,n=12,top=None,lean=0.,foot=True):
+    """A stone broken out of a cliff: every side is one plane. Lighter to the sky, dark and wet at the foot; top: what grows or lies on it."""
+    from scipy.spatial import HalfspaceIntersection,ConvexHull
+    rng=np.random.default_rng(abs(int((o[0]*91.7+o[1]*33.1+o[2]*57.3)*100)));r=np.asarray(r,float)*np.ones(3);k=np.arange(n);h=1-2*(k+.5)/n;a=k*2.39996+rng.uniform(0,6.28)+rng.uniform(-.35,.35,n);w=np.sqrt(1-h*h);N=np.stack([w*np.cos(a),h,w*np.sin(a)],1)+rng.uniform(-.2,.2,(n,3));N/=np.linalg.norm(N,axis=1,keepdims=True);R=1/np.linalg.norm(N/r,axis=1)*rng.uniform(.78,1.05,n)
+    P=HalfspaceIntersection(np.c_[N,-R],np.zeros(3)).intersections;P=P[np.linalg.norm(P/r,axis=1)<1.9]
+    if len(P)<5:return lump(o,tuple(r),c,11)
+    H=ConvexHull(P);base=rgb(c)
+    for m in range(n):
+        q=[i for i in H.vertices if abs(P[i]@N[m]-R[m])<1e-6*max(1,R[m])+1e-5]
+        if len(q)<3:continue
+        mid=P[q].mean(0);e=unit(np.cross(N[m],X if abs(N[m][0])<.9 else Y));f=np.cross(N[m],e);q=sorted(q,key=lambda i:-np.arctan2((P[i]-mid)@f,(P[i]-mid)@e));ny=N[m][1];t=base*(.80+.28*max(0,ny)+.06*N[m][0]-.10*(ny<-.1))*rng.uniform(.94,1.06)
+        if top is not None and ny>.62:t=rgb(top)*rng.uniform(.95,1.04)
+        elif foot and mid[1]<-.25*r[1]:t=t*.74
+        face(t,*[o+P[i]*v(1,1,1)+v(lean*P[i][1],0,0) for i in q])
+TOPS={0:'8fb04e',1:'6f9a3c',3:'f2f8ff',5:'5f7a4a',8:'5a9a8a',9:'ffe0e6',10:None}
 def rock(x,d,s,c=None,y=0,tall=1.,wet=True):
-    c=c or SKIN[sea][4]
-    lump(v(x,y+.1*s*tall,-d),(s,s*.8*tall,s*.85),c,11)
+    c=c or SKIN[sea][4];top=TOPS.get(sea) if s>.30 else None
+    struck(v(x,y+.1*s*tall,-d),(s*.95,s*.85*tall,s*.82),c,13,top,(x*7.3%1)*.3-.15)
+    if s>.34:a=(x*3.1+d*1.7)%6.28;struck(v(x+.85*s*cos(a),y,-d+.75*s*sin(a)),(s*.45,s*.42*tall,s*.42),c,9)
     if wet and y<.1:shore(x,d,[(s*.95*cos(a),s*.8*sin(a)) for a in np.arange(9)*tau/9])
 def rocks(x,d,r,k,s=.4,c=None,tall=1.):
     for i in range(k):
@@ -215,8 +231,11 @@ def skullrock(x,d,s,c='b99a78',lit=None):
     shore(x,d,[(2.1*s*cos(a),1.7*s*sin(a)) for a in np.arange(16)*tau/16])
 def spire(x,d,r,h,c=None,k=5):
     c=c or SKIN[sea][4];y=0.;w=r
-    for i in range(k):
-        t=h/k;lump(v(x+rng.uniform(-.1,.1)*r,y+t*.45,-d+rng.uniform(-.1,.1)*r),(w,t*.8,w*.9),shade(c,.1),13);y+=t;w*=.82
+    # A sheaf of split columns, the tallest in the middle, rubble round the foot
+    top=TOPS.get(sea);m=max(4,k)
+    for i in range(m):
+        a=i*2.39996+x;t=1. if i==0 else rng.uniform(.38,.82);o=0. if i==0 else r*.62;w_=r*(.60 if i==0 else rng.uniform(.34,.50));struck(v(x+o*cos(a),h*t*.44,-d+o*.85*sin(a)),(w_,h*t*.62,w_*.9),shade(c,.08),12,top,.10*cos(a)*(i>0))
+    for i in range(3):a=i*2.1+d;struck(v(x+r*1.02*cos(a),.05,-d+r*.9*sin(a)),r*rng.uniform(.16,.28),c,9)
     shore(x,d,[(r*cos(a),r*.9*sin(a)) for a in np.arange(12)*tau/12])
 def arch(x,d,r,h,c=None,yaw=0.):
     c=c or SKIN[sea][4]
@@ -469,12 +488,24 @@ def sea8():
 def chasm_edge(a):return 1+.07*np.sin(3*a+1)+.045*np.sin(5*a+.4)
 def puff(x,d,s=1.,y=.1):
     """A bank of cloud that has settled against the shore."""
-    for a,b,q,h in((0,0,.62,.30),(.62,.12,.46,.22),(-.60,.05,.50,.24),(.24,-.34,.40,.16),(-.28,-.30,.42,.18)):lump(v(x+a*s,y+h*s*.5,-d-b*s),(q*s,q*s*.62,q*s*.8),shade('fff4ea' if h>.2 else 'ffd9cf',.03),9)
+    # Round heads that grow out of one another, white to the sky, rosy where they lie on the water
+    from carve import vface
+    n,m=8,5;top,low=rgb('f6e6e2'),rgb('c99bb4')
+    for a,b,q,h in((0,0,.62,.30),(.60,.12,.46,.20),(-.58,.05,.50,.22),(.16,-.36,.38,.14)):
+        o=v(x+a*s,y+h*s*.5,-d-b*s);p=lambda i,j:o+q*s*v(sin(pi*j/m)*cos(tau*(i+.5*(j%2))/n),.74*cos(pi*j/m),.86*sin(pi*j/m)*sin(tau*(i+.5*(j%2))/n))*(1+.05*sin(i*2.3+j*1.7+x))
+        c=lambda p_:low+(top-low)*np.clip((p_[1]-o[1])/(q*s)*.8+.45,0,1)
+        for j in range(m-1):
+            for i in range(n):
+                k=j%2;A,B,C_,D_=p(i,j),p(i+1,j),p(i+(0 if k==0 else 1),j+1),p(i+(1 if k==0 else 0),j+1)
+                for t in((A,B,C_),(A,C_,p(i-1+(0 if k==0 else 1),j+1))):
+                    t=list(t)
+                    if np.linalg.norm(np.cross(t[1]-t[0],t[2]-t[0]))<1e-7:continue
+                    if np.cross(t[1]-t[0],t[2]-t[0])@(sum(t)/3-o)<0:t[1],t[2]=t[2],t[1]
+                    vface(t,[c(w) for w in t])
 def blossom(x,d,y,s=1.):
     """A white tree that flowers in the first light."""
-    b=v(x+.16*s*sin(x*3),y+1.15*s,-d);rod(v(x,y-.08,-d),b,.13*s,'f3e6dc',6,.08*s)
-    for i in range(3):a=i*2.1+x;rod(b-Y*.15*s,b+v(.46*cos(a),.40,.46*sin(a))*s,.06*s,'f3e6dc',5,.03*s,caps=False)
-    for i,(h,q) in enumerate(((.95,.50),(.62,.50),(.58,.46),(.50,.48))):a=i*2.1+x;o=0 if i==0 else .50;lump(b+v(o*cos(a),h-.15,o*sin(a))*s,(q*s,q*s*.78,q*s),shade(('ffd0dc','ff9fbe','ffb6c9','f78fb4')[i],.05),9)
+    from wonders import cherry
+    cherry(x,d,y,s*1.15,int(abs(x*7+d*3))%2,('c4557f','d86f94','e588a5','eda0b4','f2b2c0'),'a98a86')
 ROSY=('d97a9a','e0a84a')
 def sunring(x,d,y,r,n=20,gap=(4,5),c='efbd52'):
     """A golden hoop that once held a star, broken at the top."""
@@ -509,21 +540,27 @@ def jar(half=10.9,neck=8.2):
     for s,P in zip((-1,1),L_):
         for i,((x0,d0),(x1,d1)) in enumerate(zip(P,P[1:])):
             a,b=v(x0,0,-d0),v(x1,0,-d1);o=v(s*.34,0,0)
-            for lo,hi,c,k in((-.1,.30,'5fb8b4',0),(.30,.62,'8fd8d0',.5),(.62,1.25,'b8f0e6',1.5)):q=[a+o*k+Y*lo,b+o*k+Y*lo,b+o*(k+.9)+Y*hi,a+o*(k+.9)+Y*hi];face(shade(c,.04),*q);face(shade(c,.04),*q[::-1])
-            k=len(geo.colors)
-            if i%9 not in(6,7):q=[a+o*1.9+Y*.80,b+o*1.9+Y*.80,b+o*2.3+Y*1.06,a+o*2.3+Y*1.06];face('f4fffa',*q);face('f4fffa',*q[::-1])
-            own_light(k)
+            # Where the glass stands on the shelf: a dark thin foot and the light that gathers in it
+            q=[a-Y*.1,b-Y*.1,b+o*.5+Y*.10,a+o*.5+Y*.10];face(shade('3f8f8a',.03),*q);face(shade('3f8f8a',.03),*q[::-1])
             # The shelf: boards on both sides, under the curve of the glass
-            e=s*24.;h=-.02;w=1.15
-            for r0,r1,c in((0,.30,'6b3f26'),(.30,.64,'7a4a2c'),(.64,1.,'64381f')):q=[v(x0+s*w+(e-x0-s*w)*r0,h,-d0),v(x1+s*w+(e-x1-s*w)*r0,h,-d1),v(x1+s*w+(e-x1-s*w)*r1,h+.06,-d1),v(x0+s*w+(e-x0-s*w)*r1,h+.06,-d0)];face(shade(c,.07),*(q if s>0 else q[::-1]))
+            e=s*24.;h=-.02;w=.20
+            for r0,r1,c in((0,.05,'4a2a1a'),(.05,.30,'6b3f26'),(.30,.64,'7a4a2c'),(.64,1.,'64381f')):q=[v(x0+s*w+(e-x0-s*w)*r0,h,-d0),v(x1+s*w+(e-x1-s*w)*r0,h,-d1),v(x1+s*w+(e-x1-s*w)*r1,h+.06,-d1),v(x0+s*w+(e-x0-s*w)*r1,h+.06,-d0)];face(shade(c,.07),*(q if s>0 else q[::-1]))
         shore(0,0,[(x+s*.9,d) for x,d in P]+[(s*24.,46.),(s*24.,-1.)])
-def rings(d,x0,x1,h,c='cffcf2'):
-    """A light that runs over the glass from side to side, high above the sea."""
-    k=len(geo.colors);n=14
-    for i in range(n):
-        if i%5==3:continue
-        a,b=pi*i/n,pi*(i+1)/n;p=lambda t,q:v((x0+x1)/2-(x1-x0)/2*cos(t),h*sin(t)*q,-d);rod(p(a,1),p(b,1),.07,c,4,caps=False)
-    own_light(k)
+def pane(half=10.9,neck=8.2,name='atlas_jar'):
+    """The glass of the bottle, a mesh of its own for atlas_jar.gdshader. Red: how far up the wall, green: how far along it, blue: 0 the wall, 1 a light that runs over the top."""
+    from carve import vface
+    out=lambda d:neck+(half-neck)*np.clip((d-4.)/6.,0,1)**2*(3-2*np.clip((d-4.)/6.,0,1));D_=np.arange(-.6,40.7,.9);n=9
+    for s in(-1,1):
+        L_=[(s*out(d),d) for d in D_]+[(s*(half-3.2*(1-cos(a))*1.15),40.4+3.6*sin(a)) for a in np.linspace(.15,pi/2,8)]
+        prof=[(1.15*sin(t)*1.0-.0,-.12+2.9*(1-cos(t))) for t in np.linspace(0,1.95,n+1)];l=np.r_[0,np.cumsum([np.hypot(b[0]-a[0],b[1]-a[1]) for a,b in zip(L_,L_[1:])])]
+        for i in range(len(L_)-1):
+            for j in range(n):
+                (x0,d0),(x1,d1)=L_[i],L_[i+1];p=lambda x,d,k:v(x+s*prof[k][0],prof[k][1],-d);c=lambda i,k:(255*k/n,min(255,l[i]*5.),0);q=[p(x0,d0,j),p(x1,d1,j),p(x1,d1,j+1),p(x0,d0,j+1)];C=[c(i,j),c(i+1,j),c(i+1,j+1),c(i,j+1)];vface(q,C,255)
+    for d,h,w in((11.5,10.,.55),(23.,11.5,.8),(34.5,11.5,.6)):
+        m=36
+        for i in range(m):
+            a,b=pi*i/m,pi*(i+1)/m;p=lambda t,u:v(-10.9*cos(t),h*sin(t),-d-u*w*(.35+.65*sin(t)));q=[p(a,-1),p(b,-1),p(b,1),p(a,1)];vface(q,[(0,255*i/m,255),(0,255*(i+1)/m,255),(255,255*(i+1)/m,255),(255,255*i/m,255)],255)
+    geo.save(name)
 def sea10():
     import trinkets as T
     T.rng=np.random.default_rng(110);jar()
@@ -554,19 +591,20 @@ def sea10():
         with at(x,d,.9,1.3):
             for a,b,q,p,k in((-1.9,1.1,.95,.95,c),(1.1,1.9,.95,.42,w),(1.9,2.7,.42,.42,w)):rod((a,0,0),(b,0,0),q,shade(k,.05),10,p)
             rod((2.7,0,0),(3.1,0,0),.34,'c8935a',8);lump(v(-.4,.75,0),(.8,.22,.45),w,10)
-    for d,h in((11.5,11.),(23.,12.5),(34.5,12.5)):rings(d,-10.9,10.9,h)
     # At the far end: the hands of the one who owns the shelf. atlas.gd moves them.
     for x,d in((-6.2,37.6),(6.4,38.2)):isle(x,d,1.1,.3);T.paperpalm(x,d,.28,.7)
 def fold(pts,w=.5,h=.16,c=('fdf0cc','c9a768')):
     """A crease in the sheet: it stands up a little, one side in the light."""
     for (x0,d0),(x1,d1) in zip(pts,pts[1:]):a,b=v(x0,-.02,-d0),v(x1,-.02,-d1);n=np.cross(b-a,Y);n=n/np.linalg.norm(n)*w;face(shade(c[0],.03),a-n,b-n,b+Y*h,a+Y*h);face(shade(c[1],.03),a+Y*h,b+Y*h,b+n,a+n)
 def char(pts,w=1.5):
-    """A burnt edge. Beyond it there is no chart."""
-    P=[np.array([x,d]) for x,d in pts];k0=len(geo.colors)
-    for i,(a,b) in enumerate(zip(P,P[1:])):
-        t=(b-a)/np.linalg.norm(b-a);n=np.array([-t[1],t[0]]);q=lambda p,o,h:v(p[0]+n[0]*o,h,-(p[1]+n[1]*o));wob=lambda i:.25*sin(i*2.3)+.14*sin(i*5.1);o0,o1=wob(i),wob(i+1)
-        for lo,hi,c,h0,h1 in((0,.55,'8a5a30',.02,.05),(.55,1.05,'4a2c1c',.05,.12),(1.3,40.,'1c1210',.10,-.4)):face(shade(c,.10),q(a,lo*w+o0,h0),q(b,lo*w+o1,h0),q(b,hi*w+o1,h1),q(a,hi*w+o0,h1)) if True else 0
-        k=len(geo.colors);face('ff8a30',q(a,1.03*w+o0,.13),q(b,1.03*w+o1,.13),q(b,1.32*w+o1,.15),q(a,1.32*w+o0,.15));own_light(k)
+    """A burnt edge, given from right to left. Beyond it there is no chart."""
+    P=[np.array([x,d]) for x,d in pts];T_=[(b-a)/np.linalg.norm(b-a) for a,b in zip(P,P[1:])];m=len(T_)
+    # One direction outward at every corner, so the strips of the dark close on each other.
+    N_=[(lambda t:np.array([t[1],-t[0]])/np.linalg.norm(t))(T_[max(0,k-1)]+T_[min(m-1,k)]) for k in range(m+1)];O=[.25*sin(k*2.3)+.14*sin(k*5.1) for k in range(m+1)]
+    q=lambda k,o,h:v(P[k][0]+N_[k][0]*(o+O[k]),h,-(P[k][1]+N_[k][1]*(o+O[k])))
+    for k in range(m):
+        for lo,hi,c,h0,h1 in((0,.55,'8a5a30',.02,.05),(.55,1.05,'4a2c1c',.05,.12),(1.3,40.,'1c1210',.10,1.2)):face(shade(c,.10),q(k,lo*w,h0),q(k+1,lo*w,h0),q(k+1,hi*w,h1),q(k,hi*w,h1))
+        g=len(geo.colors);face('ff8a30',q(k,1.03*w,.13),q(k+1,1.03*w,.13),q(k+1,1.32*w,.15),q(k,1.32*w,.15));own_light(g)
 def sea11():
     """The chart inside the chart: a sheet with everything a mapmaker likes to put on one, and a corner that met a candle."""
     import papercraft as P
@@ -613,49 +651,80 @@ def slice_long(tri,col,most=.8):
         cut=(ln>most)&(ar/ln<.5)&(col[:,0,3]<FLOW)
         if not cut.any():break
         t,j=tri[cut],k[cut];n=np.arange(len(t));a,b,c=t[n,j],t[n,(j+1)%3],t[n,(j+2)%3];m=(a+b)*.5
-        tri=np.concatenate([tri[~cut],np.stack([a,m,c],1),np.stack([m,b,c],1)]);col=np.concatenate([col[~cut],col[cut],col[cut]])
+        tri=np.concatenate([tri[~cut],np.stack([a,m,c],1),np.stack([m,b,c],1)]);col=np.concatenate([col[~cut],*halves(col[cut],k[cut])])
     return tri.astype('f'),col
 DEPTH=1.35   # how dark corners get
-def light(tri,col,i,trim=True):
+FINE=0.      # largest step of light inside one face before it is cut; 0 leaves the faces as they are
+def corners(sc,tri,n,code,i):
+    """Sun, sky and bounce at every corner."""
+    mid=tri.mean(1,keepdims=True);p=(tri*.86+mid*.14).reshape(-1,3).astype('f');nn=np.repeat(n,3,0).astype('f');o=p+nn*.02
+    occ=np.zeros(len(p));w=np.zeros(len(p))
+    for dr in hemi(28):
+        dist=sc.run(o,np.tile(dr,(len(p),1)),output=1)['tfar'];k=np.clip(nn@dr+.35,.04,1);occ+=np.exp(-dist/1.5)*k;w+=k
+    ao=1-occ/w;sun=np.zeros(len(p))
+    if FINE:ao=.22+.78*ao
+    for j in range(6):
+        dr=unit(SUN+.05*np.array([cos(j*2.4),0,sin(j*2.4)]));sun+=(sc.run(o,np.tile(dr.astype('f'),(len(p),1)))<0)/6.
+    lam=np.clip(nn@SUN,0,1);soft=np.repeat((code>1)&(code<=80),3);lam=np.where(soft,.35+.65*lam,lam)
+    a,b,c=(np.array(q) for q in LIGHT[i]);near=np.exp(-np.maximum(p[:,1],0)/.9)*(1-np.maximum(nn[:,1],0))
+    return a*(lam*sun)[:,None]+b*(ao**DEPTH*(.72+.28*nn[:,1]))[:,None]+c*near[:,None]*ao[:,None]
+def welded(tri,col):
+    """Faces that sway share their sway at every common corner, so a leaf bends and does not come apart."""
+    m=(col[:,0,3]>0)&(col[:,0,3]<=80)
+    if not m.any():return col
+    col=col.copy();q=np.round(tri[m].reshape(-1,3)*200).astype(int);a=col[m][...,3].reshape(-1).astype(float);_,k=np.unique(q,axis=0,return_inverse=True);k=k.ravel();mean=np.bincount(k,a)/np.bincount(k);c=col[m];c[...,3]=np.maximum(1,np.round(mean[k])).reshape(-1,3).astype('u1');col[m]=c;return col
+def halves(c,j):
+    """Colours of the two halves of faces cut across side j."""
+    n=np.arange(len(c));a,b,d=c[n,j],c[n,(j+1)%3],c[n,(j+2)%3];m=((a.astype(int)+b)//2).astype(c.dtype);return np.stack([a,m,d],1),np.stack([m,b,d],1)
+def light(tri,col,i,trim=True,own=None):
+    """own: only the first faces are kept and lit, the rest throw shade on them."""
+    if FINE:col=welded(tri,col)
     tri,col=slice_long(tri,col)
     sc=EmbreeScene();TriangleMesh(sc,tri.copy());mid=tri.mean(1,keepdims=True);n=unit(np.cross(tri[:,2]-tri[:,0],tri[:,1]-tri[:,0]))
     look=np.array([0,.788,.616],'f');n[(n@look)<0]*=-1
+    if own:tri,col,mid,n=tri[:own],col[:own],mid[:own],n[:own]
     code=col[:,0,3]
     if trim:
         seen=(code>0)
         for pitch,yaw in((26,0),(38,.25),(38,-.25),(52,0),(52,.27),(52,-.27),(74,0)):
             p=np.radians(pitch);dr=np.array([sin(yaw)*cos(p),sin(p),cos(yaw)*cos(p)],'f')
-            for t in(.12,.8):
+            for t in(.12,.8)+((.45,-.12) if FINE else ()):
                 for q in range(3):
-                    o=(tri[:,q]*(1-t)+mid[:,0]*t)+dr*.004;todo=~seen
+                    # Fine light also asks along the edges, or a wall under deep eaves is taken for hidden.
+                    o=((tri[:,q]*(1-t)+mid[:,0]*t) if t>0 else ((tri[:,q]+tri[:,(q+1)%3])*.5*.9+mid[:,0]*.1))+dr*.004;todo=~seen
                     if todo.any():
                         k=np.where(todo)[0];seen[k[sc.run(o[k].astype('f'),np.tile(dr,(len(k),1)))<0]]=True
         seen&=tri[:,:,1].max(1)>-.05 if i!=7 else True
         tri,col,mid,n,code=tri[seen],col[seen],mid[seen],n[seen],code[seen]
-    p=(tri*.86+mid*.14).reshape(-1,3).astype('f');nn=np.repeat(n,3,0).astype('f');o=p+nn*.02
-    occ=np.zeros(len(p));w=np.zeros(len(p))
-    for dr in hemi(28):
-        dist=sc.run(o,np.tile(dr,(len(p),1)),output=1)['tfar'];k=np.clip(nn@dr+.35,.04,1);occ+=np.exp(-dist/1.5)*k;w+=k
-    ao=1-occ/w;sun=np.zeros(len(p))
-    for j in range(6):
-        dr=unit(SUN+.05*np.array([cos(j*2.4),0,sin(j*2.4)]));sun+=(sc.run(o,np.tile(dr.astype('f'),(len(p),1)))<0)/6.
-    lam=np.clip(nn@SUN,0,1);soft=np.repeat((code>0)&(code<=80),3);lam=np.where(soft,.35+.65*lam,lam)
-    a,b,c=(np.array(q) for q in LIGHT[i]);near=np.exp(-np.maximum(p[:,1],0)/.9)*(1-np.maximum(nn[:,1],0))
-    lum=a*(lam*sun)[:,None]+b*(ao**DEPTH*(.72+.28*nn[:,1]))[:,None]+c*near[:,None]*ao[:,None]
+    lum=corners(sc,tri,n,code,i)
+    if FINE:
+        # A dark corner must not smear over the whole face: cut where light changes fast, and light the new corners.
+        for _ in range(3):
+            mid=tri.mean(1,keepdims=True);g=lum.mean(-1).reshape(-1,3);heart=corners(sc,np.repeat(mid,3,1)+(tri-mid)*.01,n,code,i).mean(-1).reshape(-1,3)[:,0];e=np.linalg.norm(np.roll(tri,-1,1)-tri,axis=-1);k=e.argmax(1);c_=((np.ptp(g,axis=1)>FINE)&(e.max(1)>.34)|(np.abs(heart-g.mean(1))>FINE*.8)&(e.max(1)>.30))&(code<FLOW)
+            if not c_.any():break
+            t,j=tri[c_],k[c_];q=np.arange(len(t));x,y,z=t[q,j],t[q,(j+1)%3],t[q,(j+2)%3];m=(x+y)*.5;new=np.concatenate([np.stack([x,m,z],1),np.stack([m,y,z],1)]).astype('f');cc=np.concatenate(halves(col[c_],j));nn=np.concatenate([n[c_]]*2);dd=np.concatenate([code[c_]]*2)
+            lum=np.concatenate([lum.reshape(-1,3,3)[~c_].reshape(-1,3),corners(sc,new,nn,dd,i)]);tri=np.concatenate([tri[~c_],new]);col=np.concatenate([col[~c_],cc]);n=np.concatenate([n[~c_],nn]);code=np.concatenate([code[~c_],dd])
+        # What is left is laid half flat, as cut stone looks.
+        g=lum.reshape(-1,3,3);lum=(g*.62+g.mean(1,keepdims=True)*.38).reshape(-1,3)
+    mid=tri.mean(1,keepdims=True);p=(tri*.86+mid*.14).reshape(-1,3).astype('f')
     out=col.reshape(-1,4).astype(float);raw=np.repeat(code>=FLOW,3);rgbv=out[:,:3]*np.where(raw[:,None],1.,lum)
     hot=code>=LAVA
     if hot.any():
-        t=cKDTree(tri[hot].mean(1));dist=t.query(p)[0];tint=np.array([255,96,20]) if i==4 else None
+        t=cKDTree(tri[hot].mean(1));dist=t.query(p)[0];tint=np.array([255,96,20]) if i==4 or (code==180).any() else None
         near=np.exp(-dist/.8)*(~raw)
         if tint is None:
             src=col[hot][:,0,:3].astype(float);tint=src[t.query(p)[1]]
+        if FINE:
+            # Melt lights the rock round it; a lit pane only its own frame.
+            big=hot&(code<GLOW);near=(np.exp(-cKDTree(tri[big].mean(1)).query(p)[0]/.7) if big.any() else 0*near)*(~raw)*.8+near**3*.45
         rgbv+=near[:,None]*tint*(.55 if i in(4,7) else .3)
     out[:,:3]=np.clip(rgbv,0,255);return tri,out.astype('u1').reshape(-1,3,4)
 def write(name,tri,col):
     n=len(tri)*3;(ART/(name+'.geo')).write_bytes(n.to_bytes(4,'little')+tri.astype('<f4').tobytes()+col.tobytes());print(name,len(tri),flush=True)
 def build(i):
     """One sea: mesh, and its strip of the water map (shore distance, shadow, glow, bed)."""
-    global sea,rng
+    global sea,rng,FINE
+    FINE=.9 if i==9 else 0.   # leaves need the gentler light
     sea=i;rng=np.random.default_rng(40+i);geo.R.seed(70+i);chunks.clear();shores.clear();SEAS[i]();take()
     tri=np.concatenate([c[0] for c in chunks]).astype('f');col=np.concatenate([c[1] for c in chunks])
     keep=(np.abs(tri[:,:,0]).min(1)<18);tri,col=tri[keep],col[keep];full=len(tri)
@@ -852,4 +921,4 @@ def data():
     (ART.parent/'fury/atlas_data.gd').write_text('\n'.join(t))
 if __name__=='__main__':
     todo=sys.argv[1:] or [str(i) for i in range(len(STOPS))]+['props','maps']
-    for k in todo:props() if k=='props' else maps() if k=='maps' else maps(len(STOPS)-1) if k=='extend' else build(int(k))
+    for k in todo:props() if k=='props' else maps() if k=='maps' else maps(len(STOPS)-1) if k=='extend' else pane() if k=='pane' else build(int(k))

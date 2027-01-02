@@ -1,5 +1,6 @@
 extends SceneTree
 # Worst battle: twelve ships, gunfire, smoke. PX=1440x2560 TIER=0..2 ZONE=0. Prints calls, triangles and GPU/CPU ms.
+# SCENE=isle: the same sea with one village island ahead and nobody else; SCENE=port: the home port at rest.
 # EVENT=wave keeps a tipped sea running, tide a boss wall, freeze holds all twelve in ice, floes lays ten of them.
 var g
 func _initialize():call_deferred("run")
@@ -35,13 +36,22 @@ func run():
     for i in 6:g.fight(.05)
     g.r.next_wave=9999.
     g.enemies.clear()
-    for k in 12:
+    var scene=OS.get_environment("SCENE")
+    if scene=="port":
+        g.home()
+        for i in 4:await process_frame
+    elif scene=="isle":
+        var c=g.player.p
+        g.islands.assign([[c.x+.4,c.y-8.,g.REACH.village,"village"],[c.x+600.,c.y,1.,"arch"],[c.x+700.,c.y,1.,"arch"]])
+        g.render_map()
+        g.player.v=Vector2.ZERO
+    for k in (0 if scene else 12):
         var e=g.spawn([0,1,4,8,2,8][k%6],g.player.p+Vector2.from_angle(k*TAU/12)*(4.2+2.4*(k%3)))
         e.dir=k*1.3
         e.max=99999.
         e.hp=99999.
     g.r.start=true
-    g.steer=Vector2(.3,-1.).normalized()
+    g.steer=Vector2.ZERO if scene else Vector2(.3,-1.).normalized()
     Engine.max_fps=0
     var calls=[]
     var tris=[]
@@ -64,7 +74,7 @@ func run():
                 for k in range(g.r.floes.size(),10):g.r.floes.append({"p":g.player.p+Vector2.from_angle(k*.63)*(5.+k%3),"born":g.r.time-1.,"key":"floe%d"%k})
                 for f in g.r.floes:f.born=g.r.time-2.
         var t=Time.get_ticks_usec()
-        g.fight(.033)
+        if scene!="port":g.fight(.033)
         g.clock+=.033
         g.age_effects(.033)
         g.visuals(.033)
@@ -76,6 +86,6 @@ func run():
         tris.append(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
         gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
         cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()))
-    print("PERF ",px," zone=",OS.get_environment("ZONE")," ",OS.get_environment("EVENT")," tier=",OS.get_environment("TIER")," scale=",snappedf(root.scaling_3d_scale,.01)," msaa=",root.msaa_3d," calls=",med(calls)," tris=",med(tris)," gpu_ms=",med(gpu)," cpu_ms=",med(cpu)," script_ms=",med(script),
+    print("PERF ",px," zone=",OS.get_environment("ZONE")," ",scene,OS.get_environment("EVENT")," tier=",OS.get_environment("TIER")," scale=",snappedf(root.scaling_3d_scale,.01)," msaa=",root.msaa_3d," calls=",med(calls)," tris=",med(tris)," gpu_ms=",med(gpu)," cpu_ms=",med(cpu)," script_ms=",med(script),
         " vram=",int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.),"MB")
     quit()

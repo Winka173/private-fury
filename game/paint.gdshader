@@ -376,6 +376,8 @@ void fragment(){
         dusk+=col*vec3(.10,.13,.17)+col*lamp*vec3(1.25,.74,.30)+rim*mix(vec3(.10,.20,.30),vec3(.50,.11,.07),foe);
     }
     col=mix(col,dusk,night)+vec3(.34,.49,.71)*bolt*moonlit;
+    // Code 250: paper with a flame behind it, embers, a glowing pan (tools/foes_sea.py lantern, tools/trade_kits.py).
+    if(vessel && COLOR.a>.96)col=COLOR.rgb*(1.02+.10*sin(clock*9.3+local_pos.y*2.)*sin(clock*5.1)+.07*sin(clock*23.))+vec3(.10)*night;
     col=rime(col,n,INV_VIEW_MATRIX[2].xyz,local_pos,world_point.y,frost,clock)*mix(1.,mix(1.,.50,night),step(.002,frost));
     if(embers>.01 && vessel){
         float a=length(local_pos-origin);

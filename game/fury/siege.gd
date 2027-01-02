@@ -34,6 +34,7 @@ const HINTS={"mortars":"Rời các vòng đỏ","culverin":"Lái ngang khỏi v�
 const GUESTS=[["gun","miner","raid"],["whaler","gun","mortar"],["mortar","ray","miner"]]
 const REST=[2.1,1.75,1.45]
 const Shade=preload("res://fort.gdshader")
+var air=preload("res://fury/siege_air.gd").new()
 static var plans={}
 var id=0
 var deck=null        # root node of the fortress
@@ -42,7 +43,7 @@ var mats={}          # family -> material
 var guns={}          # multimesh of the wall guns and two great guns
 var guard=null
 var men=[]
-var stones=null
+var stones=null      # five shapes of broken stone
 var chips=[]
 var logs=null
 var cost=0      # microseconds of the last step, the longest and the sum, for tools/siege_test.gd
@@ -164,6 +165,7 @@ func strike(g,e,amount,point,axis,h):
     e.hp-=ceili(amount)
     g.r.dealt=g.r.get("dealt",0)+ceili(amount)
     e.flash=.16
+    e.struck=Vector3(spot.x,maxf(.8,h if h>0. else spec.h*.8),spot.y)
     g.effect(spot,"hit",str(ceili(amount)))
     var fx=g.effects[-1]
     fx.merge({"h":maxf(.8,h if h>0. else spec.h*randf_range(.55,1.15)),"contact":true,"surface":3,"axis":axis if axis!=Vector2.ZERO else Vector2.UP},true)
@@ -220,6 +222,8 @@ func topple(g,e):
     e.hp=0
     g.enemies.erase(e)
     r.siege.stand=r.time
+    # A ruin that was still to appear appears now.
+    for job in r.siege.todo:if job.size()>3:show_piece(job[3])
     r.siege.todo.clear()
     # What it had begun dies with it, except shells already in the air.
     if key!="mg":g.say(PARTS[e.fort].name+"  ·  Đã sụp đổ")
@@ -269,7 +273,7 @@ func topple(g,e):
     if PARTS[r.siege.at].act!=PARTS[e.fort].act:r.siege.act_at=r.time+1.2
 
 func later(r,delay,what):r.siege.todo.append([r.time+delay,what,true])
-func raise_(r,name_of,delay):r.siege.todo.append([r.time+delay,func():show_piece(name_of),true])
+func raise_(r,name_of,delay):r.siege.todo.append([r.time+delay,func():show_piece(name_of),true,name_of])
 func show_piece(name_of):
     if bits.has(name_of) and is_instance_valid(bits[name_of].node):bits[name_of].node.visible=true
 
@@ -482,6 +486,7 @@ func shock(g):
     var ring=g.kings.ring(g,root,base,.52,5.6,t,26,Color("ffb04a"))
     # A ring from the burning keep has further to run than one from a king.
     ring.until=ring.go+36./ring.speed
+    ring.crest=true
     later(g.r,t,func():blast(g,Vector3(AT.x+randf_range(-1.5,1.5),6.,AT.y-7.),1.5,"blast"))
     return t+1.6
 func debris(g):
@@ -688,7 +693,9 @@ func build(g,index,item):
     for q in book.guards:
         var at=Vector3(q[1],q[2],q[3])
         men.append({"key":whose(book,q[0],at),"p":at,"home":at,"beat":randf()*TAU,"face":randf_range(-.5,.5)})
-    stones=batch(g,"fort_stone0",64,true)
+    stones=[]
+    for k in 5:stones.append(batch(g,"fort_stone%d"%k,20,true))
+    air.build(g,deck)
     logs=batch(g,"fort_boom",12)
     return deck
 
@@ -720,7 +727,7 @@ uniform float amber=0.;
 varying vec3 wp;
 void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
-    float n=texture(grain,wp.xz*.021+vec2(clock*.004,0.)).r+.5*texture(grain,wp.xz*.053-vec2(clock*.006,0.)).g;
+    float n=texture(grain,wp.xz*vec2(.011,.019)+vec2(clock*.004,0.)).g+.5*texture(grain,wp.xz*vec2(.022,.041)-vec2(clock*.006,0.)).a;
     float edge=smoothstep(0.,.20,1.-UV.y+.10*(n-.7));
     vec3 day=mix(vec3(.56,.70,.78),vec3(.80,.88,.92),clamp(n-.25,0.,1.));
     day=mix(day,vec3(.95,.72,.58),amber*.7);
@@ -745,9 +752,11 @@ func animate(g):
             if key=="mg":share=1.
         elif kin=="in" or kin=="kp":share=.25*float(s.fallen.has("gt"))+.4*float(s.fallen.has("kp"))
         mat.set_shader_parameter("heat",share)
-        mat.set_shader_parameter("flash",(live.flash*1.6 if live and g.d.flashes and (kin==key or key=="mg" and kin=="kp") else 0.))
+        mat.set_shader_parameter("flash",(live.flash*4.5 if live and g.d.flashes and (kin==key or key=="mg" and kin=="kp") else 0.))
+        if live and live.has("struck"):mat.set_shader_parameter("struck",live.struck)
         mat.set_shader_parameter("called",(.5+.5*sin(g.clock*4.2))*smoothstep(0.,.5,r.time-live.born) if live and (kin==key or key=="mg" and kin=="kp") else 0.)
         mat.set_shader_parameter("haze",fog)
+    air.pose(g,deck,fog)
     # Pieces on their way down.
     for name_of in bits:
         var b=bits[name_of]
@@ -806,7 +815,7 @@ func animate(g):
         guard.set_instance_transform(n,Transform3D(turn.scaled(Vector3.ONE*1.12),p))
         n+=1
     guard.visible_instance_count=n
-    n=0
+    var count=[0,0,0,0,0]
     var dt=clampf(r.time-s.get("drawn",r.time),0.,.1)
     s.drawn=r.time
     for c in chips.duplicate():
@@ -817,11 +826,13 @@ func animate(g):
             if c.p.y<-.2 and c.p.z>AT.y+.6 and randf()<.5:g.surface.stamp(Vector2(c.p.x,c.p.z),Vector2.DOWN,1.3,1.3,2.,.8)
             chips.erase(c)
             continue
-        if n<64:
-            stones.set_instance_transform(n,Transform3D(Basis(c.w,c.age*c.fast).scaled(Vector3.ONE*c.s),c.p-deck.position))
-            stones.set_instance_color(n,TONE[id]*1.25 if n%3 else TONE[id]*.7)
-            n+=1
-    stones.visible_instance_count=n
+        var k=int(c.s*977.)%5
+        if count[k]<20:
+            n=count[k]
+            stones[k].set_instance_transform(n,Transform3D(Basis(c.w,c.age*c.fast).scaled(Vector3.ONE*c.s),c.p-deck.position))
+            stones[k].set_instance_color(n,TONE[id]*1.25 if n%3 else TONE[id]*.7)
+            count[k]+=1
+    for k in 5:stones[k].visible_instance_count=count[k]
     n=0
     var c=s.chain
     if not c.is_empty():

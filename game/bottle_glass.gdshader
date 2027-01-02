@@ -3,6 +3,11 @@ render_mode unshaded,blend_mix,depth_draw_never,depth_test_disabled,cull_disable
 // The wall of the bottle, seen from inside. Not a thing in the sea: it lies over the picture, curves down at both sides and
 // shows, large and out of focus, the room the bottle stands in. fury/bottle.gd feeds it.
 uniform sampler2D study:filter_linear_mipmap,repeat_enable,source_color;
+// His eye is painted, tools/collector_eye.py. The shader moves the lid, the lashes and the gaze and puts the glass before it.
+uniform sampler2D eye_skin:filter_linear_mipmap,repeat_disable;
+uniform sampler2D eye_ball:filter_linear_mipmap,repeat_disable;
+uniform sampler2D eye_iris:filter_linear_mipmap,repeat_disable;
+uniform sampler2D eye_lash:filter_linear_mipmap,repeat_disable;
 uniform float clock;
 uniform float aspect=.5625;
 uniform float roll=0.;
@@ -23,18 +28,48 @@ void vertex(){
 }
 float dice(vec2 c){return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453);}
 vec2 dice2(vec2 c){return fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*43758.5453);}
-// Distance to the nearest edge between two splinters.
-float seams(vec2 p){
-    vec2 cell=floor(p);
-    vec2 f=p-cell;
-    float a=9.;
-    float b=9.;
-    for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){
-        vec2 o=vec2(float(x),float(y));
-        float d=length(o+dice2(cell+o)*.9-f);
-        if(d<a){b=a;a=d;}else if(d<b)b=d;
+float lid_up(float x){return .70*(1.-pow(min(1.,abs(x)/1.42),2.2))+.06*x;}
+float lid_low(float x){return -.50*(1.-pow(min(1.,abs(x)/1.42),2.4))+.06*x;}
+// One blow on the glass: cracks run out from the place, fork, thin out and end; a few short ones join them like a web.
+// x: how much of a crack, y: which side of it the light falls on, z: a number for the splinter between two cracks.
+vec3 blow(vec2 p,float grow){
+    float r=length(p);
+    float a=atan(p.y,p.x)/6.28318+.5;
+    vec3 o=vec3(0.);
+    float web=0.;
+    const float N=13.;
+    float cell=floor(a*N);
+    for(int k=-1;k<2;k++){
+        float id=mod(cell+float(k)+N,N);
+        vec2 d=dice2(vec2(id,4.));
+        float reach=(.45+1.25*d.y)*grow;
+        // The line wanders in straight bits, as glass does.
+        float bit=r*7.+d.x*5.;
+        float walk=mix(dice(vec2(id,floor(bit))),dice(vec2(id,floor(bit)+1.)),fract(bit))-.5;
+        float at_=(cell+float(k)+.22+.56*d.x+walk*.30*min(1.,r*3.))/N;
+        float gap=(a-at_)*6.28318*r;
+        float thick=.0095*pow(max(0.,1.-r/max(.01,reach)),.8)+.0012;
+        float on=step(r,reach);
+        float line=on*(1.-smoothstep(thick*.55,thick,abs(gap)));
+        if(line>o.x)o=vec3(line,sign(gap),o.z);
+        // A fork, from half way out
+        float from=.16+.25*d.y;
+        float turn=(d.x>.5?1.:-1.)*(r-from)*.55;
+        float fork=step(from,r)*step(r,from+reach*.42);
+        float thin=.0055*(1.-clamp((r-from)/max(.01,reach*.42),0.,1.))+.001;
+        line=fork*on*(1.-smoothstep(thin*.5,thin,abs(gap-turn)));
+        if(line>o.x)o=vec3(line,sign(gap-turn),o.z);
     }
-    return b-a;
+    // Chords between neighbours, closer together near the blow
+    float step_=log2(max(.02,r)*16.)*1.5;
+    float ring=floor(step_);
+    float have=step(.42,dice(vec2(cell,ring+9.)))*step(r,.62*grow);
+    float mid=exp2((ring+.35+.3*dice(vec2(ring,cell)))/1.5)/16.;
+    float bow=mid*(1.+.10*cos((fract(a*N)-.5)*3.1416));
+    web=have*(1.-smoothstep(.0012,.0034,abs(r-bow)));
+    if(web*.8>o.x)o=vec3(web*.8,sign(r-bow),0.);
+    o.z=dice(vec2(cell,ring+step(bow,r)));
+    return o;
 }
 void fragment(){
     // y runs up, one unit is half the height of the screen.
@@ -59,36 +94,63 @@ void fragment(){
         vec2 mid=vec2(.10*sin(clock*.23)*aspect,low+.19+.03*big+.30*(1.-eye));
         vec2 e=(q-mid)/mix(.150,.170,big);
         float open=1.-lid;
-        float almond=(.72-.34*e.x*e.x)*open;
-        float brow=-.56+.26*e.x*e.x;
-        // Skin in broad planes, warm on the side of the candle
-        float plane=floor((atan(e.y,e.x)+3.1416)*2.2+length(e)*1.1);
-        vec3 skin=mix(vec3(.46,.27,.18),vec3(.93,.64,.43),clamp(.52+.30*e.x+.18*e.y+.16*(dice(vec2(plane,3.))-.5),0.,1.))*flicker;
-        // Wrinkles under the eye, a heavy lid above it
-        skin*=1.-.22*smoothstep(.05,.0,abs(e.y+.84-.20*e.x*e.x))*step(abs(e.x),1.25)-.14*smoothstep(.05,0.,abs(e.y+1.05-.26*e.x*e.x))*step(abs(e.x),1.1);
-        skin*=1.-.30*smoothstep(.07,.0,abs(e.y-almond-.15))*step(abs(e.x),1.25);
-        // Silver brow in separate tufts
-        float tuft=fract(e.x*4.2+.3*e.y);
-        float hair=smoothstep(.16,.10,abs(e.y-1.16+.20*e.x*e.x)-.10*(1.-tuft))*step(abs(e.x),1.55);
-        skin=mix(skin,mix(vec3(.60,.62,.68),vec3(.95,.95,.97),tuft)*flicker,hair);
-        // White, iris in facets, pupil, the candle in it
-        vec3 ball=mix(vec3(.98,.95,.90),vec3(.62,.58,.60),smoothstep(.35,1.25,length(e-vec2(0.,-.08))));
-        vec2 i=e-look*vec2(.42,-.22);
+        // Thick glass bends him a little, and more towards the rim.
+        vec2 thick=e*(1.+.035*dot(e,e)*.3)+.012*vec2(sin(e.y*5.+clock*.3),cos(e.x*4.+clock*.23));
+        e=thick;
+        float top=lid_up(e.x);
+        float low_=lid_low(e.x);
+        float edge=mix(low_+.03,top,open);
+        float fold=top+.24;
+        // The lid is drawn out of its fold: between fold and edge the painting is stretched.
+        float y=e.y;
+        if(e.y>edge&&e.y<fold)y=mix(top,fold,(e.y-edge)/(fold-edge));
+        else if(e.y<=edge&&e.y>=low_)y=low_;
+        vec2 on_=vec2((e.x+2.1)/4.2,(1.75-y)/3.2);
+        vec3 skin=textureLod(eye_skin,1.-abs(1.-abs(on_)),.6).rgb*flicker;
+        skin*=1.-.30*(1.-open)*smoothstep(.10,.0,abs(e.y-edge));
+        // The white, rolled under the lid; the iris lies deeper than the clear front of the eye.
+        vec3 ball=textureLod(eye_ball,vec2((e.x+1.5)/3.,(.78-e.y)/1.4),.8).rgb;
+        vec2 i=(e-look*vec2(.42,-.22))/.60;
         float r=length(i);
-        float sector=floor(atan(i.y,i.x)*3.5);
-        vec3 iris=mix(vec3(.30,.62,.78),vec3(.66,.90,.95),dice(vec2(sector,floor(r*6.))));
-        iris=mix(iris,vec3(.95,.72,.34),smoothstep(.34,.24,r)*.85);
-        iris*=1.-.55*smoothstep(.46,.55,r);
-        ball=mix(ball,iris,smoothstep(.56,.535,r));
-        ball=mix(ball,vec3(.03,.03,.06),smoothstep(.235,.215,r));
-        ball+=vec3(1.,.86,.55)*smoothstep(.10,.05,length((i-vec2(.17,.20))*vec2(1.5,.8)))*flicker;
-        ball+=vec3(.7,.8,.9)*.5*smoothstep(.06,.03,length(i+vec2(.20,.16)));
-        ball*=1.-.45*smoothstep(.22,.0,almond-e.y);
-        float seen=step(-.66*open+.30*e.x*e.x*open,e.y)*step(e.y,almond);
+        vec2 sunk=i*(1.+.10*(1.-min(1.,r)))-look*vec2(.05,-.03);
+        vec4 iris=textureLod(eye_iris,vec2(.5+.5*sunk.x,.5-.5*sunk.y),.5);
+        ball=mix(ball,ball*vec3(.55,.50,.52),smoothstep(1.28,.95,r)*.55);
+        ball=mix(ball,iris.rgb*(1.15+.25*flicker),iris.a);
+        // Wet: the candle and the window stand in it, a soft bow of light under the lid, the lid throws its shade.
+        vec2 c1=(i-vec2(.34,.36));
+        ball+=vec3(1.,.84,.56)*(smoothstep(.17,.08,length(c1*vec2(1.7,.95)))*1.1+.28*exp(-dot(c1,c1)*9.))*flicker;
+        vec2 w1=abs(i-vec2(-.40,.30)+.10*i.yx);
+        float pane_=smoothstep(.17,.13,max(w1.x*1.25,w1.y))*smoothstep(.006,.022,min(w1.x,w1.y));
+        ball+=vec3(.60,.78,.92)*.60*pane_;
+        ball+=vec3(.50,.55,.58)*.30*smoothstep(.05,.0,abs(length(i+vec2(.0,-.06))-.90))*smoothstep(.1,.9,-i.y);
+        ball*=1.-.62*smoothstep(.34,.0,edge-e.y)-.22*smoothstep(.10,.0,e.y-low_);
+        ball+=vec3(1.,.90,.80)*.45*smoothstep(.030,.008,abs(e.y-low_-.030))*smoothstep(1.3,.6,abs(e.x));
+        float seen=smoothstep(low_-.012,low_+.012,e.y)*smoothstep(edge+.012,edge-.012,e.y)*step(abs(e.x),1.43);
         vec3 face=mix(skin,ball,seen);
+        // Lashes stand out from the edge of the lid and turn down with it; their shade falls on the eye.
+        float tall=mix(.46,-.34,smoothstep(.15,.95,lid));
+        tall=abs(tall)<.06?.06*sign(tall+.001):tall;
+        float up_=(e.y-edge+.015)/tall;
+        if(abs(e.x)<1.55&&up_>0.&&up_<1.){
+            vec4 hair=textureLod(eye_lash,vec2((e.x+1.6)/3.2,1.-up_),.3);
+            face=mix(face,hair.rgb*(.75+.5*clamp(.5+.4*e.x,0.,1.))*flicker,hair.a);
+        }
         // The rim of his glass
-        float ring=abs(length(e*vec2(.80,.92))-1.28);
-        face=mix(face,mix(vec3(.62,.40,.14),vec3(1.,.86,.50),smoothstep(.06,.0,abs(ring-.02)))*flicker,smoothstep(.115,.10,ring));
+        // A monocle: a turned rim of brass with a milled edge, its shade on the cheek, a light that lies on the lens.
+        vec2 m=e*vec2(.80,.92);
+        float far=length(m);
+        float ring=far-1.28;
+        float turn=atan(m.y,m.x);
+        face*=1.-.45*smoothstep(.26,.0,abs(ring-.10+.05*m.y))*step(0.,ring);
+        float glare=smoothstep(.34,.0,abs(dot(m,normalize(vec2(.75,-.66)))-.30))*smoothstep(1.25,.8,far);
+        face+=vec3(.72,.86,.92)*(.055*glare+.16*smoothstep(.10,.0,abs(far-1.14))*smoothstep(.2,1.,sin(turn*1.-2.2)))*step(ring,0.);
+        float round_=clamp(ring/.105,-1.,1.);
+        vec3 n_=normalize(vec3(cos(turn)*round_,sin(turn)*round_,sqrt(max(.02,1.-round_*round_))));
+        float key=max(0.,dot(n_,normalize(vec3(.72,.42,.55))));
+        float win=max(0.,dot(n_,normalize(vec3(-.55,.70,.45))));
+        vec3 brass=vec3(.30,.16,.05)+vec3(1.,.66,.25)*key*.75+vec3(.30,.34,.32)*win*.5+vec3(1.,.90,.62)*pow(key,24.)*.9;
+        brass*=1.-.22*step(.55,abs(round_))*step(.5,fract(turn*23.));
+        face=mix(face,brass*flicker,smoothstep(.108,.100,abs(ring)));
         float in_=smoothstep(2.05,1.45,length(e*vec2(.72,.80)))*eye;
         col=mix(col,face*(1.-.25*night),in_*.96);
         a=max(a,in_*smoothstep(-.05,.08,h)*.97);
@@ -98,25 +160,38 @@ void fragment(){
     col=mix(col,vec3(.62,.96,.88)*(1.-.45*night),smoothstep(.055,.012,abs(h)));
     col=mix(col,vec3(1.),smoothstep(.010,.003,abs(h-.018))*.8);
     // Long lights that lie on the glass
-    float broken=smoothstep(.30,.42,fract(side*.62+.13+.02*sin(clock*.4)));
-    float lights=smoothstep(.014,.006,abs(h-.105))*broken+.6*smoothstep(.007,.003,abs(h-.135))*smoothstep(.5,.6,fract(side*.9+.4));
-    col+=vec3(1.,.97,.88)*lights*.75;
+    float broken=smoothstep(.28,.62,fract(side*.62+.13+.02*sin(clock*.4)))*smoothstep(1.,.86,fract(side*.62+.13+.02*sin(clock*.4)));
+    float lights=smoothstep(.014,.006,abs(h-.105))*broken+.6*smoothstep(.007,.003,abs(h-.135))*smoothstep(.45,.75,fract(side*.9+.4))*smoothstep(1.,.85,fract(side*.9+.4));
+    col+=vec3(1.,.97,.88)*lights*mix(.75,.38,eye);
     a=max(a,lights*.7);
     // The sides of the bottle
     float edge=smoothstep(.90,1.0,abs(at.x));
     float strip=edge*.30*smoothstep(1.,.2,h+1.)+smoothstep(.012,.005,abs(abs(at.x)-.955))*smoothstep(-.9,-.5,at.y)*smoothstep(.5,.1,at.y)*.50;
     col=mix(mix(vec3(.66,.95,.88)*(1.-.4*night),vec3(1.),.4),col,step(strip,a));
     a=max(a,strip);
-    // Cracks run out from where he was hit.
+    // Cracks run out from where he was hit, and from two more places before it goes.
     if(crack>0.){
-        vec2 w=q*3.1+1.7;
-        float d=min(seams(w),seams(w*2.3+4.)*.55+.02);
-        float r=length(q-vec2(.05,.34));
-        float grow=smoothstep(crack*1.35+.10,crack*1.35-.25,r+.22*dice(floor(w*1.3)));
-        float line=smoothstep(.030+.02*max(0.,crack-1.),.0,d)*grow;
-        float face=grow*(.05+.13*max(0.,crack-1.))*dice(floor(w*2.)+3.);
-        col=mix(col,vec3(.93,1.,.98),max(line,face*.7));
-        a=max(a,max(line*.85,face));
+        float grow=min(1.,crack*1.15);
+        vec3 k=blow(q-vec2(.05,.34),grow*1.15);
+        if(crack>.55){
+            vec3 two=blow((q-vec2(-.34,-.25)).yx,smoothstep(.55,1.1,crack)*.85);
+            if(two.x>k.x)k=two;
+        }
+        if(crack>1.){
+            vec3 two=blow((q-vec2(.36,-.62))*vec2(-1.,1.),smoothstep(1.,1.5,crack)*.9);
+            if(two.x>k.x)k=two;
+        }
+        // One lip of a crack is bright, the other dark; here and there it takes the light of the window.
+        float glint=pow(max(0.,sin(q.x*23.+q.y*31.+clock*.9+roll*9.)),14.);
+        vec3 tone=mix(vec3(.10,.22,.24),vec3(.84,.97,.95),step(0.,k.y))+vec3(1.,.96,.86)*glint*.8;
+        float line=k.x*mix(.55,.95,step(0.,k.y));
+        float splinter=(.05+.16*max(0.,crack-1.))*k.z*smoothstep(.9,.2,length(q-vec2(.05,.34)))*grow;
+        col=mix(col,mix(tone,vec3(.86,1.,.97),step(k.x,.01)),max(line,splinter*.8));
+        a=max(a,max(line,splinter));
+        // The mark of the blow itself: crushed glass
+        float hit=smoothstep(.040,.008,length(q-vec2(.05,.34))+.016*dice(floor(q*190.)));
+        col=mix(col,vec3(.93,1.,.98),hit*.85);
+        a=max(a,hit*.85);
     }
     col=mix(col,vec3(1.,.97,.88),flash);
     a=max(a,flash*.95)*(1.-gone*(1.-flash));

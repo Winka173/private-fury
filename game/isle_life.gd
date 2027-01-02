@@ -6,6 +6,7 @@ extends RefCounted
 # Places come from art/shores.json (tools/isles.py). Low keeps the land, the lamps and the buoys.
 const Crew=preload("res://crew.gd")
 const Shores=preload("res://shores.gd")
+const Hearths=preload("res://fury/hearths.gd")
 const FLOCK=9
 const CELL=11.
 const REACH_=3
@@ -36,7 +37,7 @@ func build(g):
     heard=g.wildlife.blast_time
     for i in g.lands.size():
         var land=Shores.sheet(g,i)
-        var town={"at":i,"folk":[],"smoke":null,"perch":land.perch}
+        var town={"at":i,"folk":[],"smoke":null,"fires":null,"perch":land.perch}
         towns.append(town)
         for q in land.lamps:
             lamps.append({"at":i,"off":Vector2(q[0],q[1]),"h":q[2],"reach":q[3]})
@@ -44,6 +45,11 @@ func build(g):
             var beam=[Vector2.ZERO,land.light[2]*g.r.scale,true]
             lamps.append({"at":i,"off":Vector2(land.light[0],land.light[1]),"h":land.light[2],"reach":2.6,"entry":beam})
             g.tides.lamps.append(beam)
+        if land.has("turtle"):
+            town.turtle=g.models.make("isle0_turtle")
+            g.lands[i].add_child(town.turtle)
+            town.turtle.position=Vector3(land.turtle[0],land.turtle[1],land.turtle[2])
+        town.fires=Hearths.light(g,g.lands[i],land.get("fires",[]))
         if g.d.quality<1:continue
         for one in land.folk:town.folk.append(person(g,i,one,town.folk.size()))
         if land.smoke:town.smoke=chimneys(g,i,land.smoke)
@@ -70,13 +76,13 @@ func chimneys(g,i,list):
     for j in puffs.instance_count:
         var q=list[j/6]
         puffs.set_instance_transform(j,Transform3D(Basis(),Vector3(q[0],q[1],q[2])))
-        puffs.set_instance_custom_data(j,Color((j%6)/6.+.13*(j/6),q[3]*.8,0.,0.))
+        puffs.set_instance_custom_data(j,Color((j%6)/6.+.13*(j/6),q[3]*.8,0.,float(q.size()>4)))
     node.multimesh=puffs
     node.custom_aabb=AABB(Vector3(-7,0,-7),Vector3(14,9,14))
     if not g.models.daylight.has("hearth"):
         var mat=ShaderMaterial.new()
         mat.shader=preload("res://haven_smoke.gdshader")
-        mat.set_shader_parameter("puff",preload("res://art/atlas_puff.png"))
+        mat.set_shader_parameter("puff",preload("res://art/atlas_noise.png"))
         g.models.daylight.hearth=mat
     node.material_override=g.models.daylight.hearth
     node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -123,7 +129,11 @@ func drifters(g):
         many.visible_instance_count=0
         node.multimesh=many
         node.custom_aabb=AABB(Vector3(-9999,-5,-9999),Vector3(19998,20,19998))
-        node.material_override=g.rime.skin(g) if id=="isle_flotsam" and g.r.zone==3 else g.models.daylight.isle
+        if not g.models.daylight.has("afloat"):
+            g.models.daylight.afloat=g.models.daylight.isle.duplicate()
+            g.models.daylight.afloat.set_shader_parameter("whole",true)
+            g.models.daylight.afloat.set_shader_parameter("sources",g.models.sources)
+        node.material_override=g.rime.skin(g) if id=="isle_flotsam" and g.r.zone==3 else g.models.daylight.afloat
         node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         g.add_child(node)
         g.props.append(node)
@@ -207,7 +217,14 @@ func update(g,dt):
         # On the Living Chart nobody is at home while the island is still a drawing.
         if int(g.r.zone)==11 and at.distance_to(g.player.p)>12.8:seen=false
         if town.smoke:town.smoke.visible=seen
+        if town.fires:town.fires.visible=seen
         if fresh and seen and at.distance_to(source)<11.+g.islands[town.at][2]:town.alarm=g.clock
+        if seen and town.has("turtle"):
+            # It dozes with its chin on the sand. Every so often it looks up, sooner when guns speak near by.
+            var t=fposmod(g.clock*.11+town.at*.37,1.)
+            var up=smoothstep(.45,.58,t)*(1.-smoothstep(.86,.98,t))
+            up=maxf(up,clampf(2.5-.5*(g.clock-town.get("alarm",-99.)),0.,1.))
+            town.turtle.rotation=Vector3(.05*sin(g.clock*.7),-.24+.30*sin(g.clock*.43)*up,-.10+.40*up+.02*sin(g.clock*1.4))
         if at.distance_to(g.player.p)<close:
             close=at.distance_to(g.player.p)
             best=town.at

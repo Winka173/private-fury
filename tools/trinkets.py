@@ -5,6 +5,7 @@ import numpy as np
 import geometry as geo
 from geometry import v,rod,face,lump,X,Y,Z
 GLOW=200
+flame=None      # isles.py sets it: there the flame is drawn by the game, on the chart it stays a cone
 rng=np.random.default_rng(10)
 def tint(c,a=.05):return geo.rgb(c)*rng.uniform(1-a,1+a)
 def at(x,d,y=0,yaw=0,s=1):return geo.at((x,y,-d),yaw,s)
@@ -55,7 +56,8 @@ def match(a,b,r=.10,lit=False,burnt=False):
     a,b=np.asarray(a,float),np.asarray(b,float);d=(b-a)/np.linalg.norm(b-a);k=d*(np.linalg.norm(b-a)*.28);rod(a,b-(k if burnt else 0),r,tint('ecc88c'),4)
     if burnt:rod(b-k,b,r*.95,'4a3a38',4,r*.6);lump(b,(r*1.7,)*3,'2e2628',9);return
     lump(b,(r*2.0,r*2.5,r*2.0),tint('e0402e'),10)
-    if lit:rod(b+Y*r*.8,b+Y*r*5.6,r*1.9,'ffb23c',7,.01,wind=GLOW);rod(b+Y*r*.8,b+Y*r*3.9,r*1.25,'fff2b8',6,.01,wind=GLOW)
+    if lit and flame:flame(*(b+Y*r*1.2),r*3.2)
+    elif lit:rod(b+Y*r*.8,b+Y*r*5.6,r*1.9,'ffb23c',7,.01,wind=GLOW);rod(b+Y*r*.8,b+Y*r*3.9,r*1.25,'fff2b8',6,.01,wind=GLOW)
 def matches(x,d,y,s=1.,n=3,lit=True):
     with at(x,d,y,0,s):
         for i in range(n):a=tau*i/n+.5;match((.62*cos(a),-.15,.62*sin(a)),(-.10*cos(a),2.3+.22*i,-.10*sin(a)),.105,lit and i==n-1,i==0 and n>2)

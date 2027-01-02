@@ -6,7 +6,7 @@ const TASK={"watch":"idle","helm":"helm","brace":"brace","fight_fire":"load","lo
 # Coat, sash and hat by hull. Ghost and Demon crews are not quite human.
 const SKINS=["e2a878","c98655","8a5a3c","f0c39a","a86a42"]
 const DRESS=[
-    ["8a5a34","d9b26a","7a4a2c"],["23568a","f3e4c4","1d3f66"],["7a4a2a","e0a33c","5a3420"],["e0a33c","2e2420","3a2c22"],
+    ["2f6f86","e8c46a","8a3324"],["23568a","f3e4c4","1d3f66"],["7a4a2a","e0a33c","5a3420"],["e0a33c","2e2420","3a2c22"],
     ["1f7f80","f3e4c4","155a5e"],["2b4f9a","f0c04e","1c2f66"],["2f9fc8","fff3d8","1b6f98"],["4a5a6a","96d1cb","2c3846"],
     ["2a2530","b3262a","17141c"],["34348a","f0d94e","22225a"],["b3401c","ffb03a","5a1c10"],["2f8a86","a5f2e7","1c5a58"],
     ["5a2a78","e08adf","30164a"],["2a68a8","95e8ff","173f70"],["3f7a4e","d8c86a","2a5236"],["1f4f86","f0c04e","122c50"],
@@ -39,6 +39,24 @@ static func make(g,role,hull=-1,zone=0,index=0):
 static func tone(c,k):
     var a=Color(c)
     return Vector3(a.r,a.g,a.b)*k
+
+# A company that did not come off one bench: hats, sashes and coats trade places, skins differ.
+static func mixed(node,hull,j):
+    var cloth=DRESS[hull]
+    var mat=node.material_override
+    var coat=Color(cloth[0])
+    match j%4:
+        1:
+            mat.set_shader_parameter("hat",tone(cloth[1],1.05))
+            mat.set_shader_parameter("coat",tone(coat.lerp(Color("d8c8a4"),.55).to_html(false),1.1))
+        2:
+            mat.set_shader_parameter("sash",tone(cloth[2],1.3))
+            mat.set_shader_parameter("coat",tone(coat.darkened(.22).to_html(false),1.2))
+            mat.set_shader_parameter("hat",tone("6b4a30",1.15))
+        3:
+            mat.set_shader_parameter("coat",tone(Color(cloth[1]).lerp(coat,.35).to_html(false),1.))
+            mat.set_shader_parameter("sash",tone(cloth[0],1.1))
+    mat.set_shader_parameter("skin",tone(SKINS[(j*2+hull)%5],1.08))
 
 # Once a frame for every visible figure.
 static func act(g,node,name,dt):

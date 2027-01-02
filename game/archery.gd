@@ -1,5 +1,6 @@
 extends RefCounted
 const Crew=preload("res://crew.gd")
+const Fleet=preload("res://fury/fleet_data.gd")
 # Archers shoot between volleys. Their timer lives in the save, independent of the powder reload.
 const SPEED=17.5
 const PERIOD=.46
@@ -26,6 +27,7 @@ func crew(g,b,total):
             actor=Crew.make(g,"archer",g.pilot if b.id==g.player.id and "pilot" in g else -1,g.r.zone,j+1)
             actor.name=name
             b.node.add_child(actor)
+            if b.id==g.player.id and "pilot" in g:Crew.mixed(actor,g.pilot,j)
         var loc=station(j,total,b.get("fore_archers",false))
         if b.id==g.player.id and "dock" in g:
             # The captain's archers hold the bow he chose.
@@ -35,12 +37,23 @@ func crew(g,b,total):
                 actor.mesh=g.models.make_mesh("crew_archer"+["","1","2"][hold])
         var age=g.r.get("time",0.)-b.get("draw"+str(j),-10.)
         if b.has("armament"):actor.scale=Vector3.ONE*(.82/b.size)
+        var turn=b.get("bow_dir",signf(loc.y)*PI*.5)
+        var resting="idle"
+        if b.id==g.player.id and "pilot" in g:
+            # Along the rail, no two alike. Arrows still leave from station().
+            var dice=fposmod(j*.618+.13,1.)
+            actor.scale=Vector3.ONE*minf(1.02,.82/b.size)*(.93+.13*dice)
+            loc.x+=(.16*dice-.08)*float(total>3)
+            loc.y=signf(loc.y)*(.60+.05*dice+.9*(Fleet.BEAM[g.pilot]-1.))
+            if g.mode=="home":
+                turn+=(dice-.5)*1.5+.25*sin(g.clock*.31+j*2.)
+                resting=["idle","spy","brace","idle","load"][int(fposmod(j*2+floorf(g.clock*.13+dice),5.))]
         actor.position=Vector3(loc.x,.91+.057*absf(loc.x),loc.y)
-        actor.rotation.y=-b.get("bow_dir",signf(loc.y)*PI*.5)
+        actor.rotation.y=-turn
         actor.rotation.z=exp(-age*11.)*.10
         var glad=g.r.get("time",g.clock) if g.mode!="home" else g.clock
         glad-=b.get("cheer_at",-9.)
-        Crew.act(g,actor,"cheer" if glad>=0. and glad<2.2 else ("shoot" if b.has("bow_dir") and age<1.2 else "idle"),g.get_process_delta_time())
+        Crew.act(g,actor,"cheer" if glad>=0. and glad<2.2 else ("shoot" if b.has("bow_dir") and age<1.2 else resting),g.get_process_delta_time())
 
 func volley(g,b,target,dt):
     var main=b.id==g.player.id
