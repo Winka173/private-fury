@@ -281,7 +281,7 @@ func run():
     book.paid=[1,0,0]
     book.step=4
     book.gift_day=now
-    port.path="user://content_test.cfg"
+    port.path="user://content_test-%d.cfg"%OS.get_process_id()
     check(port.save()==OK,"save")
     book.done=[0,0,0]
     book.paid=[0,0,0]
@@ -296,7 +296,7 @@ func run():
     check(port.duties.done==[3,1,2] and port.duties.paid==[1,0,0] and port.duties.step==4 and port.duties.gift_day==now,"gifts and jobs restored")
     check(port.coral.elite[4]==1 and port.coral.elite[9]==1 and port.coral.elite[5]==0,"elite marks restored")
     check(port.captain==4 and port.has_captain(1) and port.skin==5 and port.has_trim(0,5),"captain and sail restored")
-    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://content_test.cfg"))
+    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://content_test-%d.cfg"%OS.get_process_id()))
     port.path=""
     print("CONTENT failed=",failed)
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()

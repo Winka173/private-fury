@@ -45,7 +45,7 @@ func run():
         ui.ledger=null
     ok(seen.size()>=8,"the languages differ: %d"%seen.size())
 
-    var path="user://lang_test.cfg"
+    var path="user://lang_test-%d.cfg"%OS.get_process_id()
     for code in Lang.CODES:
         var a=g.Dock.new()
         a.campaign()

@@ -1,7 +1,7 @@
 extends SceneTree
 # Worst battle: twelve ships, gunfire, smoke. PX=1440x2560 TIER=0..2 ZONE=0. Prints calls, triangles and GPU/CPU ms.
 # SCENE=isle: the same sea with one village island ahead and nobody else; SCENE=port: the home port at rest.
-# EVENT=wave keeps a tipped sea running, tide a boss wall, freeze holds all twelve in ice, floes lays ten of them.
+# EVENT=wave keeps a tipped sea running, tide a boss wall, freeze holds all twelve in ice, floes lays ten of them, marks fills it with signs of danger.
 var g
 func _initialize():call_deferred("run")
 func med(a):
@@ -69,6 +69,18 @@ func run():
             "tide":
                 if i%70==0:g.kings.tide_from(g,g.player.p+Vector2(4,-9),1.9,.6)
             "freeze":g.grant("freeze",1.)
+            "marks":
+                # A busy moment of warnings: shells, lanes, fans, the phoenix' ring, the jellyfish, the drifting dark.
+                if i%45==0:
+                    var p=g.player.p
+                    g.r.zones.clear()
+                    for key in g.kings.water(g):g.r.sea[key].clear()
+                    for k in 6:g.danger(p+Vector2.from_angle(k*1.05)*6.,2.2,1.5,0)
+                    for k in 3:g.kings.lane(g,p+Vector2(-9.,-5.+4.*k),.1*k,18.,1.2,1.5,0.)
+                    for k in 6:g.kings.lane(g,p+Vector2(0.,-6.),k*TAU/6.,12.,.8,1.5,0.,{"sting":true,"after":"body"})
+                    g.kings.fan(g,p+Vector2(4.,-8.),2.,9.,.4,1.5,0.)
+                    g.kings.ring(g,p+Vector2(0.,-4.),.4,.55,4.4,.5,0.).fire=true
+                    g.r.shades=[{"p":p+Vector2(-4.,3.),"v":Vector2(.9,.3),"born":g.r.time-2.,"until":g.r.time+20.,"in":0.,"seed":1.3}]
             "floes":
                 if not g.r.has("floes"):g.r.floes=[]
                 for k in range(g.r.floes.size(),10):g.r.floes.append({"p":g.player.p+Vector2.from_angle(k*.63)*(5.+k%3),"born":g.r.time-1.,"key":"floe%d"%k})

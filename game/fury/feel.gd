@@ -140,6 +140,7 @@ void fragment(){
     ALPHA=clamp(a,0.,.92)*data.w;
 }
 """
+var omen=preload("res://fury/omen.gd").new()   # everything that warns
 var field
 var node
 var material
@@ -170,7 +171,7 @@ func setup(g):
     g.artillery.groups.append(node)
 
 func put(p,axis,size,data,tone):
-    if used>=AMOUNT:return
+    if omen.take(self,p,axis,size,data,tone) or used>=AMOUNT:return
     var basis=Basis(Vector3(axis.x,0.,axis.y)*size.x,Vector3.UP,Vector3(-axis.y,0.,axis.x)*size.y)
     field.set_instance_transform(used,Transform3D(basis,Vector3(p.x,.10+.0004*used,p.y)))
     field.set_instance_custom_data(used,data)
@@ -180,6 +181,7 @@ func put(p,axis,size,data,tone):
 func draw(g):
     if field==null:setup(g)
     g.surface.surf.draw(g)
+    omen.begin(g,material.get_shader_parameter("paper"))
     used=0
     var r=g.r
     if g.mode in ["play","pause"] and r.has("fury"):
@@ -206,7 +208,7 @@ func draw(g):
             if z.radius<=0. or z.p.distance_squared_to(g.player.p)>700.:continue
             if not z.has("born"):z.born=r.time
             var t=clampf(inverse_lerp(z.born,z.end,r.time),0.,1.)
-            put(z.p,Vector2.RIGHT,Vector2.ONE*z.radius*2.1,Color(0.,t,0.,minf(1.,(r.time-z.born)*6.)),COLD if z.ice else RED)
+            put(z.p,Vector2.RIGHT,Vector2.ONE*z.radius*2.1,Color(0.,t,float(z.has("big")),minf(1.,(r.time-z.born)*6.)),COLD if z.ice else RED)
             if z.has("track"):put(z.p,Vector2.RIGHT,Vector2.ONE*z.radius*1.5,Color(9.,0.,z.born,.75*minf(1.,(r.time-z.born)*2.)),Color("06222e"))
         g.craft.marks(g,self)
         g.foes.marks(g,self)
@@ -229,8 +231,9 @@ func draw(g):
                 put(e.p+axis*long*.5,axis,Vector2(long,e.size*(4.7 if e.boss and e.model.begins_with("beast") else 3.)),Color(2.,t,long*.45,minf(1.,t*5.)),RED)
             if e.get("open_until",0.)>r.time:
                 put(e.p,Vector2.from_angle(e.dir),Vector2.ONE*e.size*(7.6+.5*sin(g.clock*7.)),Color(3.,0.,0.,1.),GOLD)
-    if not used:put(g.player.p,Vector2.RIGHT,Vector2.ONE,Color(0.,0.,0.,0.),RED)
-    field.visible_instance_count=used
+    if not used:field.set_instance_custom_data(0,Color(0.,0.,0.,0.))
+    field.visible_instance_count=maxi(1,used)   # one, if only an unseen one: the shader is built before the first fight
+    omen.finish()
 
 # Everything the kings lay on the water.
 func sea(g):
@@ -252,6 +255,7 @@ func sea(g):
                 else:put(f.p,Vector2.from_angle(f.seed),Vector2.ONE*f.radius*2.5,Color(9.,0.,f.seed,fade*.35),Color("2b1740"))
             "storm":put(f.p,Vector2.from_angle(g.clock*.2),Vector2.ONE*f.radius*2.5,Color(9.,0.,f.seed,fade*.8),Color("5468b8"))
     for s in r.sea.lanes:
+        if omen.lane(g,self,s):continue
         if r.time>s.end:continue
         var t=clampf(inverse_lerp(s.born,s.end,r.time),0.,1.)
         var axis=Vector2.from_angle(s.dir)
@@ -273,6 +277,7 @@ func sea(g):
             if ready<1.:put(at+side*(pair[0]+pair[1])*.5+axis*8.,axis,Vector2(16.,wide),Color(2.,ready,5.,.62*minf(1.,ready*5.)),RED)
         put(at+side*s.gap+axis*7.,-axis,Vector2(14.,s.open*1.7),Color(2.,1.,5.,.8*gone),MINT)
     for s in r.sea.rings:
+        if omen.ring(g,self,s):continue
         var wait=r.time<s.go
         var reach=.8+maxf(0.,r.time-s.go)*s.speed
         var gone=smoothstep(0.,.6,s.until-r.time)

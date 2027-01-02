@@ -379,9 +379,4 @@ func surrender(g):
 func marks(g,feel):
     if not on:return
     for e in g.enemies:
-        # The flagship lies in a double ring of gold that nothing else has.
-        if e.has("flagship") and e.hp>0:
-            for k in 2:feel.put(e.p,Vector2.from_angle(e.dir),Vector2(9.+1.5*k,5.4+1.5*k)*e.size,Color(5.,1.,-1.,.85-.35*k),Color(Color("ffcf5a"),.10*(1-k)))
-    for b in g.r.boats:
-        if not b.has("ally") or b.hp<=0 or b.p.distance_squared_to(g.player.p)>625.:continue
-        feel.put(b.p,Vector2.from_angle(b.dir),Vector2(8.4,4.8)*b.size,Color(5.,1.,-1.,.78),Color(Color("7fe0ff"),.07))
+        if e.has("flagship") and e.hp>0:feel.omen.colours(g,e)

@@ -18,7 +18,7 @@ func captain(file=""):
     return port
 func _initialize():call_deferred("run")
 func run():
-    var file="user://trim_test.cfg"
+    var file="user://trim_test-%d.cfg"%OS.get_process_id()
     DirAccess.remove_absolute(file)
     var port=captain(file)
     for kind in 4:

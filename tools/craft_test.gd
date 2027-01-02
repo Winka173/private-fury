@@ -80,7 +80,7 @@ func shop(Kit):
         check(not port.buy_ship(i) and port.gold==5,"bought once %d"%i)
         check(Kit.OPEN.count(Kit.OPEN[i])==1,"no other ship comes at that stage %d"%i)
         # A save keeps it, and a save from before it loads.
-        port.path="user://craft_test.cfg"
+        port.path="user://craft_test-%d.cfg"%OS.get_process_id()
         port.save()
         var back=Kit.new()
         back.campaign()

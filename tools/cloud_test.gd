@@ -20,7 +20,7 @@ func run():
     cloud.url=OS.get_environment("CLOUD_URL").rstrip("/")
     cloud.key=OS.get_environment("CLOUD_KEY")
     var port=g.story_port
-    port.path="user://cloud_test.cfg"
+    port.path="user://cloud_test-%d.cfg"%OS.get_process_id()
     check(cloud.enabled(),"address and key given")
     # No pass, no row: the table is closed to strangers.
     var stranger=await cloud.ask(cloud.GET,"/rest/v1/saves?select=user_id")
@@ -45,7 +45,7 @@ func run():
     # A fresh phone takes the cloud save without asking.
     g.story_port=g.Dock.new()
     g.story_port.campaign()
-    g.story_port.path="user://cloud_test.cfg"
+    g.story_port.path="user://cloud_test-%d.cfg"%OS.get_process_id()
     g.dock=g.story_port
     await cloud.meet(true)
     check(g.story_port.coral.cleared==9 and g.story_port.voyages==10 and g.story_port.gold==4321,"a fresh phone takes the cloud save: %d %d %d"%[g.story_port.coral.cleared,g.story_port.voyages,g.story_port.gold])
@@ -67,7 +67,7 @@ func run():
     check(after[0]!=200 or (after[1] is Array and after[1].is_empty()),"no row is left: %s"%str(after[0]))
     var again=await cloud.ask(cloud.POST,"/auth/v1/token?grant_type=password",{"email":OS.get_environment("CLOUD_EMAIL"),"password":OS.get_environment("CLOUD_PASSWORD")})
     check(again[0]!=200,"the deleted account cannot sign in")
-    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://cloud_test.cfg"))
+    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://cloud_test-%d.cfg"%OS.get_process_id()))
     print("CLOUD failed=",failed)
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
     await create_timer(.3).timeout

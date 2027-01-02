@@ -5,7 +5,6 @@ extends RefCounted
 #   Star Eater     its own claws, mouth and eyes, and the shades of the rulers whose pieces it has swallowed.
 #                  The first time it has no hull left the eclipse is full: one more act, and the ten pieces come back to the ship.
 const GOLD=Color("ffd25e")
-const DARK=Color("0b0620")
 # One star piece of every ruler, in the order of kings.gd: its colour, and the shape its shade takes.
 const PIECES=["ff5a4a","3fd0b0","a070ff","8fdcff","ff9a3c","7be08a","4ac8ff","e860e0","ff9fc8","ffd24a"]
 const SHAPE=["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5","titan7","titan6"]
@@ -62,12 +61,7 @@ func marks(g,feel):
     var r=g.r
     for s in r.get("shades",[]):
         var show=smoothstep(0.,1.,r.time-s.born)*smoothstep(0.,.8,s.until-r.time)
-        feel.put(s.p,Vector2.from_angle(s.seed),Vector2.ONE*SHADE*2.75,Color(9.,0.,s.seed,show),DARK)
-        feel.put(s.p,Vector2.from_angle(s.seed+1.3),Vector2.ONE*SHADE*2.35,Color(9.,0.,s.seed+2.,show),DARK)
-        feel.put(s.p,Vector2.RIGHT,Vector2.ONE*SHADE*1.92,Color(0.,0.,0.,show*.9),feel.RED)
-        # Which way it goes
-        var axis=s.v.normalized()
-        for k in 2:feel.put(s.p+axis*(SHADE+.9+.9*k),axis,Vector2.ONE*(1.5-.3*k),Color(10.,0.,0.,show*(.7-.25*k)),feel.RED)
+        feel.omen.storm(g,s,show,SHADE)
 
 # ---- Bọ Cạp Thiên Yết
 

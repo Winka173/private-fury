@@ -114,7 +114,7 @@ func run():
     m.drill=false
     # The save keeps it.
     port.hull=16
-    port.path="user://market_test.cfg"
+    port.path="user://market_test-%d.cfg"%OS.get_process_id()
     check(port.save()==OK,"save")
     var kept=port.shop.duplicate()
     for key in port.shop:port.shop[key]=false if port.shop[key] is bool else 0
@@ -122,7 +122,7 @@ func run():
     port.restore()
     check(port.shop==kept,"shop state restored")
     check(port.owned(16) and port.owned(10) and port.hull==16,"bought ships and the chosen one survive a restart")
-    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://market_test.cfg"))
+    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://market_test-%d.cfg"%OS.get_process_id()))
     port.path=""
     await premium(port)
     print("MARKET failed=",failed)
@@ -159,7 +159,7 @@ func premium(port):
         check(fresh.tier_up(i) and fresh.tiers[i]==2,"refits for gold like any ship %d"%i)
     check([fresh.gem_price(6),fresh.gem_price(16),fresh.gem_price(1)]==[150,200,50],"the old prices stand")
     # A save written by the version with twenty ships.
-    var place="user://premium_test.cfg"
+    var place="user://premium_test-%d.cfg"%OS.get_process_id()
     fresh.path=place
     fresh.shop.ships=(1<<10)|(1<<16)
     fresh.coral.cleared=30

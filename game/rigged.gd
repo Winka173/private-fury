@@ -379,6 +379,7 @@ static func eclipse(body,spec,t:float,now,intro:bool,dt:float)->void:
     body.full_now=lerpf(body.get("full_now",1.),1.34 if act==3 else 1.,1.-exp(-dt*1.6))
     bones.set_bone_pose_scale(bones.find_bone("Halo"),Vector3.ONE*(body.full_now+.025*sin(t*2.1)+.07*now.windup))
     bones.set_bone_pose_scale(bones.find_bone("Maw"),Vector3.ONE*(1.+.07*sin(t*3.3)+.42*now.breath+.16*now.windup))
+    preload("res://fury/gullet.gd").dress(body,t,clampf(now.breath+.4*now.windup,0.,1.))
 
 # The Collector: an arm whose hand is busy elsewhere is not here. It leaves the way it came, up its own sleeve.
 static func hands(g,body,heads,intro:bool,dt:float)->void:

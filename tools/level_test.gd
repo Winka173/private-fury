@@ -72,7 +72,7 @@ func run():
     else:check(false,"endless sea did not start")
     # a save and its return
     var Kit=port.get_script()
-    var place="user://level-test.cfg"
+    var place="user://level-test-%d.cfg"%OS.get_process_id()
     port.path=place
     port.coral.cleared=45
     for i in port.HULLS.size():

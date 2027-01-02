@@ -188,7 +188,7 @@ func strike(g,s):
                 g.effects[-1].merge({"look":"sweep","wait":.05*i})
                 field(g,at,1.35,"fire",s.get("burn",3.6),9.)
             "bolt":g.effect(at,"splash")
-            "ink":pass
+            "ink","body":pass   # body: what runs the lane is seen itself, no spouts on top
             "ice":
                 g.effect(at,"spout")
                 g.effects[-1].merge({"look":"ice","much":1.05})
@@ -442,7 +442,7 @@ func fins(g,e,dir):
     var at=ahead(g,.7)
     for i in (2 if e.king.act<3 else 3):
         var angle=dir.angle()+[.62,-.62,PI*.5][i]
-        lane(g,at-Vector2.from_angle(angle)*11.,angle,22.,1.15,t+.34*i,24,{"fin":true})
+        lane(g,at-Vector2.from_angle(angle)*11.,angle,22.,1.15,t+.34*i,24,{"fin":true,"after":"body"})
     return t+.9
 
 func lash(g,e,_dir):
@@ -630,14 +630,14 @@ func wings(g,e,dir):
     return t+(2.5 if e.king.act>1 else .7)
 
 func fire_ring(g,e,_dir):
-    ring(g,e.p,e.p.direction_to(ahead(g,1.)).angle()+g.rng.randf_range(.5,.8)*(1. if g.rng.randf()<.5 else -1.),.52,4.5,1.15*pace(g,e),24)
+    ring(g,e.p,e.p.direction_to(ahead(g,1.)).angle()+g.rng.randf_range(.5,.8)*(1. if g.rng.randf()<.5 else -1.),.52,4.5,1.15*pace(g,e),24).fire=true
     hold_still(g,e,1.2)
     return 2.6
 
 func fire_rings(g,e,_dir):
     var base=e.p.direction_to(ahead(g,1.)).angle()+g.rng.randf_range(.4,.7)*(1. if g.rng.randf()<.5 else -1.)
-    ring(g,e.p,base,.55,4.3,1.1*pace(g,e),24)
-    ring(g,e.p,base+.55,.55,4.3,1.1*pace(g,e)+1.5,24)
+    ring(g,e.p,base,.55,4.3,1.1*pace(g,e),24).fire=true
+    ring(g,e.p,base+.55,.55,4.3,1.1*pace(g,e)+1.5,24).fire=true
     hold_still(g,e,2.7)
     return 4.4
 
@@ -679,8 +679,8 @@ func phantoms(g,e,dir):
     var at=ahead(g,.4)
     var angle=dir.angle()+.5
     var axis=Vector2.from_angle(angle)
-    for side in [-1.,1.]:lane(g,at-axis*10.+axis.orthogonal()*side*3.2,angle,21.,1.25,t,24,{"ghost":true})
-    lane(g,at-axis*10.,angle,21.,1.25,t+1.2,24,{"ghost":true})
+    for side in [-1.,1.]:lane(g,at-axis*10.+axis.orthogonal()*side*3.2,angle,21.,1.25,t,24,{"ghost":true,"after":"body"})
+    lane(g,at-axis*10.,angle,21.,1.25,t+1.2,24,{"ghost":true,"after":"body"})
     return t+1.6
 
 # ---- Hải Thần: tide, columns, trident
@@ -816,7 +816,7 @@ func stings(g,e,_dir):
     var base=e.p.direction_to(ahead(g,.6)).angle()+PI/6.
     var turn=(1. if g.rng.randf()<.5 else -1.)*.42
     for k in (2 if e.king.act==1 else 3):
-        for i in 6:lane(g,e.p,base+i*TAU/6.+turn*k,12.+girth(e),.8,t+1.05*k,22,{"sting":true})
+        for i in 6:lane(g,e.p,base+i*TAU/6.+turn*k,12.+girth(e),.8,t+1.05*k,22,{"sting":true,"after":"body"})
         cast_at(g,e,g.r.time+t+1.05*k-.05)
     var span=t+1.05*(1. if e.king.act==1 else 2.)
     hold_still(g,e,span)
@@ -975,9 +975,9 @@ func draw(g):
         n+=1
         var axis=Vector2.from_angle(s.dir)
         var t=r.time-s.end
-        if s.has("fin") and t>-.9:
-            var at=s.p+axis*s.span*clampf((t+.9)/1.2,0.,1.)
-            stand(g,"fin%d"%n,"atlas_fin",at,1.35,-.15,s.dir)
+        if s.has("fin"):
+            var at=s.p+axis*s.span*g.feel.omen.dash(s,r.time)
+            stand(g,"fin%d"%n,"atlas_fin",at,1.9,-.15-g.feel.omen.dive(s,r.time),s.dir)
             if int(g.clock*20.)!=int(s.get("foam",0.)*20.):
                 s.foam=g.clock
                 g.surface.stamp(at-axis*.8,axis,2.2,1.3,2.,.9)
@@ -1009,9 +1009,8 @@ func draw(g):
                 s.moult=g.clock+(.07 if g.d.quality else .16)
                 var spot=s.p+axis*s.span*randf()+axis.orthogonal()*randf_range(-1.,1.)*s.half
                 g.artillery.pyre.shows.feather(g.to3(spot,4.6))
-        elif s.has("ghost") and t>-.7:
-            var node=stand(g,"spook%d"%n,"tier_ghost_4",s.p+axis*s.span*clampf((t+.7)/1.05,0.,1.),.78,-.05,s.dir)
-            node.visible=fposmod(g.clock*11.+n*.4,1.)<.8
+        elif s.has("ghost"):
+            stand(g,"spook%d"%n,"tier_ghost_4",s.p+axis*s.span*g.feel.omen.dash(s,r.time,.7),.78*smoothstep(s.born,s.born+.35,r.time)*smoothstep(s.end+.45,s.end+.25,r.time)+.01,-.05,s.dir)
     n=0
     for z in r.zones:
         if not (z.has("keg") or z.has("burn") or z.has("spike") or z.has("star") or z.has("rock") or z.has("young")) or z.p.distance_squared_to(g.player.p)>560.:continue

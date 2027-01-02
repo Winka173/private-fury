@@ -942,14 +942,13 @@ func marks(g,feel):
             "croc":
                 if not e.has("bite_at"):continue
                 var t=1.-(e.bite_at-r.time)/BITE
-                feel.put(e.bite_from,Vector2.from_angle(e.bite_dir),Vector2.ONE*BITE_REACH*2.5,Color(1.,t,BITE_WIDE,minf(1.,t*6.)*1.),feel.RED)
+                feel.put(e.bite_from,Vector2.from_angle(e.bite_dir),Vector2.ONE*BITE_REACH*2.,Color(1.,t,BITE_WIDE,minf(1.,t*6.)*1.),feel.RED)
             "spitter":
                 if not e.has("spit_at"):continue
                 var t=1.-(e.spit_at-r.time)/SPIT
                 # Red where it will rain, green where it will not.
                 var seen=minf(1.,t*6.)
-                feel.put(e.spot,Vector2.RIGHT,Vector2.ONE*SPIT_OUT*2.1,Color(5.,t,-1.,seen*.55),Color(feel.RED,.19))
-                feel.put(e.spot,Vector2.RIGHT,Vector2.ONE*SPIT_OUT*2.1,Color(5.,1.,-1.,seen*.8),Color(feel.RED,.035))
+                feel.omen.belt(e.spot,SPIT_OUT,SPIT_IN,t,seen,feel.RED)
                 feel.put(e.spot,Vector2.RIGHT,Vector2.ONE*SPIT_IN*2.1,Color(3.,0.,0.,seen*.95),feel.MINT)
             "lantern":
                 if e.get("sweep_until",0.)<=r.time:continue
@@ -963,12 +962,12 @@ func marks(g,feel):
             "siren":
                 if not e.has("song_at"):continue
                 var t=1.-(e.song_at-r.time)/SONG
-                feel.put(e.p,Vector2.RIGHT,Vector2.ONE*TEETH*2.1,Color(0.,t,0.,minf(1.,t*9.)),feel.RED)
+                feel.put(e.p,Vector2.RIGHT,Vector2.ONE*TEETH*2.1,Color(0.,t,1.,minf(1.,t*9.)),feel.RED)
                 # Rings of song that run inward, the way the ship is drawn.
                 for k in 3:
                     var u=fposmod(r.time*.55+k/3.,1.)
                     var reach=lerpf(10.,TEETH,u)
-                    feel.put(e.p,Vector2.RIGHT,Vector2.ONE*reach*2.1,Color(5.,1.,-1.,minf(1.,t*6.)*sin(PI*u)*.75),Color(Color("ffb3dd"),.3/reach))
+                    feel.omen.ripple(e.p,reach,minf(1.,t*6.)*sin(PI*u),Color("ffb3dd"))
             "eel":
                 if e.get("lane_until",0.)<=r.time or not e.has("coil_at"):continue
                 var axis=Vector2.from_angle(e.lane_dir)
@@ -981,10 +980,10 @@ func marks(g,feel):
                     feel.put(e.lane_from+axis*at,across,Vector2(2.1,1.5),Color(10.,0.,0.,left*.8),feel.MINT)
                     at+=COIL_STEP
             "angler":
-                if e.get("state","")=="bait":feel.put(bait(e),Vector2.RIGHT,Vector2.ONE*(2.5+.25*sin(g.clock*3.)),Color(5.,1.,-1.,.55),Color(Color("57ffd8"),.10))
+                if e.get("state","")=="bait":feel.omen.ripple(bait(e),1.2+.12*sin(g.clock*3.),.8,Color("57ffd8"))
                 elif e.get("state","")=="snap":
                     var t=clampf((r.time-e.since)/SNAP,0.,1.)
-                    feel.put(e.spot,Vector2.RIGHT,Vector2.ONE*MAW*2.1,Color(0.,t,0.,minf(1.,t*8.)),feel.RED)
+                    feel.put(e.spot,Vector2.RIGHT,Vector2.ONE*MAW*2.1,Color(0.,t,1.,minf(1.,t*8.)),feel.RED)
             "owl":
                 feel.put(e.p,Vector2.RIGHT,Vector2(4.4,3.)*e.size,Color(9.,0.,float(e.id),.55),Color("1a1440"))
                 if not e.has("stare_at"):continue
