@@ -325,15 +325,14 @@ func guide(g):
         var p=c.p
         if c.id=="wisp":put(p,Vector2.RIGHT,Vector2.ONE*(4.6+.5*sin(g.clock*3.)),Color(9.,0.,c.born,.85),Color("7dffce"))
         if frame.has_point(p):
-            put(p,Vector2.RIGHT,Vector2.ONE*(c.get("size",2.4)*2.+.25*sin(g.clock*4.)),Color(3.,0.,0.,.62),tone)
+            put(p,Vector2.RIGHT,Vector2.ONE*(c.get("size",2.4)*2.+.25*sin(g.clock*4.)),Color(3.,0.,0.,.45),tone)
             continue
         var way=g.player.p.direction_to(p)
         var room=Vector2(frame.end.x if way.x>0. else frame.position.x,frame.end.y if way.y>0. else frame.position.y)-g.player.p
         var step=(room.abs()/way.abs().max(Vector2(.001,.001)))
         var at=g.player.p+way*minf(step.x,step.y)
         var beat=1.+.10*sin(g.clock*5.)
-        put(at,way,Vector2.ONE*1.75*beat,Color(10.,0.,0.,.98),tone)
-        put(at-way*1.9,Vector2.RIGHT,Vector2.ONE*1.5,Color(3.,0.,0.,.8),tone)
+        put(at,way,Vector2.ONE*1.5*beat,Color(10.,0.,0.,.85),tone)
 
 # The wind is drawn where it blows. A following wind is bright, a headwind is faint.
 func streaks(g):

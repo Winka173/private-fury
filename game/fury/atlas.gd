@@ -811,7 +811,8 @@ func touch(idx,p,pressed):
         grip_at=p
         grip_last=p
         dragged=false
-        scrub=rail().grow_individual(22,16,30,16).has_point(p)
+        # Only while it can be seen: a stray thumb at the edge must not cross the sea.
+        scrub=ui.g.clock-rail_seen<1.4 and rail().grow_individual(22,16,30,16).has_point(p)
         speed=0.
         pull=0.
         goal=INF
@@ -846,6 +847,7 @@ func slide(p):
     var r=rail()
     var u=1.-clampf((p.y-r.position.y)/r.size.y,0.,1.)
     at=REST+u*(MANY-1)*L
+    rail_seen=ui.g.clock
     note_sea()
 
 func rail():
@@ -957,13 +959,12 @@ func title(story):
     var s=ui.sea_index
     ui.shade_on(ui,Rect2(-4,-80,b.x+8,390+ui.roof),Color(TIER_DARK[ui.grade],.86),false)
     ui.shade_on(ui,Rect2(-4,-80,b.x+8,340+ui.roof),Color(TIER_DARK[ui.grade],.66),false)
+    # Which sea it is and its name. How to open it is said only while it is shut.
     ui.text_at("Hải vực %d / %d"%[s+1,MANY],Vector2(b.x*.5,ui.roof+48),20,GOLD)
     var wide=minf(b.x-250.,ui.serif.get_string_size(ui.loc(Coral.BOOK.SEAS[s]),HORIZONTAL_ALIGNMENT_LEFT,-1,46).x)
     ui.cloth(Rect2(b.x*.5-wide*.5-26.,ui.roof+60,wide+52.,64))
     ui.bold(Coral.BOOK.SEAS[s],Vector2(b.x*.5,ui.roof+91),b.x-250.,46,Color("fff1cf"),Color(.02,.07,.10,.85))
-    if s*10<=story.cleared:
-        ui.text_at(Coral.WATER[s],Vector2(b.x*.5,ui.roof+136),20,Color("d9ecf2"))
-    else:
+    if s*10>story.cleared:
         ui.text_at("Đánh bại %s để mở vùng này"%Coral.BOOK.BOSSES[s-1],Vector2(b.x*.5,ui.roof+136),20,Color("fff1cf"))
     for i in [-1,1]:
         if s+i<0 or s+i>=MANY:continue
@@ -979,21 +980,23 @@ func tier_row(story):
     var s=ui.sea_index
     var y=ui.roof+166.
     var w=(ui.col_r()-left-164.)/3.
-    ui.board(Rect2(left,y,w*3.,88),1.)
-    for k in 3:
+    # The tiers arrive with the first sea that is won.
+    var tiers=story.cleared>=10 or ui.grade>0
+    if tiers:ui.board(Rect2(left,y,w*3.,88),1.)
+    for k in (3 if tiers else 0):
         var box=Rect2(left+w*k,y,w,88)
         var on=k==ui.grade
         var mid=box.get_center()
         var ink=TIER_INK[k]
+        var open=story.grade_open(k,s)
         if on:
             ui.slip_for(box.grow_individual(3,0,3,0),Coral.GRADES[k])
         elif ui.press_of(box):ui.board(box.grow(-5),(.10)*6.)
-        var open=story.grade_open(k,s)
-        ui.bold(Coral.GRADES[k],mid-Vector2(0,15),w-34,22,[ui.QUILL,Color("8a3a0c"),Color("5a1f86")][k] if on else Color(ink,.85))
-        if open:
+        ui.bold(Coral.GRADES[k],mid-Vector2(0,15 if on or not open else 0),w-34,22,[ui.QUILL,Color("8a3a0c"),Color("5a1f86")][k] if on else Color(ink,.85))
+        if open and on:
             ui.star(mid+Vector2(-27,18),9.,true)
-            ui.text_at("%d/30"%story.sea_stars(k,s),mid+Vector2(-12,18),18,ui.QUILL if on else Color("d8ccb2"),-1,0)
-        else:ui.paint_art("lock",mid+Vector2(0,18),30,Color(1,1,1,1. if on else .7))
+            ui.text_at("%d/30"%story.sea_stars(k,s),mid+Vector2(-12,18),18,ui.QUILL,-1,0)
+        elif not open:ui.paint_art("lock",mid+Vector2(0,18),30,Color(1,1,1,1. if on else .7))
         ui.buttons.append([box,"shop_bar"+str(k)])
     var chest=Rect2(ui.col_r()-154,y,154,88)
     var waiting=story.chests_waiting(ui.grade,s)
@@ -1004,13 +1007,24 @@ func tier_row(story):
         ui.draw_texture_rect(ui.tex("glow"),Rect2(seat_at-Vector2.ONE*58,Vector2.ONE*116),false,Color(1.,.78,.35,.55+.25*sin(ui.g.clock*4.)))
     ui.paint_art("chest0",seat_at,62.)
     var taken=range(3).filter(func(k):return story.chest_taken(ui.grade,s,k)).size()
-    ui.bold("%d/3"%taken,Vector2(chest.position.x+110,chest.get_center().y-13),60,24,Color("fff1cf"))
-    ui.text_at("Rương",Vector2(chest.position.x+110,chest.get_center().y+17),18,Color("ffd88e") if waiting else Color("d6c8ab"),0,0)
+    ui.bold("%d/3"%taken,Vector2(chest.position.x+110,chest.get_center().y),60,24,Color("fff1cf"))
     if waiting:ui.new_dot(Vector2(chest.end.x-12,chest.position.y+12))
     ui.buttons.append([chest,"shop_stars"])
 
 # A slim line of the whole voyage. Slide a thumb along it to travel.
+# At rest it is gone: the arrows and the chart itself lead on.
+var rail_seen=-9.
+var rail_at=INF
 func compass(story):
+    var now=ui.g.clock
+    if absf(at-rail_at)>.02 or rail_seen>now:rail_seen=now
+    rail_at=at
+    var gone=smoothstep(.9,1.4,now-rail_seen)
+    if gone>=1.:return
+    ui.draw_set_transform(Vector2(44.*gone,0))
+    rail_face(story)
+    ui.draw_set_transform(Vector2.ZERO)
+func rail_face(story):
     var r=rail()
     var x=r.get_center().x
     # A groove with a brass nail for every sea.
@@ -1041,27 +1055,18 @@ func shelf(story):
     var right=ui.col_r()
     var at_hand=standing(story,i)
     shelf_frame()
-    var state=["Chưa mở","Ải hiện tại" if grade==0 else "Chưa thắng","Đã qua"][at_hand]
-    var hue=[Color("d6c8ab"),GOLD,LEAF][at_hand]
-    ui.bold("%02d"%(i+1),Vector2(left,y+38),90,50 if i<99 else 38,GOLD if grade==0 else TIER_INK[grade],Color(0,0,0,0),-1)
-    ui.bold(info[0],Vector2(left+92,y+24),right-left-260.,35,Color("fff6e2"),Color(0,0,0,0),-1)
-    ui.text_at(state,Vector2(right,y+22),20,hue,1,0)
-    ui.text_at("Địch cấp %d"%(i+1+Coral.GRADE_LEVEL[grade]),Vector2(right,y+62),20,Color("fff6e2") if grade==0 else TIER_INK[grade],1,0)
+    # The stone on the chart shows whether it is open or won. Here: its name, how strong the foe is, what it pays.
+    ui.bold("%02d"%(i+1),Vector2(left,y+28),90,50 if i<99 else 38,GOLD if grade==0 else TIER_INK[grade],Color(0,0,0,0),-1)
+    ui.bold(info[0],Vector2(left+92,y+26),right-left-250.,35,Color("fff6e2"),Color(0,0,0,0),-1)
+    ui.text_at("Địch cấp %d"%(i+1+Coral.GRADE_LEVEL[grade]),Vector2(right,y+27),20,Color("fff6e2") if grade==0 else TIER_INK[grade],1,0)
     if grade==2:
-        for k in 2:ui.fit(Coral.NIGHT_RULE[k],Vector2(left+92,y+56+k*25),right-left-260.,19,TIER_INK[2],-1)
-    else:
-        var events=[]
-        for id in info[5]:events.append(ui.loc(Coral.EVENTS[id]))
-        ui.fit("  ·  ".join(events),Vector2(left+92,y+62),right-left-260.,20,Color("d6c8ab"),-1)
-    var row=y+126.
-    var one=left+172.
-    var two=left+366.
+        for k in 2:ui.fit(Coral.NIGHT_RULE[k],Vector2(left+92,y+60+k*25),right-left-92.,19,TIER_INK[2],-1)
+    var row=y+(140. if grade==2 else 108.)
+    var two=left+300.
     var won=at_hand==2
-    ui.paint_art("gun"+str(Coral.focus(i)),Vector2(one+22,row),58)
-    ui.paint_art("gem" if grade else ("chest1" if won else "chest0"),Vector2(two+22,row),48 if grade else 52)
-    hourglass(Vector2(left+18,row))
-    fact("Thời gian","5–6 phút" if Coral.is_boss(i) else "3 phút",left+46,row,112.)
-    fact("Bản vẽ",ui.Kit.GUN[Coral.focus(i)],one+58,row,126.)
+    ui.paint_art("gun"+str(Coral.focus(i)),Vector2(left+34,row),64)
+    ui.paint_art("gem" if grade else ("chest1" if won else "chest0"),Vector2(two+22,row),50 if grade else 54)
+    fact("Bản vẽ",ui.Kit.GUN[Coral.focus(i)],left+78,row,200.)
     var gift=story.gift(i).split("  ·  ") if grade==0 else PackedStringArray(["+%d kim cương"%Coral.grade_gems(grade,i)])
     var pay=GOLD if not won else Color("b3a283")
     if gift.size()>1:
@@ -1070,13 +1075,12 @@ func shelf(story):
     else:fact("Đã nhận" if won else "Thắng lần đầu",gift[0],two+58,row,right-two-58.,pay)
     # Three stars, each with what it asks.
     var bits=story.star_bits(grade,i)
-    var line=Rect2(left,y+168,right-left,52)
-    ui.board(line,(.05)*6.)
+    var mid=row+(68. if grade==2 else 76.)
     for k in 3:
         var got=bits>>k&1==1
-        var x=line.position.x+line.size.x*[0.,.25,.65][k]
-        ui.star(Vector2(x+24,line.get_center().y),14.,got)
-        ui.fit(Coral.STAR[k],Vector2(x+45,line.get_center().y),line.size.x*[.25,.40,.35][k]-52.,19,Color("fff1cf") if got else Color("b3a283"),-1)
+        var x=left+(right-left)*[0.,.25,.65][k]
+        ui.star(Vector2(x+24,mid),14.,got)
+        ui.fit(Coral.STAR[k],Vector2(x+45,mid),(right-left)*[.25,.40,.35][k]-52.,19,Color("fff1cf") if got else Color("b3a283"),-1)
     var h=92.
     var by=y+242.
     ui.chevron(Rect2(left,by,92,h))
@@ -1148,7 +1152,3 @@ func fact(label,value,x,y,w,col=Color("fff6e2")):
         return
     ui.text_at(label,Vector2(x,y-13),18,Color("b3a283"),-1,0)
     ui.fit(value,Vector2(x,y+13),w,20,col,-1)
-
-func hourglass(p):
-    ui.draw_texture_rect(ui.painting("ic_time"),Rect2(p-Vector2(26,26),Vector2(52,52)),false)
-

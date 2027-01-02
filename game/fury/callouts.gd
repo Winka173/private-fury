@@ -1,6 +1,6 @@
 extends RefCounted
-# Everything the sea tells the captain during a fight: markers on the edge, floating
-# numbers, the boarding prompt, streaks and one-time lessons. Reads the run, never changes it.
+# Everything the sea tells the captain during a fight. The rule: what can be acted on now, or what is
+# changing now. One line of words at a time, under the clock. Reads the run, never changes it.
 const LESSON=[
     ["dodge","warning","Vùng đỏ là nơi đạn sắp rơi. Bẻ lái ra ngoài!"],
     ["loot","crate","Lái qua kiện đồ để nâng pháo ở mạn đó"],
@@ -63,6 +63,11 @@ var charge_seen=0.
 var charge_at=-10.
 var heard=""
 var catch={}
+var boost_seen=0
+# How often each passing chance was named. Twice is enough: after that its mark on the water speaks.
+var told={}
+# The player asked for the lessons again, so they come back at any stage.
+var recall=false
 
 func restore(real):
     if not real:return
@@ -72,46 +77,100 @@ func restore(real):
     if n is int:learned=maxi(0,n)
     big=f.get_value("ui","big",false)==true
     numbers=f.get_value("ui","numbers",true)==true
+    recall=f.get_value("ui","recall",false)==true
+    n=f.get_value("ui","told",{})
+    if n is Dictionary:told=n
     n=f.get_value("ui","fleet_seen",1)
     if n is int:fleet_seen=n
 
 func save():
     if g and g.test:return
     var f=ConfigFile.new()
-    for key in ["learned","big","numbers","fleet_seen"]:f.set_value("ui",key,get(key))
+    for key in ["learned","big","numbers","fleet_seen","told","recall"]:f.set_value("ui",key,get(key))
     f.save(STORE)
 
-# "Trái · Đại bác +2  /  1 bản vẽ Liên thanh" becomes pictures beside the guns.
+# "Trái · Đại bác +2  /  1 bản vẽ Liên thanh" becomes one picture beside the ship.
 func crate_news(s):
     return s.begins_with("Trái · ") or s.begins_with("Phải · ")
 
 func read_crate(s):
     var part=s.split("  /  ")
-    catch={"side":0 if s.begins_with("Trái") else 1,"at":g.clock,"step":part[0].get_slice("+",1).to_int() if "+" in part[0] else 0,"plans":0,"gun":-1}
+    # A gun at its limit gains nothing: then the crate was worth its plans.
+    var now=r.boost.reduce(func(a,b):return a+b,0)
+    catch={"side":0 if s.begins_with("Trái") else 1,"at":g.clock,"step":maxi(now-boost_seen,catch.step if not catch.is_empty() and g.clock-catch.at<.12 else 0),"plans":0,"gun":-1}
+    boost_seen=now
     if part.size()>1:
         catch.plans=part[1].to_int()
         for k in ui.Kit.GUN.size():
             if part[1].ends_with(ui.Kit.GUN[k]):catch.gun=k
 
-func haul(diagram,under=false):
+# A crate: the gun it raised, on the side of the ship where that gun stands.
+func haul():
     if catch.is_empty() or not is_same(run_seen,r):return
     var age=g.clock-catch.at
-    if age<0. or age>1.9:return
-    var show=smoothstep(0.,.12,age)*(1.-smoothstep(1.6,1.9,age))
-    var tile=diagram+Vector2(-52 if catch.side==0 else 52,16)
-    if under:
-        ui.draw_texture_rect(ui.tex("glow"),Rect2(tile-Vector2.ONE*(92.+20.*age),Vector2.ONE*(184.+40.*age)),false,Color(GOLDEN,1.-smoothstep(.2,.9,age)))
-        return
-    if catch.step:
-        var rise=0. if ui.calm() else 26.*smoothstep(0.,.5,age)
-        ui.bold("+%d"%catch.step,tile+Vector2(0,-6.-rise),90,36,Color(1.,.88,.55,show),Color(.02,.06,.09,show))
-    if catch.plans and catch.gun>=0:
-        var left=g.dock.left_handed
-        var at=diagram+Vector2(-172. if left else 172.,16)
-        ui.strip_of("tar",Rect2(at-Vector2(66,28),Vector2(132,56)),Color(1,1,1,show))
-        ui.paint_art("scroll",at-Vector2(34,0),50,Color(1,1,1,show))
-        ui.paint_art("gun"+str(catch.gun),at-Vector2(22,-6),42,Color(1,1,1,show))
-        ui.bold("+%d"%catch.plans,at+Vector2(26,-1),60,26,Color(ui.PAPER,show),Color(.02,.06,.09,show))
+    if age<0. or age>1.5:return
+    var show=smoothstep(0.,.12,age)*(1.-smoothstep(1.2,1.5,age))
+    var way=Vector2.from_angle(g.player.dir+(-PI*.5 if catch.side==0 else PI*.5))
+    var at=g.project(g.player.p+way*3.4,.6)-Vector2(0,0. if ui.calm() else 22.*smoothstep(0.,.6,age))
+    at.x=clampf(at.x,64.,ui.bounds.x-64.)
+    var box=Rect2(at-Vector2(50,26),Vector2(100,52))
+    if not free_spot(box):return
+    taken.append(box)
+    var gun=r.units[catch.side] if catch.step else catch.gun
+    if gun<0:return
+    ui.paint_art("gun"+str(gun) if catch.step else "scroll",at-Vector2(20,0),54,Color(1,1,1,show))
+    ui.bold("+%d"%(catch.step if catch.step else catch.plans),at+Vector2(26,0),60,26,Color(GOLDEN,show),Color(.02,.06,.09,show))
+
+# --- the one line of words -------------------------------------------------------------
+const ORDERS=["Quay lại","Chưa có mục tiêu","Sóng lớn","Chai bị nghiêng","Bóng tối trôi tới","Trùm sơ hở","Lộ mặt rồi","Kính nứt rồi","Chạm ánh đèn"]
+# Echoes of what the picture already shows.
+const HUSH=["Trùm nổi giận","Vua Hải Tặc gọi","Long hống","Lướt gió","Căng gió","Lướt né","Lái qua cờ","Đã chọn luồng","Chặng ","Tầng ","Cờ Đầu Lâu","Đã phá sương",
+    "Hai hạm đội giáp trận","Hàng ngũ rối tung","Cắt đôi hàng","Xuôi gió","La Bàn Ngược","Khép vòng","Tái sinh","Nổ liên hoàn"]
+# These stay as a small word beside the ship.
+const WORD=["Khép vòng","Tái sinh","Nổ liên hoàn"]
+var line=""
+var line_at=-9.
+func voice(s):
+    if s in g.kings.HINT.values() or s in g.siege.HINTS.values() or ORDERS.any(func(w):return s.begins_with(w)):return "order"
+    if crate_news(s) or HUSH.any(func(w):return s.begins_with(w)) or "đang tới" in s or "Đã sụp đổ" in s:return ""
+    if s in g.foes.NAME.values() or s in g.Dock.SALVO_NAMES or s in ui.Coral.BOOK.BOSSES:return ""
+    return "chance"
+
+# Heard once when it is said. What stays is what the line under the clock shows.
+func hear(s):
+    # An echo or a crate does not wipe an order that is still being read.
+    var kind=voice(s)
+    if kind=="":return
+    if kind=="chance":
+        if talking() and voice(line)=="order":return
+        var key=s.rstrip("0123456789")
+        if told.get(key,0)>1:return
+        told[key]=told.get(key,0)+1
+        save()
+    line=s
+    line_at=g.clock
+
+# Under the clock, and under the bar of whatever has one.
+func line_y():
+    if r.has("siege"):return ui.roof+246.
+    if r.has("armada"):return ui.roof+(266. if r.armada.flag>0 else 232.)
+    return ui.roof+(238. if g.enemies.any(func(e):return e.boss and e.hp>0) else 172.)
+
+func talking():return r.start and line!="" and g.clock>=line_at and g.clock-line_at<2.4
+func fork_left():return r.stage*r.phase_span-r.time if r.fork else -1.
+
+func speak():
+    var y=line_y()
+    if talking():slip(line,y)
+    elif r.fork and lesson<0:slip("Chọn cờ trong %ds"%ceili(fork_left()),y)
+    if r.start and g.remaining>0. and WORD.any(func(w):return g.notice.begins_with(w)):
+        var show=clampf(g.remaining*3.,0.,1.)
+        say_at(g.notice.get_slice("  ·  ",0),g.project(g.player.p,.4)+Vector2(0,112),22,Color(GOLDEN,show))
+
+func slip(s,y):
+    var wide=minf(ui.bounds.x-60.,ui.font.get_string_size(ui.loc(s),HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+48.)
+    ui.cloth(Rect2(ui.c.x-wide*.5,y-23.,wide,46))
+    ui.fit(s,Vector2(ui.c.x,y),wide-36.,22,ui.PAPER)
 
 func free_spot(box):
     if box.position.x<8. or box.end.x>ui.bounds.x-8.:return false
@@ -139,6 +198,11 @@ func begin(node):
         last_lesson=-10.
         hp_seen=-1.
         charge_seen=r.charge
+        boost_seen=r.boost.reduce(func(a,b):return a+b,0)
+        tally.clear()
+        catch={}
+        wounds.clear()
+        line=""
     var hp=float(g.player.hp)
     if hp_seen>=0. and absf(hp-hp_seen)>.5:
         hp_step=hp-hp_seen if g.clock-hp_at>.7 or signf(hp-hp_seen)!=signf(hp_step) else hp_step+hp-hp_seen
@@ -149,27 +213,25 @@ func begin(node):
     if g.remaining>1.5 and g.notice!=heard or g.remaining>1.6 and crate_news(g.notice):
         heard=g.notice
         if crate_news(heard):read_crate(heard)
+        else:hear(heard)
     if g.remaining<=0.:heard=""
     var low=ui.bounds.y-ui.sill
     tagged.clear()
-    taken=[Rect2(0,0,ui.bounds.x,ui.roof+(236. if g.enemies.any(func(e):return e.boss) else (256. if r.has("siege") else ((262. if r.armada.flag>0 else 212.) if r.has("armada") else 152.)))),
-        Rect2(0,low-250.,232.,250.),Rect2(ui.bounds.x-232.,low-250.,232.,250.)]
-    if r.units.size()>2:taken.append(Rect2(0 if not g.dock.left_handed else ui.bounds.x-210.,low-(330. if r.units.size()<5 else 390.),210.,150.))
-    if g.remaining>0 and g.notice and not crate_news(g.notice) and r.start:taken.append(Rect2(30,ui.roof+206,ui.bounds.x-60,60))
-    if not r.start:taken.append(Rect2(30,ui.roof+150,ui.bounds.x-60,260))
-    if r.contract>=0 and r.time<10.:taken.append(Rect2(30,ui.roof+338,ui.bounds.x-60,60))
-    if not r.start:taken.append(Rect2(30,ui.bounds.y*.62-80.,ui.bounds.x-60,160))
-    if lesson>=0 or g.boss_age<2.6 and r.get("boss",false):taken.append(card())
-    if r.has("armada") and g.boss_age<2.6:taken.append(Rect2(0,ui.bounds.y*.60-142.,ui.bounds.x,284))
+    var words=talking() or r.fork or lesson>=0
+    taken=[Rect2(0,0,ui.bounds.x,line_y()+(30. if words else -24.))]
+    var orb=Rect2(0. if g.dock.left_handed else ui.bounds.x-220.,low-240.,220.,240.)
+    taken.append(orb)
+    if not r.start:taken.append_array([Rect2(30,ui.roof+150,ui.bounds.x-60,260),Rect2(30,ui.bounds.y*.62-80.,ui.bounds.x-60,160)])
+    if r.contract>=0 and not r.start:taken.append(Rect2(30,ui.roof+338,ui.bounds.x-60,60))
+    if g.boss_age<2.6 and (r.get("boss",false) or r.has("armada")):taken.append(Rect2(0,ui.bounds.y*.60-142.,ui.bounds.x,284))
     if r.has("siege") and ui.act_age()<2.6:taken.append(Rect2(0,ui.act_line().y-74.,ui.bounds.x,148))
-    if r.streak>1 or r.chain>1:taken.append(Rect2(ui.bounds.x-150.,ui.roof+282.,150.,110.))
+    if r.streak>1:taken.append(Rect2(ui.bounds.x-110.,taken[0].end.y+10.,110.,70.))
 
 # --- edge of the screen -------------------------------------------------------
-# A disc with a picture and a beak that points at the thing. Near things are larger.
+# Danger: a red disc that fills. A prize or the ruler: a small dark disc with its picture. A plain ship: only the beak.
 var pins=[]
 func pin(p,col,art,distance,urgent=0.):
     var area=Rect2(48.,taken[0].end.y+40.,ui.bounds.x-96.,ui.bounds.y-ui.sill-taken[0].end.y-320.)
-    if r.streak>1 or r.chain>1:area.size.x-=0.
     var from=area.get_center()
     var dir=(p-from).normalized()
     if dir==Vector2.ZERO:return
@@ -189,21 +251,21 @@ func pin(p,col,art,distance,urgent=0.):
     var size=lerpf(1.,.72,smoothstep(9.,30.,distance))
     if urgent>0. and not ui.calm():size*=1.+.10*sin(g.clock*14.)
     dir=(p-at).normalized()
-    var radius=30.*size
+    var radius=(30. if urgent>0. else 25.)*size
     var side=dir.orthogonal()*radius*.62
-    var tip=at+dir*(radius+15.*size)
-    ui.draw_colored_polygon(PackedVector2Array([tip+dir*3.,at+dir*radius*.62+side*1.15,at+dir*radius*.62-side*1.15]),Color(.01,.05,.08,.85))
+    var tip=at+dir*(radius+13.*size)
+    if urgent<=0. and art=="":
+        ui.draw_colored_polygon(PackedVector2Array([at+dir*17.,at-dir*9.+dir.orthogonal()*15.,at-dir*9.-dir.orthogonal()*15.]),Color(.01,.05,.08,.7))
+        ui.draw_colored_polygon(PackedVector2Array([at+dir*12.,at-dir*6.+dir.orthogonal()*10.,at-dir*6.-dir.orthogonal()*10.]),col)
+        return
     ui.draw_colored_polygon(PackedVector2Array([tip,at+dir*radius*.7+side*.9,at+dir*radius*.7-side*.9]),col)
-    # A brass porthole whose beak has the colour of what it points at.
-    ui.stamp("hole",at,radius*2.35)
-    ui.draw_circle(at,radius*.84,col if urgent>0. else Color(col.darkened(.35),.55),true,-1,true)
+    ui.draw_circle(at,radius,col if urgent>0. else Color(.02,.07,.11,.72),true,-1,true)
     if urgent>0.:
         ui.draw_arc(at,radius-5.,-PI*.5,-PI*.5+TAU*clampf(urgent,.02,1.),40,Color.WHITE,5.,true)
         exclaim(at,radius*1.05)
-    elif art.begins_with("foe"):ui.fleet_icon(art.to_int(),at,radius*2.7,Color.WHITE,3)
+    elif art.begins_with("foe"):ui.fleet_icon(art.to_int(),at,radius*2.5,Color.WHITE,3)
     elif art=="crate":ui.crate_mark(at)
-    elif art!="":ui.paint_art(art,at,radius*1.75)
-    else:ui.draw_circle(at,radius*.3,col.lightened(.3),true,-1,true)
+    elif art!="":ui.paint_art(art,at,radius*1.7)
 
 func exclaim(p,s):
     ui.draw_colored_polygon(PackedVector2Array([p+Vector2(-.15,-.55)*s,p+Vector2(.15,-.55)*s,p+Vector2(.08,.14)*s,p+Vector2(-.08,.14)*s]),Color.WHITE)
@@ -222,20 +284,19 @@ func token(p,art,col,share=-1.):
     var box=Rect2(p-Vector2.ONE*27,Vector2.ONE*54)
     if not free_spot(box):return
     taken.append(box)
-    ui.stamp("hole",p,60.)
+    ui.draw_circle(p,24.,Color(.02,.07,.11,.66),true,-1,true)
     if share>=0.:ui.draw_arc(p,23.,-PI*.5,-PI*.5+TAU*clampf(share,.01,1.),36,ALERT if share<.25 else col,4.5,true)
     if art=="crate":ui.crate_mark(p)
     else:ui.paint_art(art,p,44.)
 
-# Every ship carries its level on a drop of wax: dark on the rank and file, gold-rimmed on the picked ships.
-# Red warns that it stands well above yours, green that it stands well below.
+# A level on a drop of wax, only where it tells something: on the picked ships, and on one that stands apart from its stage.
 func rank_ink(e):
     var gap=int(e.get("level",0))-int(r.get("level_me",e.get("level",0)))
     return ALERT.lightened(.25) if gap>=6 else (GOOD if gap<=-6 else ui.PAPER)
 
 func rank_tag(p,e):
     var lv=int(e.get("level",0))
-    if lv<=0 or g.boss_age<2.6 and r.get("boss",false) or not free_spot(Rect2(p-Vector2(28,14),Vector2(56,28))):return false
+    if lv<=0 or e.role!=8 and absi(lv-g.level_foe())<3 or g.boss_age<2.6 and r.get("boss",false) or not free_spot(Rect2(p-Vector2(28,14),Vector2(56,28))):return false
     var spot=Rect2(p-Vector2(20,12),Vector2(40,24))
     if tagged.any(func(q):return q.intersects(spot)):return false
     tagged.append(spot)
@@ -249,7 +310,7 @@ func wax(p,lv,ink,picked=false):
     ui.stamp("seal",p,wide,Color("3a4652") if ink==ui.PAPER else (Color("2f8f46") if ink==GOOD else Color("d8301c")))
     ui.text_at(str(lv),p,18,ui.PAPER,0,4)
 
-# The ruler of a sea wears a crown over its own face, wherever it sails on screen.
+# With two rulers on screen each wears a crown over its own face. One alone is known by its bar.
 func crown(p,e):
     var at=p-Vector2(0,54.+(0. if ui.calm() else 3.*sin(g.clock*2.6)))
     # While the ruler is being announced the badge waits. A card or a lesson on that spot has the word.
@@ -271,13 +332,10 @@ func crown(p,e):
 func sea():
     pins.clear()
     var me=g.player.p
-    # A hull close to breaking reddens the top and bottom of the screen, in a slow beat.
-    var hull=g.player.hp/float(maxi(1,g.player.max))
-    if r.start and g.player.hp>0 and hull<.3:
-        var tone=Color(.80,.05,.03,.42*(1.-smoothstep(.12,.3,hull))*(.7 if ui.calm() else .55+.45*sin(g.clock*5.5)))
-        ui.shade_on(ui,Rect2(0,0,ui.bounds.x,340),tone,false)
-        ui.shade_on(ui,Rect2(0,ui.bounds.y-340,ui.bounds.x,340),tone,true)
     var screen=Rect2(20,taken[0].end.y-10.,ui.bounds.x-40,ui.bounds.y-116.-taken[0].end.y-ui.sill)
+    haul()
+    var kings=g.enemies.filter(func(e):return e.boss and e.hp>0).size()
+    var in_view=false
     var boardable=null
     var near=14.
     var strays=[]
@@ -303,15 +361,16 @@ func sea():
         var prize=e.has("bullion")
         var trader=e.has("merchant")
         var powder=e.get("magazine",0.)>r.time
-        var art="coin" if prize else ("chest0" if trader else ("mine" if powder else ("gun"+str(e.manifest) if e.role==8 and not e.boss else "")))
+        var art="coin" if prize else ("chest0" if trader else ("mine" if powder else ""))
         if not screen.has_point(g.project(e.p,1.)):
             if threat(e)>0. and away<=25.:continue
             if e.boss:pin(pt,ALERT,"foe"+str(ui.KING+g.king_id()),6.)
-            elif art and (prize or trader or powder or away<26.):pin(pt,GOLDEN,art,away)
+            elif art:pin(pt,GOLDEN,art,away)
             elif away<21.:strays.append([away,pt])
             continue
+        in_view=true
         if e.boss:
-            if screen.has_point(pt):crown(pt,e)
+            if kings>1 and screen.has_point(pt):crown(pt,e)
             continue
         if g.can_board(e):
             if away<near:
@@ -319,11 +378,10 @@ func sea():
                 boardable=e
             continue
         if not screen.has_point(pt):continue
-        if e.hp<e.max:
-            ui.life_bar(Rect2(pt-Vector2(36,6),Vector2(72,12)),e.hp/float(e.max),GOLDEN if art else ui.RED,str(e.id))
-            rank_tag(pt-Vector2(64 if e.role==8 else 58,0),e)
-        elif not rank_tag(pt,e) and not art:ui.poly([pt.x-10,pt.y-8,pt.x+10,pt.y-8,pt.x,pt.y+7],ui.RED)
-        if art:token(pt-Vector2(0,50 if e.role==8 else 42),art,GOLDEN,(e.bullion-r.time)/30. if prize else -1.)
+        var fresh=wound_age(e)
+        if fresh<3.:ui.life_bar(Rect2(pt-Vector2(32,5),Vector2(64,10)),e.hp/float(e.max),GOLDEN if art else ui.RED,str(e.id),1.-smoothstep(2.4,3.,fresh))
+        rank_tag(pt-Vector2(58 if fresh<3. else 0,0),e)
+        if art:token(pt-Vector2(0,40),art,GOLDEN,(e.bullion-r.time)/30. if prize else -1.)
     # Flags first: the loot tag then steps aside for them.
     for i in r.fork.size():
         var pt=g.project(r.fork[i])
@@ -338,8 +396,9 @@ func sea():
             continue
         if special:token(pt-Vector2(0,62. if box.has("rescue") else 40.),"buoy" if box.has("rescue") else "chest1",GOOD)
         elif box.elite:token(pt-Vector2(0,30),"gun"+str(box.gun),GOLDEN,box.hold)
+    # Where the next fight lies matters only when none is in sight.
     strays.sort_custom(func(a,b):return a[0]<b[0])
-    for row in strays.slice(0,3):pin(row[1],ui.RED,"",row[0]+8.)
+    if not in_view:for row in strays.slice(0,2):pin(row[1],ui.RED,"",row[0]+8.)
     first_fire()
     floaters(screen)
 
@@ -364,26 +423,18 @@ func first_fire():
         ui.draw_polyline(pts.slice(1),Color(1.,.95,.8,.9*show),5.,true)
         say_at("Mạn trái" if side==0 else "Mạn phải",g.project(g.player.p+Vector2.from_angle(way)*5.2,.1),26,Color(ui.PAPER,show))
 
+# A ship that can be taken: the ring on the water says where, this says what for.
 func board(e):
-    var pt=g.project(e.p,4.2*e.size)
-    var from=g.project(g.player.p,.9)
-    var to=g.project(e.p,.8)
-    var t=0. if ui.calm() else g.clock
-    for k in 4:
-        var u=fposmod(t*1.3+k*.25,1.)
-        var at=from.lerp(to,.18+u*.62)
-        var dir=(to-from).normalized()
-        var side=dir.orthogonal()*9.
-        ui.draw_polyline(PackedVector2Array([at-dir*8.+side,at,at-dir*8.-side]),Color(GOLDEN,sin(PI*u)),4.,true)
-    var wide=ui.serif.get_string_size(ui.loc("Cướp"),HORIZONTAL_ALIGNMENT_LEFT,-1,26).x+100.
-    var box=Rect2(Vector2(clampf(pt.x-wide*.5,12.,ui.bounds.x-wide-12.),pt.y-66.),Vector2(wide,50))
-    if not free_spot(box):box.position.y=to.y+34.
+    var pt=g.project(e.p,4.2*e.size)-Vector2(0,30)
+    pt.x=clampf(pt.x,52.,ui.bounds.x-52.)
+    var box=Rect2(pt-Vector2(42,26),Vector2(84,52))
+    if not free_spot(box):box.position.y=g.project(e.p,.8).y+34.
     if not free_spot(box):return
     taken.append(box)
-    ui.strip_of("gold",box.grow_individual(8,4,8,6))
-    ui.bold("Cướp",box.position+Vector2(18,24),200,26,Color("3a1c04"),Color(0,0,0,0),-1)
-    ui.paint_art("scroll",Vector2(box.end.x-56,box.get_center().y),44)
-    ui.bold("×2",Vector2(box.end.x-24,box.get_center().y),60,20,Color("3a1c04"))
+    pt=box.get_center()
+    ui.draw_circle(pt-Vector2(14,0),25.,Color(.02,.07,.11,.66),true,-1,true)
+    ui.paint_art("scroll",pt-Vector2(14,0),44)
+    ui.bold("×2",pt+Vector2(25,1),50,24,GOLDEN,Color(.01,.05,.08))
 
 func gate(pt,i):
     var col=ALERT if i else GOOD
@@ -410,65 +461,78 @@ func gate(pt,i):
     ui.stamp("nail",pt,24)
     ui.gem_at(pt,6,col)
 
-# Damage in three sizes. What hurts the player is red, what helps is green.
+# When a ship last lost health. Its bar shows for three seconds after that.
+var wounds={}
+func wound_age(e):
+    var w=wounds.get(e.id)
+    if w==null or w[0]!=e.hp:
+        w=[e.hp,g.clock]
+        wounds[e.id]=w
+    return g.clock-w[1] if e.hp<e.max else INF
+
+# Hits on one ship within a moment are one number, and only a number worth reading is shown.
+var tally=[]
+const QUIET=["Né!","Lướt đạn","Mưa vàng"]
 func floaters(screen):
-    var mine=0
-    var told=[]
+    for fx in g.effects:
+        if fx.kind!="hit" or fx.label=="" or fx.t<0. or fx.has("told"):continue
+        var s=str(fx.label)
+        var mine=s.begins_with("−")
+        s=s.trim_prefix("−")
+        if not s.is_valid_int():continue
+        fx.told=true
+        var open=tally.filter(func(q):return q.mine==mine and g.clock-q.at<.55 and q.p.distance_to(fx.p)<3.2)
+        if open:
+            open[0].sum+=s.to_int()
+            open[0].at=g.clock
+        else:
+            var top=float(s.to_int())
+            for e in g.enemies:if not mine and e.p.distance_to(fx.p)<3.2*e.size:top=maxf(top,e.max)
+            if not mine and r.has("siege"):
+                var wall=g.siege.target_of(g)
+                if wall:top=maxf(top,wall.max)
+            tally.append({"sum":s.to_int(),"at":g.clock,"born":g.clock,"p":fx.p,"top":top,"mine":mine})
+    tally=tally.filter(func(q):return g.clock-q.at<.9 and g.clock>=q.at)
+    var seen=0
+    for k in range(tally.size()-1,-1,-1):
+        var q=tally[k]
+        var share=q.sum/maxf(1.,q.top)
+        if not q.mine and (not numbers or share<.16 or seen>2):continue
+        if not q.mine:seen+=1
+        var age=g.clock-q.at
+        var col=Color("ff8a72") if q.mine else (Color("fff1d6") if share<.4 else Color("ffb04a"))
+        col.a=1.-smoothstep(.6,.9,age)
+        var size=26 if q.mine or share<.4 else 31
+        if not ui.calm():size=int(size*(1.+.4*maxf(0.,1.-(g.clock-q.born)*9.)))
+        var p=g.project(g.player.p if q.mine else q.p,.7)-Vector2(0,40.+(0. if ui.calm() else age*34.))
+        if screen.has_point(p):say_at(("−%d" if q.mine else "%d")%q.sum,p,size,col)
+    # Words: one of each at a time, the newest wins.
+    var said=QUIET.duplicate()
     for i in range(g.effects.size()-1,-1,-1):
         var fx=g.effects[i]
-        if fx.kind not in ["hit","heal"] or fx.t<0. or fx.t>.91 or fx.label=="":continue
+        if fx.kind!="heal" or fx.label=="" or fx.t<0. or fx.t>.91:continue
         var s=str(fx.label)
-        var hurt=s.begins_with("−")
-        var amount=s.trim_prefix("−").trim_prefix("+").to_int()
-        var words=not s.trim_prefix("−").trim_prefix("+").is_valid_int()
-        if fx.kind=="hit" and not numbers and not hurt:continue
-        if not words and not hurt and fx.kind=="hit":
-            if amount<4:continue
-            mine+=1
-            if mine>10:continue
-        var size=20 if amount<25 else (25 if amount<80 else 32)
-        var col=Color("fff1d6") if amount<25 else (Color("ffe08a") if amount<80 else Color("ffb04a"))
-        if hurt:
-            size=28
-            col=Color("ff8a72")
-        elif fx.kind=="heal" and not words:
-            size=26
-            col=GOOD
-        elif words:
-            # One of each at a time. The newest wins.
-            if s in told:continue
-            told.append(s)
-            size=24 if s.length()>4 else 21
-            col=GOLDEN
-        var p=g.project(fx.p,.7)+Vector2(0,-34.-(0. if ui.calm() else fx.t*(46. if not words else 30.)))
-        if words:
-            p.y-=26.
-            var half=ui.serif.get_string_size(ui.loc(s),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*.5
-            for q in tagged:
-                if q.intersects(Rect2(p-Vector2(half,13),Vector2(half*2.,26))):p.y=q.position.y-15.
-        if not screen.has_point(p):continue
-        if not ui.calm():size=int(size*(1.+.5*maxf(0.,1.-fx.t*9.)))
-        col.a=1.-smoothstep(.66,.91,fx.t)
-        say_at(s,p,size,col)
+        var gain=s.begins_with("+")
+        # A handful of coins and a little patching pass without a word.
+        if gain and s.to_int()<(25 if "vàng" in s else maxi(4,int(g.player.max*.04))) and not "bản vẽ" in s and not "tàu" in s:continue
+        if s in said:continue
+        said.append(s)
+        var p=g.project(fx.p,.7)-Vector2(0,60.+(0. if ui.calm() else fx.t*30.))
+        if screen.has_point(p):say_at(s,p,22,Color(GOOD if gain and s.trim_prefix("+").is_valid_int() else GOLDEN,1.-smoothstep(.66,.91,fx.t)))
 
 # --- fixed corner of the screen --------------------------------------------------
 func hull(rect):
     var age=g.clock-hp_at
     var jolt=Vector2.ZERO
     if age<.35 and hp_step<0. and not ui.calm():jolt.x=sin(age*75.)*6.*(1.-age/.35)
-    if age<.8 and hp_step>0.:ui.draw_texture_rect(ui.tex("glow"),rect.grow_individual(40,30+10*age,40,30+10*age),false,Color(GOOD,.9*(1.-age/.8)))
     ui.hull_bar(Rect2(rect.position+jolt,rect.size),g.player.hp,g.player.max)
-    if r.has("level_me"):ui.text_at("Cấp %d"%r.level_me,Vector2(rect.position.x+6,rect.end.y+20.),18,ui.PAPER,-1,4)
-    if age<1.3 and absf(hp_step)>=1.:
-        var a=1.-smoothstep(.9,1.3,age)
-        ui.bold(("+%d" if hp_step>0. else "−%d")%absi(roundi(hp_step)),Vector2(rect.end.x-50.,rect.end.y+22.),96,22,Color(GOOD if hp_step>0. else Color("ff9a84"),a),Color(.01,.05,.08,a))
 
 # The voyage as one line: how far, where it forks, what waits at the end.
 func course(mid):
     # A siege counts its walls and a hunt its rulers: warroom.gd.
-    if r.has("siege") or r.has("rulers") or r.has("armada"):return
-    if r.kind in ["deep","demo"]:
-        ui.text_at("Tầng %d"%r.floor if r.kind=="deep" else "Thử lái",mid,20,ui.QUILL,0,0)
+    if r.has("siege") or r.has("rulers") or r.has("armada") or r.kind=="demo":return
+    if r.kind=="deep":
+        ui.text_at("Tầng %d"%r.floor,mid,24,ui.QUILL,0,0)
         return
     var span=r.limit if r.limit<INF else r.phase_span*(3. if g.boss_trip else 2.)
     var a=mid-Vector2(84,0)
@@ -492,41 +556,35 @@ func course(mid):
     ui.poly([-1,1,-1,-11,9,1],Color("c0341a"))
     ui.turn_to(Vector2.ZERO)
 
+# Ships sunk in one breath, and the breath that is left.
 func combo():
-    var kills=r.streak>1 and r.time-r.last_sink<=2.8
-    var close=r.chain>1 and r.time-r.last_graze<=6.
-    if not kills and not close:return
-    var n=int(r.streak if kills else r.chain)
-    var age=r.time-(r.last_sink if kills else r.last_graze)
-    var left=1.-age/(2.8 if kills else 6.)
-    var hop=1.+(0. if ui.calm() else .45*maxf(0.,1.-age*6.))
-    var at=Vector2(ui.bounds.x-76.,ui.roof+320.)
-    var col=[Color("fff1d6"),GOLDEN,Color("ff9b4a"),Color("ff6a4a")][clampi(int(n/2)-1,0,3)] if kills else Color("9ff4ff")
-    ui.draw_texture_rect(ui.tex("glow"),Rect2(at-Vector2(110,80),Vector2(220,160)),false,Color(.01,.06,.09,.62))
-    ui.turn_to(at,0. if ui.calm() else -.06,Vector2.ONE*hop)
-    ui.bold("×%d"%n,Vector2.ZERO,130,50,col,Color("06141b"))
+    if r.streak<2 or r.time-r.last_sink>2.8:return
+    var age=r.time-r.last_sink
+    var hop=1.+(0. if ui.calm() else .35*maxf(0.,1.-age*6.))
+    var at=Vector2(ui.bounds.x-58.,taken[0].end.y+36.)
+    var col=[Color("fff1d6"),GOLDEN,Color("ff9b4a"),Color("ff6a4a")][clampi(int(r.streak/2)-1,0,3)]
+    ui.turn_to(at,0.,Vector2.ONE*hop)
+    ui.bold("×%d"%r.streak,Vector2.ZERO,90,36,col,Color("06141b"))
     ui.turn_to(Vector2.ZERO)
-    ui.text_at("Liên hoàn" if kills else "Lướt sát",at+Vector2(0,40),20,ui.PAPER)
-    ui.groove(Rect2(at+Vector2(-48,57),Vector2(96,6)),left,col)
+    var half=30.*(1.-age/2.8)
+    ui.draw_line(at+Vector2(-half,26),at+Vector2(half,26),Color(col,.85),4.,true)
 
 # --- lessons ------------------------------------------------------------------------
 func known(id):return learned & (1<<id)!=0
 
-func card():
-    # In a siege the ship lies lower: the card goes between the wall and her masts.
-    if r.has("siege") and g.project(g.player.p,0.).y/ui.bounds.y>.67:return Rect2(ui.c.x-306.,ui.bounds.y*.56-46.,612.,92.)
-    return Rect2(ui.c.x-306.,ui.bounds.y-ui.sill-(430. if r.units.size()>2 else 350.)-(54. if r.units.size()>4 else 0.),612.,92.)
-
 # What the sea offers right now that the player has not been told yet.
+# The handling of the ship is taught on the first stages only. A new kind of foe is named when it first appears, at any stage.
+func schooling():return recall or not g.dock.coral or g.dock.coral.cleared<12
 func situation():
     var me=g.player.p
     var head=Vector2.from_angle(g.player.dir)
+    for e in g.enemies:
+        if e.hp>0 and e.has("foe") and e.p.distance_to(me)<12. and not known(13+g.foes.KINDS.find(e.foe)):return 13+g.foes.KINDS.find(e.foe)
+    if not schooling():return -1
     if not known(1) and r.loot.any(func(x):return not x.elite and x.p.distance_to(me)<11.):return 1
     if not known(0) and r.time>3. and g.enemies.any(func(e):return threat(e)>0. and e.p.distance_to(me)<14.):return 0
     if not known(10) and r.fork:return 10
     if not known(6) and g.can_salvo():return 6
-    for e in g.enemies:
-        if e.hp>0 and e.has("foe") and e.p.distance_to(me)<12. and not known(13+g.foes.KINDS.find(e.foe)):return 13+g.foes.KINDS.find(e.foe)
     if r.time<14.:return -1
     for e in g.enemies:
         if e.hp<=0 or e.has("yielded"):continue
@@ -535,8 +593,6 @@ func situation():
         if not known(4) and g.can_board(e) and away<11.:return 4
         if e.boss or away<.1:continue
         if not known(2) and away<8.5 and away>3. and head.dot(way/away)>.93 and absf(head.dot(Vector2.from_angle(e.dir)))<.7:return 2
-    if not known(8) and r.has("stream") and r.stream.p.distance_to(me)<16.:return 8
-    if not known(9) and "S" in r.sockets and g.buff("sail_cd"):return 9
     if not known(5) and r.time>35. and not r.loops and cluster()!=null:return 5
     if not known(7) and r.grazes>0:return 7
     return -1
@@ -563,6 +619,10 @@ func lessons():
     # Doing it once is the same as having read it.
     for row in [[1,int(r.boxes>1)],[2,r.rams],[3,r.get("rakes",0)],[4,r.get("boarded",0)],[5,r.loops],[6,r.salvos]]:
         if row[1] and lesson!=row[0]:learn(row[0])
+    # A warning outranks a lesson. The lesson waits and then has its full time.
+    if talking():
+        lesson_at=g.clock
+        return
     if lesson<0:
         if not r.start or g.clock-last_lesson<3.:return
         lesson=situation()
@@ -576,8 +636,6 @@ func lessons():
         last_lesson=g.clock
         return
     var show=smoothstep(0.,.22,age)*(1.-smoothstep(4.8,5.2,age))
-    var box=card()
-    box.position.y+=0. if ui.calm() else (1.-show)*26.
     if lesson==5:
         var at=cluster()
         if at!=null:
@@ -588,46 +646,32 @@ func lessons():
         var orb=Vector2(112 if g.dock.left_handed else ui.bounds.x-112,ui.bounds.y-ui.sill-137)
         var u=fposmod(age*1.1,1.)
         ui.draw_arc(orb,84.+46.*u,0.,TAU,64,Color(GOLDEN,(1.-u)*show),6.,true)
-    ui.strip_of("scroll",box.grow_individual(8,8,8,8),Color(1,1,1,show))
-    var pic=box.position+Vector2(56,46)
-    var art=LESSON[lesson][1]
-    if art=="crate":
-        ui.turn_to(pic,0.,Vector2.ONE*1.7)
-        ui.crate_mark(Vector2.ZERO)
-        ui.turn_to(Vector2.ZERO)
-    elif art=="warning":
-        ui.draw_circle(pic,30.,Color(ALERT,show),true,-1,true)
-        exclaim(pic,34.)
-    elif art=="loop":
-        ui.draw_arc(pic,26.,-.4,TAU-1.1,40,Color("2f8f46",show),6.,true)
-        ui.draw_colored_polygon(PackedVector2Array([pic+Vector2(26,-22),pic+Vector2(36,-4),pic+Vector2(14,-6)]),Color("2f8f46",show))
-    elif lesson>12:ui.draw_texture_rect_region(preload("res://art/fury_foes.png"),Rect2(pic-Vector2.ONE*44,Vector2.ONE*88),Rect2((lesson-13)*128,0,128,128),Color(1,1,1,show))
-    else:ui.paint_art(art,pic,76,Color(1,1,1,show))
-    paragraph(LESSON[lesson][2],Rect2(box.position+Vector2(114,0),Vector2(box.size.x-154,box.size.y)),24,Color(ui.QUILL,show))
+    lesson_line(LESSON[lesson][2],LESSON[lesson][1],show)
 
-# Wraps to two lines at a readable size.
-func paragraph(s,box,size,col):
+# A slip of parchment under the clock: a small picture and one line. A foe is shown, so its name is left out.
+func lesson_line(s,art,show):
     s=ui.loc(s)
-    var f=ui.font
-    var lines=[""]
-    var cut=Lang.pieces(s)
-    var join=cut[1]
-    for word in cut[0]:
-        var longer=(lines[-1]+join+word).strip_edges() if join else lines[-1]+word
-        if f.get_string_size(longer,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>box.size.x and lines[-1]!="":lines.append(word)
-        else:lines[-1]=longer
-    if lines.size()>2 and size>19:
-        paragraph(s,box,size-1,col)
-        return
-    if lines.size()==2:
-        # Two lines of about the same length: a lone last word looks broken.
-        var words=cut[0]
-        var least=INF
-        for k in range(1,words.size()):
-            var a=join.join(words.slice(0,k))
-            var b=join.join(words.slice(k))
-            var longest=maxf(f.get_string_size(a,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x,f.get_string_size(b,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x)
-            if longest<least:
-                least=longest
-                lines=[a,b]
-    for i in lines.size():ui.text_at(lines[i],Vector2(box.position.x,box.get_center().y+(i-(lines.size()-1)*.5)*size*1.28),size,col,-1,0 if col.v<.5 else 3)
+    if lesson>12:
+        for mark in [": ","：",":"]:
+            if mark in s:
+                s=s.substr(s.find(mark)+mark.length())
+                s=s.left(1).to_upper()+s.substr(1)
+                break
+    var wide=ui.font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x
+    var room=minf(ui.bounds.x-150.,wide)
+    # Words that do not fit one line at a readable size take two.
+    var tall=50. if wide*18./21.<=ui.bounds.x-150. else 64.
+    var y=line_y()+(tall-46.)*.5
+    var box=Rect2(ui.c.x-room*.5-50.,y-tall*.5,room+92.,tall)
+    ui.strip_of("chart",box,Color(1,1,1,show))
+    var pic=Vector2(box.position.x+34.,y)
+    if art=="crate":ui.crate_mark(pic)
+    elif art=="warning":
+        ui.draw_circle(pic,16.,Color(ALERT,show),true,-1,true)
+        exclaim(pic,18.)
+    elif art=="loop":
+        ui.draw_arc(pic,14.,-.4,TAU-1.1,30,Color("2f8f46",show),4.,true)
+        ui.draw_colored_polygon(PackedVector2Array([pic+Vector2(14,-12),pic+Vector2(20,-2),pic+Vector2(7,-3)]),Color("2f8f46",show))
+    elif lesson>12:ui.draw_texture_rect_region(preload("res://art/fury_foes.png"),Rect2(pic-Vector2.ONE*26,Vector2.ONE*52),Rect2((lesson-13)*128,0,128,128),Color(1,1,1,show))
+    else:ui.paint_art(art,pic,44,Color(1,1,1,show))
+    ui.fit(s,Vector2(box.position.x+64.,y),room+4.,21,Color(ui.QUILL,show),-1)

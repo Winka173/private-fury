@@ -15,8 +15,7 @@ func campaigns(port,box,step):
     var won=story.fleet_best.filter(func(t):return t>0)
     var show=clampi(won.size(),0,2)
     if not Fleet.open(story,show):show=maxi(0,show-1)
-    strip(box,Fleet.SEAS[show],"Đại hải chiến","Cả hạm đội của bạn đấu hạm đội địch" if first else "Thắng ải 20 để mở",
-        ("Trận đã thắng: %d/3"%won.size()+("  ·  Nhanh nhất %s"%time_label(won.min()) if won else "")) if first else "","shop_fleets",first,-2 if first else -1,1,"fleet%d"%show)
+    strip(box,Fleet.SEAS[show],"Đại hải chiến",("Trận đã thắng: %d/3"%won.size() if won else "Cả hạm đội của bạn đấu hạm đội địch") if first else "Thắng ải 20 để mở","","shop_fleets",first,-2 if first else -1,1,"fleet%d"%show)
 
 func fleets_page(port):
     buttons.clear()
@@ -25,10 +24,10 @@ func fleets_page(port):
     var B=base()
     var story=port.coral
     purse(port)
-    var y=B-1004.
+    var y=B-956.
     shelf(y)
-    heading("Đại hải chiến","Hạ hết quân dự bị để lôi kỳ hạm địch ra",y-6)
-    y+=88.
+    heading("Đại hải chiến","",y-6)
+    y+=64.
     # Who sails with the captain.
     var mine=Fleet.muster_roll(port)
     fit("Tàu của bạn vào trận" if mine else "Chưa có tàu khác  ·  Tàu thuê sẽ lấp hàng",Vector2(L,y+6),420,21,Color("dbe7e4"),-1)
@@ -37,8 +36,7 @@ func fleets_page(port):
         var at=Vector2(L+42+i*80.6,y+62)
         stamp("hole",at,76,Color.WHITE if i<mine.size() else Color(.50,.55,.60))
         if i<mine.size():fleet_icon(mine[i],at,150,Color.WHITE,port.tiers[mine[i]])
-    fit("Nâng cấp tàu nào, tàu đó đánh khỏe hơn. Tàu chìm chỉ về cảng sửa.",Vector2(L,y+114),R-L,20,Color("b9d0d0"),-1)
-    y+=138.
+    y+=114.
     for n in 3:
         var open=Fleet.open(story,n)
         var box=Rect2(L,y,R-L,206)
@@ -46,7 +44,6 @@ func fleets_page(port):
         draw_rect(Rect2(L+8,y+8,242,190),Color(.01,.06,.10,.80))
         shade(Rect2(L+250,y+8,330,190),Color(.01,.06,.10,.80))
         bold(Fleet.NAMES[n],Vector2(L+20,y+40),400,34,PAPER if open else Color("8fabad"),Color("04141b"),-1)
-        fit(Fleet.STORY[n],Vector2(L+20,y+80),420,20,Color("dbe7e4") if open else Color("8fabad"),-1)
         if not open:
             paint_art("lock",Vector2(R-90,y+96),84)
             fit("Thắng ải %d để mở"%Fleet.GATES[n],Vector2(L+20,y+146),380,23,Color("ffd88e"),-1)
@@ -54,14 +51,15 @@ func fleets_page(port):
             continue
         var done=story.fleet_best[n]>0
         var today=Fleet.fresh(story,n)
-        fit("Tàu ta: %d  ·  Tàu địch: %d  ·  Cấp %d"%[Fleet.LINE[n][0]+Fleet.RESERVE[n][0]+1,Fleet.LINE[n][1]+Fleet.RESERVE[n][1]+1,Fleet.LEVELS[n]],Vector2(L+20,y+112),410,20,Color("b9d0d0"),-1)
-        fit("Kỷ lục %s"%time_label(story.fleet_best[n]) if done else "Chưa thắng trận này",Vector2(L+20,y+144),400,22,Color("ffe08a"),-1)
-        fit(("Thắng hôm nay: %d vàng, %d bản vẽ"%[Fleet.SPOILS[n],int(Fleet.PLANS[n]/2.)*4] if today else "Đã nhận thưởng hôm nay") if done else "Lần đầu: %d kim cương, %d mảnh thức tỉnh"%[Fleet.GEMS[n],Fleet.SHARDS[n]],Vector2(L+20,y+176),410,20,PAPER,-1)
+        fit("Tàu ta: %d  ·  Tàu địch: %d  ·  Cấp %d"%[Fleet.LINE[n][0]+Fleet.RESERVE[n][0]+1,Fleet.LINE[n][1]+Fleet.RESERVE[n][1]+1,Fleet.LEVELS[n]],Vector2(L+20,y+86),410,20,Color("b9d0d0"),-1)
+        fit("Kỷ lục %s"%time_label(story.fleet_best[n]) if done else "Chưa thắng trận này",Vector2(L+20,y+128),400,22,Color("ffe08a"),-1)
+        fit(("Thắng hôm nay: %d vàng, %d bản vẽ"%[Fleet.SPOILS[n],int(Fleet.PLANS[n]/2.)*4] if today else "Đã nhận thưởng hôm nay") if done else "Lần đầu: %d kim cương, %d mảnh thức tỉnh"%[Fleet.GEMS[n],Fleet.SHARDS[n]],Vector2(L+20,y+168),410,20,PAPER,-1)
         bold("Xuất trận",solid_button(Rect2(R-212,y+106,196,88),"gold","shop_armada%d"%n),180,30,Color("4a2505"))
         y+=216.
     chevron(Rect2(L,B-122.,92,92))
 
 # --- words that change with the mode ---------------------------------------------------
+func timed():return sea_battle() or super.timed()
 func chief_up():return sea_battle() and r.armada.flag>0
 func bar_up():return super.bar_up() or sea_battle() and r.start
 func brief():return [Fleet.NAMES[g.armada.id],"Cả hạm đội cùng ra khơi"] if sea_battle() else super.brief()
@@ -102,12 +100,9 @@ func strength_bar():
     draw_rect(Rect2(open.position+Vector2(0,open.size.y*.74),Vector2(meet-open.position.x,open.size.y*.26)),Color(0,0,0,.20))
     stamp("knob",Vector2(meet,open.get_center().y),40)
     for side in 2:
-        # Each side's count on a strip of sailcloth, in its own colour.
         var at=Vector2(frame.position.x-40 if side==0 else frame.end.x+40,frame.get_center().y)
-        cloth(Rect2(at-Vector2(34,25),Vector2(68,50)))
         bold(str(ours if side==0 else theirs),at,62,31,Color("a9dcff") if side==0 else Color("ff9d86"),Color("06141b"))
     if w.flag==1 and g.boss_age>=2.:
-        text_at(Fleet.CHIEFS[g.armada.id],Vector2(c.x,roof+236),21,Color("ffd88e"),0,5)
         life_bar(Rect2(c.x-226,roof+198,452,20),w.get("flag_hp",1.),RED,"chief")
         # Where it changes its way of fighting.
         for share_at in [.33,.66]:draw_line(Vector2(c.x-224+448*share_at,roof+200),Vector2(c.x-224+448*share_at,roof+216),Color(.01,.05,.08,.85),3.)

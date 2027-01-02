@@ -692,6 +692,14 @@ func scenes():
         ["market",func():
             fresh(46)
             press(["shop_market"]),16],
+        ["cabin",func():
+            fresh(46)
+            port.captain=1
+            press(["shop_cabin"]),16],
+        ["cabin-new",func():
+            fresh(1)
+            port.captain=-1
+            press(["shop_cabin"]),16],
         ["crew",func():
             fresh(46)
             port.captains=3
@@ -914,6 +922,10 @@ func scenes():
             fight_setup(4)
             g.r.time=4.
             g.say("Trái · Đại bác +2  /  2 bản vẽ Đại bác"),2],
+        ["hud-order",func():
+            # The one line of words: an order to act on.
+            fight_setup(4)
+            g.say("Sóng lớn  ·  Lái vào khe hở"),4],
         ["hud-fork",func():
             fight_setup(4)
             g.r.time=80.

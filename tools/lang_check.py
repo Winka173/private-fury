@@ -46,7 +46,10 @@ def main():
         table.update(own)
         wrong = []
         missing = [k for k in english if k not in own]
-        stale = [k for k in own if k not in english]
+        # A lang file may also key a joined phrase ("Nâng "+gun) to fix its grammar:
+        # not stale if it is made only of English keys.
+        parts = re.compile("|".join(re.escape(k.strip()) for k in sorted(english, key=len, reverse=True) if k.strip()))
+        stale = [k for k in own if k not in english and re.search(r"[^\W\d_]", parts.sub("", k))]
         for key, value in own.items():
             if key not in english:
                 continue

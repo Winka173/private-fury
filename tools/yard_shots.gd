@@ -177,13 +177,22 @@ func quay_checks(port,ui):
     port.prints=[70,0,0,0,0,0,0,0]
     port.grade=[1,2,0,1,0,0,0,0]
     check(ui.goal().key=="slot0" and ui.goal().hot,"goal points at the ready gun")
+    # The strip that spells it out belongs to the first voyages. After them only a mark is left on the door.
+    await process_frame
+    check(rect_of("goal")==null,"no strip for an old hand")
+    var far=story.cleared
+    story.cleared=5
+    port.grade[0]=0
     await tap(ui,"goal")
     check(ui.sheet=="gear" and g.studio.aim==0,"goal opens that gun")
+    story.cleared=far
+    port.grade[0]=1
     ui.select_item("back")
     port.prints=[0,0,0,0,0,0,0,0]
     port.gold=0
     check(ui.goal().key=="chart" and "Cá Đao" in ui.goal().text,"goal names the next ship")
-    for row in [["shop_goals","goals"],["shop_album","album"],["shop_tale0","tale"],["back","album"],["back","goals"],["feats","feats"],["shop_records","records"],["shop_crowns","crowns"]]:
+    # The captain's cabin leads to everything that is not about the next voyage, and back leads to it again.
+    for row in [["shop_cabin","cabin"],["shop_crew","crew"],["back","cabin"],["shop_duty","duty"],["back","cabin"],["journal","journal"],["back","cabin"],["shop_goals","goals"],["shop_album","album"],["shop_tale0","tale"],["back","album"],["back","goals"],["feats","feats"],["shop_records","records"],["shop_crowns","crowns"]]:
         await tap(ui,row[0])
         check(ui.sheet==row[1],"book page "+row[1])
     await tap(ui,"shop_boss1")

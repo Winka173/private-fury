@@ -194,7 +194,7 @@ func goals_page(port):
         in_window(box,deed_row.bind(port,order[k],box))
     close_window(y)
     var total=book.done(port)
-    heading("Sổ chiến tích","Mỗi mốc đạt được đều có thưởng",y,"%d / %d"%[total,Goals.DEEDS.size()])
+    heading("Sổ chiến tích","",y,"%d / %d"%[total,Goals.DEEDS.size()])
     tabs(["Thành tựu","Chiến công","Tàu thưởng","Trùm biển"],BOOK_KEYS,0,y+82)
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
@@ -279,7 +279,7 @@ func album_page(port):
         var box=Rect2(Vector2(L+(k%4)*CELL.x,window.position.y+PAD+int(k/4)*CELL.y-roll),CELL)
         in_window(box,album_cell.bind(port,list[k],box))
     close_window(y)
-    heading("Sổ sưu tầm","Chuyện của mười hai vùng biển",y,"%d / %d"%[port.goals.opened(port),Lore.PAGES.size()])
+    heading("Sổ sưu tầm","",y,"%d / %d"%[port.goals.opened(port),Lore.PAGES.size()])
     var w=(R-L)/Lore.SECTIONS.size()
     for i in Lore.SECTIONS.size():
         var box=Rect2(L+w*i,y+82,w,88)
@@ -424,7 +424,7 @@ func trim_dots():
     for b in buttons:
         var hot=b[1]=="shop_depot" or b[1].begins_with("shop_wear") and unseen.any(func(row):return row[0]==b[1].right(1).to_int()) \
             or sheet=="wear" and b[1].begins_with("shop_try") and unseen.any(func(row):return row[0]==wear_tab and row[1]==b[1].to_int())
-        if hot:new_dot(Vector2(b[0].end.x-14,b[0].position.y+14))
+        if hot:new_dot(Vector2(b[0].end.x-14 if sheet!="" else b[0].get_center().x+38.,b[0].position.y+(14 if sheet!="" else 16)))
 
 func look_at_trims():
     unseen=g.dock.goals.unseen_trims(g.dock)
@@ -440,6 +440,9 @@ func look_at_trims():
 
 # --- Play Games -----------------------------------------------------------------------------
 # The two strips that have a ladder give up their right end to it.
+func side_key(key):
+    var k=["shop_day","shop_deep"].find(key)
+    return 136. if k>=0 and g.league.has_board(LADDERS[k]) else 0.
 func voyages(port):
     super.voyages(port)
     for item in buttons.duplicate():

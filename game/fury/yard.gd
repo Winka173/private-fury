@@ -718,7 +718,7 @@ func round_key(p,r,key):
 
 # --- battle -----------------------------------------------------------------
 var ghosts={}
-func life_bar(rect,share,col,key=""):
+func life_bar(rect,share,col,key="",show=1.):
     # Lost health stays pale for a moment, then drains.
     share=clampf(share,0.,1.)
     var old=-1.
@@ -734,13 +734,13 @@ func life_bar(rect,share,col,key=""):
     var h=rect.size.y*.5
     var a=rect.position.x
     var b=rect.end.x
-    draw_colored_polygon(PackedVector2Array([Vector2(a-h,m),Vector2(a+1,m-h),Vector2(b-1,m-h),Vector2(b+h,m),Vector2(b-1,m+h),Vector2(a+1,m+h)]),Color(.03,.02,.02,.90))
+    draw_colored_polygon(PackedVector2Array([Vector2(a-h,m),Vector2(a+1,m-h),Vector2(b-1,m-h),Vector2(b+h,m),Vector2(b-1,m+h),Vector2(a+1,m+h)]),Color(.03,.02,.02,.80*show))
     var room=rect.grow_individual(-1,-2.5,-1,-2.5)
-    if old>share+.004:draw_rect(Rect2(room.position,Vector2(room.size.x*old,room.size.y)),Color("fff0cf"))
+    if old>share+.004:draw_rect(Rect2(room.position,Vector2(room.size.x*old,room.size.y)),Color(1.,.94,.81,show))
     if share<=0.:return
     var body=Rect2(room.position,Vector2(maxf(3.,room.size.x*share),room.size.y))
-    draw_rect(body,col)
-    draw_rect(Rect2(body.position,Vector2(body.size.x,body.size.y*.34)),Color(1,1,1,.28))
+    draw_rect(body,Color(col,show))
+    draw_rect(Rect2(body.position,Vector2(body.size.x,body.size.y*.34)),Color(1,1,1,.28*show))
 
 # A ruler's gauge carries its medal at the head.
 func king_bar(rect,share,zone):
@@ -751,12 +751,18 @@ func king_bar(rect,share,zone):
 func hull_bar(rect,hp,top):
     var share=hp/float(top)
     var low=share<.3
-    if low:draw_texture_rect(tex("glow"),rect.grow_individual(30,34,30,34),false,Color(1.,.16,.08,.55+.35*sin(g.clock*9.)))
     life_bar(rect.grow_individual(-20,2,0,2),share,RED if low else Color("5fc33f"),"me")
     draw_texture_rect(painting("ic_hull"),Rect2(rect.position+Vector2(-8,-11),Vector2(62,62)),false)
     bold("%d"%maxi(0,ceili(hp)),rect.get_center()+Vector2(20,0),130,24,Color.WHITE,Color("06141b"))
 
-func blast_orb(p,charge,ready):
+var orb_size=.74
+func blast_orb(spot,charge,ready):
+    # Small while it loads, full size when it can be fired.
+    orb_size=move_toward(orb_size,1. if ready else .74,1. if calm() or g.test else .05)
+    turn_to(spot,0.,Vector2.ONE*orb_size)
+    orb_face(Vector2.ZERO,charge,ready)
+    turn_to(Vector2.ZERO)
+func orb_face(p,charge,ready):
     # The mouth of a gun. Powder glows higher inside it: full is bright and says so.
     var pulse=.5+.5*sin(g.clock*6.) if not calm() else .5
     if ready:draw_texture_rect(tex("glow"),Rect2(p-Vector2.ONE*(150+14*pulse),Vector2.ONE*(300+28*pulse)),false,Color(1.,.62,.18,.80))
@@ -783,30 +789,6 @@ func blast_orb(p,charge,ready):
         if charge>1.:draw_arc(p,r+11.,-PI*.5,-PI*.5+TAU*minf(1.,charge*.01),48,Color("ff9226").lerp(Color.WHITE,gain*.6),7.5,true)
     paint_art("gun2",p-Vector2(0,14 if ready else 2),(94+8*pulse if ready else 98+10*gain),Color.WHITE if ready else Color(.86,.90,.93))
     if ready:bold("BẮN",p+Vector2(0,40),120,31,Color.WHITE,Color("4a1c05"))
-
-func gun_tile(p,side,item,rank,share,hot,boost,slots):
-    var box=Rect2(p-Vector2.ONE*side*.5,Vector2.ONE*side)
-    var col=TIERCOL[rank]
-    if side<70.:
-        # Extra guns: a small port each, a reload ring, a brass shot per boost.
-        stamp("hole",p,62)
-        paint_art("gun"+str(item),p,42,Color.WHITE if share>=1. else Color(.55,.62,.68))
-        draw_arc(p,22,-PI*.5,-PI*.5+TAU*maxf(.01,share),28,MINT if hot else col,4.,true)
-        for j in boost:stamp("knob",p+Vector2((j-(boost-1)*.5)*11.,27),12)
-        return
-    # A gun port in the ship's side. The shutter lifts while the gun is loaded.
-    if hot:draw_texture_rect(tex("glow"),box.grow(34),false,Color(MINT,.9))
-    var room=box.grow(-side*.12)
-    draw_rect(room,Color(.02,.05,.07,.92))
-    draw_rect(room,Color(col,.34))
-    tile_of("port",box.grow(3),Color.WHITE if not hot else Color(1.15,1.2,1.05),side*.24)
-    paint_art("gun"+str(item),p-Vector2(0,3),side*1.02,Color.WHITE if share>=1. else Color(.66,.72,.78))
-    if share<1.:
-        var low=Rect2(room.position,Vector2(room.size.x,room.size.y*(1.-share)))
-        draw_rect(low,Color(.05,.03,.02,.50))
-        draw_rect(Rect2(low.position.x,low.end.y-3.,low.size.x,3.),Color("e0a552"))
-    var gap=side/(slots+.4)
-    for j in slots:stamp("knob" if j<boost else "ball",Vector2(box.position.x+gap*(j+.7),box.end.y+12),17 if j<boost else 13,Color.WHITE if j<boost else Color(.8,.9,1.,.75))
 
 # --- setting sail -------------------------------------------------------------
 # sky top, sky bottom, sun, sea
@@ -861,7 +843,7 @@ func _process(_dt):
         poster.queue_free()
         poster=null
 
-func voyage_card(progress,caption):
+func voyage_card(progress,_caption):
     var t=Time.get_ticks_msec()*.001
     var z=int(g.r.zone)
     var sky=SKIES[z].map(func(q):return Color(q))
@@ -918,7 +900,6 @@ func voyage_card(progress,caption):
         swell(sea+96,22.,-t*1.3,sky[3].darkened(.28),bounds.y)
         shade_on(self,Rect2(0,sea+150,bounds.x,bounds.y-sea-150),sky[3].darkened(.72),true)
         shade(Rect2(0,0,bounds.x,330),Color(sky[0].darkened(.55),.75),true)
-    text_at("HẢI VỰC %02d"%(z+1),Vector2(c.x,96),22,Color(1,1,1,.85))
     bold(Coral.BOOK.SEAS[z],Vector2(c.x,150),660,64,PAPER,sky[0].darkened(.75))
     var place="Thử thách ngày" if g.r.kind=="day" else ("Biển Vô Tận" if g.r.kind=="deep" else ("Ải %02d  ·  %s"%[g.r.stop+1,Coral.ROUTES[g.r.stop][0]] if g.r.kind=="story" and g.r.stop>=0 else ("Tinh anh  ·  Ải %02d"%(g.r.stop+1) if g.r.kind=="elite" else ("Ác mộng  ·  Ải %02d"%(g.r.stop+1) if g.r.kind=="night" else ""))))
     if place=="":place=card_place()
@@ -936,9 +917,8 @@ func voyage_card(progress,caption):
     poly([-10,3,10,3,6,10,-6,10],QUILL)
     poly([-1,1,-1,-11,9,1],Color("c0341a"))
     turn_to(Vector2.ZERO)
-    text_at(caption,Vector2(c.x,y+50),19,ICE)
     var tips=["Xoay mạn trái hoặc phải về phía tàu địch để bắn.","Lái qua kiện đồ để tăng sức mạnh cho một mạn.","Lướt sát đạn hoặc khép vòng để nạp Bão pháo."]
-    fit(tips[(int(g.r.stop)+g.dock.voyages)%3],Vector2(c.x,y+100),620,23,PAPER)
+    fit(tips[(int(g.r.stop)+g.dock.voyages)%3],Vector2(c.x,y+78),620,23,PAPER)
 
 func swell(y,height,phase,col,floor_y):
     var pts=PackedVector2Array([Vector2(0,floor_y)])
@@ -956,7 +936,7 @@ func soft_card(rect):
 func outfit(port):
     var h=port.hull
     var tier=port.tiers[h]
-    header("KHO TRANG BỊ","CHẠM VÀO SÚNG ĐỂ ĐỔI",port,true)
+    header("KHO TRANG BỊ","CHẠM VÀO SÚNG ĐỂ ĐỔI" if port.coral.cleared<4 else "",port,true)
     var row_up=100. if picked==3 else 0.
     var top=roof+176.-row_up*.4
     var low=base()-500.-row_up
@@ -1000,7 +980,7 @@ func outfit(port):
     var y=base()-486.-row_up
     shelf(y)
     bold(Kit.HULLS[h],Vector2(x,y+22),330,42,PAPER,Color("04141b"),-1)
-    text_at("Bậc "+Kit.ROMAN[tier-1]+"  ·  %d ô lắp"%Kit.slot_count(h,tier),Vector2(x,y+66),20,Color("ffd88e"),-1,0)
+    text_at("Bậc "+Kit.ROMAN[tier-1],Vector2(x,y+66),20,Color("ffd88e"),-1,0)
     # The two broadsides weigh against each other. A new gun rolls the figure up.
     for side in 2:
         var at=Vector2(x+430+side*150,y+22)
@@ -1076,7 +1056,6 @@ func outfit(port):
     else:
         quiet_button(Rect2(x,y+252,318,88),"Lưu bộ mẫu","shop_store",22)
         if port.preset:quiet_button(Rect2(x+330,y+252,318,88),"Áp bộ mẫu","shop_apply",22)
-        else:fit("Lưu cách lắp này để dùng lại sau",Vector2(x+489,y+296),300,20,Color("d6c8ab"))
     chevron(Rect2(x,y+364,92,92))
     var act=Rect2(x+104,y+364,544,92)
     if can_refit(h):
@@ -1534,8 +1513,8 @@ func armory(port):
     elif not have and Kit.HOW.has(pick):fit(Kit.HOW[pick],act.get_center(),520,24,Color("ffd88e"))
     elif not have and Kit.UNLOCK[pick]<=0:quiet_button(act,"Xem cách mở  ›","feats",24)
     else:
-        var why="Đang dùng ở ô còn lại" if pick==elsewhere and pick!=active else ("Đang lắp" if have else "Nhận khi qua ải %d"%Kit.UNLOCK[pick])
-        fit(why,act.get_center(),500,24,Color("d6c8ab"))
+        var why="Đang dùng ở ô còn lại" if pick==elsewhere and pick!=active else ("" if have else "Nhận khi qua ải %d"%Kit.UNLOCK[pick])
+        if why:fit(why,act.get_center(),500,24,Color("d6c8ab"))
 
 # --- shipyard ---------------------------------------------------------------
 func fleet(port):
@@ -1557,8 +1536,6 @@ func fleet(port):
     var y=B-(620. if two else 520.)
     shade(Rect2(0,0,bounds.x,roof+170),Color("021420c8"),true)
     purse(port)
-    cloth(Rect2(c.x-54,roof+36,108,40))
-    text_at("%d / %d"%[h+1,Kit.HULLS.size()],Vector2(c.x,roof+56),22,Color("ffe3a8"),0,0)
     for sign_x in [-1,1]:
         var point=Vector2(c.x+sign_x*(c.x-54),(roof+y)*.5)
         var box=Rect2(point-Vector2.ONE*46,Vector2.ONE*92)
@@ -1601,7 +1578,6 @@ func fleet(port):
     # The level on the same columns as the bars above, and the coin that buys the next one.
     var can_train=own and lv<top
     bold("Cấp %d"%lv,Vector2(L,y+326),130,27,PAPER,Color("04141b"),-1)
-    text_at("Trần cấp %d"%top,Vector2(L,y+356),18,NOTE,-1,0)
     var bar=Rect2(L+138,y+313,342,26)
     var share=1. if lv>=top else float(port.xp[h])/port.level_need(lv)
     gauge(bar,share,Color("e8b75a") if lv>=top else Color("7fd4ff"))
@@ -1620,9 +1596,10 @@ func fleet(port):
     chevron(Rect2(L,foot,92,92))
     var act=Rect2(L+104,foot,544,92)
     var refit=Rect2(L,foot-102,648,92) if two else act
-    if tier<5 or compare:
+    # The berths on the rope preview a tier. The key only leads back from one.
+    if compare:
         var look=Rect2(refit.position,Vector2(168,92))
-        quiet_button(look,"Hiện tại" if compare else "Xem "+Kit.ROMAN[next_tier-1],"shop_inspect",22)
+        quiet_button(look,"Hiện tại","shop_inspect",22)
         refit=Rect2(refit.position+Vector2(178,0),refit.size-Vector2(178,0))
     if open_tier:
         var rich=port.gold>=cost
@@ -1723,9 +1700,8 @@ func depot(port):
         var box=Rect2(L+(d+10.)*k,y+374,d,150)
         board(box,(.14 if press_of(box) else .06)*6.)
         var mid=box.get_center()
-        trim_art(k,port.get(Kit.WORN[k]),mid-Vector2(0,28),84)
-        fit(Trim.KINDS[k],mid+Vector2(0,30),d-12,21,PAPER)
-        text_at("%d / %d"%[range(Trim.ITEMS[k].size()).filter(func(i):return port.has_trim(k,i)).size(),Trim.ITEMS[k].size()],mid+Vector2(0,56),18,Color("ffd88e"),0,0)
+        trim_art(k,port.get(Kit.WORN[k]),mid-Vector2(0,18),92)
+        fit(Trim.KINDS[k],mid+Vector2(0,46),d-12,21,PAPER)
         buttons.append([box,"shop_wear%d"%k])
     var foot=base()-122.
     chevron(Rect2(L,foot,92,92))
@@ -1838,7 +1814,8 @@ func fireworks(t):
 func sea_ui(port):
     var hurt=1.-smoothstep(.12,.34,g.player.hp/float(g.player.max))
     if hurt>0. and r.start:
-        var red=Color(.75,.04,.03,hurt*(.38+.14*sin(g.clock*6.)))
+        # The one alarm for a breaking hull: the rim of the screen.
+        var red=Color(.75,.04,.03,hurt*(.38 if calm() else .38+.14*sin(g.clock*6.)))
         shade_on(self,Rect2(0,0,bounds.x,230),red,false)
         shade_on(self,Rect2(0,bounds.y-300,bounds.x,300),red,true)
         shade(Rect2(0,0,120,bounds.y),red)
@@ -1850,7 +1827,7 @@ func card_place():return ""
 func card_face():return "boss%d"%g.king_id()
 func card_name():return Coral.BOOK.BOSSES[g.king_id()]
 func card_line():return "TRÙM HẢI VỰC %02d"%(r.zone+1)
-func card_note():return "Càng mất máu, trùm càng hung dữ"
+func card_note():return ""
 # The board of a ruler: deck planks between two rails, his picture in a brass porthole that rolls in, his place on sailcloth.
 func boss_card(t):
     var show=ease(clampf(t/.28,0.,1.),.35)*(1.-smoothstep(2.15,2.6,t))
@@ -1892,7 +1869,7 @@ func boss_card(t):
         var sz=clampi(int(54.*room/best),36,50)
         bold(" ".join(words.slice(0,cut)),Vector2(left,mid-40),room,sz,Color(PAPER,show),ink,-1)
         bold(" ".join(words.slice(cut)),Vector2(left,mid-40+sz*1.0),room,sz,Color(PAPER,show),ink,-1)
-    if g.dock.coral:fit(card_note(),Vector2(left+2.,mid+(68. if wide*40./60.<=room or words.size()<2 else 64.)),room,20,Color(Color("e6d8b8"),show),-1)
+    if card_note():fit(card_note(),Vector2(left+2.,mid+(68. if wide*40./60.<=room or words.size()<2 else 64.)),room,20,Color(Color("e6d8b8"),show),-1)
 
 # --- living chart
 var atlas=null

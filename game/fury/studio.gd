@@ -263,7 +263,7 @@ func frame(g,dt):
     var fleet=sheet=="fleet"
     var fitting=sheet=="gear" and g.ui.focus_slot not in [2,10]
     # Shared framing in the yard, close inspection for guns, hero framing in port.
-    var target_width=4.3*g.player.size if fitting else (10.65 if fleet else (12.2 if sheet=="" else 11.3)*g.player.size)
+    var target_width=4.3*g.player.size if fitting else (10.65 if fleet else (11.4 if sheet=="" else 11.3)*g.player.size)
     if sheet=="":target_width=maxf(target_width,11.2)
     if fleet:target_width=maxf(target_width,7200./maxf(600.,size.y-648.))
     if fleet and g.clock-level_at<1.65:target_width-=.73*sin(PI*clampf((g.clock-level_at)/1.65,0.,1.))
@@ -293,11 +293,11 @@ func frame(g,dt):
     center=center.lerp(aim_at,blend)
     g.cam.rotation_degrees.x=-pitch
     g.cam.size=width*size.y/size.x
-    var dock_top=size.y-(648 if fleet else (470 if fitting else (500 if plan else (616 if sheet=="depot" else (704 if sheet=="wear" else (486 if sheet=="" and g.dock.coral else 700))))))
+    var dock_top=size.y-(648 if fleet else (470 if fitting else (500 if plan else (616 if sheet=="depot" else (704 if sheet=="wear" else (376 if sheet=="" and g.dock.coral else 700))))))
     if cine:dock_top=size.y*.86
     if cast.kind=="gun":
         dock_top=size.y*.86
-    var offset=(size.y*.5-(dock_top+(157. if fleet else (150. if sheet=="" else 108.)))*.5)*width/size.x
+    var offset=(size.y*.5-(dock_top+(157. if fleet else (230. if sheet=="" else 108.)))*.5)*width/size.x
     g.cam.position=center+g.cam.basis.z*48.-g.cam.basis.y*offset
     if fitting:
         var node=g.views[g.player.id].node

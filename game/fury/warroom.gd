@@ -14,14 +14,13 @@ func best_hunt(story,many):
 func campaigns(port,box,step):
     var story=port.coral
     var ready=Hunt.open(story,5)
-    strip(box,8,"Săn vua liên tiếp","Trùm nối trùm, thân tàu giữ nguyên" if ready else "Thắng ải 50 để mở",best_hunt(story,10 if story.hunt_best[2]>story.hunt_best[0] else 5) if ready else "","shop_hunts",ready,KING+Hunt.order(story,5,port.cycle.week)[0] if ready else -1)
+    strip(box,8,"Săn vua liên tiếp",(best_hunt(story,10 if story.hunt_best[2]>story.hunt_best[0] else 5) if story.hunt_best[0]+story.hunt_best[2] else "Trùm nối trùm, thân tàu giữ nguyên") if ready else "Thắng ải 50 để mở","","shop_hunts",ready,KING+Hunt.order(story,5,port.cycle.week)[0] if ready else -1)
     box.position.y+=step
     var won=story.fort_best.filter(func(t):return t>0)
     var first=War.open(story,0)
     var show=clampi(won.size(),0,2)
     if not War.open(story,show):show=maxi(0,show-1)
-    strip(box,War.SEAS[show],"Công phá pháo đài","Phá tường, phá cổng, nổ kho thuốc súng" if first else "Thắng ải 20 để mở",
-        ("Đã phá %d trên 3 pháo đài"%won.size()+("  ·  Nhanh nhất %s"%time_label(won.min()) if won else "")) if first else "","shop_forts",first,-2 if first else -1,1,"fort%d"%show)
+    strip(box,War.SEAS[show],"Công phá pháo đài",("Đã phá %d trên 3 pháo đài"%won.size() if won else "Phá tường, phá cổng, nổ kho thuốc súng") if first else "Thắng ải 20 để mở","","shop_forts",first,-2 if first else -1,1,"fort%d"%show)
 
 # The two hunts of the week: who comes, in which order, and what is paid.
 func hunts_page(port):
@@ -32,13 +31,10 @@ func hunts_page(port):
     var story=port.coral
     var week=port.cycle.week
     purse(port)
-    var y=B-904.
+    var y=B-838.
     shelf(y)
     heading("Săn vua liên tiếp","Mỗi tuần một thứ tự mới",y-6)
     y+=88.
-    fit("Không có tàu thường xen giữa. Sau mỗi trùm, tàu được vá 25%.",Vector2(L,y+6),R-L,21,Color("eadfc6"),-1)
-    fit("Chìm là hết chuyến, nhưng vàng và bản vẽ vẫn được giữ.",Vector2(L,y+36),R-L,21,Color("eadfc6"),-1)
-    y+=66.
     for many in [5,10]:
         var open=Hunt.open(story,many)
         var box=Rect2(L,y,R-L,304)
@@ -72,12 +68,10 @@ func forts_page(port):
     var B=base()
     var story=port.coral
     purse(port)
-    var y=B-904.
+    var y=B-846.
     shelf(y)
-    heading("Công phá pháo đài","Bốn hồi, bốn phút",y-6)
-    y+=88.
-    fit("Phá từng phần của thành. Phần sáng vàng là phần đang phá được.",Vector2(L,y+6),R-L,21,Color("eadfc6"),-1)
-    y+=34.
+    heading("Công phá pháo đài","",y-6)
+    y+=64.
     for n in 3:
         var open=War.open(story,n)
         var box=Rect2(L,y,R-L,206)
@@ -85,21 +79,21 @@ func forts_page(port):
         draw_rect(Rect2(L,y,250,206),Color(.01,.06,.10,.80))
         shade(Rect2(L+250,y,330,206),Color(.01,.06,.10,.80))
         bold(War.NAMES[n],Vector2(L+20,y+40),400,34,PAPER if open else Color("b3a283"),Color("04141b"),-1)
-        fit(War.STORY[n],Vector2(L+20,y+80),400,20,Color("eadfc6") if open else Color("b3a283"),-1)
         if not open:
             paint_art("lock",Vector2(R-90,y+96),84)
             fit("Thắng ải %d để mở"%War.GATES[n],Vector2(L+20,y+146),380,23,Color("ffd88e"),-1)
             y+=216.
             continue
         var done=story.fort_best[n]>0
-        fit("Địch cấp %d"%War.LEVELS[n],Vector2(L+20,y+112),380,20,Color("d6c8ab"),-1)
-        fit("Kỷ lục %s"%time_label(story.fort_best[n]) if done else "Chưa ai phá được",Vector2(L+20,y+144),400,22,Color("ffe08a"),-1)
-        fit("%d vàng mỗi lần thắng"%War.SPOILS[n] if done else "Lần đầu: %d kim cương, %d mảnh thức tỉnh"%[War.GEMS[n],1+n],Vector2(L+20,y+176),400,20,PAPER,-1)
+        fit("Địch cấp %d"%War.LEVELS[n],Vector2(L+20,y+86),380,20,Color("d6c8ab"),-1)
+        fit("Kỷ lục %s"%time_label(story.fort_best[n]) if done else "Chưa ai phá được",Vector2(L+20,y+128),400,22,Color("ffe08a"),-1)
+        fit("%d vàng mỗi lần thắng"%War.SPOILS[n] if done else "Lần đầu: %d kim cương, %d mảnh thức tỉnh"%[War.GEMS[n],1+n],Vector2(L+20,y+168),400,20,PAPER,-1)
         bold("Công phá",solid_button(Rect2(R-212,y+106,196,88),"gold","shop_siege%d"%n),180,30,Color("4a2505"))
         y+=216.
     chevron(Rect2(L,B-122.,92,92))
 
 # --- at sea ------------------------------------------------------------------------
+func timed():return storming() or super.timed()
 func sand():
     if storming():return ceilf(r.siege.left if r.siege.has("left") else maxf(0.,r.limit-r.time))
     return super.sand()
@@ -129,20 +123,17 @@ func sea_ui(port):
         shade_on(self,Rect2(0,bounds.y-190,bounds.x,190),Color(0,0,0,.7*show),true)
         return
     super.sea_ui(port)
-    if hunting():text_at("Trùm %d trên %d"%[r.rulers.at+1,r.rulers.list.size()],Vector2(c.x,roof+122),20,QUILL,0,0)
+    if hunting():text_at("Trùm %d trên %d"%[r.rulers.at+1,r.rulers.list.size()],Vector2(c.x+10,roof+90),22,QUILL,0,0)
     if not storming() or not r.start or r.time<War.ENTER and g.boss_age<2.6:return
     var s=r.siege
     var wall=g.siege.target_of(g)
     var share=wall.hp/float(wall.max) if wall else 0.
     if s.at<War.PARTS.size():
-        life_bar(Rect2(c.x-270,roof+160,540,30),share,RED,"king")
-        # The name stands on its own dark plate: pale stone lies behind it.
-        var plate_w=font.get_string_size(loc(War.PARTS[s.at].name),HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
-        cloth(Rect2(c.x-maxf(112.,plate_w*.5+14.),roof+190,maxf(224.,plate_w+28.),60))
-        text_at(War.PARTS[s.at].name,Vector2(c.x,roof+207),22,Color("ffd88e"),0,0)
+        # A gold arrow on the wall shows which part it is. The bar needs no name.
+        life_bar(Rect2(c.x-250,roof+160,500,30),share,RED,"king")
     # Seven stones, one for every part: broken, under fire, still to come.
     for i in War.PARTS.size():
-        var at=Vector2(c.x+(i-3)*30.,roof+236)
+        var at=Vector2(c.x+(i-3)*30.,roof+208)
         var gone=i<s.at
         stamp("nail",at,20,Color(.55,1.3,.6) if gone else (Color(1.5,1.35,1.) if i==s.at else Color(.45,.52,.6)))
     var since=act_age()
