@@ -12,9 +12,10 @@ const PARTNER=[8,14,13,5,6,2,4,12]
 const LOOT=["XP","Sửa tàu","Hút đồ","Bom","Khiên","Cuồng nộ","Băng","Rương"]
 const EVENTS=["Cứu thương nhân","Tìm kho báu","Phá phong ấn","Chiếm pháo đài","Hộ tống","Đền nước","Chợ nổi","Thư mật","Hải trình bí mật","Xác tàu","Tháp tín hiệu","Di tích chìm"]
 const SECRET=["Mũi đâm rồng","Bất khả xâm phạm","Hỏa thần","Bầy hải âu","Lằn ranh sinh tử"]
-const PATHS=["Bọt độc","Băng","Sét","Thủy lôi","Dầu"]
 const SHELL_SPEED=15.5
 const SALVO_FLIGHT=.82
+# The skill button fills by itself at this pace, a second. The rest comes from blows and sinkings: fury/voyage.gd.
+const TRICKLE=2.
 var archery=preload("res://archery.gd").new()
 var battery=preload("res://battery.gd").new()
 var bastions=preload("res://bastions.gd").new()
@@ -151,7 +152,7 @@ func resume_run():
     if not r.has("syn"):r.syn=book.synergy()
     if not r.has("ambush"):r.ambush=r.time+20.
     player=r.player
-    r.merge({"legend":[],"clues":0,"tracks":[],"chains":[],"loops":0,"zones_next":r.time+15.,"flow":Vector2.ZERO,"curse_id":-1,"hazards":[],"badges":[],"signals":[],"extra_vortex":null,"embers":[],"wave_echo":null,"fog":false,"choice":-1,"elite":false,"crew_saved":false,"evo":[],"minor":0})
+    r.merge({"legend":[],"clues":0,"tracks":[],"chains":[],"zones_next":r.time+15.,"flow":Vector2.ZERO,"curse_id":-1,"hazards":[],"badges":[],"signals":[],"extra_vortex":null,"embers":[],"wave_echo":null,"fog":false,"choice":-1,"elite":false,"crew_saved":false,"evo":[],"minor":0})
     enemies=r.enemies
     for e in enemies:e.erase("arrows")
     shots=r.shots
@@ -467,13 +468,11 @@ func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false
         if 18 in d.team:amount*=1.18
         if e.get("sunk",0.)>.5 or e.get("fade",0.)>.5:return
         if e.get("open_until",0.)>r.time:amount*=1.8
-        elif e.get("weak_until",0)>r.time and abs(angle_difference(e.weak_angle,e.p.direction_to(player.p).angle()))<1.04:amount*=1.8
         if buff("boss_guard"+str(e.id)):return
         if not e.has("parts") and e.stage<3 and e.hp<=e.max*[.7,.4,.15][e.stage]:return
 
         amount*=1.+.05*d.build[8]
         if e.get("zone",r.zone)==5 and not buff("light"):amount*=.48
-        if e.ice>0 or (e.p-player.p).normalized().dot(Vector2.from_angle(e.dir))>.65:amount*=1.38
     if d.hull==6 and e.model.begins_with("beast"):amount*=1.6
     if r.syn[3] and rng.randf()<.07*r.syn[3]:chill(e,1.3)
     var cookoff=not arrow and point!=null and e.burn>.0 and r.time-e.get("ignited",r.time)>1.35 and e.hp<e.max*.52 and not e.boss and not e.get("cooked",false) and rng.randf()<.21
@@ -727,10 +726,6 @@ func projectiles(dt):
                 var axis=shot.v.normalized()
                 striker=shot.get("gun",0)
                 hit(e,shot.damage,shot.type,entry,axis,maxf(.035,battery.altitude(shot,entry.distance_to(shot.start))) if shot.has("arc_length") else -1.,shot.has("arrow"))
-                if shot.get("hook",false):e.drag_until=r.time+1.5
-                if shot.get("double",false) and not shot.pierced:
-                    shot.pierced.append(e.id)
-                    continue
                 if shot.type==1:
                     for more in enemies:
                         if more.id!=e.id and more.p.distance_to(e.p)<5.:
@@ -754,9 +749,12 @@ func projectiles(dt):
         else:
             var t=collision_time(player,origin,step,true)
             if t<=1.:
-                if not shot.has("arrow") and buff("dodge") and not shot.pierced:gain_charge(14.)
                 var contact=origin+step*t
                 var incoming=shot.v.normalized()
+                if r.has("fury") and not shot.has("arrow") and call("turned",shot,contact):
+                    shot.life=0.
+                    shots.erase(shot)
+                    continue
                 # The forgiving player hitbox sits inside the ship. Project the effect back
                 # to the visible plating without changing hit eligibility or arrow behavior.
                 if (player.model!="wood" or player.has("keel")) and not shot.has("arrow"):
@@ -767,16 +765,6 @@ func projectiles(dt):
                 damage(shot.damage,contact,incoming,shot.has("arrow"))
                 player.erase("entry_h")
                 shot.life=0.
-            elif not shot.has("arrow") and shot.p.distance_to(player.p)<1.72 and not shot.pierced:
-                shot.pierced.append(0)
-                r.xp+=1
-                gain_charge(9.,"graze")
-                if r.get("fury",false) and call("has_reflector",shot):
-                    fire(shot.p,-shot.v.normalized(),true,shot.damage,-1,13.)
-                    shot.life=0.
-                if not buff("graze") and not r.intro:
-                    grant("graze",2.)
-                    effect(player.p,"heal","Lướt đạn")
         if shot.life<=0.:
             if shot.life<0. and shot.p.distance_squared_to(player.p)<1100.:
                 if shot.has("arrow"):
@@ -818,22 +806,11 @@ func gain_charge(amount,source=""):
 func can_salvo():
     return mode=="play" and r.start and not r.intro and r.charge>=100. and not r.barrage
 
-func unleash(point=null):
-    if not can_salvo():return false
-    if point==null:
-        var target=near(player.p,19.)
-        if not target:target=bastions.target(self,player.p,19.)
-        if not target:
-            say("Chưa có mục tiêu trong tầm")
-            return false
-        point=target.p+target.v*(SALVO_FLIGHT+.39)
+# The nine shells of a volley. Which ship fires them is decided in fury/skills.gd.
+func volley_at(point):
     var dir=player.p.direction_to(point)
     if not dir:dir=Vector2.from_angle(player.dir)
     var aim=player.p+(point-player.p).limit_length(19.)
-    r.salvos+=1
-    r.charge=0.
-    r.salvo_lock=r.time+1.75
-    if sfx.size()>6:sfx[6].play()
     var start=player.p+dir*1.15
     for j in 9:
         var lane=(j%3)-1
@@ -841,7 +818,6 @@ func unleash(point=null):
         if j!=4:
             land+=Vector2.from_angle(TAU*battery.random_unit(self))*(.14+.41*battery.random_unit(self))
         r.barrage.append([start+dir.orthogonal()*lane*.61,land,r.time+int(j/3)*.53+(j%3)*.11])
-    return true
 
 func landing(e,point,axis):
     var local=(point-e.p).rotated(-e.dir)/e.size
@@ -851,7 +827,7 @@ func landing(e,point,axis):
     return Vector3(deck.x,.84+.48*smoothstep(1.86,3.12,absf(x)),deck.y)
 
 func bombard(dt):
-    gain_charge(dt*1.6)
+    gain_charge(dt*TRICKLE,"time")
     for shell in r.barrage.duplicate():
         var age=r.time-shell[2]
         if age>=0 and shell.size()==3:
@@ -868,14 +844,14 @@ func bombard(dt):
         var impact=shell[1]
         salvo_landed(impact)
         var connected=bastions.target(self,impact,3.82)!=null
-        bastions.splash(self,impact,2.8,(42.+r.zone*6)*strength())
+        bastions.splash(self,impact,2.8,shell_blow())
         for e in enemies:
             if e.hp<=0 or e.p.distance_to(impact)>2.8:continue
             connected=true
             var axis=shell[0].direction_to(impact)
             var cut=landing(e,impact,axis)
             var point=e.p+Vector2(cut.x,cut.z).rotated(e.dir)*e.size
-            hit(e,(42.+r.zone*6)*strength(),-1,point,axis,cut.y*e.size)
+            hit(e,shell_blow(),-1,point,axis,cut.y*e.size)
             if not e.boss and e.hp>0:e.swell=impact.direction_to(e.p)*1.28
         effect(impact,"burst" if connected else "spout")
         if not connected:
@@ -884,6 +860,7 @@ func bombard(dt):
             effects[-1].steep=-battery.salvo_slope(shell[0].distance_to(impact),1.)
     if r.streak>0 and r.time-r.last_sink>2.8:r.streak=0
 
+func shell_blow():return (110.+14.*r.zone)*strength()
 func retire_guard(_foe):pass
 func salvo_landed(_impact):pass
 
@@ -902,7 +879,7 @@ func record_sink(foe,element):
     r.last_sink=r.time
     r.pressure+=.06
     r.record_streak=max(r.record_streak,r.streak)
-    gain_charge(4. if r.streak<3 else 6.)
+    gain_charge(4. if r.streak<3 else 6.,"sink")
     if r.streak in [3,5,8] or (r.streak>=10 and r.streak%5==0):
         r.chain_until=r.time+1.25
         grant("pull",.7)
@@ -917,7 +894,6 @@ func record_sink(foe,element):
         foe.magazine=0.
         r.convoys+=1
         r.gold+=24
-        gain_charge(18.)
         signal_wave(foe.p,6.,"ffa451")
         effect(foe.p,"wreck")
         effects[-1].t=-.44
@@ -1073,13 +1049,6 @@ func helm(dt):
         r.start=true
         var goal=world(move).angle()
         var turn=abs(angle_difference(player.dir,goal))
-        if turn>1.55 and not buff("turn"):
-            grant("dodge",.43)
-            grant("turn",1.7 if 22 in d.team else 3.)
-            if 3 in r.legend:grant("fury",1.4)
-            if 8 in d.team:grant("pull",1.)
-            if 10 in d.team:grant("dash",1.25)
-            effect(player.p,"heal","Né!")
         r.straight=r.straight+dt if turn<.18 else 0.
         # A ship answers the helm in about a third of a second and needs room to come about.
         var rate=player.get("turn_rate",1.6 if d.hull==8 else 1.5)-min(.16,player.v.length()*.019)
@@ -1093,12 +1062,8 @@ func helm(dt):
     if buff("dash"):speed*=1.5
     var drift=.73
     if r.has("fury"):
-        # Wind in the sails: a good eighth faster before it, a shade slower against it.
+        # Where the wind stands: the streaming of flags and the current of the eighth sea ask for it.
         r.wind=(PI*.5 if r.zone==1 else r.turn)+.85*sin(r.time*.043)
-        var help=dir.dot(Vector2.from_angle(r.wind))
-        speed*=1.+(.13*help if help>0. else .05*help)
-        r.breeze=lerpf(r.get("breeze",0.),help,1.-exp(-dt*3.))
-        if buff("pod"):speed*=1.18
         drift=0.
     else:r.wind=sin(r.time*.076)*PI
     speed*=1.-.17*clampf(abs(player.yaw)/2.4,0.,1.)
@@ -1108,31 +1073,7 @@ func helm(dt):
     if r.trail.size()>0 and r.trail[0][1]<r.time:r.trail.pop_front()
     if player.v.length()>3. and not buff("trail"):
         grant("trail",.16)
-        r.path=4 if level(13) else (1 if level(4) else (2 if level(1) else (3 if level(3) else 0)))
-        r.trail.append([player.p,r.time+(9.5 if 16 in d.team else 7.5),player.v.length()])
-        for i in max(0,r.trail.size()-12):
-            if buff("loop") or r.trail[i][0].distance_to(player.p)>1.65:continue
-            var poly=PackedVector2Array()
-            for j in range(i,r.trail.size()):poly.append(r.trail[j][0])
-            if r.has("fury"):call("closed_loop",poly)
-            else:
-                for e in enemies:
-                    if Geometry2D.is_point_in_polygon(e.p,poly):hit(e,350*strength())
-            say("Khép vòng" if r.has("fury") else "Khép vòng  •  "+PATHS[r.path])
-            r.loops+=1
-            gain_charge(25.,"loop")
-            grant("loop",5.)
-            r.trail.clear()
-            break
-    if r.has("fury"):return
-    if not buff("path"):
-        grant("path",.65)
-        for e in enemies:
-            for mark in r.trail:
-                if e.p.distance_to(mark[0])<1.45:
-                    if r.path==1:chill(e,.45)
-                    hit(e,[9,6,16,22,14][r.path]*strength(),0 if r.path==4 else -1)
-                    break
+        r.trail.append([player.p,r.time+7.5,player.v.length()])
 
 
 func danger(p,radius,delay,power,ice=false):
@@ -1307,9 +1248,10 @@ func hostile(e,dt):
     if e.get("approaching",false):speed=maxf(speed,7.6 if r.has("fury") else 4.8)
     if e.has("escape_course"):speed=6.2
     if e.get("cross_end",0.)>r.time:speed=maxf(speed,3.65)
-    if e.boss:speed=lerpf(speed,10.,smoothstep(15.,25.,distance))
-    # A ruling ship is a heavy thing: it comes on slowly. Its charge keeps its old pace.
-    if e.boss and not e.model.begins_with("beast") and e.rush<=0 and not e.has("shock_at"):speed*=.7
+    if e.get("hurry",0.)>r.time and distance>10.:speed=maxf(speed,7.)
+    if e.boss:speed=lerpf(speed,10.,smoothstep(14.,21.,distance))
+    # A ruling ship is a heavy thing: it comes on slowly. Left behind it loses no time. Its charge keeps its old pace.
+    if e.boss and not e.model.begins_with("beast") and e.rush<=0 and not e.has("shock_at"):speed*=lerpf(.7,1.,smoothstep(14.,21.,distance))
     if e.boss and e.model=="beast7" and e.rush<=0.:speed*=.72
     if r.curse_id==1:speed*=1.4
     if e.boss and r.block>=4:speed*=1.42
@@ -1734,7 +1676,7 @@ const LINKS=["Tín hiệu cầu cứu","Hải đồ thất lạc","Mảnh ấn",
 const RIDDLES=["Đâm 30 lần","Tránh sát thương 3 phút","Hạ 100 tàu bằng lửa","Hộ vệ bắn 75 loạt","Hạ trùm khi máu dưới 5%"]
 
 func initialize_voyage():
-    r.merge({"loops":0,"buoys":[],"zones_next":19.,"tide":10.,"chains":[],"flow":Vector2.ZERO,
+    r.merge({"buoys":[],"zones_next":19.,"tide":10.,"chains":[],"flow":Vector2.ZERO,
         "curse_id":-1,"crew_next":6.,"hazards":[],"trigger":0.,"badges":[],"signals":[],"captured":0,
         "side":0,"extra_vortex":null,"embers":[],"wave_echo":null,"fog":false,"healed":false,
         "choice":-1,"elite":false,"crew_saved":false,"weak":[],"evo":[],"minor":0})

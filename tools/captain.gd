@@ -79,7 +79,7 @@ func threat(p,t,heading=null):
         if e.get("aim_until",0.)>r.time:
             var q=(p-e.p).rotated(-e.lane_dir)
             if q.x>0. and q.x<14. and absf(q.y)<1.8:bad+=3.
-        if p.distance_to(e.p)<e.size*2.3+2. and not (g.sides.on and g.can_board(e)):bad+=3. if g.sides.on else 4.
+        if p.distance_to(e.p)<e.size*2.3+2.:bad+=3. if g.sides.on else 4.
     for shot in g.shots:
         if shot.good or shot.has("duel"):continue
         var at=shot.p+shot.v*(t-r.time)-p
@@ -116,11 +116,11 @@ func helm_line():
     var hold=5.
     for e in g.enemies:
         if e.hp<=0 or e.has("yielded"):continue
-        var far=e.p.distance_to(me)-(5. if e.has("flagship") else 0.)-(4. if g.can_board(e) else 0.)
+        var far=e.p.distance_to(me)-(5. if e.has("flagship") else 0.)
         if far<least:
             least=far
             goal=e
-            hold=0. if g.can_board(e) else (6.8 if e.has("flagship") else 5.)
+            hold=6.8 if e.has("flagship") else 5.
             # Whoever knows his trade keeps further off once the hull is going.
             if hold>0. and skill.see>=1. and g.player.hp<g.player.max*.35:hold+=2.5
     if w.get("cry")!=null and w.cry.p.distance_to(me)<16.:

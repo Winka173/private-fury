@@ -63,31 +63,36 @@ const PREMIUM={20:300,21:400,22:500}
 # Sold in the yard for gold once their stage is won. Winning it only opens the sale.
 const GOLDEN={23:3600,24:900}
 const OPEN=[0, 2, 12, 23, 24, 27, -1, 18, 20, 34, 45, 60, -2, 70, -3, 75, 80, 48, -4, 55, 999, 999, 999, 40, 8]
-const NAMES=["Chắp vá", "Lướt gió", "Lao sừng", "Đàn ong", "Hộ tống", "Xoay pháo", "Rẽ sóng", "Vỏ sắt", "Cướp boong", "Gọi sấm", "Kho thuốc nổ", "Bóng ma", "Liều mạng", "Thủy triều", "Mai rùa", "Hiệu lệnh", "Long hống", "Lưỡi mạn", "Thế thân", "Bão đạn", "Vồ mồi", "Điềm lành", "Tái sinh", "Điểm chuông", "Hàng rơi"]
-const SKILLS=["Kiện đầu tăng hai cấp", "Lướt sát 3 lần để bay", "Lái thẳng 2 giây để đâm xuyên tàu nhỏ", "Thả thuyền lửa mỗi 8 giây và khi khép vòng", "Hai tàu đỡ đạn và bắn khi lướt sát", "Bẻ lái gấp khai hỏa cả hai mạn", "Bẻ lái gấp lật tàu nhỏ", "Đạn vào mũi giảm nửa sát thương", "Khép vòng cướp kiện từ tàu yếu", "Khép vòng giật sét cả cụm", "Tàu chìm khi khép vòng nổ lan", "Bẻ lái ẩn mình và để bóng bắn thay", "Lướt sát bắn nhanh hơn, máu thấp gấp đôi", "Khép vòng tạo xoáy hút địch", "Lướt sát hông phản đạn", "Nạp Bão pháo nhanh gấp rưỡi", "Cứ hạ 5 tàu thì mọi tàu địch choáng", "Lướt sượt chém địch và né va chạm", "Bẻ lái để lại tàu giả phát nổ", "Khép vòng bắn tỏa mọi hướng", "Húc bằng mũi mạnh gần gấp đôi", "Vàng mỗi chuyến đi +25%", "Một lần mỗi chuyến, chìm rồi sống lại với 35% máu", "Cứ 12 giây, mọi khẩu pháo bắn thêm một loạt", "Thả hàng làm bẫy sau đuôi, vàng mỗi chuyến +15%"]
-# What the salvo button adds on each hull, beside the nine shells.
+const NAMES=["Chắp vá", "Lướt gió", "Lao sừng", "Đàn ong", "Hộ tống", "Hai mạn", "Rẽ sóng", "Vỏ sắt", "Cướp boong", "Gọi sấm", "Kho thuốc nổ", "Bóng ma", "Liều mạng", "Thủy triều", "Mai rùa", "Hiệu lệnh", "Long hống", "Lưỡi mạn", "Thế thân", "Bão đạn", "Vồ mồi", "Điềm lành", "Tái sinh", "Điểm chuông", "Hàng rơi"]
+const SKILLS=["Mỗi kiện vá thêm 4% thân tàu", "Cứ 14 giây tự bay lên 2 giây, đạn chui qua dưới", "Lái thẳng 2 giây để đâm xuyên tàu nhỏ", "Cứ 6 giây thả một thuyền lửa", "Hai tàu đỡ đạn và bắn theo pháo của tàu", "Cứ loạt pháo thứ tư, cả hai mạn cùng khai hỏa", "Chạy thẳng hết tốc, sóng mũi lật tàu nhỏ nó quệt qua", "Đạn vào mũi giảm nửa sát thương", "Tàu bị húc chìm rơi thêm một kiện", "Cứ hạ 3 tàu thì sét giật cụm địch gần nhất", "Tàu nào bị hạ cũng nổ lan sang tàu bên cạnh", "Cứ 12 giây tự ẩn mình và để bóng bắn thay", "Thân tàu càng thấp, pháo bắn càng nhanh", "Cứ 14 giây mở một xoáy nước giữa cụm địch", "Cứ ba viên trúng hông, một viên bật ngược lại", "Nạp Bão pháo nhanh gấp rưỡi", "Cứ hạ 5 tàu thì mọi tàu địch choáng", "Hai mạn có lưỡi, quệt vào tàu nào chém tàu đó", "Cứ 9 giây thả một tàu giả hút đạn rồi nổ", "Cứ 9 giây bắn tỏa mọi hướng", "Húc bằng mũi mạnh gần gấp đôi", "Vàng mỗi chuyến đi +25%", "Một lần mỗi chuyến, chìm rồi sống lại với 35% máu", "Cứ 12 giây, mọi khẩu pháo bắn thêm một loạt", "Thả hàng làm bẫy sau đuôi, vàng mỗi chuyến +15%"]
+# What the button does on each ship: the name that is called out, and one line of words. The rules are in fury/skills.gd.
 const SALVO_NAMES=["Vá tàu", "Cất cánh", "Lao húc", "Vỡ tổ", "Hợp kích", "Toàn mạn", "Sóng lật", "Khiên sắt", "Cướp sạch", "Sấm rền", "Biển lửa", "Hồn thuyền", "Cuồng nộ", "Mắt xoáy", "Thu mai", "Tổng công kích", "Long hống", "Lướt chém", "Hình nhân", "Mắt bão", "Hổ gầm", "Mưa vàng", "Cánh lửa", "Ngưng giờ", "Đổ chợ"]
-const SALVOS=["Bão pháo  ·  Vá lại 15% thân tàu", "Bão pháo  ·  Bay lên gần 3 giây", "Bão pháo  ·  Lao húc xuyên tàu nhỏ 2 giây", "Bão pháo  ·  Thả sáu thuyền lửa", "Bão pháo  ·  Hai tàu hộ tống bắn dồn 4 giây", "Bão pháo  ·  Nạp đầy pháo, bắn nhanh 4 giây", "Bão pháo  ·  Sóng lớn hất văng và đóng băng địch", "Bão pháo  ·  Dựng khiên 4 giây", "Bão pháo  ·  Cướp ngay mọi tàu yếu trong tầm", "Bão pháo  ·  Sét đánh sáu tàu gần nhất", "Bão pháo  ·  Đạn rơi nổ lan thành biển lửa", "Bão pháo  ·  Ẩn mình, gọi ba bóng tàu bắn thay", "Bão pháo  ·  Nạp đầy pháo, bắn nhanh 6 giây", "Bão pháo  ·  Mở xoáy nước hút địch vào chỗ đạn rơi", "Bão pháo  ·  Dựng khiên, bật ngược đạn quanh tàu", "Bão pháo  ·  Bắn hai loạt liên tiếp", "Bão pháo  ·  Làm choáng mọi tàu địch 2,5 giây", "Bão pháo  ·  Lướt nhanh, không trúng đạn 2,5 giây", "Bão pháo  ·  Thả ba tàu giả hút đạn rồi nổ", "Bão pháo  ·  Bắn tỏa 24 viên ra mọi hướng", "Bão pháo  ·  Gầm vang, địch ở gần choáng 2 giây", "Bão pháo  ·  Tàu chìm vì loạt pháo này rơi thêm vàng", "Bão pháo  ·  Rải lửa trên nước dọc hai mạn", "Bão pháo  ·  Cả trận chậm lại 3 giây, riêng tàu này thì không", "Bão pháo  ·  Hất cả khoang hàng xuống biển làm bẫy"]
-const TRAITS=["Chắp vá  ·  Kiện đầu tăng hai cấp", "Lướt gió  ·  Lướt sát 3 lần để bay", "Lao sừng  ·  Lái thẳng 2 giây để đâm xuyên tàu nhỏ", "Đàn ong  ·  Thả thuyền lửa mỗi 8 giây và khi khép vòng", "Hộ tống  ·  Hai tàu đỡ đạn và bắn khi lướt sát", "Xoay pháo  ·  Bẻ lái gấp khai hỏa cả hai mạn", "Rẽ sóng  ·  Bẻ lái gấp lật tàu nhỏ", "Vỏ sắt  ·  Đạn vào mũi giảm nửa sát thương", "Cướp boong  ·  Khép vòng cướp kiện từ tàu yếu", "Gọi sấm  ·  Khép vòng giật sét cả cụm", "Kho thuốc nổ  ·  Tàu chìm khi khép vòng nổ lan", "Bóng ma  ·  Bẻ lái ẩn mình và để bóng bắn thay", "Liều mạng  ·  Lướt sát bắn nhanh hơn, máu thấp gấp đôi", "Thủy triều  ·  Khép vòng tạo xoáy hút địch", "Mai rùa  ·  Lướt sát hông phản đạn", "Hiệu lệnh  ·  Nạp Bão pháo nhanh gấp rưỡi", "Long hống  ·  Cứ hạ 5 tàu thì mọi tàu địch choáng", "Lưỡi mạn  ·  Lướt sượt chém địch và né va chạm", "Thế thân  ·  Bẻ lái để lại tàu giả phát nổ", "Bão đạn  ·  Khép vòng bắn tỏa mọi hướng", "Vồ mồi  ·  Húc bằng mũi mạnh gần gấp đôi", "Điềm lành  ·  Vàng mỗi chuyến đi +25%", "Tái sinh  ·  Một lần mỗi chuyến, chìm rồi sống lại với 35% máu", "Điểm chuông  ·  Cứ 12 giây, mọi khẩu pháo bắn thêm một loạt", "Hàng rơi  ·  Thả hàng làm bẫy sau đuôi, vàng mỗi chuyến +15%"]
-const GUN=["Đại bác","Liên thanh","Pháo chùm","Súng cối","Pháo nảy","Pháo cá kiếm","Pháo bong bóng","Pháo tạc đạn"]
+const SALVOS=["Vá ngay 35% thân tàu", "Bay lên 4 giây, không trúng đạn, bắn nhanh", "Lao húc xuyên tàu nhỏ 3 giây", "Thả tám thuyền lửa", "Hai tàu hộ tống bắn dồn 6 giây", "Hai mạn cùng khai hỏa, rồi bắn nhanh 5 giây", "Sóng lớn hất văng và đóng băng địch", "Dựng khiên 6 giây", "Móc mọi tàu gần, tàu sắp chìm bị cướp kiện", "Sét đánh tám tàu gần nhất", "Chín viên lửa, viên nào rơi cũng nổ lan", "Ẩn mình, gọi ba bóng tàu bắn thay", "Nạp đầy pháo, bắn nhanh 8 giây", "Mở xoáy nước nghiền cụm địch đông nhất", "Dựng khiên 4 giây, mọi đạn địch bật ngược", "Bắn hai loạt Bão pháo liên tiếp", "Làm choáng mọi tàu địch 4 giây", "Lướt nhanh, chém tàu hai bên, không trúng đạn", "Thả ba tàu giả hút đạn rồi nổ lớn", "Bắn tỏa ba vòng đạn ra mọi hướng", "Gầm vang, địch ở gần choáng 2,5 giây", "Chín viên đạn vàng, tàu chìm rơi thêm vàng", "Rải lửa trên nước dọc hai mạn", "Cả trận chậm lại 3 giây, riêng tàu này thì không", "Hất cả khoang hàng xuống biển làm bẫy"]
+const TRAITS=["Chắp vá  ·  Mỗi kiện vá thêm 4% thân tàu", "Lướt gió  ·  Cứ 14 giây tự bay lên 2 giây, đạn chui qua dưới", "Lao sừng  ·  Lái thẳng 2 giây để đâm xuyên tàu nhỏ", "Đàn ong  ·  Cứ 6 giây thả một thuyền lửa", "Hộ tống  ·  Hai tàu đỡ đạn và bắn theo pháo của tàu", "Hai mạn  ·  Cứ loạt pháo thứ tư, cả hai mạn cùng khai hỏa", "Rẽ sóng  ·  Chạy thẳng hết tốc, sóng mũi lật tàu nhỏ nó quệt qua", "Vỏ sắt  ·  Đạn vào mũi giảm nửa sát thương", "Cướp boong  ·  Tàu bị húc chìm rơi thêm một kiện", "Gọi sấm  ·  Cứ hạ 3 tàu thì sét giật cụm địch gần nhất", "Kho thuốc nổ  ·  Tàu nào bị hạ cũng nổ lan sang tàu bên cạnh", "Bóng ma  ·  Cứ 12 giây tự ẩn mình và để bóng bắn thay", "Liều mạng  ·  Thân tàu càng thấp, pháo bắn càng nhanh", "Thủy triều  ·  Cứ 14 giây mở một xoáy nước giữa cụm địch", "Mai rùa  ·  Cứ ba viên trúng hông, một viên bật ngược lại", "Hiệu lệnh  ·  Nạp Bão pháo nhanh gấp rưỡi", "Long hống  ·  Cứ hạ 5 tàu thì mọi tàu địch choáng", "Lưỡi mạn  ·  Hai mạn có lưỡi, quệt vào tàu nào chém tàu đó", "Thế thân  ·  Cứ 9 giây thả một tàu giả hút đạn rồi nổ", "Bão đạn  ·  Cứ 9 giây bắn tỏa mọi hướng", "Vồ mồi  ·  Húc bằng mũi mạnh gần gấp đôi", "Điềm lành  ·  Vàng mỗi chuyến đi +25%", "Tái sinh  ·  Một lần mỗi chuyến, chìm rồi sống lại với 35% máu", "Điểm chuông  ·  Cứ 12 giây, mọi khẩu pháo bắn thêm một loạt", "Hàng rơi  ·  Thả hàng làm bẫy sau đuôi, vàng mỗi chuyến +15%"]
+const GUN=["Đại bác","Liên thanh","Pháo chùm","Súng cối","Pháo nảy","Pháo tạc đạn"]
 # Stages won before each one is found.
-const GUN_AT=[0,1,11,21,26,36,46,56]
-const POWER=[10.,3.,4.,22.,10.5,19.,13.,26.]
-const RELOAD=[3.4,1.,3.4,6.,3.4,5.4,4.2,10.]
-const REACH=[18.,14.,10.,18.,16.,18.,13.,17.]
+const GUN_AT=[0,1,11,21,26,46]
+const POWER=[10.,3.,4.,22.,10.5,26.]
+const RELOAD=[3.4,1.,3.4,6.,3.4,10.]
+const REACH=[18.,14.,10.,18.,16.,17.]
 # Nearer than this a gun cannot be laid. Speed of its shot, as the gunner leads the target.
-const NEAR=[0.,0.,0.,0.,0.,0.,0.,5.]
-const PACE=[15.5,21.,15.5,9.,12.5,9.,8.,8.2]
+const NEAR=[0.,0.,0.,0.,0.,5.]
+const PACE=[15.5,21.,15.5,9.,12.5,8.2]
 const UNIQUE=["Vòi dầu cháy","Bình sương giá","Neo Vua Hải Tặc","Thủy lôi Mẹ","Gương Tiên Cá","Cờ Đầu Lâu","Cột điện","Thùng độc","Hàm Cá Mập","Vòi Mực Kraken","Pháo sương Hải Long","Súng phun lửa Phượng Hoàng","Đèn U Linh","Đinh Ba Sấm","Vảy Leviathan","La Bàn Ngược","Ốc Tù Và","Mảnh Sao"]
-const DETAILS=["Một viên thẳng","Đạn nhỏ liên tục","Năm viên hình quạt","Đạn cầu nổ lan","Nảy trên mặt nước, trúng hai tới ba tàu","Cá kiếm lặn rồi đuổi theo địch","Nhấc tàu nhỏ khỏi mặt nước","Nổ văng mảnh, mỗi mảnh nổ thêm một lần"]
+const DETAILS=["Một viên thẳng","Đạn nhỏ liên tục","Năm viên hình quạt","Đạn cầu nổ lan","Nảy trên mặt nước, trúng hai tới ba tàu","Nổ văng mảnh, mỗi mảnh nổ thêm một lần"]
+# --- the one number of the power make-up -----------------------------------------------
+# Until January 2027 a crate raised a gun by 32% up to three times, closed loops and boarding sank ships outright, and blows from
+# ahead of a ruler counted 38% more. All of that is gone, and the guns carry its worth themselves: every gun of the player, on
+# every ship and in every kind of voyage, hits this much harder. Nothing else was retuned. See tools/grades_test.gd.
+const FORCE=1.9
+static func power_of(gun,rank,branch):return FORCE*POWER[gun]*MULT[rank]*(1.25 if rank==3 and not branch else 1.)
 const QUALITY=["Thường","Lam","Tím","Cam"]
 const MULT=[1.,2.,3.5,5.]
 const UNLOCK=[3,6,10,-1,-2,-3,15,25,20,30,40,50,60,70,80,0,0,100]
 # Those not tied to a stage or a feat: how each is earned. See coral.gd, owns().
 const HOW={15:"Mở rương sao Ác mộng đầu tiên",16:"Thắng một trận Đại hải chiến"}
-const DESC=["Đốt cụm tàu","Đóng băng mục tiêu và tàu bên cạnh","Quét neo quanh thân tàu, hất lệch địch","Nổ tách thành 5 quả mìn con","Lướt sát để phản đạn","Tàu yếu đầu hàng và nộp kiện","Phóng sét qua 3 mục tiêu","Đầu độc cả cụm","Đâm chìm tự lấy kiện","Trói bằng xúc tu và gây độc","Đóng băng diện rộng","Quạt lửa bám lâu ở phía mũi","Tàu chìm quay lại giúp 10 giây","Sét lan qua 7 mục tiêu","Kiện nâng pháo tới cấp 4","Một lần mỗi chuyến: sắp chìm thì quay lại 3 giây","Cá voi trồi lên húc tàu địch nhiều máu nhất","Mỗi 8 giây một ngôi sao rơi trúng tàu nhiều máu nhất"]
-const ARROW=["Tên thường","Tên móc","Tên xuyên"]
-# The bow sets reach and rhythm, the arrow what it does. Any bow takes any arrow.
+const DESC=["Đốt cụm tàu", "Đóng băng mục tiêu và tàu bên cạnh", "Quét neo quanh thân tàu, hất lệch địch", "Nổ tách thành 5 quả mìn con", "Cứ 4 giây phản lại một viên đạn địch", "Tàu yếu đầu hàng và nộp kiện", "Phóng sét qua 3 mục tiêu", "Đầu độc cả cụm", "Đâm chìm tự lấy kiện", "Trói bằng xúc tu và gây độc", "Đóng băng diện rộng", "Quạt lửa bám lâu ở phía mũi", "Tàu chìm quay lại giúp 10 giây", "Sét lan qua 7 mục tiêu", "Vảy bọc thân tàu, thân dày thêm 15%", "Một lần mỗi chuyến: sắp chìm thì quay lại 3 giây", "Cá voi trồi lên húc tàu địch nhiều máu nhất", "Mỗi 8 giây một ngôi sao rơi trúng tàu nhiều máu nhất"]
+# The bow sets reach and rhythm.
 const BOW=["Cung thường","Cung ngắn","Trường cung"]
 const BOW_AT=[0,5,12]
 const BOW_ORDER=[1,0,2]
@@ -95,10 +100,8 @@ const COST=[12,56,120,0]
 const COLORS=["dc9e4a","337f96","d18a39","efa629","3bc6cf","a46b47","5cd8cf","8a9fad","ce453c","6ea6eb","e95020","5effcc","ae70df","3382cf","4db08c","eac064","fd7b35","4ed5eb","e6bd67","8b8cfa","f3f0e8","22ad7c","e2361f","d79a3c","18a39b"]
 var tiers=[]
 var extra=[]
-var tuning=[]
 var preset=[]
-var fork=[0,0,0,0,0,0,0,0]
-var arrow=0
+var fork=[0,0,0,0,0,0]
 var bow=0
 var arrow_grade=0
 var records=[0,0,0,0]
@@ -138,11 +141,29 @@ var haptics=true
 var shop={"no_ads":false,"starter":false,"day":0,"free":0,"rounds":0,"ships":0,"coins":0,"dragon":false,"captain":false}
 var kits=[[0,1,0],[2,3,1]]
 var gold=0
-var prints=[0,0,0,0,0,0,0,0]
-var grade=[0,0,0,0,0,0,0,0]
+var prints=[0,0,0,0,0,0]
+var grade=[0,0,0,0,0,0]
 var voyages=0
 var wins=0
 var path=FILE
+# Two guns left the game in 2027. Saves from before count eight of them: the last one moves up, and what was put into the two
+# that are gone comes back as gold, once. "refund" is what the port still has to tell about it.
+const PLAN_GOLD=15
+var refund=0
+var moved=false
+func gun_now(n):return (5 if n==7 else 0) if n>4 and moved else n
+func settle_guns(f):
+    moved=not f.has_section_key("dock","guns")
+    if not moved:return
+    var had=f.get_value("dock","prints",[])
+    var rank=f.get_value("dock","grade",[])
+    var worth=0
+    for i in [5,6]:
+        if had is Array and had.size()>i and had[i] is int:worth+=maxi(0,had[i])
+        if rank is Array and rank.size()>i and rank[i] is int:
+            for k in clampi(rank[i],0,3):worth+=COST[k]
+    refund=mini(worth,100000)*PLAN_GOLD
+    gold+=refund
 var journal=preload("res://fury/journal.gd").new()
 var duties=preload("res://fury/duties.gd").new()
 var goals=preload("res://fury/goals.gd").new()
@@ -157,7 +178,6 @@ func campaign():
         levels.append(1)
         xp.append(0)
         extra.append([0,0,0,0,0,0,0,-1])
-        tuning.append([0,0,0,0,0,0,0,0,0,0,0,0])
 
 func available(slot,item):
     if slot in [2,10]:return item>=0 and item<UNIQUE.size() and (coral.owns(item) if coral else item<2)
@@ -172,6 +192,7 @@ func restore():
     for key in ["gold","voyages","wins","hull"]:
         var n=f.get_value("dock",key,0)
         if n is int:set(key,maxi(0,n))
+    if coral:settle_guns(f)
     # Bought ships count as owned, so the shop is read before the fleet.
     var kept=f.get_value("dock","shop",{})
     if kept is Dictionary:
@@ -199,12 +220,14 @@ func restore():
     for key in ["prints","grade","wood","eagle"]:
         var array=f.get_value("dock",key,[])
         var list=prints if key=="prints" else (grade if key=="grade" else kits[int(key=="eagle")])
+        if array is Array and array.size()==8 and key in ["prints","grade"]:array=array.slice(0,5)+[array[7]]
         # Saves from the days of four guns hold shorter lists. What they hold still counts.
         if not array is Array or array.size()>list.size() or array.size()<(4 if key in ["prints","grade"] else list.size()):continue
         for i in array.size():
             if array[i] is int:
                 if coral and key in ["wood","eagle"]:
-                    if available(i,array[i]):list[i]=array[i]
+                    var fitted=gun_now(array[i]) if i<2 else array[i]
+                    if available(i,fitted):list[i]=fitted
                     continue
                 if coral and key=="grade":
                     grade[i]=clampi(array[i],0,grade_cap())
@@ -227,6 +250,7 @@ func save():
     for key in ["gold","voyages","wins","hull","left_handed","sound","english","lang","prints","grade"]:
         f.set_value("dock",key,get(key))
     for key in ["volume","music","detail","calm","seen","haptics"]:f.set_value("settings",key,get(key))
+    if coral:f.set_value("dock","guns",GUN.size())
     f.set_value("dock","shop",shop)
     f.set_value("dock","wood",kits[0])
     f.set_value("dock","eagle",kits[1])
@@ -235,7 +259,7 @@ func save():
         cycle.save_to(f)
         duties.save_to(f)
         goals.save_to(f)
-        for k in ["kits","extra","tiers","levels","xp","tuning","fork","arrow","arrow_grade","bow","records","preset","skins","skin","captains","captain","flags","flag","wakes","wake","prows","prow"]:
+        for k in ["kits","extra","tiers","levels","xp","fork","arrow_grade","bow","records","preset","skins","skin","captains","captain","flags","flag","wakes","wake","prows","prow"]:
             f.set_value("fleet",k,get(k))
     f.set_value("journal","entries",journal.entries)
     return f.save(path)
@@ -260,7 +284,7 @@ func trim_count(kind,n):
     if rule.is_empty() or not coral:return 0
     match rule[1]:
         "cleared":return coral.cleared
-        "season":return int(cycle.sail)
+        "hunted":return goals.RUSH_SAIL if cycle.sail else goals.value(self,"rush")
     return goals.value(self,rule[1])
 
 func has_trim(kind,n):
@@ -321,7 +345,7 @@ func buy_ship(i):
 func requirement(i):
     if PREMIUM.has(i):return "Chỉ mua bằng kim cương"
     if GOLDEN.has(i):return "Mở bán sau ải %02d"%OPEN[i]
-    if OPEN[i]<0:return ["Thắng với 5 vòng","Thắng với 30 lướt sát","Thắng trùm bằng tàu 2 ô pháo","Hạ 5 tàu trong một vòng"][-OPEN[i]-1]
+    if OPEN[i]<0:return ["Thắng với 10 cú húc mũi","Thắng khi thân tàu dưới một phần tư","Thắng trùm bằng tàu 2 ô pháo","Thắng và hạ 5 tàu trong một hơi"][-OPEN[i]-1]
     return "Qua ải %02d"%OPEN[i]
 
 func has_bow(i):return i>=0 and i<BOW.size() and (i==0 or (coral!=null and coral.cleared>=BOW_AT[i]))
@@ -416,13 +440,13 @@ func apply_template():
     if not preset:return
     kits[hull]=preset[0].duplicate()
     extra[hull]=preset[1].duplicate()
-    tuning[hull]=preset[2].duplicate()
 
 func restore_fleet(f):
-    for k in ["records","tiers","fork","kits","extra","tuning"]:
+    for k in ["records","tiers","fork","kits","extra"]:
         var raw=f.get_value("fleet",k,[])
         var dst=get(k)
         if raw is not Array:continue
+        if k=="fork" and moved and raw.size()==8:raw=raw.slice(0,5)+[raw[7]]
         for i in mini(raw.size(),dst.size()):
             if dst[i] is int:
                 if raw[i] is int:dst[i]=clampi(raw[i],1 if k=="tiers" else 0,tier_cap() if k=="tiers" else 1)
@@ -430,9 +454,10 @@ func restore_fleet(f):
                 for j in mini(raw[i].size(),dst[i].size()):
                     var v=raw[i][j]
                     if v is not int:continue
-                    if k=="tuning":dst[i][j]=clampi(v,0,2) if coral.cleared>=31 else 0
-                    elif k=="extra" and j in [4,5,6]:dst[i][j]=int(v==1 and coral.cleared>=[14,13,17][j-4])
-                    elif available(j if k=="kits" else (10 if j==7 else 0),v):dst[i][j]=v
+                    if k=="extra" and j in [4,5,6]:dst[i][j]=int(v==1 and coral.cleared>=[14,13,17][j-4])
+                    else:
+                        if j!=(2 if k=="kits" else 7):v=gun_now(v)
+                        if available(j if k=="kits" else (10 if j==7 else 0),v):dst[i][j]=v
     # A save from before levels puts every ship where its voyage stands.
     var ranks=f.get_value("fleet","levels",[])
     var learnt=f.get_value("fleet","xp",[])
@@ -443,26 +468,33 @@ func restore_fleet(f):
         else:levels[i]=mini(coral.cleared+1,level_cap(i))
         if learnt is Array and i<learnt.size() and learnt[i] is int:xp[i]=clampi(learnt[i],0,level_need(levels[i])-1)
     muster()
-    for k in ["arrow","arrow_grade","bow","skins","skin"]:
+    for k in ["arrow_grade","bow","skins","skin"]:
         var n=f.get_value("fleet",k,0)
-        if n is int:set(k,clampi(n,0,{"arrow":2 if coral.cleared>=43 else (1 if coral.cleared>=16 else 0),"arrow_grade":grade_cap(),"bow":2,"skins":127,"skin":10}[k]))
+        if n is int:set(k,clampi(n,0,{"arrow_grade":grade_cap(),"bow":2,"skins":127,"skin":10}[k]))
     if not has_bow(bow):bow=0
     var mates=f.get_value("fleet","captains",1)
     if mates is int:captains=clampi(mates,0,31)|1
     var mate=f.get_value("fleet","captain",-1)
     if mate is int and mate>=-1 and mate<CAPTAINS.size() and (mate<0 or has_captain(mate)):captain=mate
     var raw=f.get_value("fleet","preset",[])
-    if raw is Array and raw.size()==3:
+    # A template from before held a third list, of barrels and aims. It is left out.
+    if raw is Array and raw.size() in [2,3]:
         var valid=true
-        for i in 3:
-            if raw[i] is not Array or raw[i].size()!=[3,8,12][i]:
+        var kept=[]
+        for i in 2:
+            if raw[i] is not Array or raw[i].size()!=[3,8][i]:
                 valid=false
                 break
+            kept.append([])
             for j in raw[i].size():
                 var v=raw[i][j]
-                if v is not int:valid=false
-                elif i==2:valid=valid and v in [0,1,2]
-                elif i==1 and j in [4,5,6]:valid=valid and v in [0,1]
+                if v is not int:
+                    valid=false
+                    break
+                if i==1 and j in [4,5,6]:valid=valid and v in [0,1]
                 elif (i==0 and j==2) or (i==1 and j==7):valid=valid and (v==-1 or available(2,v))
-                else:valid=valid and available(0,v)
-        if valid:preset=raw
+                else:
+                    v=gun_now(v)
+                    valid=valid and available(0,v)
+                kept[i].append(v)
+        if valid:preset=kept

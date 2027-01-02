@@ -8,7 +8,7 @@ func helm():
     var foe=null
     var best=1e9
     for e in g.enemies:
-        var score=e.p.distance_to(p)*(.4 if g.can_board(e) else (.6 if e.boss else 1.))
+        var score=e.p.distance_to(p)*(.6 if e.boss else 1.)
         if e.hp>0 and score<best:
             best=score
             foe=e
@@ -16,7 +16,7 @@ func helm():
     # Alternate a broadside pass with a run straight at the target.
     if foe:
         var gap=foe.p-p
-        if g.can_board(foe) or fmod(g.r.time,9.)>4.5:way=gap.normalized()
+        if fmod(g.r.time,9.)>4.5:way=gap.normalized()
         else:
             var side=gap.normalized().orthogonal()
             if side.dot(way)<0:side=-side
@@ -40,7 +40,7 @@ func run():
     var port=g.dock
     port.path=""
     port.coral.cleared=80
-    port.grade=[1,1,1,1,0,0,0,0]
+    port.grade=[1,1,1,1,0,0]
     for part in [[2,11,14.,18.],[9,13,40.,12.],[5,9,239.,16.]]:
         port.hull=part[0]
         port.tiers[part[0]]=3

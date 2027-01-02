@@ -62,7 +62,6 @@ func voyage(stop,n,foes):
         g.fight(DT)
         lost+=maxf(0.,hp-g.player.hp)
         g.player.hp=g.player.max
-        g.r.fork=[]
     return [lost/g.player.max,g.r.kills]
 func run():
     g=load("res://fury/main.tscn").instantiate()

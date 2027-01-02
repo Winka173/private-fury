@@ -49,7 +49,6 @@ func depart(stop):
     g.sail(false,stop)
     g.r.start=true
     g.r.time=34.
-    g.r.call_index=99
     g.ui.signs.learned=(1<<62)-1
     for i in 4:g.fight(DT)
     g.enemies.clear()

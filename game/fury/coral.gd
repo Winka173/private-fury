@@ -128,19 +128,19 @@ const ROUTES=[
     ["Người Vẽ Hải Đồ",4,0.732,4.90,3,[GOLD,CYCLONE,CONVOY]]
 ]
 const GIFTS=["Liên thanh","Hải Ưng","Vòi dầu cháy","+4 bản vẽ Liên thanh","+4 bản vẽ Đại bác","Bình sương giá","+6 bản vẽ Đại bác","+6 bản vẽ Liên thanh","+8 bản vẽ Đại bác","Neo Vua Hải Tặc",
-    "Pháo chùm","Tê Giác","Phao mồi","Pháo mũi","Cột điện","Tên móc","Căng gió","+6 bản vẽ Liên thanh","+6 bản vẽ Pháo chùm","Hàm Cá Mập",
+    "Pháo chùm","Tê Giác","Phao mồi","Pháo mũi","Cột điện","+6 bản vẽ Pháo chùm","Buồm dày","+6 bản vẽ Liên thanh","+6 bản vẽ Pháo chùm","Hàm Cá Mập",
     "Súng cối","+7 bản vẽ Đại bác","Ong Chúa","Song Kình","Thùng độc","Pháo nảy","Pháo Đài","+7 bản vẽ Pháo chùm","+7 bản vẽ Pháo nảy","Vòi Mực Kraken",
-    "Tinh chỉnh súng","+8 bản vẽ Súng cối","+8 bản vẽ Đại bác","+8 bản vẽ Pháo nảy","+8 bản vẽ Pháo chùm","Pháo cá kiếm","+8 bản vẽ Đại bác","+8 bản vẽ Pháo nảy","+8 bản vẽ Pháo cá kiếm","Pháo sương Hải Long",
-    "+9 bản vẽ Liên thanh","+9 bản vẽ Pháo chùm","Tên xuyên","+9 bản vẽ Pháo cá kiếm","+9 bản vẽ Pháo nảy","Pháo bong bóng","+9 bản vẽ Súng cối","+9 bản vẽ Pháo cá kiếm","+9 bản vẽ Pháo bong bóng","Súng phun lửa Phượng Hoàng",
-    "+10 bản vẽ Đại bác","+10 bản vẽ Liên thanh","+10 bản vẽ Pháo nảy","+10 bản vẽ Pháo bong bóng","+10 bản vẽ Đại bác","Pháo tạc đạn","+10 bản vẽ Pháo cá kiếm","+10 bản vẽ Pháo bong bóng","+10 bản vẽ Pháo tạc đạn","Đèn U Linh",
-    "Phẩm Cam và nhánh súng","+11 bản vẽ Pháo tạc đạn","+11 bản vẽ Pháo nảy","+11 bản vẽ Pháo bong bóng","+11 bản vẽ Súng cối","+11 bản vẽ Đại bác","+11 bản vẽ Pháo tạc đạn","+11 bản vẽ Pháo cá kiếm","+11 bản vẽ Súng cối","Đinh Ba Sấm",
-    "+12 bản vẽ Pháo chùm","+12 bản vẽ Pháo tạc đạn","+12 bản vẽ Pháo nảy","+12 bản vẽ Pháo bong bóng","+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Pháo cá kiếm","+12 bản vẽ Pháo tạc đạn","+12 bản vẽ Pháo chùm","Vảy Leviathan và Biển Vô Tận",
-    "+13 bản vẽ Đại bác","+13 bản vẽ Pháo bong bóng","+13 bản vẽ Pháo nảy","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo tạc đạn","+13 bản vẽ Pháo cá kiếm","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh",
-    "+14 bản vẽ Pháo nảy","+14 bản vẽ Pháo bong bóng","+14 bản vẽ Pháo cá kiếm","+14 bản vẽ Súng cối","+14 bản vẽ Đại bác","+14 bản vẽ Liên thanh","+14 bản vẽ Pháo chùm","+14 bản vẽ Pháo tạc đạn","+14 bản vẽ Đại bác","Mảnh Sao và Buồm Sao Mẹ",
-    "+15 bản vẽ Đại bác","+15 bản vẽ Pháo nảy","+15 bản vẽ Pháo chùm","+15 bản vẽ Súng cối","+15 bản vẽ Pháo cá kiếm","+15 bản vẽ Liên thanh","+15 bản vẽ Pháo bong bóng","+15 bản vẽ Pháo tạc đạn","+15 bản vẽ Đại bác","Mũi Nút Chai",
-    "+16 bản vẽ Pháo chùm","+16 bản vẽ Pháo nảy","+16 bản vẽ Đại bác","+16 bản vẽ Pháo cá kiếm","+16 bản vẽ Pháo chùm","+16 bản vẽ Pháo bong bóng","+16 bản vẽ Đại bác","+16 bản vẽ Pháo tạc đạn","+16 bản vẽ Pháo nảy","Sóng Nét Mực"]
-# Stages whose crates hold plans for one of the four later guns instead of the gun in ROUTES. The voyage itself is the same.
-const SEAM={28:4,33:4,37:4,44:4,52:4,62:4,72:4,82:4,90:4,38:5,43:5,47:5,56:5,67:5,76:5,87:5,92:5,48:6,53:6,57:6,63:6,73:6,81:6,91:6,58:7,61:7,66:7,71:7,77:7,86:7,97:7,101:4,104:5,106:6,107:7,111:4,113:5,115:6,117:7,118:4}
+    "+8 bản vẽ Pháo chùm","+8 bản vẽ Súng cối","+8 bản vẽ Đại bác","+8 bản vẽ Pháo nảy","+8 bản vẽ Pháo chùm","+8 bản vẽ Súng cối","+8 bản vẽ Đại bác","+8 bản vẽ Pháo nảy","+8 bản vẽ Pháo chùm","Pháo sương Hải Long",
+    "+9 bản vẽ Liên thanh","+9 bản vẽ Pháo chùm","+9 bản vẽ Pháo nảy","+9 bản vẽ Đại bác","+9 bản vẽ Pháo nảy","Pháo tạc đạn","+9 bản vẽ Súng cối","+9 bản vẽ Đại bác","+9 bản vẽ Pháo tạc đạn","Súng phun lửa Phượng Hoàng",
+    "+10 bản vẽ Đại bác","+10 bản vẽ Liên thanh","+10 bản vẽ Pháo nảy","+10 bản vẽ Pháo tạc đạn","+10 bản vẽ Đại bác","+10 bản vẽ Liên thanh","+10 bản vẽ Pháo tạc đạn","+10 bản vẽ Pháo nảy","+10 bản vẽ Pháo tạc đạn","Đèn U Linh",
+    "Phẩm Cam và nhánh súng","+11 bản vẽ Pháo tạc đạn","+11 bản vẽ Pháo nảy","+11 bản vẽ Pháo tạc đạn","+11 bản vẽ Súng cối","+11 bản vẽ Đại bác","+11 bản vẽ Pháo tạc đạn","+11 bản vẽ Pháo nảy","+11 bản vẽ Súng cối","Đinh Ba Sấm",
+    "+12 bản vẽ Pháo chùm","+12 bản vẽ Pháo tạc đạn","+12 bản vẽ Pháo nảy","+12 bản vẽ Pháo tạc đạn","+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Pháo nảy","+12 bản vẽ Pháo tạc đạn","+12 bản vẽ Pháo chùm","Vảy Leviathan và Biển Vô Tận",
+    "+13 bản vẽ Đại bác","+13 bản vẽ Pháo tạc đạn","+13 bản vẽ Pháo nảy","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo tạc đạn","+13 bản vẽ Pháo nảy","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh",
+    "+14 bản vẽ Pháo nảy","+14 bản vẽ Pháo tạc đạn","+14 bản vẽ Pháo chùm","+14 bản vẽ Súng cối","+14 bản vẽ Đại bác","+14 bản vẽ Pháo nảy","+14 bản vẽ Pháo chùm","+14 bản vẽ Pháo tạc đạn","+14 bản vẽ Đại bác","Mảnh Sao và Buồm Sao Mẹ",
+    "+15 bản vẽ Đại bác","+15 bản vẽ Pháo nảy","+15 bản vẽ Pháo tạc đạn","+15 bản vẽ Súng cối","+15 bản vẽ Pháo tạc đạn","+15 bản vẽ Pháo nảy","+15 bản vẽ Pháo chùm","+15 bản vẽ Pháo tạc đạn","+15 bản vẽ Đại bác","Mũi Nút Chai",
+    "+16 bản vẽ Pháo chùm","+16 bản vẽ Pháo nảy","+16 bản vẽ Pháo tạc đạn","+16 bản vẽ Pháo tạc đạn","+16 bản vẽ Pháo chùm","+16 bản vẽ Pháo nảy","+16 bản vẽ Đại bác","+16 bản vẽ Pháo tạc đạn","+16 bản vẽ Pháo nảy","Sóng Nét Mực"]
+# Stages whose crates hold plans for one of the two later guns instead of the gun in ROUTES. The voyage itself is the same.
+const SEAM={28:4,33:4,37:4,42:4,44:4,52:4,57:4,62:4,67:4,72:4,76:4,82:4,87:4,90:4,95:4,101:4,105:4,111:4,115:4,118:4,48:5,53:5,56:5,58:5,61:5,63:5,66:5,71:5,73:5,77:5,81:5,86:5,91:5,97:5,102:5,104:5,107:5,112:5,113:5,117:5}
 static func focus(stop):return SEAM.get(stop,ROUTES[stop][4])
 # What a crate with this gun in it pays in plans.
 static func plan(stop,gun):return focus(stop) if stop>=0 and gun==ROUTES[stop][4] else gun
@@ -180,8 +180,8 @@ const BOOK=preload("res://logbook.gd")
 const WATER=["Vùng nước êm","Gió ngược · tàu truy đuổi","Bão · đoàn hộ vệ","Băng trôi · giáp dày","Tro nóng · hỏa lực kép","Sương mù · phục kích","Thủy triều · tàu sửa chữa","Dòng xiết · hỏa lực ba lớp","Đêm sao rơi · tránh vệt sáng","Mây bình minh · ở ngoài bóng tối","Chai bị nghiêng · quay mũi vào sóng","Ngòi bút vẽ trước mũi tàu · tránh nét mực"]
 const BOSS_GIFT=[2,8,9,10,11,12,13,14]
 const PARTS=[["Đuôi","Pháo","Mũi"],["Đuôi","Vây","Hàm"],["Vòi","Mắt","Mỏ"],["Đuôi","Vảy","Sừng"],["Cánh","Lõi","Mỏ"],["Đuôi","Đèn","Mũi"],["Sóng","Giáp","Đinh ba"],["Đuôi","Lõi","Hàm"]]
-const FEATS=["Khép 5 vòng","Lướt sát 20 viên đạn","Hạ 3 tàu kho báu"]
-const GOALS=[5,20,3]
+const FEATS=["Húc 5 lần bằng mũi tàu","Tung 10 Bão pháo","Hạ 3 tàu kho báu"]
+const GOALS=[5,10,3]
 const REWARDS=["Thủy lôi Mẹ","Gương Tiên Cá","Cờ Đầu Lâu"]
 var cleared=0
 var selected=0
@@ -384,7 +384,7 @@ func special(g,won):
             daily_day=r.day
             daily_best=0
         var first=daily_best<10000
-        var score=mini(9999,r.kills*40+r.boxes*20+r.loops*60+r.grazes*5+int(r.time))+(10000 if won else 0)
+        var score=mini(9999,r.kills*40+r.boxes*20+r.salvos*60+int(r.time))+(10000 if won else 0)
         daily_best=maxi(score,daily_best)
         r.score=score
         if won and first:
@@ -410,11 +410,11 @@ func gift(level):
     if level+1 in [5,12]:text+="  ·  "+{5:"Cung ngắn",12:"Trường cung"}[level+1]
     return text
 
-const TIPS={28:"Pháo nảy trúng cả hàng tàu  ·  Săn ở ải 29",38:"Cá kiếm tự tìm tàu nhanh  ·  Săn ở ải 39",48:"Bong bóng nhấc tàu nhỏ đang áp sát  ·  Săn ở ải 49",58:"Tạc đạn quét hạm đội dàn rộng  ·  Săn ở ải 59",12:"Trường cung bắn trước khi địch tới gần  ·  Đổi ở ô Cung"}
+const TIPS={28:"Pháo nảy trúng cả hàng tàu  ·  Săn ở ải 29",48:"Tạc đạn quét hạm đội dàn rộng  ·  Săn ở ải 49",58:"Tạc đạn quét hạm đội dàn rộng  ·  Săn ở ải 59",12:"Trường cung bắn trước khi địch tới gần  ·  Đổi ở ô Cung"}
 func tip(level):
     if TIPS.has(level):return TIPS[level]
     if level>=10:
-        return ["Pháo chùm chặn tàu đâm  ·  Săn ở ải 12","Súng cối phá hộ vệ  ·  Săn ở ải 21","Nòng dài để giữ khoảng cách  ·  Tinh chỉnh ở cảng","Tên xuyên đội hình  ·  Nhận ở ải 43","Liên thanh hạ phục binh  ·  Săn ở ải 2","Diệt tàu sửa trước  ·  Dùng Đèn U Linh từ ải 60","Đinh Ba Sấm trị cụm tàu  ·  Nhận ở ải 70","Rời vệt sáng trước khi sao chạm nước","Vòng qua bóng tối, đừng chạy ngang giữa","Nước rút về đâu, quay mũi về đó","Nét đứt là chỗ sắp bị tẩy, mũi tên là gió"][int(level/10)-1]
+        return ["Pháo chùm chặn tàu đâm  ·  Săn ở ải 12","Súng cối phá hộ vệ  ·  Săn ở ải 21","Súng cối hạ giáp dày từ xa  ·  Săn ở ải 21","Trường cung bắn trước khi địch tới gần  ·  Đổi ở ô Cung","Liên thanh hạ phục binh  ·  Săn ở ải 2","Diệt tàu sửa trước  ·  Dùng Đèn U Linh từ ải 60","Đinh Ba Sấm trị cụm tàu  ·  Nhận ở ải 70","Rời vệt sáng trước khi sao chạm nước","Vòng qua bóng tối, đừng chạy ngang giữa","Nước rút về đâu, quay mũi về đó","Nét đứt là chỗ sắp bị tẩy, mũi tên là gió"][int(level/10)-1]
     if level==0:return "Lái ngang mục tiêu để cả hai Đại bác luân phiên bắn"
     if level<3:return "Liên thanh hạ tàu nhỏ nhanh  ·  Săn bản vẽ ở ải 2"
     if level<6:return "Vòi dầu cháy trị nhóm hộ tống  ·  Nhận ở ải 3"
@@ -423,13 +423,10 @@ func tip(level):
 func inherit_kit(port,h):
     var src=port.hull
     port.kits[h]=port.kits[src].duplicate()
-    port.tuning[h]=port.tuning[src].duplicate()
     port.extra[h]=port.extra[src].duplicate()
     if h==1:port.kits[h][1]=1
     for i in range(port.pairs(src,port.tiers[src])*2,6):
         port.extra[h][i-2]=port.kits[h][i%2]
-        port.tuning[h][i*2]=port.tuning[h][(i%2)*2]
-        port.tuning[h][i*2+1]=port.tuning[h][(i%2)*2+1]
     if "U" not in port.SLOTS[h]:port.extra[h][7]=-1
 
 func settle(g,won):
@@ -442,7 +439,7 @@ func settle(g,won):
         special(g,won)
         return
     var level=r.stop
-    var counts=[r.loops,r.grazes,r.treasures]
+    var counts=[r.rams,r.salvos,r.treasures]
     for i in 3:
         var was=feats[i]
         feats[i]=mini(GOALS[i],was+counts[i])
@@ -452,7 +449,7 @@ func settle(g,won):
         lost_at=level
         return
     for i in 4:
-        if not g.dock.records[i] and [r.loops>=5,r.grazes>=30,g.boss_trip and r.units.size()==2,r.get("loop_max",0)>=5][i]:
+        if not g.dock.records[i] and [r.rams>=10,g.player.hp*4<g.player.max,g.boss_trip and r.units.size()==2,r.record_streak>=5][i]:
             g.dock.records[i]=1
             inherit_kit(g.dock,[6,12,14,18][i])
             r.gifts.append(g.Dock.HULLS[[6,12,14,18][i]])
@@ -487,7 +484,7 @@ func settle(g,won):
 func begin_event(g):
     var r=g.r
     var id=ROUTES[r.stop][5][r.stage-1]
-    var pos=g.fork_position(-1. if r.stage%2 else 1.)
+    var pos=g.free_water(-1. if r.stage%2 else 1.)
     var focus=ROUTES[r.stop][4]
     r.prize_at=INF
     match id:
@@ -497,7 +494,7 @@ func begin_event(g):
             ship.manifest=focus
             g.say("Tàu kho báu  ·  Hạ trong 30 giây")
         WRECK:
-            r.loot.append({"id":7,"p":pos,"count":1,"dropped":r.time,"gun":focus,"plans":4,"elite":false,"hold":0.,"rescue":true})
+            r.loot.append({"id":7,"p":pos,"count":1,"dropped":r.time,"gun":focus,"plans":4,"rescue":true})
             g.signal_wave(pos,2.,"94ffdf")
             g.say("Tàu mắc cạn  ·  Cứu người để hồi 65 máu" if r.kind!="night" else "Tàu mắc cạn  ·  Cứu người để lấy bản vẽ")
         CONVOY:
@@ -513,7 +510,7 @@ func begin_event(g):
             g.say("Đoàn buôn  ·  Hạ tàu buôn để lấy 5 bản vẽ")
         CYCLONE:
             r.extra_vortex=[pos,r.time+17.,true,r.time]
-            r.loot.append({"id":7,"p":pos,"count":1,"dropped":r.time,"gun":focus,"plans":5,"elite":false,"hold":0.,"cache":true})
+            r.loot.append({"id":7,"p":pos,"count":1,"dropped":r.time,"gun":focus,"plans":5,"cache":true})
             g.say("Mắt xoáy  ·  Đưa địch vào dòng hút")
         POWDER:
             var heading=g.offshore()
@@ -533,6 +530,11 @@ func current(g,dt):
     var p=whirl[0]
     for e in g.enemies:
         if e.hp>0 and e.p.distance_to(p)<8.:g.entrain(e,p,dt,.57)
+    # One opened by a ship grinds what it holds: the fifth number is the blow, twice a second.
+    if whirl.size()>4 and r.time>=r.get("grind_at",0.):
+        r.grind_at=r.time+.5
+        for e in g.enemies.duplicate():
+            if e.hp>0 and e.p.distance_to(p)<4.5:g.hit(e,whirl[4])
     var offset=g.player.p-p
     if whirl[2] and offset.length()<8. and not g.buff("aloft"):
         var flow=offset.orthogonal()*.34-offset*.23

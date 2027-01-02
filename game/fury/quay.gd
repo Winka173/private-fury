@@ -132,6 +132,10 @@ func cabin_ready(port):return deeds_ready>0 or port.captain<0 or port.duties.wai
 
 # The port: the ship, the purse, one row of doors and one key. The captain keeps the rest in his cabin.
 func port_ui(port):
+    # A save from before 2027: the plans of the two guns that left come back as gold, and this says so, once.
+    if port.refund>0 and not stage.busy():
+        stage.play("item",{"art":"coin","name":"+%d vàng"%port.refund,"title":"ĐỔI BẢN VẼ","note":"Hai loại pháo không còn, bản vẽ của chúng đổi thành vàng","col":Color("ffc650")})
+        port.refund=0
     if sheet!="":return
     from_cabin=false
     var L=col_l()
@@ -520,7 +524,7 @@ func voyages(port):
     row+=tall+12
     strip(Rect2(L,row,w,tall),7,"Biển Vô Tận","Kỷ lục %d tầng"%story.depth if late else "Hạ Leviathan để mở","","shop_deep",late,27 if late else -1)
     row+=tall+12
-    strip(Rect2(L,row,w,tall),4,"Truy nã và mùa","Trùm tuần %s  ·  %d vé mùa"%[Coral.BOOK.BOSSES[port.cycle.target()],port.cycle.tickets] if late else "Hạ Leviathan để mở","","shop_orders",late,8 if late else -1,5)
+    strip(Rect2(L,row,w,tall),4,"Truy nã","Còn %d trong 3 lệnh hôm nay"%range(3).filter(func(i):return port.cycle.allowed(i)).size() if late else "Hạ Leviathan để mở","","shop_orders",late,8 if late else -1,5)
     row+=tall+12
     campaigns(port,Rect2(L,row,w,tall),tall+12)
     var foot=B-122.
@@ -534,7 +538,7 @@ func orders(port):
     var L=col_l()
     var R=col_r()
     var B=base()
-    var y=B-790.
+    var y=B-580.
     purse(port)
     shelf(y)
     heading("Truy nã","",y-6)
@@ -564,22 +568,10 @@ func orders(port):
             bold("Đã nhận",Vector2.ZERO,140,22,Color("ffe9d2"))
         turn_to(Vector2.ZERO)
         if open:buttons.append([box,"shop_order"+str(i)])
-    var zone=cycle.target()
-    var open=cycle.allowed(3)
-    var box=Rect2(L,y+298,R-L,120)
-    vista(box,zone,open)
-    # The words sit on the painting: a soft dark band keeps them readable on bright skies.
-    shade(Rect2(box.position+Vector2(30,3),Vector2(160,114)),Color(.01,.06,.10,.72),false,true)
-    shade(Rect2(box.position+Vector2(190,3),Vector2(480,114)),Color(.01,.06,.10,.72))
-    fleet_icon(KING+zone,box.position+Vector2(94,58),190,Color.WHITE if open else Color(.4,.5,.55))
-    bold("Đại trùm tuần",box.position+Vector2(188,30),430,27,PAPER,Color(.02,.07,.10,.9),-1)
-    text_at(Coral.BOOK.BOSSES[zone]+"  ·  "+"Bản tuần, máu dày hơn",box.position+Vector2(188,62),20,PAPER,-1,4)
-    text_at("Thưởng 3 mảnh thức tỉnh" if open else "Đã nhận thưởng tuần",box.position+Vector2(188,92),20,Color("ffe08a"),-1,4)
-    if open:buttons.append([box,"shop_order3"])
     # Shards wake the fitted unique weapon.
     var id=port.kits[port.hull][2]
     var awake=id>=0 and cycle.awoken & (1<<id)
-    var row=y+436.
+    var row=y+304.
     if id>=0:paint_art("unique"+str(id),Vector2(L+50,row+44),92)
     else:paint_art("lock",Vector2(L+50,row+44),56)
     fit(Kit.UNIQUE[id] if id>=0 else "Lắp vũ khí độc nhất I",Vector2(L+110,row+26),300,23,PAPER,-1)
@@ -592,24 +584,9 @@ func orders(port):
         if cycle.shards>=3:leaf_button(act,"Mở","shop_awaken",24)
         else:text_at("%d/3"%cycle.shards,act.get_center(),22,Color("d6c8ab"),0,0)
     elif awake:tick_mark(Vector2(R-30,row+44))
-    thread(row+98)
-    # The season is a string of twelve lanterns that ends at the sail.
-    row+=108.
-    text_at("Mùa biển  ·  Tuần %d/6"%(1+cycle.week%6),Vector2(L,row+14),21,PAPER,-1,0)
-    text_at("%d/12 vé"%mini(12,cycle.tickets),Vector2(R-84,row+14),21,Color("ffd88e"),1,0)
-    var track=R-L-110.
-    cord_line(L+8,L+8+track,row+52,9.)
-    for k in 12:
-        var at=Vector2(L+8+track*k/11.,row+52)
-        var lit=k<cycle.tickets or cycle.sail
-        if lit:draw_texture_rect(tex("glow"),Rect2(at-Vector2.ONE*26,Vector2.ONE*52),false,Color(1.,.75,.3,.6))
-        stamp("nail",at,25,Color(1.25,1.15,.95) if lit else Color(.34,.40,.46))
-    paint_art("sail1",Vector2(R-34,row+38),86,Trim.color_of(0,4) if cycle.sail else Color(.42,.36,.52))
+    fit("Mảnh thức tỉnh  ·  Săn vua, pháo đài và đại hải chiến",Vector2(L,row+118),R-L,20,Color("d6c8ab"),-1)
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
-    var at=solid_button(Rect2(L+104,foot,R-L-104,92),"gold","shop_order4")
-    bold("Ra khơi kiếm vé",at-Vector2(0,14),500,29,Color("4a2505"))
-    fit(cycle.SEA_LAWS[cycle.week%4]+"  ·  1 đến 3 vé mỗi chuyến",at+Vector2(0,20),500,20,Color("532a06"))
 
 # --- journal -------------------------------------------------------------------------
 func logbook(rows):
@@ -637,8 +614,8 @@ func logbook(rows):
     fleet_icon(entry.hull,Vector2(R-84,y+30),210,Color.WHITE,3)
     fit(entry.kit.replace("  /  ","  ·  "),Vector2(L,y+96),640,20,PAPER,-1)
     thread(y+124)
-    var names=["Thời gian","Tàu hạ","Kiện đồ","Lướt sát","Khép vòng","Bão pháo"]
-    var values=[time_label(entry.duration),entry.kills,entry.boxes,entry.grazes,entry.loops,entry.salvos]
+    var names=["Thời gian","Tàu hạ","Kiện đồ","Cú húc","Hạ một hơi","Bão pháo"]
+    var values=[time_label(entry.duration),entry.kills,entry.boxes,entry.get("rams",0),entry.get("streak",0),entry.salvos]
     for i in 6:
         var at=Vector2(c.x+(i%3-1)*216,y+162+int(i/3)*88)
         bold(str(values[i]),at,200,32,PAPER)
@@ -1140,7 +1117,7 @@ func _process(dt):
 func voyage_name():
     if r.kind=="day":return "Thử thách ngày"
     if r.kind=="deep":return "Biển Vô Tận  ·  Tầng %d"%r.get("floor",1)
-    if r.contract>=0:return ["Truy nã","Truy nã","Truy nã","Đại trùm tuần","Mùa biển"][r.contract]+"  ·  "+Coral.BOOK.SEAS[r.zone]
+    if r.contract>=0:return "Truy nã  ·  "+Coral.BOOK.SEAS[r.zone]
     if r.stop<0:return "Chơi tự do"
     var at="Ải %02d  ·  %s"%[r.stop+1,Coral.ROUTES[r.stop][0]]
     return Coral.GRADES[Coral.grade_of(r.kind)]+"  ·  "+at if r.kind in ["elite","night"] else at

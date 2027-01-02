@@ -91,7 +91,7 @@ func levels():
         g.fight(STEP)
         g.player.hp=int(g.player.max*.5)
         var before=g.player.hp
-        g.r.loot=[{"id":7,"p":g.player.p,"count":1,"dropped":g.r.time,"gun":0,"plans":4,"elite":false,"hold":0.,"rescue":true}]
+        g.r.loot=[{"id":7,"p":g.player.p,"count":1,"dropped":g.r.time,"gun":0,"plans":4,"rescue":true}]
         g.salvage(STEP)
         check(g.r.boxes==1,"the crate is taken on "+kind)
         check((g.player.hp>before)==(kind!="night"),"crates and the hull on %s: %d to %d"%[kind,before,g.player.hp])
@@ -291,6 +291,13 @@ func threat(p,t):
         if not shot.good and p.distance_to(shot.p+shot.v*(t-r.time))<1.4:bad+=5.
     return bad
 
+# The skill is the only thing a captain holds back: for a crowd, for a ruler close by, or for a hull that is going.
+func worth_it():
+    var near=0
+    for e in g.enemies:
+        if e.hp>0 and e.p.distance_to(g.player.p)<10.:near+=3 if e.boss else 1
+    return near>=3 or near>0 and g.player.hp<g.player.max*.35
+
 func helm():
     var me=g.player
     var quarry=null
@@ -298,8 +305,9 @@ func helm():
         if e.hp>0 and (quarry==null or (e.boss and not quarry.boss) or e.boss==quarry.boss and e.p.distance_to(me.p)<quarry.p.distance_to(me.p)):quarry=e
     var want=me.dir
     var box=null
+    # Crates no longer make the guns stronger, and on Nightmare they mend nothing: only what lies on the way is worth fetching.
     for b in g.r.loot:
-        if b.p.distance_to(me.p)<11. and (box==null or b.p.distance_to(me.p)<box.p.distance_to(me.p)):box=b
+        if b.p.distance_to(me.p)<(5. if g.r.kind=="night" else 11.) and (box==null or b.p.distance_to(me.p)<box.p.distance_to(me.p)):box=b
     if box!=null and not g.r.boss:want=(box.p-me.p).angle()
     elif quarry!=null:
         var away=me.p-quarry.p
@@ -329,10 +337,10 @@ func proof(stop,hull,kind="night"):
     port.hull=hull
     port.tiers[hull]=5
     port.levels[hull]=80
-    port.kits[hull]=[0,3,10]
+    # The mirror sends a shell back every four seconds: what hard turns and close shaves used to do for a careful captain.
+    port.kits[hull]=[0,3,4]
     port.extra[hull]=[0,1,0,3,1,1,1,9]
     port.grade.fill(3)
-    port.arrow=2
     port.arrow_grade=3
     port.prints.fill(0)
     # The free captain, who adds a tenth to the hull, and a weapon awakened by the weekly hunt.
@@ -345,7 +353,7 @@ func proof(stop,hull,kind="night"):
     var low=1.
     for i in int(560./STEP):
         if i%3==0:g.steer=screen(helm())
-        if g.can_salvo():g.unleash()
+        if g.can_salvo() and worth_it():g.unleash()
         g.clock+=STEP
         g.fight(STEP)
         g.age_effects(STEP)

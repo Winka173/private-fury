@@ -84,34 +84,35 @@ func run():
     var cycle=port.cycle
     ui.sheet="orders"
     await snap("orders")
-    for i in 5:
+    for i in 3:
         g.sail(false,-1,"order%d"%i)
         check(g.r.contract==i and g.r.stop==cycle.level(i),"assignment")
-        if i<3:
-            g.finish(true)
-            check(cycle.allowed(i),"missed objective")
-            g.home()
-            g.sail(false,-1,"order%d"%i)
+        g.finish(true)
+        check(cycle.allowed(i),"missed objective")
+        g.home()
+        g.sail(false,-1,"order%d"%i)
         var before=port.prints[cycle.gun(i)]
         g.r.kills=18
-        g.r.grazes=10
+        g.r.salvos=4
         g.r.boxes=12
         g.finish(true)
-        if i<3:check(port.prints[cycle.gun(i)]==before+24,"blueprints")
+        check(port.prints[cycle.gun(i)]==before+24,"blueprints")
         g.home()
-        if i<4:
-            g.sail(false,-1,"order%d"%i)
-            check(g.mode=="home" and not cycle.allowed(i),"double claim")
-    check(cycle.claims==7 and cycle.shards==3,"raid rewards")
+        g.sail(false,-1,"order%d"%i)
+        check(g.mode=="home" and not cycle.allowed(i),"double claim")
+    check(cycle.claims==7,"bounties taken")
+    for kind in ["order3","order4"]:
+        g.sail(false,-1,kind)
+        check(g.mode=="home","no weekly ruler and no season: "+kind)
+    cycle.shards=3
     check(cycle.enhance(0) and not cycle.enhance(0) and cycle.shards==0,"awaken")
-    for i in 3:
-        g.sail(false,-1,"order4")
-        check(g.r.awake==1,"awake in fight")
-        g.r.grazes=10
-        g.r.boxes=12
-        g.finish(true)
-        g.home()
-    check(cycle.sail and cycle.tickets==12,"season")
+    cycle.claims=0
+    g.sail(false,-1,"order0")
+    check(g.r.awake==1,"awake in fight")
+    g.finish(false)
+    g.home()
+    cycle.claims=7
+    cycle.sail=true
     world.daily_wins=6
     g.sail(false,-1,"day")
     check(g.r.awake==0,"daily neutral")
@@ -122,12 +123,10 @@ func run():
     port.save()
     port.path=""
     old.restore()
-    check(old.cycle.sail and old.cycle.claims==7 and old.cycle.tickets==12 and old.cycle.awoken==1 and not old.cycle.allowed(3),"saved calendar")
+    check(old.cycle.sail and old.cycle.claims==7 and old.cycle.awoken==1 and old.has_trim(0,4),"saved calendar")
     DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
     cycle.roll(cycle.day+1)
     check(cycle.claims==0,"new day")
-    cycle.roll(cycle.day+42)
-    check(cycle.tickets==0 and cycle.sail and cycle.allowed(3),"new season")
     print("EXTRAS failed ",failed)
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
     await create_timer(.35).timeout

@@ -40,7 +40,7 @@ func run():
         g.home()
         port.hull=(row[1]*3+7)%g.Dock.HULLS.size()
         port.coral.shift=row[1] if kind=="day" else 0
-        if kind=="demo":g.sea_test={"hull":row[1],"tier":0,"sheet":"fleet","slot":0,"index":0,"gun":0,"barrel":0,"priority":0}
+        if kind=="demo":g.sea_test={"hull":row[1],"tier":0,"sheet":"fleet","slot":0,"index":0,"gun":0}
         g.sail(false,-1,kind)
         if g.mode!="play":
             check(kind.begins_with("order"),kind+" did not start")

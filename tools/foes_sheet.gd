@@ -39,7 +39,6 @@ func run():
     g.r.zones.clear()
     g.r.loot.clear()
     g.r.next_wave=INF
-    g.r.stream_at=INF
     g.r.sea_at=INF
     g.r.prize_at=INF
     g.r.calm=-99.

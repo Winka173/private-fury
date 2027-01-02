@@ -112,8 +112,6 @@ func strength_bar():
 func line_signs(screen):
     var me=g.player.p
     var w=r.get("armada",{})
-    var take=null
-    var near=9.
     for e in g.enemies:
         if e.hp<=0 or e.has("yielded"):continue
         var away=e.p.distance_to(me)
@@ -123,10 +121,6 @@ func line_signs(screen):
             elif screen.has_point(pt) and g.boss_age>2.6:chief_sign(pt)
             continue
         if not screen.has_point(pt):continue
-        if g.can_board(e) and away<near:
-            near=away
-            take=e
-            continue
         if away<8.5 and e.hp<e.max:
             life_bar(Rect2(pt-Vector2(31,5),Vector2(62,11)),e.hp/float(e.max),RED,str(e.id))
         else:
@@ -149,7 +143,6 @@ func line_signs(screen):
     for k in 2:
         var s=1. if k else 1.34
         draw_colored_polygon(PackedVector2Array([top+Vector2(-17,-13)*s,top+Vector2(0,-6)*s,top+Vector2(17,-13)*s,top+Vector2(0,13)*s]),Color("ffd75e") if k else Color(.02,.06,.09,.9))
-    return take
 
 func help_sign(pt,share):
     var beat=0. if calm() else .5+.5*sin(g.clock*8.)

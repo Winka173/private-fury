@@ -409,17 +409,6 @@ func muzzle(g,fx,p):
             for k in [-1.,1.]:dart(p,(axis*.35+side*k).normalized(),.17,1.1,.13,FLARE,hot)
             for k in few(5):puff(Vector3(p.x,.30,p.z)+axis*(.5+.4*k),axis*2.2+side*r(-.5,.5),.14,.36,.75,PALE,.6,.1,3.,.03*k)
         5:
-            # The swordfish leaves with a splash and a cheer of bubbles, there is no powder in it.
-            light(p+axis*.3,1.3,.12,Color("9fe8ff"),.8)
-            for k in few(9):dart(p,(axis*r(2.5,5.)+side*r(-1.2,1.2)+Vector3.UP*r(1.,3.4)),.09,.34,r(.4,.65),SOLID,Color("c9f4ff").darkened(r(0.,.16)),1.,-9.)
-            for k in few(3):puff(p+axis*.3,axis*1.6+Vector3.UP*.5,.14,.4,.7,Color("e6fbff"),.6,-.4,2.4)
-        6:
-            # Bubble gun: a soft pop, a ring of small bubbles, no smoke.
-            light(p+axis*.4,1.5,.16,Color("8ff0e6"),.8)
-            for k in few(9):
-                var a=axis*r(1.4,3.4)+side*r(-1.,1.)+Vector3.UP*r(.2,1.3)
-                lump_at(p,a,.05,r(.09,.19),r(.5,.9),SOLID,[Color("b8fff2"),Color("d6eaff"),Color("ffd6f2")][k%3],1.,.9,2.6)
-        7:
             # The great gun: fire forward, fire out of both sides, and a wall of smoke that hides the rail.
             light(p+axis*.9,5.4,.20,hot,1.)
             light(p+axis*.5,3.4,.12,Color("ffe9a8"),1.,STAR)

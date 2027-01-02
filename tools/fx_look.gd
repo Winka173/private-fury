@@ -18,8 +18,7 @@ func step(n,steer=Vector2.ZERO,draw_each=1,dt=DT):
         g.steer=steer if steer is Vector2 else steer.call()
         g.player.hp=g.player.max
         if quiet:
-            for k in ["next_wave","prize_at","sea_at","stream_at","mine_at","zones_next"]:g.r[k]=INF
-            g.r.call_index=99
+            for k in ["next_wave","prize_at","sea_at","mine_at","zones_next"]:g.r[k]=INF
             g.r.calm=-1e9
         g._process(dt)
         if g.mode in ["result","home"]:return
@@ -100,15 +99,14 @@ func still(p,role=0,hp=9000):
     return e
 
 func gun_case():
-    for gun in numbers("GUNS",range(8)):
+    for gun in numbers("GUNS",range(6)):
         calm_sea(3)
         g.r.units=[gun,gun]
         g.r.cool=[0.,9.]
         g.r.period=[1.,1.]
-        g.r.boost=[0,0]
         g.r.grades.fill(2)
         var e=still(Vector2(-4.4,-.6),1)
-        await strip("gun%d"%gun,func():return g.player.p+Vector2(-2.2,-.2),[.03,.1,.2,.4,.6,.8,1.1] if gun!=7 else [1.05,1.12,1.2,1.35,1.6,2.1,2.7],Vector2i(800,700),.5,Vector2(0.,-1.))
+        await strip("gun%d"%gun,func():return g.player.p+Vector2(-2.2,-.2),[.03,.1,.2,.4,.6,.8,1.1] if gun!=5 else [1.05,1.12,1.2,1.35,1.6,2.1,2.7],Vector2i(800,700),.5,Vector2(0.,-1.))
 
 func burst_case():
     for row in [["burst",.0],["blast",0.],["wreck",0.]]:
@@ -157,12 +155,6 @@ func sign_case():
         await step(4)
         g.worn(row[0],g.player.p+Vector2(3.4,-2.5),1.,row[1])
         await strip("sign_"+row[0],g.player.p+Vector2(3.4,-2.5),[.06,.2,.45,.8],Vector2i(500,500),1.)
-    # A bubble with a ship in it
-    calm_sea(3)
-    var e=still(Vector2(4.5,-2.),0)
-    g.arms.box(g)
-    g.arms.enfold(g,e,10.,e.p,Vector2.RIGHT)
-    await strip("bubble",func():return e.p,[.3,.7,1.2,1.7],Vector2i(600,600),1.6)
     # The name of a salvo against whatever else is said
     depart(3,5,4)
     empty_sea()
@@ -204,8 +196,7 @@ func lair(z):
     g.ui.signs.learned=(1<<30)-1
     g.r.time=239.9
     empty_sea()
-    for k in ["prize_at","next_wave","sea_at","stream_at"]:g.r[k]=INF
-    g.r.call_index=99
+    for k in ["prize_at","next_wave","sea_at"]:g.r[k]=INF
     g.r.units=[]
     g.r.uniques=[]
     for i in 90:
@@ -300,13 +291,10 @@ func sea_case():
         g.r.zones[-1].star=true
     await strip("star",g.player.p+Vector2(0.,-5.),[.8,.95,1.1,1.25,1.4,1.55,1.9],Vector2i(1100,1100),.5,Vector2(0.,-.1))
     calm_sea(44)
-    g.r.calls=[{"id":"vent","p":g.player.p+Vector2(4.5,-3.),"born":g.r.time-5.,"until":g.r.time+20.,"next":g.r.time+.4,"got":0.,"act":"vent","seen":true}]
-    await strip("vent",g.player.p+Vector2(4.5,-3.),[.4,1.2,1.9,2.1,2.4,3.],Vector2i(800,800),.5,Vector2(0.,-.1))
-    calm_sea(44)
     for i in 3:g.kings.field(g,g.player.p+Vector2(3.+3.*i,-3.+.8*i),1.35,"fire",4.,0.)
     await strip("burning",g.player.p+Vector2(5.,-2.5),[.3,.8,1.4,2.2,3.4],Vector2i(900,700),.5,Vector2(0.,-.1))
     calm_sea(3)
-    for i in 2:g.r.loot.append({"id":7,"p":g.player.p+Vector2(-2.+4.*i,-5.),"count":1,"dropped":g.r.time-2.,"gun":0,"plans":1,"elite":false,"hold":0.,"sea":i==1})
+    for i in 2:g.r.loot.append({"id":7,"p":g.player.p+Vector2(-2.+4.*i,-5.),"count":1,"dropped":g.r.time-2.,"gun":0,"plans":1,"sea":i==1})
     await strip("crate",g.player.p+Vector2(0.,-5.),[.3,.8,1.4,2.,2.6],Vector2i(700,500),.5,Vector2(0.,-.05))
 
 func run():

@@ -9,6 +9,7 @@ const OIL=Color("2a2024")
 const VENOM=[Color("9be04a"),Color("6fbf3a"),Color("c6f06a")]
 const INK=Color("3a2060")
 var pyre
+var shapes=preload("res://fury/shapes.gd").new()
 var list=[]
 var seats=[]
 
@@ -296,13 +297,8 @@ func bite(_g,_fx,p):
 func wisp(g,fx,p):
     for k in pyre.few(8):pyre.puff(p+pyre.way(.5),pyre.way(.5,1.5),.14,.36,1.3,Color("a8ffd8"),.55,.3,1.4,k*.05)
     pyre.light(p+Vector3.UP*.8,2.6,.8,Color("7dffc4"),.9)
-func scale(g,fx,p):
-    for k in 7:
-        var a=k*TAU/7.
-        pyre.dart(p+Vector3(cos(a)*1.1,.2,sin(a)*1.1),Vector3(0.,2.6,0.),.34,.62,.9,pyre.SOLID,Color("4fd8b8"),1.,-.8,.8,k*.04)
-    pyre.light(p+Vector3.UP,2.6,.3,Color("7ff0d0"),.9,pyre.STAR)
 
-# ---- the salvos. The nine shells are the same for all; this is the gesture of the hull that throws them.
+# ---- the skills: the gesture of the ship whose button was pressed.
 
 func salvo(g,id):
     var p=g.to3(g.player.p,1.)
@@ -590,7 +586,7 @@ func prize(g,c,id):
     var rock=sin(g.clock*1.9+c.p.x)
     var lift=.09*sin(g.clock*2.+c.p.y)
     if beast:
-        var t=g.tidings
+        var t=shapes
         t.put(g,"clam%d"%id,"shell",c.p,.78,.10+lift,PI*.5)
         var lid=t.put(g,"clamlid%d"%id,"lid",c.p-Vector2(0.,.60),.78,.16+lift,PI*.5)
         lid.rotation.z=.95+.12*rock
@@ -611,9 +607,7 @@ func prize(g,c,id):
         pyre.light(g.to3(c.p,.95+lift)+Vector3(pyre.r(-.4,.4),0.,.2),1.25,.42,Color("ffeeb0") if not beast else Color("ffe3f6"),1.,pyre.STAR)
         g.surface.stamp(c.p,Vector2.RIGHT,1.7,1.5,2.,.34)
 
-# ---- a crack in the sea bed: glowing mouths, smoke, water that boils round them
-
-var vent_mesh=null
+# Glowing stone, for the rocks that fly.
 var rock_skin=null
 func rock():
     if rock_skin==null:
@@ -621,62 +615,6 @@ func rock():
         rock_skin.shader=preload("res://pyre_rock.gdshader")
     rock_skin.set_shader_parameter("clock",pyre.clock)
     return rock_skin
-const MOUTHS=[[0.,0.,1.45,1.05],[1.5,.5,.95,.78],[-1.35,.75,.80,.72],[-.55,-1.25,.62,.58],[1.05,-1.05,.45,.5]]
-func vents():
-    if vent_mesh:return vent_mesh
-    var st=SurfaceTool.new()
-    st.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var d=RandomNumberGenerator.new()
-    d.seed=11
-    for m in MOUTHS:
-        var c=Vector3(m[0],0.,m[1])
-        var n=8
-        var rings=[]
-        for h in [[-.5,1.25],[.28,.95],[.62,.66],[1.,.44]]:
-            var ring=[]
-            for i in n:
-                var a=(i+.5*(rings.size()%2))*TAU/n
-                ring.append(c+Vector3(cos(a),0.,sin(a))*m[3]*h[1]*d.randf_range(.80,1.18)+Vector3.UP*m[2]*(h[0]+d.randf_range(-.06,.06)))
-            rings.append(ring)
-        var face=func(a,b,e,hot):
-            var q=(e-a).cross(b-a).normalized()
-            if q.dot((a+b+e)/3.-c-Vector3.UP*m[2]*.2)<0. and not hot:
-                q=-q
-                var s=b
-                b=e
-                e=s
-            for v in [a,b,e]:
-                st.set_color(Color(1.,0.,0.) if hot else Color(0.,clampf(v.y/m[2],0.,1.),0.))
-                st.set_normal(q)
-                st.add_vertex(v)
-        for k in 3:
-            for i in n:
-                var j=(i+1)%n
-                face.call(rings[k][i],rings[k][j],rings[k+1][i],false)
-                face.call(rings[k][j],rings[k+1][j],rings[k+1][i],false)
-        # The mouth: a glowing bowl just under the rim.
-        var deep=c+Vector3.UP*m[2]*.82
-        for i in n:
-            var a=rings[3][i].lerp(deep,.12)
-            var b=rings[3][(i+1)%n].lerp(deep,.12)
-            face.call(a,deep,b,true)
-    vent_mesh=st.commit()
-    return vent_mesh
-func vent(g,c,key):
-    var node=g.kings.stand(g,key,"craft_reef4",c.p,1.1,-.05,.4)
-    if node.mesh!=vents():node.mesh=vents()
-    node.material_override=rock()
-    if pyre.clock<c.get("fume",0.) and c.get("fume",0.)-pyre.clock<1.:return
-    c.fume=pyre.clock+(.10 if pyre.tier>0 else .22)
-    c.turn=c.get("turn",0)+1
-    var m=MOUTHS[c.turn%MOUTHS.size()]
-    var at=g.to3(c.p+Vector2(m[0],m[1]).rotated(.4)*1.1,m[2]*1.1)
-    pyre.puff(at,Vector3(pyre.r(-.2,.2),pyre.r(1.2,1.9),0.),.14*m[3]+.06,.62*m[3]+.1,pyre.r(1.4,2.),pyre.DARK.lightened(pyre.r(0.,.2)),.62,.25,.8,0.,pyre.SOOT)
-    if c.turn%2==0:pyre.dart(at,pyre.way(.9,pyre.r(2.,3.6)),.05,.24,.7,pyre.SPARK,Color("ff8a2a"),1.,-5.)
-    if c.turn%9==0:pyre.light(g.to3(c.p,.07),6.,1.3,Color("ff6a1e"),.45,pyre.POOL,0.,Vector3.ZERO,0.,0.,1.1)
-    var a=pyre.dice.randf()*TAU
-    var w=g.to3(c.p+Vector2.from_angle(a)*pyre.r(1.5,2.5),.02)
-    pyre.lump_at(w,Vector3.UP*.35,.05,pyre.r(.10,.2),pyre.r(.4,.7),pyre.SOLID,Color("e8f4f2"),.9,0.,1.)
 
 # ---- deaths (see farewell.gd): what happens round the body
 

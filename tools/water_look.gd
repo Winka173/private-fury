@@ -34,8 +34,6 @@ func depart(stop,hull=15):
     g.rng.seed=77
     g.r.start=true
     g.r.time=34.
-    g.r.call_index=99
-    g.r.stream_at=INF
     ui.signs.learned=0xfffffff
     for i in 4:g.fight(.05)
     g.enemies.clear()
@@ -191,7 +189,7 @@ func stage(word):
         "lock":
             depart(34)
             bare()
-            g.tidings.launch(g,"icelock",g.player.p+Vector2(1.5,-6.))
+            for i in 6:g.kings.field(g,g.player.p+Vector2(1.5,-6.)+Vector2.from_angle(i*TAU/6.)*2.7,.95,"floe",28.)
             await film(word,[1.,2.,3.,4.],Vector2(.05,-.3))
         "froze":
             depart(34)

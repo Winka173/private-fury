@@ -31,7 +31,6 @@ func ruler_at(stop,act):
     g.sail(false,stop)
     g.r.start=true
     g.r.time=34.
-    g.r.call_index=99
     ui.signs.learned=0xfffffff
     for i in 4:g.fight(.05)
     g.enemies.clear()
@@ -106,7 +105,6 @@ func run():
             g.sail(false,stop)
             g.r.start=true
             g.r.time=34.
-            g.r.call_index=99
             for i in 4:g.fight(.05)
             g.enemies.clear()
             for k in 7:g.deploy([0,1,4,0,2,1,0][k],g.player.p+Vector2(-5.5+1.9*k,-7.5+4.5*(k%2)))

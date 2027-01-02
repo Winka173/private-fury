@@ -39,19 +39,14 @@ func begin(g,list):
     r.limit=INF
     r.fierce=FIERCE[int(list.size()>SHORT)]
     settle_sea(g)
-    r.boost.fill(1)
 
 func settle_sea(g):
     var r=g.r
     var h=r.rulers
     r.level_foe=level(h.list.size(),h.at)
     r.prize_at=INF
-    r.stream_at=INF
     r.next_wave=INF
-    r.call_index=99
     r.sea_at=INF
-    r.fork=[]
-    r.erase("stream")
     r.fog=false
     g.enemies.clear()
 
@@ -107,7 +102,7 @@ func move_on(g):
     g.kings.drop_body()
     g.stop_index=g.Coral.lair(h.list[h.at])
     r.stop=g.stop_index
-    for key in ["sea","way_out","beacon","mines_laid","shafts","extra","stream","sweep","blaze","wares","surge","shades","pieces","eclipse"]:r.erase(key)
+    for key in ["sea","way_out","beacon","mines_laid","shafts","extra","sweep","blaze","wares","surge","shades","pieces","eclipse"]:r.erase(key)
     for key in ["zones","hazards","mines","loot","links","barrage","signals"]:r[key].clear()
     r.extra_vortex=null
     r.boats=r.boats.filter(func(b):return b.get("behavior","")=="wing")
@@ -129,7 +124,7 @@ func move_on(g):
     g.boss_age=99.
     h.came=r.time+COMING
     # Two crates ahead: the guns grow a little from ruler to ruler.
-    for i in 2:r.loot.append({"id":7,"p":g.constrain(me.p+Vector2(i*3.6-1.8,-7.-2.*i),1.45),"count":1,"dropped":r.time,"gun":(h.at+i)%4,"plans":1,"elite":false,"hold":0.})
+    for i in 2:r.loot.append({"id":7,"p":g.constrain(me.p+Vector2(i*3.6-1.8,-7.-2.*i),1.45),"count":1,"dropped":r.time,"gun":(h.at+i)%4,"plans":1})
     g.visuals(0.)
 
 # Rewards beyond the gold and plans picked up on the way.

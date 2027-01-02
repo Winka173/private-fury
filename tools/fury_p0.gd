@@ -57,22 +57,17 @@ func run():
     check(g.r.start,"start on drag")
     g.ui.contact(1,Vector2(200,710),false)
     check(g.steer==Vector2.ZERO,"release")
-    g.gain_charge(100.)
-    check(g.r.charge==0,"normal damage does not charge")
-    g.gain_charge(9.,"graze")
-    g.gain_charge(25.,"loop")
-    check(g.r.charge==34.,"maneuver charge")
+    check(g.r.charge<8.,"only time has charged")
     var e=g.enemies.front()
     g.hit(e,999.)
     g.player.p=e.p
     g.salvage(.1)
-    check(g.r.boxes==1 and g.r.boost.max()==2,"first pickup Wood")
+    check(g.r.boxes==1 and g.r.charge>8.,"first crate, and the sinking charged")
     var elite=g.spawn(8,g.player.p)
     g.hit(elite,999.)
-    g.salvage(.6)
-    check(g.r.boxes==1,"elite hold")
-    g.salvage(.45)
-    check(g.r.boxes==2 and elite.manifest in g.r.kit.slice(0,2),"elite swap")
+    var fitted=g.r.units.duplicate()
+    g.salvage(.05)
+    check(g.r.boxes==2 and g.r.units==fitted and g.r.blue.reduce(func(a,b):return a+b)==6,"a picked ship's crate holds more plans and swaps no gun")
     var journal=g.dock.journal
     journal.sample(1000)
     journal.sample(31000)
@@ -81,7 +76,7 @@ func run():
     g.finish(true)
     var last=journal.entries.back()
     check(journal.entries.size()==1 and last.result==0 and last.peak==150 and last.p95==150 and last.slow==1,"journal captures wall frames and one loss")
-    check(g.dock.gold==6 and g.dock.voyages==1 and g.dock.prints.reduce(func(a,b):return a+b)==2,"loss banks prints once")
+    check(g.dock.gold==6 and g.dock.voyages==1 and g.dock.prints.reduce(func(a,b):return a+b)==6,"loss banks prints once")
     g.home()
     for challenge in [false,true]:
         g.dock.hull=int(challenge)
@@ -92,11 +87,9 @@ func run():
             g.steer=Vector2.from_angle(.7*g.r.time)
             g.clock+=.1
             g.age_effects(.1)
-            if g.r.fork:g.player.p=g.r.fork[1]
             g.fight(.1)
             if g.mode!="play":break
             if k==139 and not challenge:await snap("sea")
-            if g.r.fork and not challenge:await snap("fork")
             if g.r.boss:
                 if not saw_king:
                     saw_king=true
@@ -104,11 +97,11 @@ func run():
                 for enemy in g.enemies:
                     if enemy.boss:g.hit(enemy,4.)
         print("trial ",challenge," ",g.mode," ",g.r.time," hp ",g.player.hp," kills ",g.r.kills," boxes ",g.r.boxes)
-        check(g.mode=="result" and g.r.get("won",false) and g.r.stage==2+int(challenge) and g.r.rough and saw_king==challenge,"voyage "+str(challenge))
+        check(g.mode=="result" and g.r.get("won",false) and g.r.stage==2+int(challenge) and saw_king==challenge,"voyage "+str(challenge))
         if not challenge:await snap("results")
         g.home()
     check(journal.entries[0].next==2 and journal.entries.back().next==0,"via port and no replay yet")
-    check(journal.entries.back().boss==240 and "Dữ" in journal.entries.back().path,"king and fork history")
+    check(journal.entries.back().boss==240,"king history")
     g.ui.select_item("journal")
     await snap("journal")
     g.ui.select_item("older")
@@ -133,27 +126,26 @@ func run():
     check(loaded.journal.entries.size()==3 and loaded.journal.entries.back().boss==240 and loaded.journal.entries.front().peak==150,"saved timings survive from first to last voyage")
     DirAccess.remove_absolute(ProjectSettings.globalize_path(shared.path))
     g.sail(true)
-    for i in 3:g.gain_charge(9.,"graze")
+    g.skills.fly(g,2.)
     g.visuals(.02)
     check(g.buff("aloft"),"Eagle flight")
     g.r.start=true
     for i in 2:
         g.ui.contact(1,Vector2(307,885),true)
         g.ui.contact(1,Vector2(307,885),false)
-    check(not g.buff("sail_cd"),"double tap no longer works the sails")
     for key in ["dodge","hurt","shield"]:g.r.timer.erase(key)
     var before=g.player.hp
     g.damage(5.)
-    check(g.buff("sail_cd") and g.buff("dodge") and g.player.hp<before,"sails slip away after a hit")
-    g.gain_charge(100.,"loop")
+    check(not g.buff("dodge") and g.player.hp<before,"a hit is a hit")
+    g.gain_charge(100.)
     var center=Vector2(g.ui.bounds.x-112,g.ui.bounds.y-137)
     g.ui.buttons=[[Rect2(center-Vector2.ONE*78,Vector2.ONE*156),"blast"]]
     g.ui.contact(1,center,true)
     g.ui.motion(1,center-Vector2(60,55))
-    check(g.steer.length()>.6 and not g.r.barrage,"drag through charged button")
+    check(g.steer.length()>.6 and not g.r.salvos,"drag through charged button")
     g.ui.contact(2,center,true)
     g.ui.contact(2,center,false)
-    check(g.r.barrage.size()==9 and g.r.charge==0 and g.ui.drag_id==1,"second finger fires without interrupting steer")
+    check(g.r.salvos==1 and g.buff("aloft") and g.r.charge==0 and g.ui.drag_id==1,"second finger fires without interrupting steer")
     g.ui.contact(1,center,false)
     g.action("back")
     check(g.mode=="pause","pause")
@@ -164,9 +156,9 @@ func run():
     check(journal.entries.back().result==2 and g.dock.voyages==3,"abandon with no reward")
     g.sail(false)
     g.r.time=90.
-    g.choose_passage()
+    g.next_leg()
+    check(g.r.stage==2 and g.r.prize_at==116.,"one course, and the second leg brings its event")
     g.finish(true)
-    check(journal.entries.back().path=="Tự vào luồng êm","timeout distinct from deliberate choice")
     g.ui.select_item("again")
     check(journal.entries.back().next==1,"direct replay")
     for i in 11:journal.record(g,2)
@@ -183,7 +175,7 @@ func run():
             if g.can_salvo():g.unleash()
             g.fight(.1)
             if g.mode!="play":break
-        print("unassisted hull=",hull," time=",g.r.time," won=",g.r.won," hp=",g.player.hp," kills=",g.r.kills," boxes=",g.r.boxes," loops=",g.r.loops," grazes=",g.r.grazes)
+        print("unassisted hull=",hull," time=",g.r.time," won=",g.r.won," hp=",g.player.hp," kills=",g.r.kills," boxes=",g.r.boxes," barrages=",g.r.salvos)
         g.home()
     await coral_tests()
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
@@ -299,9 +291,9 @@ func coral_tests():
         g.hit(king,king.max*.04,-1,king.p,Vector2.DOWN)
     g.shots.clear()
     check(g.kings.act_of(king)==3 and g.r.broken==2 and g.r.loot.size()==2 and king.hp>0,"two thirds gone: the last act")
-    g.r.loops=5
+    g.r.rams=5
     g.r.treasures=3
-    g.r.grazes=20
+    g.r.salvos=10
     g.finish(true)
     check(story.diamonds==5 and story.cleared==10 and story.owns(3) and story.owns(4) and story.owns(5),"feat unlocks and no duplicate first clear")
     g.home()
@@ -338,9 +330,9 @@ func coral_tests():
                 g.guns(.05)
                 check(g.r.mines.size()==5,"mother mine scatters five charges")
             4:
-                g.fire(g.player.p+Vector2(-.8,1.54),Vector2.RIGHT,false,17.,-1,6.)
-                g.projectiles(.1)
-                check(g.shots.size()==1 and g.shots[0].good and g.shots[0].v.x<0 and g.r.grazes==1,"mirror converts incoming shell")
+                g.fire(g.player.p+Vector2(-3.,0.),Vector2.RIGHT,false,17.,-1,6.)
+                for k in 8:g.projectiles(.05)
+                check(g.shots.size()==1 and g.shots[0].good and g.shots[0].v.x<0 and g.player.hp==g.player.max,"mirror converts incoming shell")
             5:
                 target.hp=20
                 g.hostile(target,.05)

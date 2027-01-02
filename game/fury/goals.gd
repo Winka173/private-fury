@@ -32,24 +32,24 @@ const DEEDS=[
 	["heavy","ic_yard","Hạm đội gỗ lim","Có %s con tàu từ bậc III trở lên","heavy",[3, 10],[4, 8],20],
 	["level","ic_up","Thuyền trưởng lão luyện","Đưa một con tàu lên cấp %s","level",[20, 50, 80],[2, 4, 8],20],
 	["grades","gun0","Lò đúc đỏ lửa","Nâng phẩm súng %s lần","grades",[2, 6, 12],[2, 4, 8],20],
-	["arrows","arrow1","Mắt cung thủ","Nâng phẩm tên %s lần","arrows",[2, 3],[2, 4],10],
+	["arrows","arrow0","Mắt cung thủ","Nâng phẩm tên %s lần","arrows",[2, 3],[2, 4],10],
 	["uniques","unique2","Kho đồ lạ","Có %s vũ khí độc nhất","uniques",[5, 10, 15],[3, 5, 10],25],
 	["awake","shard","Sao thức giấc","Thức tỉnh %s vũ khí độc nhất","awake",[1, 4, 10],[3, 5, 8],20],
 	["crew","cap1","Một bàn rượu, năm ghế","Có %s thuyền trưởng trong cảng","crew",[2, 5],[3, 6],15],
 	["sails","sail1","Tủ buồm","Có %s cánh buồm","sails",[3, 6, 10],[2, 4, 8],15],
-	["graze","ic_dodge","Sượt tóc gáy","Lướt sát %s viên đạn","grazes",[50, 500, 3000],[2, 4, 8],20],
-	["graze_run","unique4","Múa giữa làn đạn","Lướt sát %s viên đạn trong một chuyến","graze_max",[15, 40],[3, 6],15],
-	["loops","ic_loop","Thòng lọng","Khép %s vòng","loops",[20, 150, 600],[2, 4, 8],20],
-	["loop_run","unique3","Một mẻ lưới","Hạ %s tàu trong một vòng","loop_max",[3, 5],[3, 6],15],
+	["elites","foe7","Gà chọi hạng nặng","Hạ %s tàu tinh nhuệ","elites",[10, 60, 250],[2, 4, 8],20],
+	["salvo_run","gun2","Một trận, trăm tiếng nổ","Tung %s Bão pháo trong một chuyến","salvo_max",[6, 10],[3, 6],15],
+	["crushed","hull2","Mũi cứng hơn sườn","Húc chìm %s tàu","crushed",[10, 100, 400],[2, 4, 8],20],
+	["streak","unique3","Một mẻ lưới","Hạ %s tàu trong một hơi","streak_max",[5, 8],[3, 6],15],
 	["salvos","ic_storm","Trời sập","Tung Bão pháo %s lần","salvos",[20, 150, 600],[2, 4, 6],20],
-	["boards","scroll","Lên boong","Cướp %s tàu kiệt sức","boarded",[10, 100, 400],[2, 4, 6],20],
+	["convoys","chest0","Hàng về bến khác","Hạ %s tàu buôn","convoys",[5, 30, 120],[2, 4, 6],20],
 	["rams","ram","Mũi sắt","Húc %s lần bằng mũi tàu","rams",[20, 200, 1000],[2, 4, 6],20],
 	["boxes","ic_crate","Vớt của trời","Nhặt %s kiện đồ","boxes",[50, 500, 2500],[2, 4, 6],20],
-	["calls","buoy","Nghe tiếng biển gọi","Làm xong %s lời mời trên biển","calls",[10, 60, 200],[2, 4, 6],20],
+	["foebook","ic_journal","Biết người biết ta","Ghi %s kẻ địch vào Sổ sưu tầm","foebook",[8, 18, 28],[2, 4, 6],20],
 	["treasures","chest0","Đuổi theo ánh vàng","Hạ %s tàu kho báu","treasures",[3, 20, 80],[2, 4, 6],20],
 	["chains","mine","Pháo hoa cướp biển","Cho nổ dây chuyền cả kho thuốc súng, %s lần","chains",[2, 10],[3, 5],10],
 	["intact","unique14","Sơn còn mới","Về đích với thân tàu gần như nguyên vẹn, %s lần","intact",[3, 15, 60],[2, 3, 5],15],
-	["rough","unique6","Thích sóng lớn","Chọn luồng dữ %s lần","rough",[10, 50, 150],[2, 4, 6],15],
+	["openings","unique6","Chớp thời cơ","Khiến trùm sơ hở %s lần","openings",[20, 100, 300],[2, 4, 6],15],
 	["daily","ic_daily","Hoa tiêu chăm chỉ","Thắng Thử thách ngày trong %s ngày","daywins",[3, 10, 30],[3, 5, 10],25],
 	["day_score","ic_voyages","Số đẹp trên bảng","Đạt %s điểm trong một Thử thách ngày","day_best",[11000, 12000],[3, 6],15],
 	["rush","ic_wanted","Một hơi năm vua","Hạ %s trùm trong Săn vua liên tiếp","rush",[5, 30, 120],[2, 4, 6],5],
@@ -61,8 +61,8 @@ const DEEDS=[
 	["rescues","buoy","Không bỏ ai lại","Cứu %s tàu bạn đang cháy","rescues",[10, 100],[2, 4],5],
 	["deep","ic_deep","Không thấy đáy","Vượt %s tầng Biển Vô Tận","depth",[5, 10, 20],[3, 5, 10],30],
 	["orders","ic_cross","Thợ săn tiền thưởng","Hoàn thành %s lệnh truy nã","orders",[3, 20, 60],[2, 4, 8],20],
-	["weekly","ic_settings","Hẹn nhau thứ Hai","Hạ đại trùm tuần %s lần","weekly",[2, 5, 12],[3, 5, 8],20],
-	["tickets","ic_ticket","Vé mùa đầy túi","Kiếm %s vé mùa","tickets",[12, 60],[3, 6],15],
+	["hard_kings","boss9","Vua cũng đổ mồ hôi","Hạ %s trùm ở độ khó Tinh anh trở lên","hard_kings",[2, 8, 20],[3, 5, 8],20],
+	["plans","scroll","Nhà sưu tầm bản vẽ","Mang về %s bản vẽ","plans",[300, 3000],[3, 6],15],
 	["gifts","gem","Khách quen của bến","Nhận quà điểm danh %s ngày","gifts",[7, 30, 100],[3, 5, 8],15],
 	["jobs","ic_journal","Việc gì cũng nhận","Xong và nhận thưởng %s nhiệm vụ","jobs",[5, 40, 150],[2, 4, 8],20],
 	["album","ic_chart","Người chép chuyện","Mở %s trang trong Sổ sưu tầm","album",[30, 60, 90],[3, 5, "sail7"],30],
@@ -73,14 +73,14 @@ const DEEDS=[
 	["chimes","hull23","Đúng từng giây","Để tàu Đồng Hồ điểm chuông %s lần","chimes",[20, 150, 600],[1, 2, 3],0],
 	["wares","hull24","Khách không mời","Cho %s tàu địch vướng hàng của Chợ Nổi","wares",[20, 150, 600],[1, 2, 3],0],
 	["skips","gun4","Thia lia","Cho đạn Pháo nảy trúng thêm một tàu, %s lần","skips",[20, 200, 1000],[2, 4, 6],0],
-	["fished","gun5","Cá cắn câu","Hạ %s tàu bằng cá kiếm","fished",[10, 100, 400],[2, 4, 6],0],
-	["lifted","gun6","Ngày giặt giũ","Nhốt %s tàu vào bong bóng","lifted",[20, 200, 800],[2, 4, 6],0],
-	["burst3","gun7","Xin lỗi hàng xóm","Hạ ba tàu bằng một viên tạc đạn, %s lần","burst3",[1, 10, 50],[2, 4, 6],0],
+	["burst3","gun5","Xin lỗi hàng xóm","Hạ ba tàu bằng một viên tạc đạn, %s lần","burst3",[1, 10, 50],[2, 4, 6],0],
 	["rewinds","unique15","Cho tôi làm lại","Thoát chìm nhờ La Bàn Ngược %s lần","rewinds",[1, 10],[3, 6],0]
 ]
 # What the black sail is worth to a captain who already bought it.
 const SAIL_GEMS=20
 const SWIFT=60.
+# Rulers beaten in the hunt that bring the Nebula sail.
+const RUSH_SAIL=10
 var tally={}          # lifetime counters
 var paid={}           # id -> steps already collected
 var told={}           # id -> steps already announced
@@ -126,11 +126,13 @@ func value(port,key):
 		"uniques":return range(18).filter(func(i):return story.owns(i)).size()
 		"awake":return bits(port.cycle.awoken)
 		"crew":return bits(port.captains)
-		"sails":return 1+int(story.depth>=5)+int(port.cycle.sail)+bits(port.skins)
+		"sails":return 1+int(story.depth>=5)+int(port.has_trim(0,4))+bits(port.skins)
 		"daywins":return story.daily_wins
 		"depth":return story.depth
 		"forts":return story.fort_best.filter(func(t):return t>0).size()
-		"tickets":return port.cycle.lifetime
+		"foebook":return opened(port,1)
+		# Each ruler counts once on Elite and once on Nightmare.
+		"hard_kings":return range(story.STAGES).filter(func(i):return story.is_boss(i)).reduce(func(n,i):return n+int(story.won_at(1,i))+int(story.won_at(2,i)),0)
 		"album":return opened(port)
 	return tally.get(key,0)
 
@@ -199,12 +201,12 @@ func claim(port,id):
 # A voyage has ended. Trials and free play never come here.
 func count_voyage(g,won):
 	var r=g.r
-	for pair in [["kills",r.kills],["grazes",r.grazes],["loops",r.loops],["salvos",r.salvos],["boxes",r.boxes],["boarded",r.get("boarded",0)],["rams",r.rams],
-			["calls",r.get("calls_done",0)],["treasures",r.treasures],["chains",r.chains_won],["gold",r.paid],["trips",1],["wins",int(won)],["rough",r.chosen.count(1)]]:add(pair[0],pair[1])
+	for pair in [["kills",r.kills],["salvos",r.salvos],["boxes",r.boxes],["rams",r.rams],["crushed",r.get("rammed",0)],
+			["openings",r.get("openings",0)],["plans",r.blue.reduce(func(a,b):return a+b,0)],["treasures",r.treasures],["chains",r.chains_won],["gold",r.paid],["trips",1],["wins",int(won)]]:add(pair[0],pair[1])
 	if r.has("arms"):
 		for key in r.arms.tally:add(key,r.arms.tally[key])
-	best("loop_max",r.get("loop_max",0))
-	best("graze_max",r.grazes)
+	best("streak_max",r.record_streak)
+	best("salvo_max",r.salvos)
 	best("rich",g.dock.gold)
 	best("day_best",r.get("score",0))
 	var hull=float(g.player.hp)/g.player.max
@@ -229,7 +231,7 @@ func count_voyage(g,won):
 			add("kings")
 			if hull>.5:add("hale")
 			if r.time-r.boss_at-(r.fall.until-r.fall.born if r.has("fall") else 0.)<=SWIFT:add("swift")
-	if r.get("order_done",false):add("weekly" if r.contract==3 else "orders")
+	if r.get("order_done",false):add("orders")
 
 # ---- the collection
 
@@ -265,7 +267,9 @@ func sunk(g,foe):
 	if r.zone==4 and foe.has("secondary"):see("foe_twin")
 	if powder:see("sea_ev4")
 	if foe.has("merchant"):see("sea_ev2")
-	if treasure:see("sea_rival" if r.get("calls",[]).any(func(c):return c.get("foe",-1)==foe.id) else "sea_ev1")
+	if treasure:see("sea_ev1")
+	if foe.has("merchant"):add("convoys")
+	if foe.role==8:add("elites")
 
 # ---- the save
 
@@ -275,14 +279,9 @@ func credit(port):
 	best("trips",port.voyages)
 	best("wins",port.wins)
 	best("rich",port.gold)
-	best("loops",story.feats[0])
-	best("grazes",story.feats[1])
 	best("treasures",story.feats[2])
 	best("kings",value(port,"crowns")+story.LAIRS.values().filter(func(stop):return stop%10!=9 and story.cleared>stop).size())
-	best("weekly",int((bits(port.cycle.awoken)*3+port.cycle.shards)/3))
 	if story.daily_day>=0:best("day_best",story.daily_best)
-	if port.records[3]:best("loop_max",5)
-	if port.records[1]:best("graze_max",30)
 	for king in story.KINGS:
 		if story.cleared>story.lair(king):see("king%d"%king)
 	for pair in [[1,"gun"],[1,"raid"],[4,"elite"],[11,"ram"],[21,"big"],[21,"guard"],[41,"twin"],[51,"ambush"],[61,"mend"]]:
@@ -291,9 +290,6 @@ func credit(port):
 		for event in story.ROUTES[stop][5]:
 			see("sea_ev%d"%event)
 			if event in [1,2,4]:see("foe_"+{1:"gold",2:"trade",4:"powder"}[event])
-	# A whole sea won took some twenty offers. Both of its kinds were met.
-	for sea in int(story.cleared/10):
-		for id in load("res://fury/tidings.gd").OFFERS[sea]:see("sea_"+id)
 
 func save_to(f):
 	for k in ["tally","paid","told","seen"]:f.set_value("goals",k,get(k))

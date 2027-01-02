@@ -18,7 +18,6 @@ var preview_tier=0
 var sweep_at=-10.
 var mount_at=-10.
 var mount_guns=[]
-var bore=1.
 
 func reset(g):
     display=g.pilot
@@ -141,14 +140,9 @@ func paint(g,node):
         if not gun:continue
         var selected=home and g.ui.sheet=="gear" and g.ui.focus_slot not in [2,10] and i==aim
         var kind=g.ui.candidate if selected else guns[i]
-        var barrel=g.dock.tuning[id][2*i] if home and g.dock.coral else (0 if home else g.r.tune[2*i])
-        if selected:
-            barrel=g.ui.preview_barrel
-            bore=lerpf(bore,[1.,1.19,.83][barrel],.16)
         # Each kind has its own mesh in four qualities, the same piece as on its icon.
-        var length=bore if selected else [1.,1.19,.83][barrel]
-        gun.scale=Vector3(.90*length,.90,.90)
-        var grade=clampi(g.ui.seen_grade(kind) if home else g.r.get("grades",[0,0,0,0,0,0,0,0])[kind],0,3)
+        gun.scale=Vector3.ONE*.90
+        var grade=clampi(g.ui.seen_grade(kind) if home else g.r.get("grades",[0,0,0,0,0,0])[kind],0,3)
         var piece=kind*4+grade
         if gun.get_meta("piece",-1)!=piece:
             gun.set_meta("piece",piece)

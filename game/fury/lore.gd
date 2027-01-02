@@ -13,7 +13,6 @@ extends RefCounted
 const Kit=preload("res://fury/loadout.gd")
 const Coral=preload("res://fury/coral.gd")
 const Book=preload("res://logbook.gd")
-const Tidings=preload("res://fury/tidings.gd")
 const Siege=preload("res://fury/siege.gd")
 const SECTIONS=["Đội tàu","Kẻ địch","Trùm","Vũ khí","Biến cố","Hải vực"]
 # How to open a page, for each section.
@@ -50,7 +49,7 @@ const PAGES=[
 	[1,"foe_big","hull2.3","Tàu lớn","Chậm, thân dày, nhiều súng","Mỗi chiếc nuôi một ngôi làng trên boong. Hạ nó xong, nhớ vớt con gà của đầu bếp."],
 	[1,"foe_mend","hull4.2+hammer","Tàu sửa chữa","Vá tàu quanh nó","Thợ mộc Atlantis thề vá mọi thứ nổi trên nước. Họ không hỏi thứ đó thuộc phe nào."],
 	[1,"foe_elite","hull16.2+ic_crown","Tàu tinh nhuệ","Hạ nó để đổi súng trong chuyến","Vua biển trao cho họ một hạt bụi sao, nhỏ hơn hạt muối. Thế là đủ để đạn của họ không biết mệt."],
-	[1,"foe_guard","hull9.2+ic_hull","Tàu hộ vệ","Chắn đạn cho tàu chúng bảo vệ","Họ đã thề đi cạnh nhau tới đáy biển. Khép một vòng là cả hai cùng giữ lời."],
+	[1,"foe_guard","hull9.2+ic_hull","Tàu hộ vệ","Chắn đạn cho tàu chúng bảo vệ","Họ đã thề đi cạnh nhau tới đáy biển. Hạ chiếc đi trước, chiếc đi sau vẫn giữ lời."],
 	[1,"foe_gold","hull16.1+coin","Tàu chở vàng","Chạy trốn sau 30 giây","Nó chở thuế về cho vua biển, mà vua biển thì không biết đếm. Mất một chuyến chắc chẳng ai hay."],
 	[1,"foe_trade","hull0.3+scroll","Tàu buôn","Đi giữa hai tàu hộ tống","Bán dây thừng, muối và bản đồ kho báu giả. Dây thừng thì tốt thật."],
 	[1,"foe_powder","hull18.1+mine","Thuyền thuốc súng","Bắn từ xa cho nổ dây chuyền","Trên thuyền có một tấm biển cấm lửa rất to. Không ai đọc kịp."],
@@ -112,9 +111,7 @@ const PAGES=[
 	[3,"unique13","unique13",Kit.UNIQUE[13],Kit.DESC[13],"Hải Thần bỏ quên nó dưới đáy khi nhớ ra mình cần trả lại ngôi sao."],
 	[3,"unique14","unique14",Kit.UNIQUE[14],Kit.DESC[14],"Một chiếc vảy rộng bằng mặt bàn, khắc hình mười vùng biển. Mỗi đường khắc là một con tàu nó đã tha."],
 	[3,"gun4","gun4",Kit.GUN[4],Kit.DETAILS[4],"Một đứa trẻ ở Vịnh San Hô ném thia lia giỏi tới mức xưởng đúc xin học nghề. Thầy nó mới tám tuổi."],
-	[3,"gun5","gun5",Kit.GUN[5],Kit.DETAILS[5],"Cá được trả lương bằng cá nhỏ, mỗi phát một con. Chúng đã đình công hai lần, và lần nào cũng thắng."],
-	[3,"gun6","gun6",Kit.GUN[6],Kit.DETAILS[6],"Bà giặt ở Cảng tuyết pha nhầm xà phòng vào thuốc súng. Từ đó áo quần sạch hơn và trận đánh yên tĩnh hơn."],
-	[3,"gun7","gun7",Kit.GUN[7],Kit.DETAILS[7],"Cần sáu người để nạp, một người để châm ngòi, và cả tàu để xin lỗi hàng xóm."],
+	[3,"gun5","gun5",Kit.GUN[5],Kit.DETAILS[5],"Cần sáu người để nạp, một người để châm ngòi, và cả tàu để xin lỗi hàng xóm."],
 	[3,"unique15","unique15",Kit.UNIQUE[15],Kit.DESC[15],"Nó chỉ về phía ba giây trước. Người thợ làm ra nó chưa bao giờ trễ hẹn, cũng chưa bao giờ nói vì sao."],
 	[3,"unique16","unique16",Kit.UNIQUE[16],Kit.DESC[16],"Thổi một hơi, cá voi nghe thấy từ ba vùng biển. Nó tới vì tò mò, và vì có người từng cứu con nó."],
 	[3,"unique17","unique17",Kit.UNIQUE[17],Kit.DESC[17],"Kẻ Nuốt Sao ho ra nó lúc ngã xuống. Mẩu sao này vẫn nhớ bầu trời, nên cứ gọi bạn bè xuống chơi."],
@@ -126,30 +123,6 @@ const PAGES=[
 	[4,"sea_ev2","sea1+ic_crate",Coral.EVENTS[2],"Hạ tàu buôn để lấy bản vẽ","Đoàn buôn nào cũng thuê hộ tống và cầu nguyện. Năm nay lời cầu nguyện đắt hơn."],
 	[4,"sea_ev3","sea2+ic_deep",Coral.EVENTS[3],"Lùa địch vào dòng hút","Chỗ nào một mẩu sao chìm xuống, nước vẫn còn xoay theo. Đáy xoáy thường có quà."],
 	[4,"sea_ev4","sea4+mine",Coral.EVENTS[4],"Nổ đủ năm thuyền để lấy thêm vàng","Năm thuyền thuốc súng đi sát nhau vì sợ lạc. Đó là ý kiến tồi nhất trên mười vùng biển."],
-	[4,"sea_drift","sea0+chest0",Tidings.WORDS.drift,"Chặn đầu cái rương đang trôi","Nó đã trôi qua ba đời thuyền trưởng. Có lẽ nó đang chọn chủ."],
-	[4,"sea_bottle","sea0+ic_ticket",Tidings.WORDS.bottle,"Nhặt chai rồi theo dấu vàng","Bức thư nào cũng mở đầu giống nhau: Nếu bạn đọc được dòng này, tôi đã quên mang đồ ăn."],
-	[4,"sea_pod","sea1+ic_hull",Tidings.WORDS.pod,"Đi cạnh đàn cá và chắn tàu đâm","Cá voi nhớ mặt người giúp chúng lâu hơn người nhớ. Đêm bão, hãy nghe tiếng chúng hát."],
-	[4,"sea_rafts","sea1+buoy",Tidings.WORDS.rafts,"Vớt người trên ba chiếc bè","Họ cãi nhau xem ai là thuyền trưởng của chiếc bè. Cả ba đều muốn bỏ phiếu lại."],
-	[4,"sea_storm","sea2+chest1",Tidings.WORDS.storm,"Lấy ba rương giữa vùng sét","Kraken cất đồ chơi ở nơi sét hay đánh, vì chẳng ai dám tới. Gần như chẳng ai."],
-	[4,"sea_save","sea2+ic_time",Tidings.WORDS.save,"Neo cạnh tàu trước khi nó chìm","Cứu hàng hay cứu người, chỉ kịp một thứ. Thuyền trưởng giỏi không cần nghĩ."],
-	[4,"sea_icelock","sea3+ic_crate",Tidings.WORDS.icelock,"Phá vòng băng lấy thùng ở giữa","Bên trong là kem, từ thời còn chưa ai đặt tên cho nó. Vẫn ăn được."],
-	[4,"sea_narwhal","sea3+ic_chart",Tidings.WORDS.narwhal,"Bám theo nó 6 giây","Kỳ lân biển đánh rơi vàng vì sừng nó chọc thủng túi của chính mình."],
-	[4,"sea_vent","sea4+coin",Tidings.WORDS.vent,"Nhặt vàng, né lúc nó phun","Lòng đất ở đây chê vàng và cứ nhổ ra mãi. Khẩu vị của nó, may mắn của ta."],
-	[4,"sea_fireship","sea4+unique0",Tidings.WORDS.fireship,"Lấy hàng rồi chạy thật xa","Thủy thủ đã nhảy xuống từ lâu, chỉ con vẹt ở lại đếm ngược. Hãy tin con vẹt."],
-	[4,"sea_wisp","sea5+unique12",Tidings.WORDS.wisp,"Bám theo ngọn đèn 6 giây","Đèn ma không dụ ai lạc đường. Chúng chỉ muốn có người đi cùng một đoạn."],
-	[4,"sea_bells","sea5+ic_port",Tidings.WORDS.bells,"Chạy qua ba chuông theo thứ tự","Ba tiếng chuông để gọi con tàu chưa về. Mỗi lần có người rung, sương mỏng đi một chút."],
-	[4,"sea_gates","sea6+unique13",Tidings.WORDS.gates,"Chạy qua ba cổng theo thứ tự","Dân Atlantis xây cổng giữa biển để nước biết đường mà đi lễ."],
-	[4,"sea_pearl","sea6+gem",Tidings.WORDS.pearl,"Lấy ngọc lúc con trai mở miệng","Con trai không tham, nó chỉ thích cảm giác ngậm một thứ gì tròn. Hãy nhanh tay."],
-	[4,"sea_rival","sea7+ic_rough",Tidings.WORDS.rival,"Đuổi và hạ nó trong 26 giây","Hắn cướp của kẻ cướp, nên về lý thuyết là người tốt. Về thực tế, hắn đang giữ hàng của ta."],
-	[4,"sea_spiral","sea7+ic_deep",Tidings.WORDS.spiral,"Lượn vào giữa xoáy lấy rương","Vực nuốt tàu, rồi trả lại vàng. Có lẽ nó cũng ăn kiêng."],
-	[4,"sea_fallen","sea8+shard",Tidings.WORDS.fallen,"Vớt ngôi sao đang trôi","Một hạt bụi của Sao Mẹ, còn ấm như bánh mới. Cầm nó, ta nhớ ra đường về nhà."],
-	[4,"sea_shoal","sea8+medal9",Tidings.WORDS.shoal,"Bám theo đàn sứa 6 giây","Lũ sứa nhỏ bơi về nơi chúng nghe thấy tiếng hát. Chúng rất vui khi có khách."],
-	[4,"sea_stray","sea9+foe13",Tidings.WORDS.stray,"Bám theo sao chổi 6 giây","Nó bay lạc từ lúc mới học bay và cứ tưởng ta mới là người lạc. Cứ để nó dẫn đường."],
-	[4,"sea_stars","sea9+star",Tidings.WORDS.stars,"Chạy qua ba vì sao theo thứ tự","Nối đủ ba ngôi là thành một chòm sao mới. Thủy thủ đặt tên nó là Cái Chảo, không ai phản đối."],
-	[4,"sea_moth","sea10+star",Tidings.WORDS.moth,"Bám theo bướm giấy 6 giây","Trên cánh nó còn nửa tấm bản đồ. Nửa kia nằm ở cánh bên kia, nên nó cứ bay vòng để tự đọc mình."],
-	[4,"sea_buttons","sea10+coin",Tidings.WORDS.buttons,"Chạy qua ba chiếc cúc theo thứ tự","Áo khoác của ông lão thiếu ba chiếc cúc đã nhiều năm. Không ai dám nói với ông chúng đang ở đâu."],
-	[4,"sea_nib","sea11+ic_journal",Tidings.WORDS.nib,"Bám theo ngòi bút 6 giây","Nó bỏ đi giữa chừng một câu và vừa chạy vừa viết nốt. Câu ấy bắt đầu bằng hai chữ: ngày xưa."],
-	[4,"sea_crosses","sea11+coin",Tidings.WORDS.crosses,"Chạy qua ba dấu X theo thứ tự","Dấu X đầu tiên ghi: không phải ở đây. Dấu thứ hai cũng vậy. Ít ra người chôn kho báu rất thật thà."],
 	[4,"sea_rush","sea0+ic_wanted","Săn vua liên tiếp","Hạ trùm nối trùm, thân tàu giữ nguyên","Lão Bạch cá một thùng rượu rằng không ai hạ được mười vua trong một chuyến. Thùng rượu vẫn còn nguyên, nhưng lão bắt đầu lo."],
 	[4,"sea_siege","sea1+mine","Công phá pháo đài","Phá từng phần cho tới kho thuốc súng","Người ta xây tường để ngăn biển, rồi để ngăn nhau. Biển thì không cần thang, còn ta thì có đại bác."],
 	[4,"sea_armada","sea2+hull15","Đại hải chiến","Cả hạm đội ra trận, hạ kỳ hạm địch","Đêm trước trận, hai bên cùng thắp đèn và cùng hát một bài. Sáng ra chẳng ai nhớ ai hát sai nhịp trước."],

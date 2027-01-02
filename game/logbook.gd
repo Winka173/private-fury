@@ -29,7 +29,7 @@ const OUTPOST=["Đảo Bình Minh","Đảo Thợ Rèn","Bến Hoa Tiêu","Đảo
 const STAGES=["Tiền tiêu","Gió ngược","Đội hình chữ V","Săn tàu cứu viện","Khu mìn","Tầm nhìn hẹp","Đoàn tàu thép","Triều dâng","Vệ binh tinh nhuệ","Kỳ hạm"]
 const RULES=["Phá tiền đồn và thu chiến lợi phẩm","Gió lớn, đổi hướng liên tục","Địch đánh chéo từ hai cánh","Tàu tiếp tế hồi máu đồng đội","Tránh mìn trôi theo dòng nước","Sương mù rút ngắn tầm bắn","Thiết giáp che chắn đoàn tàu","Dòng chảy đổi chiều theo đợt","Hai đợt tinh anh trước trùm","Trùm mạnh hơn, thắng mở Vô tận"]
 const FILE="user://captain2"
-var d={"estate":0,"adaptive":true,"hud_size":1,"music":60,"keys":[KEY_W,KEY_A,KEY_S,KEY_D,KEY_SPACE,KEY_TAB,KEY_P,KEY_R],"charts":[],"cinema":true,"flashes":true,"shake":true,"volume":80,"cap":1,"fullscreen":false,"intro":false,"gold":0,"gem":0,"xp":0,"clear":0,"stars":{},"day":"","week":0,"today":0,"boss":false,"weekly":0,"free":true,"claimed":[],"record":0,"history":[],"hull":8,"rank":[0,0,0,0,0,0,0,0,1],"dye":0,"build":[1,0,0,0,0,0,0,0,0,0],"plots":{},"time":0,"crew":{},"team":[],"bag":[],"wear":[-1,-1,-1,-1,-1,-1],"serial":0,"relics":[],"relic":-1,"labels":false,"quality":2,"samples":0,"density":0,"sound":true,"kills":0,"wins":0,"secrets":[],"records":[],"isles":{},"decor":[],"flag":0,"events":0,"huntwins":0,"loops":0,"evolutions":[],"combinations":[],"log":[],"hardwins":0,"daykills":0,"dayevents":0,"weekboss":0}
+var d={"estate":0,"adaptive":true,"hud_size":1,"music":60,"keys":[KEY_W,KEY_A,KEY_S,KEY_D,KEY_SPACE,KEY_TAB,KEY_P,KEY_R],"charts":[],"cinema":true,"flashes":true,"shake":true,"volume":80,"cap":1,"fullscreen":false,"intro":false,"gold":0,"gem":0,"xp":0,"clear":0,"stars":{},"day":"","week":0,"today":0,"boss":false,"weekly":0,"free":true,"claimed":[],"record":0,"history":[],"hull":8,"rank":[0,0,0,0,0,0,0,0,1],"dye":0,"build":[1,0,0,0,0,0,0,0,0,0],"plots":{},"time":0,"crew":{},"team":[],"bag":[],"wear":[-1,-1,-1,-1,-1,-1],"serial":0,"relics":[],"relic":-1,"labels":false,"quality":2,"samples":0,"density":0,"sound":true,"kills":0,"wins":0,"secrets":[],"records":[],"isles":{},"decor":[],"flag":0,"events":0,"huntwins":0,"evolutions":[],"combinations":[],"log":[],"hardwins":0,"daykills":0,"dayevents":0,"weekboss":0}
 var path=FILE
 var pending={}
 
@@ -214,7 +214,7 @@ func stats():
 func missions():
     return [["Ngày • Thắng một trận",d.today,1,10],["Tuần • Thắng 10 trận",d.weekly,10,50],["Chính • Mở Săn trùm",d.clear,10,80],["Thợ săn",d.kills,500,45],["Bí mật • Mở tuyệt kỹ",d.secrets.size(),1,30],["Sưu tập cổ vật",d.relics.size(),8,120],["Chinh phục Vực Thẳm",d.clear,80,300],
         ["Ngày • Hạ tàu",d.daykills,75,5],["Ngày • Sự kiện",d.dayevents,2,8],["Tuần • Săn trùm",d.weekboss,4,25],
-        ["Kỹ sư • Tiến hóa",d.evolutions.size(),8,75],["Nhà thám hiểm",d.events,30,35],["Khép vòng",d.loops,15,30],["Ác mộng",d.hardwins,5,55],
+        ["Kỹ sư • Tiến hóa",d.evolutions.size(),8,75],["Nhà thám hiểm",d.events,30,35],["Kho báu chìm",d.events,60,30],["Ác mộng",d.hardwins,5,55],
         ["Thuyền trưởng",d.crew.size(),12,50],["Đội tàu",8-d.rank.count(0),8,65],["Sống sót Vô tận",d.record,900,65],
         ["Định cư • Đảo Thợ Rèn",stationed(1),3,20],["Bậc thầy tổ hợp",d.combinations.size(),6,45],["Thợ săn trùm",d.huntwins,15,50],["Khai phá quần đảo",outposts(),4,50]]
 
@@ -223,9 +223,7 @@ func log_run(r):
     d.events+=completed
     d.dayevents+=completed
     d.daykills+=r.kills-r.bankkills
-    d.loops+=r.get("loops",0)-r.get("prev_loops",0)
     r.prev_done=r.done
-    r.prev_loops=r.get("loops",0)
 
 func settle(r,win):
     calendar()

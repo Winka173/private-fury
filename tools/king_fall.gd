@@ -27,7 +27,6 @@ func run():
         g.r.time=239.9
         g.r.prize_at=INF
         g.r.next_wave=INF
-        g.r.call_index=99
         g.enemies.clear()
         g.test=false
         g.primer.active=false

@@ -30,12 +30,8 @@ func arena(stop,kind,at):
     g.r.next_wave=INF
     g.r.prize_at=INF
     g.r.sea_at=INF
-    g.r.stream_at=INF
     g.r.limit=INF
     g.r.calm=-1e9
-    g.r.calls=[]
-    g.r.calls_done=0
-    g.r.call_index=99
     g.r.time=40.
     g.r.timer.clear()
     g.player.hp=g.player.max
@@ -239,7 +235,6 @@ func run():
             g.steer=Vector2.from_angle(g.r.time*.35)
             g.player.hp=g.player.max
             g.fight(DT)
-            g.r.fork=[]
             var big=0
             var mine=0
             for e in g.enemies:

@@ -21,7 +21,6 @@ func set_out(zone):
     g.r.start=true
     g.r.time=239.
     g.r.prize_at=INF
-    g.r.call_index=99
     g.r.next_wave=INF
     g.enemies.clear()
 
@@ -46,7 +45,7 @@ func stage(e,act,name_of,heading,gap):
     g.player.v=Vector2.from_angle(heading)*5.
     g.steer=screen(heading)
     g.rng.seed=int(heading*1000.)+act*77+int(gap)
-    g.kings.perform(g,e,name_of,Vector2.LEFT)
+    if name_of!="":g.kings.perform(g,e,name_of,Vector2.LEFT)
     # Judge this attack alone, not the one after it.
     e.king.next=INF
 
@@ -88,6 +87,7 @@ func fairness(zones):
         list[["volley",3]]=true
         # The Kraken is ten metres across and fills the water ahead: bow on, only the far start is his attack.
         var wide=z==2
+        var starts={}
         for key in list:
             var bad=[]
             var tries=0
@@ -102,10 +102,18 @@ func fairness(zones):
                     var won=false
                     # Constant turns first, then two-part answers.
                     var plans=[]
+                    # Since turning hard no longer makes a ship untouchable, a start from which she runs into him although he does
+                    # nothing at all says nothing about his attack: such a start moves out until a quiet king can be sailed clear of.
                     for c in 12:plans.append([c*TAU/12.,c*TAU/12.,9.])
                     for c in 12:
                         for d in [1.6,2.6]:
                             for t in [1.57,-1.57,PI]:plans.append([c*TAU/12.,c*TAU/12.+t,d])
+                    var spot=[near_gap,h]
+                    if not starts.has(spot):
+                        while gap<20. and not plans.any(func(plan):return survives(e,1,"",heading,gap,plan)):gap+=.5
+                        # Bow on she covers ten metres while she comes about, and nothing shields her on the way any more.
+                        starts[spot]=gap+(2.5 if absf(angle_difference(heading,0.))<.6 else 0.)
+                    gap=starts[spot]
                     for plan in plans:
                         tries+=1
                         if survives(e,key[1],key[0],heading,gap,plan):
@@ -113,7 +121,7 @@ func fairness(zones):
                             break
                     if not won:bad.append([gap,snappedf(heading,.1)])
             check(bad.is_empty(),"king %d %s act %d cannot be dodged from %s"%[z,key[0],key[1],bad])
-            if "log" in OS.get_cmdline_user_args() or not bad.is_empty():print("FAIR king %d act %d %-13s dodged %d/12 · %.1f answers tried each"%[z,key[1],key[0],12-bad.size(),tries/12.])
+            if "log" in OS.get_cmdline_user_args() or not bad.is_empty():print("FAIR starts ",starts.values()," king %d act %d %-13s dodged %d/12 · %.1f answers tried each"%[z,key[1],key[0],12-bad.size(),tries/12.])
 
 # A helmsman who looks 1.6 s ahead and leaves whatever is drawn on the water.
 func threat(p,t,e):
@@ -221,6 +229,7 @@ func run():
     var args=OS.get_cmdline_user_args()
     var zones=range(g.Coral.KINGS) if OS.get_environment("ZONE")=="" else [int(OS.get_environment("ZONE"))]
     if not "fight" in args:fairness(zones)
+    if "log" in args:print("FAILED so far ",failed)
     if not "fair" in args:
         for z in zones:duel(z)
     print("KINGS failed ",failed)

@@ -20,8 +20,7 @@ func run():
     g.sail(true,g.Coral.lair(z))
     g.r.start=true
     g.r.time=238.
-    for key in ["prize_at","next_wave","stream_at"]:g.r[key]=INF
-    g.r.call_index=99
+    for key in ["prize_at","next_wave"]:g.r[key]=INF
     for i in 6:g.fight(.05)
     g.enemies.clear()
     g.r.boss=true

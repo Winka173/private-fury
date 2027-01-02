@@ -9,8 +9,6 @@ func scene(z):
     g.r.sea_at=INF
     g.r.zones_next=INF
     g.r.next_wave=INF
-    g.r.call_index=99
-    g.r.stream_at=INF
     for i in 6:
         g.fight(.05)
         g.r.prize_at=INF
@@ -37,9 +35,9 @@ func run():
     g.dock.coral.cleared=80
     var way=Vector2(.3,-.5)
     var only=OS.get_environment("ONLY").split(",",false)
-    for name_of in ["sea1","storm","ice","fire","fog","current","wind","whirl","ownwhirl","stream","mines"]:
+    for name_of in ["sea1","storm","ice","fire","fog","current","wind","whirl","ownwhirl","mines"]:
         if only and not only.has(name_of):continue
-        await scene({"sea1":1,"storm":2,"ice":3,"fire":4,"fog":5,"current":6,"wind":7,"whirl":6,"ownwhirl":0,"stream":0,"mines":2}[name_of])
+        await scene({"sea1":1,"storm":2,"ice":3,"fire":4,"fog":5,"current":6,"wind":7,"whirl":6,"ownwhirl":0,"mines":2}[name_of])
         match name_of:
             "storm":
                 for k in 3:
@@ -88,13 +86,6 @@ func run():
                 g.r.extra_vortex=[g.player.p+Vector2(1.,-5.),g.r.time+5.,false,g.r.time]
                 await roll(1.6)
                 await snap("own_whirl")
-            "stream":
-                g.r.stream_at=0.
-                for k in 40:
-                    await roll(.2,way)
-                    if g.r.has("stream"):break
-                await roll(1.6,way)
-                await snap("stream")
             "mines":
                 for j in 3:g.r.hazards.append([g.player.p+Vector2(j*3.-3.,-5.),g.r.time+13.])
                 g.r.hazards.append([g.player.p+Vector2(-2.5,3.5),g.r.time+13.,true,-1])

@@ -73,7 +73,7 @@ const CHARGE=1.7
 const LEAP_AIM=1.25
 const LEAP_HALF=1.8
 const LEAP_PACE=13.
-const BITE=1.1
+const BITE=1.25
 const BITE_REACH=6.3
 const BITE_WIDE=.64
 const LOAD=1.1
@@ -119,7 +119,7 @@ const REWIND=2.9
 const SQUIRT=1.35      # a blot in the air
 const BLOTS=3
 const PUDDLE=5.2       # seconds the ink stays
-const DRAW=1.35        # the wind is being drawn
+const DRAW=1.7        # the wind is being drawn
 const GALE=3.1         # and blows
 const GALE_PUSH=3.3
 const GALE_HALF=2.3
@@ -688,7 +688,7 @@ func tick(g,e):
                         e.darts[i]=true
                         g.damage(13.,g.player.p,axis)
                         g.effect(g.player.p,"hit")
-            elif r.time>=e.next and away<11.5 and away>4. and in_view(gap):
+            elif r.time>=e.next and away<11.5 and away>2.8 and in_view(gap):
                 # Where the first dart and the ship will meet, with the wind already under her.
                 var flight=away/DART_PACE
                 var meet=g.player.p
@@ -696,8 +696,8 @@ func tick(g,e):
                     meet=later(g,DRAW+.15+flight)+e.p.direction_to(meet)*GALE_PUSH*.7*flight
                     flight=minf(1.,e.p.distance_to(meet)/DART_PACE)
                 # Out of reach: it sails on until it has her in front.
-                if e.p.distance_to(meet)>12.5:return
-                aim(g,e,meet,DRAW,16.,GALE_HALF)
+                if e.p.distance_to(meet)>17.5:return
+                aim(g,e,meet,DRAW,19.,GALE_HALF)
                 e.gale_at=e.aim_until
                 # The wind itself is one of the sheet: it carries everything that lies in it.
                 g.kings.map.desk(g).winds.append({"p":e.p,"dir":e.lane_dir,"span":e.lane_span,"half":GALE_HALF,"born":r.time,"go":e.gale_at,"end":e.gale_at+GALE,"push":GALE_PUSH})

@@ -6,7 +6,7 @@ func _initialize():
     var quote=RegEx.create_from_string("\"([^\"\\n]*)\"")
     var english=load("res://fury/english.gd").new()
     var bad={}
-    for name_of in ["loadout","coral","yard","quay","portrait","stage","voyage","battle","kings","tidings","calendar","journal","atlas","prime"]:
+    for name_of in ["loadout","coral","yard","quay","portrait","stage","voyage","battle","kings","skills","calendar","journal","atlas","prime"]:
         var text=FileAccess.get_file_as_string("res://fury/"+name_of+".gd")
         for line in text.split("\n"):
             if line.strip_edges().begins_with("#"):continue

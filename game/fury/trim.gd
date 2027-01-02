@@ -10,7 +10,7 @@ const KINDS=["Buồm","Cờ","Vệt nước","Mũi tàu"]
 # Name, colour, paid in, price, and for the earned ones: words, what is counted (see goals.gd), how many.
 const ITEMS=[
     [["Buồm gốc","e9dcc0"],["Buồm Ánh Trăng","93caff","",0,"Vượt tầng 5 Biển Vô Tận","depth",5],["Buồm Đỏ","e55938","coin",750],["Buồm Mặt Trời","ecd176","gem",10],
-        ["Buồm Tinh Vân","af85ff","",0,"Cần 12 vé mùa","season",1],["Buồm Ngọc Bích","3fc9a0","gem",15],["Buồm San Hô","ff8fa3","gem",15],["Buồm Hắc Kỳ","3a4152","gem",20],
+        ["Buồm Tinh Vân","af85ff","",0,"Hạ 10 trùm trong Săn vua","hunted",10],["Buồm Ngọc Bích","3fc9a0","gem",15],["Buồm San Hô","ff8fa3","gem",15],["Buồm Hắc Kỳ","3a4152","gem",20],
         ["Buồm Bạch Kim","f2f6ff","gem",20],["Buồm Hoàng Gia","2f55d4","gem",30],["Buồm Sao Mẹ","ffe6a0","",0,"Qua ải 100","cleared",100]],
     [["Cờ gốc","e9dcc0"],["Cờ Đỏ Thắm","d8342c","coin",750],["Cờ Sọc Biển","2c62b8","gem",10],["Cờ Mỏ Neo","1f8f88","gem",15],["Cờ Sao Đêm","4a50c0","gem",15],
         ["Cờ Xương Chéo","fff6e2","",0,"Qua ải 10","cleared",10],["Cờ Mặt Trời","f08a24","gem",20],["Cờ Rồng","ffd24a","gem",30],["Cờ Vương Miện","9a5ad8","",0,"Hạ trùm biển 25 lần","kings",25]],

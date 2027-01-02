@@ -3,10 +3,9 @@ extends "res://fury/skin.gd"
 const TIERCOL=[Color("cfc6ad"),Color("62b8ff"),Color("c990ff"),Color("ffa24d")]
 const LEAF=Color("8fe06a")
 const RUST=Color("ff9983")
-const ROLE=["Tàu to ở xa  ·  Một viên thẳng","Tàu nhỏ, nhanh  ·  Bắn liên tục","Cụm địch áp sát  ·  Năm viên tỏa quạt","Đội hình chậm, đông  ·  Rơi cầu vồng, nổ lan","Tàu đi thành hàng  ·  Viên đạn nảy sang tàu kế","Tàu nhanh, hay lách  ·  Cá tự đuổi theo","Tàu nhỏ áp sát  ·  Nhấc bổng, không lái không bắn","Hạm đội dàn rộng  ·  Nổ rất to, nạp rất lâu"]
-const TOOLS=[["Mũi đâm","Pháo mũi"],["Mìn","Phao mồi"],["Lướt né","Căng gió"]]
-const TOOLTIP=[["Lao thẳng qua đội hình","Bắn phía trước khi rượt đuổi"],["Gài kẻ bám theo","Kéo đạn địch đi chỗ khác"],["Vừa trúng đạn là tự lách đi","Lướt sát đạn thì tự tăng tốc"]]
-const ARROWTIP=["Bắn nhanh","Làm chậm","Xuyên hai tàu"]
+const ROLE=["Tàu to ở xa  ·  Một viên thẳng","Tàu nhỏ, nhanh  ·  Bắn liên tục","Cụm địch áp sát  ·  Năm viên tỏa quạt","Đội hình chậm, đông  ·  Rơi cầu vồng, nổ lan","Tàu đi thành hàng  ·  Viên đạn nảy sang tàu kế","Hạm đội dàn rộng  ·  Nổ rất to, nạp rất lâu"]
+const TOOLS=[["Mũi đâm","Pháo mũi"],["Mìn","Phao mồi"],["Buồm nhẹ","Buồm dày"]]
+const TOOLTIP=[["Lao thẳng qua đội hình","Bắn phía trước khi rượt đuổi"],["Gài kẻ bám theo","Kéo đạn địch đi chỗ khác"],["Tàu chạy nhanh hơn 8%","Thân tàu dày thêm 8%"]]
 const BOWTIP=["Vừa tầm","Tầm 10, nhanh","Tầm 18, chậm"]
 const TOOLGATE=[14,13,17]
 var from_yard=false
@@ -279,7 +278,7 @@ func tick(dt):
         if absf(gold_seen-port.gold)<1.:gold_seen=port.gold
     gems_seen=lerpf(gems_seen,gems,1.-exp(-dt*8.))
     if absf(gems_seen-gems)<.5:gems_seen=gems
-    reach_seen=lerpf(reach_seen,Kit.REACH[candidate]*[1.,1.22,.8][preview_barrel],1.-exp(-dt*11.))
+    reach_seen=lerpf(reach_seen,Kit.REACH[candidate],1.-exp(-dt*11.))
     var view=sheet+str(focus_slot in [2,10])
     if view!=was_view:
         was_view=view
@@ -307,10 +306,10 @@ func can_refit(h):
     return port.coral and port.owned(h) and port.tiers[h]<port.tier_cap() and port.gold>=port.price(h)
 
 # Volley damage, reload, reach and damage per second for one gun.
-func ballistics(gun,rank,fork,barrel):
-    var hit=Kit.POWER[gun]*Kit.MULT[rank]*(5. if gun==2 else 1.)*(1.25 if rank==3 and not fork else 1.)
-    var load_time=Kit.RELOAD[gun]*[1.,1.17,.78][barrel]*(.78 if rank==3 and fork else 1.)
-    return [hit,load_time,Kit.REACH[gun]*[1.,1.22,.8][barrel],hit/load_time]
+func ballistics(gun,rank,fork):
+    var blow=Kit.power_of(gun,rank,fork)*(5. if gun==2 else 1.)
+    var load_time=Kit.RELOAD[gun]*(.78 if rank==3 and fork else 1.)
+    return [blow,load_time,Kit.REACH[gun],blow/load_time]
 
 func side_rate(side):
     var port=g.dock
@@ -318,7 +317,7 @@ func side_rate(side):
     var guns=port.active_guns()
     for i in range(side,guns.size(),2):
         var gun=guns[i]
-        total+=ballistics(gun,port.grade[gun],port.fork[gun],port.tuning[port.hull][2*i])[3]
+        total+=ballistics(gun,port.grade[gun],port.fork[gun])[3]
     return total
 
 func short(v):
@@ -389,7 +388,6 @@ func select_item(key):
         return
     if key.begins_with("slot"):
         unique_pick=-1
-        tuning_open=false
         from_yard=was=="outfit" or was=="gear" and from_yard
     var before=[g.dock.kits[g.dock.hull].duplicate(),g.dock.extra[g.dock.hull].duplicate()] if g.dock.coral else []
     var rates=[side_rate(0),side_rate(1)] if g.dock.coral else [0.,0.]
@@ -408,7 +406,7 @@ func select_item(key):
             g.studio.mount_guns=moved_guns
             for k in moved_guns.size():
                 var i=moved_guns[k]
-                fly("gun"+str(key.to_int()),Vector2(col_l()+key.to_int()%4*163.5+79.,base()-316.+int(key.to_int()/4)*112.),i,func():
+                fly("gun"+str(key.to_int()),Vector2(col_l()+key.to_int()%3*218.+106.,base()-316.+int(key.to_int()/3)*112.),i,func():
                     if k==0:
                         seat(moved_guns)
                         rate_old=rates
@@ -434,8 +432,8 @@ func poor(text):
 
 func rows_for_gun(gun,from,to):
     var port=g.dock
-    var a=ballistics(gun,from,0,0)
-    var b=ballistics(gun,to,port.fork[gun],0)
+    var a=ballistics(gun,from,0)
+    var b=ballistics(gun,to,port.fork[gun])
     var count=port.active_guns().count(gun)
     return [["Sát thương",a[0],b[0],""],["Mỗi giây",a[3],b[3],""],["Số khẩu mạnh lên",count,count,""]]
 
@@ -479,7 +477,7 @@ func workshop(action_id,n):
         super.workshop(action_id,n)
         if port.arrow_grade>rank:
             pop("t3")
-            stage.play("item",{"art":"arrow"+str(port.arrow),"name":"Tên "+Kit.QUALITY[rank+1],"title":"CUNG THỦ MẠNH HƠN","note":"Áp dụng cho mọi tàu trong đội","col":TIERCOL[rank+1]})
+            stage.play("item",{"art":"arrow0","name":"Phẩm "+Kit.QUALITY[rank+1],"title":"CUNG THỦ MẠNH HƠN","note":"Áp dụng cho mọi tàu trong đội","col":TIERCOL[rank+1]})
     elif action_id=="hire":
         var id=g.studio.display
         if not story or port.owned(id):return
@@ -542,9 +540,6 @@ func workshop(action_id,n):
         port.prints[n]+=5
         g.persist()
         stage.play("prints",{"gun":n,"amount":5,"old":port.prints[n]-5,"now":port.prints[n],"need":maxi(1,Kit.COST[port.grade[n]]) if port.grade[n]<3 else 999,"name":Kit.GUN[n]})
-    elif action_id=="drawer":
-        tuning_open=not tuning_open
-        sound("page")
     elif action_id.begins_with("unique"):
         unique_pick=n
         pop("up")
@@ -581,14 +576,6 @@ func workshop(action_id,n):
         port.put_trim(kind,pick)
         g.persist()
         stage.play("sail",{"name":Trim.name_of(kind,pick),"col":Trim.color_of(kind,pick),"paid":paid})
-    elif action_id.begins_with("setbarrel"):
-        preview_barrel=n
-        sound("switch",1.+.08*n)
-        pop("b"+str(n))
-    elif action_id.begins_with("setaim"):
-        preview_priority=n
-        sound("switch",.9+.08*n)
-        pop("a"+str(n))
     elif action_id.begins_with("fork"):
         port.fork[candidate]=n
         sound("seat",1.1)
@@ -598,8 +585,6 @@ func workshop(action_id,n):
         if not port.available(0,candidate):return
         var own_slot=focus_slot
         var other=g.studio.aim^1
-        port.tuning[h][other*2]=preview_barrel
-        port.tuning[h][other*2+1]=preview_priority
         if other<2:port.kits[h][other]=candidate
         else:port.extra[h][other-2]=candidate
         focus_slot=own_slot
@@ -618,14 +603,11 @@ func workshop(action_id,n):
         sound("bow",[1.,1.25,.8][n],2.)
         g.persist()
     elif action_id.begins_with("option"):
-        if picked==3:
-            if n<=(2 if port.coral.cleared>=43 else (1 if port.coral.cleared>=16 else 0)):port.arrow=n
-            else:return
-        elif n==0 or port.coral.cleared>=TOOLGATE[picked]:port.extra[h][4+picked]=n
+        if picked>=0 and picked<3 and (n==0 or port.coral.cleared>=TOOLGATE[picked]):port.extra[h][4+picked]=n
         else:return
-        var from=Vector2(col_l()+(n*326.+52. if picked<3 else n*147.+73.),base()-190.)
+        var from=Vector2(col_l()+n*326.+52.,base()-190.)
         var j=picked
-        fly("arrow"+str(n) if j==3 else TOOLART[j][n],from,[Vector2(2.7,.6),Vector2(-2.6,.6),Vector2(0,2.2),Vector2(.6,1.)][j],func():demo_tool(j,n))
+        fly(TOOLART[j][n],from,[Vector2(2.7,.6),Vector2(-2.6,.6),Vector2(0,2.2),Vector2(.6,1.)][j],func():demo_tool(j,n))
         g.persist()
     elif action_id=="choose" and port.owned(g.studio.display):
         super.workshop(action_id,n)
@@ -917,7 +899,7 @@ func voyage_card(progress,_caption):
     poly([-10,3,10,3,6,10,-6,10],QUILL)
     poly([-1,1,-1,-11,9,1],Color("c0341a"))
     turn_to(Vector2.ZERO)
-    var tips=["Xoay mạn trái hoặc phải về phía tàu địch để bắn.","Lái qua kiện đồ để tăng sức mạnh cho một mạn.","Lướt sát đạn hoặc khép vòng để nạp Bão pháo."]
+    var tips=["Xoay mạn trái hoặc phải về phía tàu địch để bắn.","Lái qua kiện đồ để nhận vàng và bản vẽ.","Hạ tàu địch để nạp Bão pháo nhanh hơn."]
     fit(tips[(int(g.r.stop)+g.dock.voyages)%3],Vector2(c.x,y+78),620,23,PAPER)
 
 func swell(y,height,phase,col,floor_y):
@@ -1020,14 +1002,14 @@ func outfit(port):
         var item=-1
         var label=""
         if j<3:label=TOOLS[j][port.extra[h][4+j]]
-        elif j==3:label=Kit.ARROW[port.arrow]
+        elif j==3:label=Kit.BOW[port.bow]
         else:
             item=port.kits[h][2] if j==4 else port.extra[h][7]
             label=Kit.UNIQUE[item] if item>=0 else "Trống"
         if j==3:paint_art("bow"+str(port.bow),mid-Vector2(6,8),90,Color(1,1,1,.95))
         turn_to(mid-Vector2(0,7 if j<4 else 9)+(Vector2(24,14) if j==3 else Vector2.ZERO),0.,Vector2.ONE*(.62 if j==3 else 1.)*popped("t%d"%j if j<4 else ("u2" if j==4 else "u10")))
         if j>3:gun_mark(Vector2.ZERO,item,true)
-        else:tool_mark(Vector2.ZERO,j,port.arrow if j==3 else port.extra[h][4+j])
+        else:tool_mark(Vector2.ZERO,j,0 if j==3 else port.extra[h][4+j])
         turn_to(Vector2.ZERO)
         fit(label,mid+Vector2(0,43),w-8,19,PAPER if picked!=j else Color("ffe3a8"))
         if j==3 and can_raise_arrow():up_mark(Vector2(box.end.x-14,box.position.y+14),.85)
@@ -1042,12 +1024,14 @@ func outfit(port):
             var open=port.has_bow(v)
             choice(Rect2(x+k*218+2,y+248,210,94),Kit.BOW[v],BOWTIP[v] if open else "Ải %d"%Kit.BOW_AT[v],port.bow==v,open,"shop_bow"+str(v),"bow"+str(v),"o"+str(v+10))
         y+=100.
-        for v in 3:
-            var open=port.coral.cleared>=[0,16,43][v]
-            choice(Rect2(x+v*147+2,y+248,143,96),loc(Kit.ARROW[v]).trim_suffix(" arrows"),ARROWTIP[v] if open else "Ải %d"%[0,16,43][v],port.arrow==v,open,"shop_option"+str(v))
+        # One kind of arrow, better with every quality: the heads in a row say how far it has come.
+        board(Rect2(x+2,y+248,432,94),.3)
+        paint_art("arrow0",Vector2(x+56,y+295),72)
+        bold("Phẩm tên  ·  "+loc(Kit.QUALITY[port.arrow_grade]),Vector2(x+104,y+278),316,22,TIERCOL[port.arrow_grade],Color(0,0,0,0),-1)
+        fit("Sát thương cung thủ ×"+short(Kit.MULT[port.arrow_grade]),Vector2(x+104,y+312),316,19,Color("d6c8ab"),-1)
         var box=Rect2(x+446,y+248,202,96)
         var rank=port.arrow_grade
-        if rank>=port.grade_cap():fit("Tên "+Kit.QUALITY[rank],box.get_center(),190,21,TIERCOL[rank])
+        if rank>=port.grade_cap():fit("Cao nhất hiện tại",box.get_center(),190,21,TIERCOL[rank])
         elif can_raise_arrow():leaf_button(box,"Nâng "+Kit.QUALITY[rank+1],"shop_arank",23)
         else:
             fit("Bản vẽ Liên thanh",box.get_center()-Vector2(0,28),196,18,Color("d6c8ab"))
@@ -1177,7 +1161,7 @@ func stat_bar(p,w,label,old,now,top,tail="",lower=false):
     if gain or loss:text_at(short(old)+tail+" ›",Vector2(end-90,p.y),19,NOTE,1,0)
 
 func tool_mark(p,j,v):
-    paint_art("arrow"+str(v) if j==3 else TOOLART[j][v],p,76)
+    paint_art("arrow0" if j==3 else TOOLART[j][v],p,76)
 
 # Rope with a brass hook, sagging a little between the card and the gun port.
 func rope(a,b,col):
@@ -1198,7 +1182,6 @@ func rope(a,b,col):
 # --- gun choice and refit ---------------------------------------------------
 # --- gun screen -------------------------------------------------------------
 # The ship is the screen. One dark shelf, one raised button, everything else flat.
-var tuning_open=false
 var flats={}
 func flat(col,radius=16):
     var key=col.to_html()+str(radius)
@@ -1255,7 +1238,7 @@ func water_fan(idx):
     draw_colored_polygon(pts,Color(TIERCOL[g.dock.grade[candidate]],.26))
     draw_polyline(rim,Color(1.,.95,.8,.9),4.,true)
     var t=fmod(g.clock*.8,1.)
-    var shots=[[0.],[0.],[-.32,-.16,0.,.16,.32],[0.],[0.],[0.],[0.],[0.]][candidate]
+    var shots=[[0.],[0.],[-.32,-.16,0.,.16,.32],[0.],[0.],[0.]][candidate]
     for a in shots:
         for k in (4 if candidate==1 else 1):
             var u=fmod(t+k*.25,1.)
@@ -1263,22 +1246,8 @@ func water_fan(idx):
             match candidate:
                 3:p.y-=sin(PI*u)*70.
                 4:p.y-=absf(sin(PI*u*3.))*(34.-22.*u)
-                5:p=spot.call(.22*sin(u*9.),lerpf(.45,r,u))
-                7:p.y-=sin(PI*u)*92.
-            draw_circle(p,[8.,5.,6.,9.,7.,7.,13.,13.][candidate],Color("fff4d6"),true,-1,true)
-
-# Three marks on the water: the nearest, the weakest, the king. The sight jumps to the chosen one.
-var sight=0.
-func targets(y):
-    sight=lerpf(sight,preview_priority,.22) if not calm() else float(preview_priority)
-    draw_texture_rect(tex("glow"),Rect2(c.x-190,y-70,420,140),false,Color(.0,.05,.08,.80))
-    for k in 3:
-        var p=Vector2(c.x-72.+92.*k,y)
-        fleet_icon([1,0,KING+(Coral.king_of(g.dock.coral.selected) if g.dock.coral else 0)][k],p,[92.,92.,104.][k],Color.WHITE if k==preview_priority else Color(.62,.70,.74))
-        life_bar(Rect2(p+Vector2(-26,30),Vector2(52,9)),[1.,.22,.8][k],RED)
-    var at=Vector2(c.x-72.+92.*sight,y)
-    var turn=0. if calm() else g.clock*.8
-    for k in 4:draw_arc(at,43.,turn+k*PI*.5+.25,turn+k*PI*.5+1.2,12,Color("ffe3a8"),4.,true)
+                5:p.y-=sin(PI*u)*92.
+            draw_circle(p,[8.,5.,6.,9.,7.,13.][candidate],Color("fff4d6"),true,-1,true)
 
 # The latest open stage whose crates favour this gun.
 func hunt_stop(gun):
@@ -1359,14 +1328,10 @@ func gunnery(port):
     var ready=port.available(0,gun)
     var story=port.coral
     var rank=port.grade[gun]
-    var old_barrel=port.tuning[h][idx*2] if story else 0
-    var old_aim=port.tuning[h][idx*2+1] if story else 0
-    var changed=story and (old_barrel!=preview_barrel or old_aim!=preview_priority)
     var guns=port.active_guns()
-    var fresh=active!=gun or changed
+    var fresh=active!=gun
     var tone=TIERCOL[rank]
-    # The tuning drawer needs more room, so the whole shelf rises with it.
-    # Eight guns in two rows need it too.
+    # Six guns in two rows.
     var lift_by=86. if story else 0.
     var floor_b=base()
     var B=floor_b-lift_by
@@ -1382,8 +1347,8 @@ func gunnery(port):
     bold(Kit.QUALITY[rank],Vector2(L+wide+22,B-445),150,26,tone,Color("06161e"),-1)
     fit(ROLE[gun],Vector2(L,B-404),R-L,22,Color("d6c8ab"),-1)
     # Only what matters: three numbers, old value shown when it differs.
-    var now=ballistics(gun,rank,port.fork[gun],preview_barrel)
-    var was=ballistics(active,port.grade[active],port.fork[active],old_barrel)
+    var now=ballistics(gun,rank,port.fork[gun])
+    var was=ballistics(active,port.grade[active],port.fork[active])
     var shown=[0,1,2]
     if absf(now[0]-was[0])<.02 and absf(now[3]-was[3])>.02:shown=[3,1,2]
     for k in 3:
@@ -1400,47 +1365,34 @@ func gunnery(port):
             var d=-1. if better>0. else 1.
             poly([at.x-8,at.y-5*d,at.x+8,at.y-5*d,at.x,at.y+7*d],LEAF if better>0. else RUST)
             text_at(short(was[i])+("s" if i==1 else ""),at+Vector2(16,1),20,Color("b3a283"),-1,0)
-    # The guns, or the tuning drawer in the same place.
     var row=B-284.
-    if tuning_open and story and story.cleared>=31:
-        var names=[["Nòng chuẩn","Nòng dài","Nòng ngắn"],["Gần nhất","Yếu nhất","Trùm trước"]]
-        for line_id in 2:
-            for k in 3:
-                var box=Rect2(L+k*218,row+line_id*110,212,104)
-                var on=k==(preview_barrel if line_id==0 else preview_priority)
-                board(box,(.06)*6.,on)
-                bold(names[line_id][k],box.get_center(),190,22,Color("ffd88e") if on else Color("d6c8ab"))
-                buttons.append([box,("shop_setbarrel" if line_id==0 else "shop_setaim")+str(k)])
-    else:
-        for i in (8 if story else 4):
-            var box=Rect2(L+i%4*163.5,row+int(i/4)*112,157.5,108 if story else 122)
-            var mid=box.get_center()
-            var on=i==gun
-            var open=port.available(0,i)
-            board(box,.4,on)
-            var lift=6. if on else 0.
-            if on:draw_texture_rect(tex("glow"),Rect2(mid-Vector2(85,85),Vector2(170,170)),false,Color(tone,.42))
-            paint_art("gun"+str(i),mid-Vector2(0,(10 if story else 6)+lift),118 if on else 100,Color.WHITE if open else Color(.16,.22,.26))
-            if not open:
-                paint_art("lock",mid-Vector2(0,10),46)
-                text_at("Ải %02d"%Kit.GUN_AT[i],mid+Vector2(0,40),19,Color("b3a283"),0,0)
-            elif i==active:text_at("Đang lắp",mid+Vector2(0,37),18,Color("ffd88e"),0,0)
-            for q in (port.grade[i] if open else 0):gem_dot(Vector2(box.position.x+18+17*q,box.position.y+17),6.,TIERCOL[port.grade[i]])
-            if can_raise(i):up_mark(Vector2(box.end.x-16,box.position.y+18),.9)
-            buttons.append([box,"shop_gun"+str(i)])
-    if tuning_open and story and story.cleared>=31 and not stage.busy():targets(B-574.)
+    var cols=3 if story else 4
+    var wide_box=(R-L-6.*(cols-1))/cols
+    for i in (Kit.GUN.size() if story else 4):
+        var box=Rect2(L+i%cols*(wide_box+6.),row+int(i/cols)*112,wide_box,108)
+        var mid=box.get_center()
+        var on=i==gun
+        var open=port.available(0,i)
+        board(box,.4,on)
+        var lift=6. if on else 0.
+        if on:draw_texture_rect(tex("glow"),Rect2(mid-Vector2(85,85),Vector2(170,170)),false,Color(tone,.42))
+        paint_art("gun"+str(i),mid-Vector2(0,(10 if story else 6)+lift),118 if on else 100,Color.WHITE if open else Color(.16,.22,.26))
+        if not open:
+            paint_art("lock",mid-Vector2(0,10),46)
+            text_at("Ải %02d"%Kit.GUN_AT[i],mid+Vector2(0,40),19,Color("b3a283"),0,0)
+        elif i==active:text_at("Đang lắp",mid+Vector2(0,37),18,Color("ffd88e"),0,0)
+        for q in (port.grade[i] if open else 0):gem_dot(Vector2(box.position.x+18+17*q,box.position.y+17),6.,TIERCOL[port.grade[i]])
+        if can_raise(i):up_mark(Vector2(box.end.x-16,box.position.y+18),.9)
+        buttons.append([box,"shop_gun"+str(i)])
     # One raised action. The state decides what it is.
     var foot=floor_b-138.
     chevron(Rect2(L,foot,92,92))
-    var side_box=Rect2(L+104,foot,176,92)
-    var main_box=Rect2(L+292,foot,R-L-292,92)
-    if story and story.cleared>=31 and ready:quiet_button(side_box,"Xong" if tuning_open else "Tinh chỉnh","shop_drawer",21,Color("ffd88e") if tuning_open else PAPER)
-    else:main_box=Rect2(L+104,foot,R-L-104,92)
+    var main_box=Rect2(L+104,foot,R-L-104,92)
     if not ready:
         if story:bold("Thử trên biển",solid_button(main_box,"gold","shop_test"),main_box.size.x-40,29,Color("4a2505"))
     elif fresh:
         var twin=story and port.gun_at(idx^1)!=gun
-        bold("Lắp pháo" if active!=gun else "Lưu",solid_button(main_box,"gold","shop_mount")-Vector2(0,1),main_box.size.x-40,32,Color("4a2505"))
+        bold("Lắp pháo",solid_button(main_box,"gold","shop_mount")-Vector2(0,1),main_box.size.x-40,32,Color("4a2505"))
         if twin and active!=gun:quiet_button(Rect2(L,B-572,190,76),"Cả hai mạn","shop_pair",20)
     elif can_raise(gun):
         var mid=solid_button(main_box,"green","shop_rank")
@@ -1667,12 +1619,12 @@ func depot(port):
     bold(name_of,Vector2(L,y+14),460,42,PAPER,Color("04141b"),-1)
     fit(note,Vector2(L,y+58),456,21,Color("d6c8ab"),-1)
     quiet_button(Rect2(col_r()-176,y-12,176,88),"Cửa hàng","shop_market",22,Color("ffd76a"))
-    var w=129.6
+    var w=162.
     plank(y+172)
     plank(y+306)
-    # The chest stands first, then the eight guns: five on the upper board, four below.
-    for i in 9:
-        var box=Rect2(L+w*(i if i<5 else i-4.5),y+84+(134 if i>4 else 0),w,132)
+    # The chest stands first, then the six guns: four on the upper board, three below.
+    for i in Kit.GUN.size()+1:
+        var box=Rect2(L+w*(i if i<4 else i-3.5),y+84+(134 if i>3 else 0),w,132)
         var mid=box.get_center()
         var open=i==0 or port.available(0,i-1)
         var on=ware==i
@@ -1755,7 +1707,6 @@ func spoil_art(text):
         if text.begins_with(Kit.GUN[i]):return ["gun"+str(i),0]
     for i in Kit.BOW.size():
         if text==Kit.BOW[i]:return ["bow"+str(i),0]
-    if text.begins_with("Tên "):return ["arrow1" if "móc" in text else "arrow2",0]
     if "Pháo mũi" in text:return ["gun0",0]
     if "Phao mồi" in text:return ["buoy",0]
     if "gió" in text or "buồm" in text.to_lower():return ["sail1",0]

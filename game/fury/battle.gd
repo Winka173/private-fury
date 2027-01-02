@@ -80,7 +80,7 @@ func helpers(g,dt):
             a.next=r.time+.85
             a.target=target.id
             for i in (3 if wing else 1):
-                g.fire(a.p,a.p.direction_to(target.p).rotated((i-1)*.055 if wing else 0.),true,6.*g.strength()/.13,-1,18.,a)
+                g.fire(a.p,a.p.direction_to(target.p).rotated((i-1)*.055 if wing else 0.),true,6.*g.skills.might(g),-1,18.,a)
         if decoy or wing:
             for shot in g.shots:
                 if shot.good or shot.life<=0:continue
@@ -95,129 +95,8 @@ func helpers(g,dt):
                     if decoy:a.until=0.
         if fireboat and target and a.p.distance_to(target.p)<1.65:a.until=0.
         if r.time>=a.until:
-            if fireboat or decoy:g.area(a.p,3.7,(22.+r.zone*5.) if fireboat else 18.,0)
+            if fireboat or decoy:g.area(a.p,3.7,a.get("blast",(26. if fireboat else 18.)*g.skills.might(g)),0)
             r.boats.erase(a)
-
-func signature(g):
-    var r=g.r
-    var p=g.player.p
-    var aim=r.barrage[-5][1]
-    g.say(g.Dock.SALVO_NAMES[g.pilot])
-    g.hold_title()
-    g.artillery.pyre.shows.salvo(g,g.pilot)
-    match g.pilot:
-        0:g.heal(roundi(g.player.max*.15))
-        1:
-            for key in ["aloft","dodge","dash"]:g.grant(key,2.6)
-        2,17:
-            for key in ["stampede","dodge","dash"]:g.grant(key,2.2 if g.pilot==2 else 2.5)
-        3:
-            for i in 6:launch(g,"bee",p+Vector2.from_angle(g.player.dir+i*TAU/6.)*3.2,6.)
-        4:g.grant("wing_burst",4.)
-        5,12:
-            r.cool.fill(0.)
-            g.grant("rapid",4. if g.pilot==5 else 6.)
-        6:
-            # The sea itself answers: two rings of foam run out from the hull and throw what they meet.
-            r.surge=[p,r.time]
-            g.feel.shake=maxf(g.feel.shake,.34)
-            for i in 12:g.effect(p+Vector2.from_angle(i*TAU/12.)*(3.1 if i%2 else 5.6),"spout")
-            for e in g.enemies:
-                if e.hp<=0 or e.boss or e.p.distance_to(p)>9.:continue
-                g.hit(e,54.)
-                e.v=p.direction_to(e.p)*15.
-                e.swell=p.direction_to(e.p)*1.6
-                g.chill(e,2.5)
-        7:g.grant("shield",4.)
-        8:
-            for e in g.enemies.duplicate():
-                if e.hp<=0 or e.boss or e.hp>=e.max*.6 or e.p.distance_to(p)>14.:continue
-                g.hit(e,e.hp*3)
-                if r.loot:r.loot.back().p=p
-        9:
-            var struck=g.enemies.filter(func(e):return e.hp>0 and e.p.distance_to(p)<19.)
-            struck.sort_custom(func(a,b):return a.p.distance_squared_to(p)<b.p.distance_squared_to(p))
-            for e in struck.slice(0,6):
-                r.links.append([p,e.p,r.time+.42])
-                g.hit(e,2.*(38.+r.zone*6),1)
-        11:
-            g.grant("dodge",2.5)
-            g.grant("phantom",2.5)
-            for i in 3:launch(g,"ghost",p+Vector2.from_angle(g.player.dir+i*TAU/3.)*2.4,5.)
-        13:r.extra_vortex=[aim,r.time+5.,false,r.time]
-        14:
-            g.grant("shield",3.)
-            for shot in g.shots.duplicate():
-                if shot.good or shot.life<=0 or shot.p.distance_to(p)>9.:continue
-                g.fire(shot.p,-shot.v.normalized(),true,shot.damage,-1,13.)
-                shot.life=0.
-        15:
-            var dir=p.direction_to(aim)
-            for j in 9:
-                var lane=(j%3)-1
-                var land=aim+dir.orthogonal()*lane*2.2+dir*(int(j/3)-1)*1.7+Vector2.from_angle(TAU*g.battery.random_unit(g))*.4
-                r.barrage.append([p+dir*1.15+dir.orthogonal()*lane*.61,land,r.time+1.7+int(j/3)*.53+(j%3)*.11])
-        16:g.grant("freeze",2.5)
-        18:
-            for i in 3:launch(g,"bait",p+Vector2.from_angle(g.player.dir+i*TAU/3.)*4.,4.)
-        20:
-            # A roar runs out over the water. Whatever it meets stands still.
-            r.surge=[p,r.time,"ffc27a"]
-            g.feel.shake=maxf(g.feel.shake,.34)
-            g.powder.emit(g,"horn",p,-9.,.62,.9)
-            for e in g.enemies:
-                if e.hp>0 and e.p.distance_to(p)<10.:g.chill(e,2.)
-        22:r.fan_until=r.time+3.
-        23,24:g.craft.salvo(g)
-        19:
-            for i in 24:g.fire(p,Vector2.from_angle(i*TAU/24.),true,18.)
-
-func hard_turn(g):
-    var p=g.player.p
-    match g.pilot:
-        5:
-            g.r.cool.fill(0.)
-            for side in [-1,1]:
-                for i in 3:g.fire(p,Vector2.from_angle(g.player.dir+side*PI*.5+(i-1)*.25),true,8.*g.strength()/.13)
-        6:
-            g.signal_wave(p,5.,"8ff8ff")
-            for e in g.enemies:
-                if e.size<.6 and e.p.distance_to(p)<5.:
-                    g.hit(e,27.)
-                    e.v=p.direction_to(e.p)*15.
-                    g.chill(e,1.6)
-        11:
-            g.grant("dodge",1.)
-            g.grant("phantom",1.)
-            launch(g,"ghost",p,1.)
-        18:launch(g,"bait",p,4.)
-
-func encircle(g,poly):
-    var r=g.r
-    var center=Vector2.ZERO
-    for pt in poly:center+=pt
-    center/=poly.size()
-    var before=r.kills
-    r.in_loop=true
-    for e in g.enemies.duplicate():
-        if e.hp<=0 or not Geometry2D.is_point_in_polygon(e.p,poly):continue
-        if g.pilot==8 and not e.boss and e.hp<e.max*.6:
-            g.hit(e,e.hp*3)
-            if r.loot:r.loot.back().p=g.player.p
-        else:
-            g.hit(e,350*g.strength())
-            if g.pilot==9:
-                r.links.append([center,e.p,r.time+.42])
-                g.hit(e,38.+r.zone*6,1)
-            if g.pilot==10 and e.hp<=0:g.area(e.p,5.,36.,0)
-    r.loop_max=maxi(r.get("loop_max",0),r.kills-before)
-    r.in_loop=false
-    match g.pilot:
-        3:
-            for i in 4:launch(g,"bee",g.player.p+Vector2.from_angle(g.player.dir+(i+.5)*PI*.5)*3.2,6.)
-        13:r.extra_vortex=[center,r.time+5.,false,r.time]
-        19:
-            for i in 16:g.fire(g.player.p,Vector2.from_angle(i*TAU/16.),true,18.)
 
 func environment(g,dt):
     var r=g.r
@@ -230,7 +109,6 @@ func environment(g,dt):
     if r.boss and r.kind!="deep":r.sea_at=r.time+4.
     if r.time>=r.get("sea_at",13.):
         r.sea_at=r.time+13.
-        if r.get("weather",-1)==1:g.danger(g.player.p,4.,1.8,27)
         if r.zone==3:g.danger(g.player.p+g.player.v*.72,3.,2.,17,true)
         if r.zone==4:g.danger(g.player.p+g.player.v*.5,3.,1.8,23)
         if r.zone==8:
@@ -261,10 +139,13 @@ func environment(g,dt):
             e.ram_at=r.time+1.6
             var axis=g.player.p.direction_to(e.p)
             g.feel.crash(g,g.player,e,e.p-axis*e.size,axis,1.1)
-            g.hit(e,e.max*2 if rush and g.pilot==2 and not e.boss and e.size<.6 else 165.*g.strength())
+            r.hull_blow=true
+            r.rams+=int(rush)
+            g.hit(e,e.max*2 if rush and g.pilot==2 and not e.boss and e.size<.6 else 165.*g.strength()*(2.5 if g.buff("stampede") else 1.))
+            r.hull_blow=false
     helpers(g,dt)
 
-# Vermilion Bird: for three seconds both sides leave fire on the water, and it burns on astern.
+# Vermilion Bird: for four seconds both sides leave fire on the water, and it burns on astern.
 func wing_fire(g):
     var r=g.r
     if r.time<r.get("fan_until",0.) and r.time>=r.get("fan_at",0.):
@@ -274,7 +155,7 @@ func wing_fire(g):
             var spot=g.player.p+Vector2(-.3,side*g.player.size*2.6).rotated(g.player.dir)
             r.blaze.append([spot,r.time,r.time+4.5,g.battery.random_unit(g)*9.])
             # One flash as the wings open. After that the water itself burns.
-            if r.fan_until-r.time>2.9:
+            if r.time-r.fan_from<.1:
                 g.effect(spot,"burst")
                 g.effects[-1].element=0
     if not r.has("blaze"):return
@@ -282,14 +163,11 @@ func wing_fire(g):
     if r.time<r.get("scorch_at",0.):return
     r.scorch_at=r.time+.5
     for e in g.enemies.duplicate():
-        if e.hp>0 and r.blaze.any(func(f):return f[0].distance_to(e.p)<2.3):g.hit(e,12.,0)
+        if e.hp>0 and r.blaze.any(func(f):return f[0].distance_to(e.p)<2.3):g.hit(e,14.*g.skills.might(g),0)
 
 func abilities(g,dt,target):
     var r=g.r
     var p=g.player.p
-    if g.pilot==3 and r.time>=r.get("swarm",8.):
-        r.swarm=r.time+8.
-        launch(g,"bee",p,6.)
     if "T" in r.sockets and r.time>=r.mine_at:
         r.mine_at=r.time+7.
         var stern=p-Vector2.from_angle(g.player.dir)*2.
@@ -347,7 +225,6 @@ func depth_tick(g):
     r.blue[g.Coral.turn(g.dock,r.floor-2)]+=6
     if r.floor%5==1:
         r.curses+=1
-        r.rough=true
         if r.curses%3==1:r.stats[3]-=5
         elif r.curses%3==2:r.extra_vortex=[g.offshore(6.),r.time+22.,true,r.time]
         else:g.deploy(8,g.offshore())
@@ -409,7 +286,9 @@ func cleared_to_fire(g,e,dir,distance):
     return true
 
 func wind_charge(g,e,seconds):
-    e.shock_at=g.r.time+.8
+    # Was .8 s while a hard turn let a ram pass. Now she has to sail out of its lane, and in a fleet there is less room to do it.
+    e.shock_for=1.35 if g.sides.on else 1.05
+    e.shock_at=g.r.time+e.shock_for
     e.rush_for=seconds
     e.strike_dir=e.p.direction_to(g.player.p+g.player.v*.55).angle()
     g.powder.emit(g,"horn",e.p,-15.,1.5,.8)
@@ -418,9 +297,14 @@ func wind_charge(g,e,seconds):
 func pulse(g,dt):
     var r=g.r
     var close=false
+    var next=null
+    var least=INF
     for e in g.enemies:
         if e.hp<=0:continue
         var gap=e.p.distance_to(g.player.p)
+        if gap<least and not e.boss and not e.has("fort") and not e.has("until") and not e.has("escape_course") and not e.has("yielded"):
+            least=gap
+            next=e
         if gap<11.5:close=true
         elif gap>19. and not e.boss and not e.has("fort") and not e.has("until") and not e.has("escape_course") and not e.has("yielded"):
             e.p=g.approach_point(g.offshore(12.),.8)
@@ -431,45 +315,11 @@ func pulse(g,dt):
             e.erase("aim_at")
     r.calm=0. if close else r.get("calm",0.)+dt
     # After every fourth wave the sea is allowed to lie still for a few seconds.
-    if r.calm>(2.2 if r.time<r.get("lull",0.) else .6) and r.time<r.limit:
-        r.calm=-1.6
+    # Stronger guns clear the water sooner than boosted ones did, so the pause is short.
+    if r.calm>(1.3 if r.time<r.get("lull",0.) else .5) and r.time<r.limit:
+        r.calm=-.9
         r.next_wave=minf(r.next_wave,r.time)
+        # With the sea already full nobody new comes: then the nearest ship makes all sail.
+        if next!=null:next.hurry=r.time+2.5
         # The screen is tall. A sail over the beam is here in half the time.
         r.abeam=true
-    stream(g,dt)
-    # The streaks on the water show the wind. One line, once, says what it is worth.
-    if not r.has("wind_told") and r.time>22. and r.get("breeze",0.)>.8 and r.get("stop",0)>0 and g.remaining<=0.:
-        r.wind_told=true
-        g.say("Xuôi gió  ·  Tàu chạy nhanh hơn")
-
-# A fast current with coins in it. Ride it to outrun a hunter or to catch a prize.
-func stream(g,dt):
-    var r=g.r
-    if r.kind=="demo":return
-    if not r.has("stream"):
-        if r.time<r.get("stream_at",17.) or r.boss or r.fork or r.time>r.limit-12.:return
-        var way=g.player.dir+g.rng.randf_range(-.5,.5)
-        for k in 9:
-            var turn=way+ceilf(k*.5)*.5*(1. if k%2 else -1.)
-            var axis=Vector2.from_angle(turn)
-            var start=g.player.p+Vector2.from_angle(g.player.dir)*3.4
-            var clear=true
-            for u in [2.,7.,12.,17.]:
-                if g.constrain(start+axis*u,1.8).distance_to(start+axis*u)>.05:clear=false
-            if not clear:continue
-            r.stream={"p":start,"dir":turn,"span":18.,"wide":1.9,"born":r.time,"until":r.time+12.}
-            for i in 5:
-                r.loot.append({"id":0,"p":start+axis*(4.+3.2*i)+axis.orthogonal()*.7*sin(i*1.9),"count":1,"dropped":r.time,"gun":0,"plans":0,"elite":false,"hold":0.,"coin":r.time+13.})
-            g.say("Dòng chảy xiết  ·  Lướt theo để nhặt vàng")
-            break
-        if not r.has("stream"):r.stream_at=r.time+4.
-        return
-    var s=r.stream
-    if r.time>s.until:
-        r.erase("stream")
-        r.stream_at=r.time+15.
-        return
-    var axis=Vector2.from_angle(s.dir)
-    var local=(g.player.p-s.p).rotated(-s.dir)
-    if local.x>0. and local.x<s.span and absf(local.y)<s.wide and g.player.v.dot(axis)>1.:
-        g.player.p=g.navigate(g.player,g.player.p+axis*3.4*dt)

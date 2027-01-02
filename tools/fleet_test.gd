@@ -201,9 +201,10 @@ func rules():
     quiet()
     check(w.cut==1 and g.r.charge>0.,"the line is cut")
     var ours=w.ours
-    g.r.boarded=g.r.get("boarded",0)+1
+    var prey=g.spawn(0,g.player.p+Vector2(3.,0.))
+    g.blow(prey,prey.max*9.,prey.p,Vector2.RIGHT)
     quiet()
-    check(w.ours>=ours,"a prize sails for us")
+    check(w.ours==ours+1,"a ship rammed under brings one of ours: %d then %d"%[ours,w.ours])
     g.shots.clear()
     g.sides.give_orders(g)
     g.armada.signal_guns(g)
@@ -432,7 +433,6 @@ func price():
             g.grant("shield",1.)
             g.r.cool.fill(9.)
             g.r.bow_cd=9.
-            g.r.fork=[]
             g.steer=Vector2.from_angle(i*.021)
             if g.r.has("armada"):
                 # Nobody is missed for long: the fight stays at its fullest.

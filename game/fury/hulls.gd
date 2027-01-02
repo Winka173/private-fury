@@ -96,7 +96,7 @@ func place(b):
 func solid(g,ship):
     if ship.hp<=0 or ship.has("fort"):return false
     if ship.id==g.player.id:return not (g.buff("aloft") or g.buff("phantom"))
-    if ship.get("behavior","")=="ghost" or ship.has("bubble"):return false
+    if ship.get("behavior","")=="ghost":return false
     if ship.has("dive_to") or (ship.role==7 and g.buff("dive"+str(ship.id))):return false
     if absf(ship.get("sunk",0.))>.4 or ship.get("fade",0.)>.5:return false
     return not (ship.get("ambush_until",0.)>g.r.time and ship.p.distance_to(g.player.p)>8.)

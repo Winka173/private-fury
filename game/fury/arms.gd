@@ -1,19 +1,14 @@
 extends RefCounted
 # The guns, the unique weapons and the bows of 2027. Their shots fly here, not in combat.gd: nothing below runs, and no
 # random number is drawn, in a voyage that carries none of them.
-# Guns: 4 skips over the water, 5 is a live swordfish, 6 lifts small ships in a bubble, 7 bursts into fragments.
+# Guns: 4 skips over the water, 5 bursts into fragments.
 # Uniques: 15 turns the fight back three seconds once, 16 calls a whale, 17 calls down a star.
-enum {SKIP=4,FISH=5,BUBBLE=6,BURST=7,COMPASS=15,CONCH=16,STAR=17}
+enum {SKIP=4,BURST=5,COMPASS=15,CONCH=16,STAR=17}
 
 # --- balance: tools/arms_test.gd holds these to the band of the first four guns --------------------------------------
 const CARRY=.70          # what a skipping stone keeps from one ship to the next
 const HOP=[3.1,2.5,2.0,1.7]
 const SHIPS=[2,2,3,3]    # how many ships one stone can strike, by quality
-const SWIM=8.6
-const CHASE=5.2          # seconds a swordfish hunts
-const HOLD=2.1           # seconds in the air
-const AGAIN=6.5          # before the same ship can be lifted again
-const SLOW=1.1           # what a big ship feels instead
 const CORE=3.             # the shell itself
 const THROW=4.1          # how far its fragments go
 const SPREAD=2.5         # and the blast of each
@@ -46,12 +41,10 @@ func loose(g,gun,power,muzzle,target,axis,length,grade):
     g.r.fired=g.r.get("fired",0)+1
     g.player.fired_at=g.r.time
     g.effect(muzzle,"gun")
-    g.effects[-1].merge({"axis":axis,"element":-1,"gun":gun,"weight":[.8,.55,.42,1.6][gun-4],"h":.94*g.player.size},true)
+    g.effects[-1].merge({"axis":axis,"element":-1,"gun":gun,"weight":[.8,1.6][gun-4],"h":.94*g.player.size},true)
     var s={"kind":gun,"p":muzzle,"from":muzzle,"axis":axis,"power":power,"born":g.r.time,"id":a.n,"foe":target.id,"grade":grade}
     match gun:
         SKIP:s.merge({"hop":0,"gone":0.,"span":clampf(length*.55,2.2,4.6),"rise":.9*g.player.size,"left":SHIPS[grade],"struck":[],"far":22.,"run":0.})
-        FISH:s.merge({"dir":axis.angle(),"phase":0,"high":.9})
-        BUBBLE:s.merge({"far":length+5.,"run":0.,"wob":g.battery.random_unit(g)*6.})
         BURST:
             length=maxf(4.,length)
             s.merge({"to":muzzle+axis*length,"time":maxf(1.35,length/8.2)})
@@ -72,8 +65,6 @@ func tick(g,dt):
         var alive=true
         match s.kind:
             SKIP:alive=skip(g,s,dt)
-            FISH:alive=hunt(g,s,dt)
-            BUBBLE:alive=drift(g,s,dt)
             BURST:alive=lob(g,s)
             8:alive=fragment(g,s)
         if not alive:a.fly.erase(s)
@@ -82,9 +73,6 @@ func tick(g,dt):
     for s in a.stars.duplicate():
         if not falling(g,s):a.stars.erase(s)
     a.rings=a.rings.filter(func(x):return r.time-x[1]<x[3])
-    for e in g.enemies:
-        if e.has("bubble"):held(g,e,dt)
-        elif e.get("mired",0.)>r.time:e.v*=exp(-2.2*dt)
 
 # First ship on the way of one step: [share of the step, ship], or nothing.
 func first(g,p,step,skip_ids=[]):
@@ -161,117 +149,6 @@ func skip(g,s,dt):
 static func skip_height(s):
     var u=clampf(s.gone/s.span,0.,1.)
     return s.rise*(1.-u)+4.*(.62 if s.hop==0 and s.rise>.5 else .86*pow(.84,s.hop))*u*(1.-u)
-
-# A swordfish: out of the gun in one leap, under, and then after the nearest enemy.
-func hunt(g,s,dt):
-    var age=g.r.time-s.born
-    if s.phase==0:
-        var u=age/.56
-        s.p=s.from+s.axis*4.3*minf(1.,u)
-        s.high=.9*(1.-u)+5.2*u*(1.-u)-.35*u
-        if u<1.:return true
-        s.phase=1
-        ring(g,s.p,2.4)
-        g.effect(s.p,"splash")
-    if age>CHASE or ashore(g,s.p) and age>1.5:
-        ring(g,s.p,1.6)
-        g.effect(s.p,"skim")
-        return false
-    var e=by_id(g,s.foe)
-    if e==null:
-        e=g.near(s.p,15.)
-        if e:s.foe=e.id
-    var gap=9.
-    if e:
-        gap=s.p.distance_to(e.p)
-        var want=s.p.direction_to(e.p+e.v*minf(.7,gap/SWIM)).angle()
-        s.dir+=clampf(angle_difference(s.dir,want),-4.2*dt,4.2*dt)
-        s.turn=lerpf(s.get("turn",0.),clampf(angle_difference(s.dir,want),-1.,1.),1.-exp(-8.*dt))
-    var step=Vector2.from_angle(s.dir)*SWIM*dt
-    var met=first(g,s.p,step)
-    if met:
-        struck(g)
-        var at=s.p+step*met[0]
-        g.hit(met[1],s.power,-1,at,Vector2.from_angle(s.dir),.45)
-        if met[1].hp<=0:count(g,"fished")
-        g.effect(at,"splash")
-        ring(g,at,2.6)
-        return false
-    # It rises for the last yards.
-    s.high=lerpf(s.high,.62 if gap<3.4 else .16+.06*sin(age*9.),1.-exp(-9.*dt))
-    s.p=g.constrain(s.p+step,.1)
-    if g.r.time>=s.get("foam",0.):
-        s.foam=g.r.time+.07
-        g.surface.stamp(s.p-Vector2.from_angle(s.dir)*.5,Vector2.from_angle(s.dir),1.9,1.0,2.,1.)
-    return true
-
-func drift(g,s,dt):
-    var age=g.r.time-s.born
-    var pace=9.6*(.55+.45*exp(-age*1.3))+1.2
-    var e=by_id(g,s.foe)
-    # Light as it is, it leans a little toward its prize.
-    if e:s.axis=Vector2.from_angle(s.axis.angle()+clampf(angle_difference(s.axis.angle(),s.p.direction_to(e.p).angle()),-.9*dt,.9*dt))
-    var step=s.axis*pace*dt
-    var met=first(g,s.p,step)
-    if met:
-        struck(g)
-        enfold(g,met[1],s.power,s.p+step*met[0],s.axis)
-        return false
-    s.p+=step
-    s.run+=pace*dt
-    if s.run>s.far or ashore(g,s.p):
-        pop(g,s.p,1.)
-        return false
-    return true
-
-func pop(g,p,size):
-    ring(g,p,1.7*size,.4)
-    g.effect(p,"skim")
-    g.powder.at(g,"pop",p)
-
-func enfold(g,e,power,at,axis):
-    var r=g.r
-    if not hit_small(e) or r.time<e.get("lift_next",0.) or e.has("bubble"):
-        g.hit(e,power)
-        if not e.has("fort"):e.mired=r.time+SLOW
-        pop(g,at,1.3)
-        return
-    g.hit(e,power*.3)
-    if e.hp<=0:
-        pop(g,at,1.3)
-        return
-    count(g,"lifted")
-    e.bubble=r.time+HOLD
-    e.bubble_born=r.time
-    e.bubble_pay=power*.7
-    e.lift_next=r.time+HOLD+AGAIN
-    # Hands off the helm and off the guns.
-    e.snare=maxf(e.get("snare",0.),r.time+HOLD)
-    e.erase("aim_at")
-    e.uncork=0
-    e.rush=0.
-    e.reload=maxf(e.reload,1.1)
-    e.v*=.15
-    ring(g,e.p,3.1)
-    g.surface.stamp(e.p,Vector2.RIGHT,4.,4.,3.,.8)
-    g.powder.at(g,"bubble",e.p)
-
-func lift_of(e,now):
-    var age=now-e.bubble_born
-    return 1.75*smoothstep(0.,.5,age)*(1.-pow(clampf((now-e.bubble+.17)/.17,0.,1.),2.))
-
-func held(g,e,dt):
-    e.v*=exp(-3.*dt)
-    e.p=g.constrain(e.p+e.v*dt,1.)
-    if g.r.time<e.bubble:return
-    var pay=e.bubble_pay
-    for key in ["bubble","bubble_born","bubble_pay"]:e.erase(key)
-    g.effect(e.p,"splash")
-    ring(g,e.p,4.2,.7)
-    g.surface.stamp(e.p,Vector2.RIGHT,5.,5.,3.,.9)
-    g.powder.at(g,"pop",e.p,2.)
-    g.powder.at(g,"splash_big",e.p)
-    g.hit(e,pay)
 
 # The heavy shell.
 func lob(g,s):
@@ -359,7 +236,7 @@ func breach(g,w):
             if x.id==w.foe and away.length()<WHALE[2]+x.size*2.:g.hit(x,WHALE[1],-1)
             elif away.length()<WHALE[2]:g.hit(x,WHALE[1]*.4,-1)
             else:continue
-            if x.hp>0 and hit_small(x) and not x.has("bubble"):
+            if x.hp>0 and hit_small(x):
                 var out=away.normalized() if away.length()>.2 else Vector2.from_angle(w.dir+PI*.5)
                 x.v=out*13.
                 x.swell=out*1.5
@@ -454,15 +331,12 @@ func rewinding(g,dt):
     return false
 
 # --- pictures ----------------------------------------------------------------------------------------------------------
-var film=null
 var dial=null
 var glow=null
 var ribbon=null
 
 func skins():
-    if film:return
-    film=ShaderMaterial.new()
-    film.shader=preload("res://bubble.gdshader")
+    if glow:return
     glow=StandardMaterial3D.new()
     glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
     glow.vertex_color_use_as_albedo=true
@@ -481,23 +355,6 @@ func gold():
         shine.vertex_color_is_srgb=true
         shine.cull_mode=BaseMaterial3D.CULL_DISABLED
     return shine
-
-var globe=null
-func bubble(g,key,p,size,h):
-    skins()
-    film.set_shader_parameter("clock",g.clock)
-    var node=g.kings.stand(g,key,"arms_stone",p,size,h)
-    if globe==null:
-        globe=SphereMesh.new()
-        globe.radial_segments=20
-        globe.rings=11
-        globe.radius=1.
-        globe.height=2.
-    if node.mesh!=globe:
-        node.mesh=globe
-        node.material_override=film
-        node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    return node
 
 func bar(st,a,b,w,c):
     var n=(b-a).orthogonal().normalized()*w
@@ -548,15 +405,6 @@ func draw(g):
                 var node=k.stand(g,"stone%d"%(s.id%12),"arms_stone",s.p,1.45,maxf(.06,skip_height(s)))
                 node.rotation=Vector3(.28,g.clock*17.,.14)
                 node.material_override=g.surface.surf.pebble(g)
-            FISH:
-                var node=k.stand(g,"fish%d"%(s.id%8),"arms_fish2",s.p,1.75,s.high,s.dir)
-                var wag=sin(age*19.)*1.3-s.get("turn",0.)*1.2
-                node.mesh=g.models.make_mesh("arms_fish%d"%clampi(roundi(2.+wag),0,4))
-                if s.phase==0:node.rotation.z=.75-1.75*age/.56
-                else:node.rotation.x=.12*sin(age*9.)
-            BUBBLE:
-                var grow=minf(1.,.35+age*2.6)
-                bubble(g,"bub%d"%(s.id%10),s.p,.66*grow,.95+.16*sin(age*6.+s.wob))
             BURST:
                 var u=clampf(age/s.time,0.,1.)
                 var h=.95*(1.-u)+17.*u*(1.-u)
@@ -571,16 +419,6 @@ func draw(g):
                 var node=k.stand(g,"shard%d"%(s.id%42),"arms_shard",s.p,1.5,.4+8.*u*(1.-u),s.from.direction_to(s.to).angle())
                 node.rotation.z=.9-1.8*u
                 node.rotation.x=g.clock*13.+s.n
-    # Ships in the air.
-    for e in g.enemies:
-        if not e.has("bubble") or not g.views.has(e.id):continue
-        var up=lift_of(e,r.time)
-        var node=g.views[e.id].node
-        node.position.y+=up
-        node.rotation.x+=.20*sin(g.clock*3.1+e.id)
-        node.rotation.z+=.13*sin(g.clock*2.3+e.id)
-        if g.views[e.id].has("wake") and is_instance_valid(g.views[e.id].wake):g.views[e.id].wake.hide()
-        bubble(g,"hold%d"%(e.id%12),e.p,e.size*3.35*minf(1.,.4+(r.time-e.bubble_born)*3.),up+e.size*1.15)
     for w in a.whales:whale(g,w)
     for s in a.stars:
         var u=clampf((s.end-r.time)/.62,0.,1.)
@@ -655,7 +493,7 @@ func marks(g,feel):
             # Where the heavy shell will come down.
             var u=clampf((r.time-s.born)/s.time,0.,1.)
             feel.put(s.to,Vector2.RIGHT,Vector2.ONE*(CORE*2.1),Color(3.,0.,0.,.75*u),Color("ffb347"))
-        elif s.kind==SKIP or s.kind==BUBBLE:feel.put(s.p,Vector2.RIGHT,Vector2.ONE*1.1,Color(9.,0.,0.,.55),Color("04222e"))
+        elif s.kind==SKIP:feel.put(s.p,Vector2.RIGHT,Vector2.ONE*1.1,Color(9.,0.,0.,.55),Color("04222e"))
     for w in r.arms.whales:
         if r.time<w.go:
             # A shadow comes up, and bubbles round it.

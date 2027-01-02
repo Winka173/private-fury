@@ -2,7 +2,7 @@ extends "res://../tools/ui_tour.gd"
 # How many things the interface puts on the screen: pictures, plates, bars and words, each counted once.
 # A plate with a word on it is two. OUT=folder SIZE=1440x2560 godot --path game -s ../tools/ui_count.gd -- [sail]
 # With "sail" it also steers real fights and photographs them, so two versions can be laid side by side.
-const SCREENS=["hud-2","hud-4","hud-6","hud-boss","hud-prize","hud-edge","hud-fork","port-mid","port-late","port-lure","chart","chart-last","chart-new","win","win-gift","loss","pause","outfit","yard","voyages-late","journal","crew","market","roster"]
+const SCREENS=["hud-2","hud-4","hud-6","hud-boss","hud-prize","hud-edge","lesson-crate","port-mid","port-late","port-lure","chart","chart-last","chart-new","win","win-gift","loss","pause","outfit","yard","voyages-late","journal","crew","market","roster"]
 const FIGHTS=[[100,14,60.],[46,11,70.],[89,16,0.]]
 const SPY="""extends "%s"
 var tally=0

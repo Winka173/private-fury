@@ -312,13 +312,13 @@ func chase(many,hull,tier,level,cap):
         if g.mode=="breather":
             check(g.r.rulers.patched>=0 and g.player.hp==g.r.rulers.from+g.r.rulers.patched,"the hull carries over and is patched")
             check(g.player.hp<=g.player.max and (g.r.rulers.patched>=int(g.player.max*.24) or g.player.hp==g.player.max),"by a quarter")
-            var boost=g.r.boost.duplicate()
+            var units=g.r.units.duplicate()
             var hp=g.player.hp
             for k in 200:
                 g._process(.05)
                 if g.mode=="play":break
             check(g.mode=="play","the rest ends by itself")
-            check(g.r.boost==boost and g.player.hp==hp,"guns and hull are carried over")
+            check(g.r.units==units and g.player.hp==hp,"guns and hull are carried over")
             check(int(g.r.zone)==int(g.Coral.lair(order[g.r.rulers.at])/10) and g.enemies.is_empty() and g.r.zones.is_empty(),"the next sea is clean")
             continue
         sail_step()

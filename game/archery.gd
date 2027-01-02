@@ -65,7 +65,6 @@ func volley(g,b,target,dt):
     var bow=g.r.get("bow",0) if main else 0
     var reach=REACH[bow] if main else (10. if friendly else 8.6)
     var cadence=PERIOD/(1.+.022*level)+.049*(count-1) if main else (1.31 if friendly else 2.49)
-    if main and g.r.get("arrow",0):cadence*=1.36
     cadence*=RHYTHM[bow]
     timer.bow_cd=maxf(0.,timer.get("bow_cd",.38 if main else 1.07+.15*(absi(b.id)%5))-dt)
     if not target or target.hp<=0 or target.p.distance_squared_to(b.p)>reach*reach:return
@@ -99,10 +98,8 @@ func volley(g,b,target,dt):
     g.shots.append({"arrow":true,"good":friendly,"start":start,"p":start,"v":axis*speed,
         "life":minf(18.,span+3.)/speed,"age":0.,"type":-1,"damage":power,"pierced":[],
         "flight":span,"lift":minf(.013*span*span,minf(span*.15,2.18)),"h0":1.35*b.size,"h1":target.size*.98})
-    if main and g.r.has("arrow"):
+    if main and g.r.has("arrow_grade"):
         g.shots[-1].damage*=[1.,2.,3.5,5.][g.r.arrow_grade]
-        g.shots[-1].hook=g.r.arrow==1
-        g.shots[-1].double=g.r.arrow==2
         if bow:
             # Blows are whole numbers, so what a lighter or heavier arrow is owed is carried to the next one.
             var due=ceili(g.shots[-1].damage)*RHYTHM[bow]+g.r.get("bow_owed",0.)
@@ -112,9 +109,6 @@ func volley(g,b,target,dt):
                 # Less than one point is owed: this archer holds his arrow for the next flight.
                 g.shots.pop_back()
                 return
-        if g.r.arrow==2:
-            g.shots[-1].life=(REACH[bow]+3.)/speed
-            g.shots[-1].flight=REACH[bow]+3.
     g.effect(start,"pluck")
 
 func land(g,e,point,axis):

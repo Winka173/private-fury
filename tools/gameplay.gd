@@ -24,8 +24,8 @@ func run():
     var port=g.dock
     port.path=""
     port.gold=5200
-    port.prints=[70,60,70,60,0,0,0,0]
-    port.grade=[2,1,2,1,0,0,0,0]
+    port.prints=[70,60,70,60,0,0]
+    port.grade=[2,1,2,1,0,0]
     port.coral.diamonds=16
     if OS.get_environment("SEG")=="V":
         # A short fight for judging gunfire frame by frame.
@@ -55,11 +55,6 @@ func run():
             # The hull gives way. Chu Tước comes back up.
             g.player.hp=0
             await sail(.25)
-        if OS.get_environment("STREAM")!="":
-            # A current, caught once it has faded in.
-            for wait in 200:
-                if g.r.has("stream") and g.r.time-g.r.stream.born>1.6:break
-                await sail(.2)
         if OS.get_environment("SALVO")!="":
             # The hull's own salvo, caught a moment after the button.
             for wait in 80:
@@ -77,7 +72,7 @@ func run():
             await sail(float(OS.get_environment("SALVO")))
         if OS.get_environment("PROBE")!="":
             var m=g.models.ocean
-            print("PROBE zone ",g.r.zone," time ",g.r.time," limit ",g.r.limit," rough ",g.r.get("rough")," storm ",g.storm," night ",g.tides.night," amber ",g.tides.amber)
+            print("PROBE zone ",g.r.zone," time ",g.r.time," limit ",g.r.limit," storm ",g.storm," night ",g.tides.night," amber ",g.tides.amber)
             await RenderingServer.frame_post_draw
             root.get_texture().get_image().save_png("res://../tmp/probe_%s.png"%OS.get_environment("PROBE"))
             # STRIP=n: that many more pictures of the ship, a tenth of a second apart.
@@ -165,6 +160,31 @@ func run():
         skip_to(239.)
         await sail(40.,true)
         await roll(165)
+    elif OS.get_environment("SEG")=="K":
+        # A whole voyage from its first second. STOP=stage index from 0, HULL, RANK=tier, FOR=seconds filmed. The hull never falls under a third.
+        var stop=int(OS.get_environment("STOP"))
+        var ship=int(OS.get_environment("HULL"))
+        port.coral.cleared=stop
+        port.coral.selected=stop
+        port.hull=ship
+        port.tiers[ship]=int(OS.get_environment("RANK"))
+        port.levels[ship]=mini(port.level_cap(ship),stop+1)
+        port.kits[ship]=[0 if stop<20 else 3,1 if stop<20 else 2,1]
+        port.grade.fill(clampi(int(stop/25),0,3))
+        g.home()
+        g.test=false
+        await roll(4)
+        g.sail(false)
+        for wait in 900:
+            if not g.primer.active:break
+            await process_frame
+        for k in int(OS.get_environment("FOR"))/10:
+            var sunk=g.r.kills
+            var pressed=g.r.salvos
+            await sail(10.)
+            print("PLAY at ",roundi(g.r.time)," sunk ",g.r.kills-sunk," skill ",g.r.salvos-pressed," near ",g.enemies.filter(func(e):return e.p.distance_to(g.player.p)<14.).size()," hull ",roundi(100.*g.player.hp/g.player.max))
+            if g.mode!="play":break
+        await roll(60)
     elif OS.get_environment("SEG")=="J":
         # A late sea on film. STOP=stage index from 0, FOR=seconds filmed, BOSS=1 goes straight to the ruler and ends him.
         var stop=int(OS.get_environment("STOP"))
@@ -173,8 +193,8 @@ func run():
         port.hull=16
         port.tiers[16]=5
         port.levels[16]=80
-        port.kits[16]=[4,7,10]
-        port.grade=[3,3,3,3,2,2,2,2]
+        port.kits[16]=[4,5,10]
+        port.grade=[3,3,3,3,2,2]
         g.home()
         g.test=false
         await roll(50)
@@ -200,7 +220,6 @@ func run():
                 g.fight(.05)
                 g.clock+=.05
                 g.player.hp=maxf(g.player.hp,g.player.max*.8)
-                g.r.fork=[]
             await sail(long*.5)
             g.finish(false)
             g.home()
@@ -213,7 +232,6 @@ func run():
                 g.fight(.05)
                 g.clock+=.05
                 g.player.hp=maxf(g.player.hp,g.player.max*.9)
-                g.r.fork=[]
             print("PLAY ruler at ",g.r.time," after ",guard)
             # His health falls in steps, so every part of the fight is seen.
             for part in 4:
@@ -376,6 +394,7 @@ func sail(seconds,till_end=false):
     var stick=g.steer
     for i in int(seconds/dt):
         if g.mode=="result":break
+        if OS.get_environment("SEG")=="K":g.player.hp=maxf(g.player.hp,g.player.max*.33)
         if OS.get_environment("SEG")=="J":g.player.hp=maxf(g.player.hp,g.player.max*.45)
         stick=stick.lerp(helm(),.14)
         g.steer=stick.limit_length(1.)
@@ -399,4 +418,3 @@ func skip_to(t,crowd=0):
         g.fight(.05)
         g.clock+=.05
         g.player.hp=maxf(g.player.hp,g.player.max*.82)
-        g.r.fork=[]

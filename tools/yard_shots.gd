@@ -37,8 +37,8 @@ func run():
     port.coral.cleared=46
     port.coral.selected=45
     port.gold=5200
-    port.prints=[70,9,31,4,0,0,0,0]
-    port.grade=[1,2,0,1,0,0,0,0]
+    port.prints=[70,9,31,4,0,0]
+    port.grade=[1,2,0,1,0,0]
     port.tiers[5]=3
     port.hull=5
     port.kits[5]=[0,3,10]
@@ -53,10 +53,8 @@ func run():
     ui.select_item("slot0")
     await snap("y4-gun",30)
     ui.select_item("shop_gun2")
-    ui.select_item("shop_setbarrel2")
     await snap("y5-compare",12)
     ui.select_item("shop_gun0")
-    ui.select_item("shop_setbarrel0")
     await snap("t",4)
     ui.select_item("shop_rank")
     check(port.grade[0]==2,"rank commits")
@@ -94,7 +92,7 @@ func run():
     g.action("back")
     check(ui.sheet=="","back returns to port")
     port.coral.cleared=5
-    port.grade=[0,0,0,0,0,0,0,0]
+    port.grade=[0,0,0,0,0,0]
     port.hull=0
     g.home()
     ui.select_item("slot0")
@@ -174,8 +172,8 @@ func quay_checks(port,ui):
     port.tiers[5]=3
     port.kits[5]=[0,3,10]
     g.home()
-    port.prints=[70,0,0,0,0,0,0,0]
-    port.grade=[1,2,0,1,0,0,0,0]
+    port.prints=[70,0,0,0,0,0]
+    port.grade=[1,2,0,1,0,0]
     check(ui.goal().key=="slot0" and ui.goal().hot,"goal points at the ready gun")
     # The strip that spells it out belongs to the first voyages. After them only a mark is left on the door.
     await process_frame
@@ -188,7 +186,7 @@ func quay_checks(port,ui):
     story.cleared=far
     port.grade[0]=1
     ui.select_item("back")
-    port.prints=[0,0,0,0,0,0,0,0]
+    port.prints=[0,0,0,0,0,0]
     port.gold=0
     check(ui.goal().key=="chart" and "Cá Đao" in ui.goal().text,"goal names the next ship")
     # The captain's cabin leads to everything that is not about the next voyage, and back leads to it again.

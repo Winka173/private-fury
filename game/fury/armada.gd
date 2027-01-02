@@ -4,7 +4,7 @@ extends RefCounted
 # sink it and the day is won. It is lost when the captain goes down, or when his last ally does with nobody left to follow.
 # The line itself moves: north as the enemy bleeds, south as we do.
 # What the captain does that nobody else can: break a knot of enemies, rescue a burning friend by coming close, cut through the
-# enemy line, take crippled ships for his own reserve, and call every friendly gun at once with the salvo.
+# enemy line, ram ships under to free one of his own reserve, and call every friendly gun at once with the salvo.
 const NAMES=["Trận Vịnh San Hô","Trận Mắt Bão","Trận Sao Rơi"]
 const STORY=["Hải tặc chặn cửa vịnh, hai hạm đội dàn hàng","Bốn mươi cánh buồm lao ra từ tâm bão","Trận lớn nhất mà biển từng thấy"]
 const CHIEFS=["Hắc Kỳ","Phong Ba","Thiên Uy"]
@@ -22,7 +22,8 @@ const ENTER=4.6
 const END=7.2               # from the flagship's last spark to the victory screen
 const FLAG=["iron_5","thunder_5","emperor_5"]
 const FLAG_HULL=[18.,20.,21.]
-const FIERCE=[2.6,1.75,1.65]  # how hard every blow at the captain lands here
+# The third battle was 1.65 while a hard turn let blows pass through the ship.
+const FIERCE=[2.6,1.75,1.4]  # how hard every blow at the captain lands here
 # Who comes, in turn. Numbers are roles of combat.gd, words are kinds of fury/foes.gd: each battle has its own.
 # The bay: mines and harpoons. The eye of the storm: lightning, mortars and icebreakers. The starfall: beams out of the dark, and all the rest.
 const ORDER=[[0,1,"miner",0,4,1,0,"whaler",1,0],[0,"volt",1,4,0,"mortar",1,"breaker",0,8,2],["lantern",0,4,"volt",1,2,"mortar",0,8,"whaler",1,4,"lantern",0,"miner",2]]
@@ -62,14 +63,10 @@ func begin(g):
     s.hunters=3
     r.fierce=FIERCE[id]
     r.armada={"ours":RESERVE[id][0],"theirs":RESERVE[id][1],"all":[RESERVE[id][0]+LINE[id][0],RESERVE[id][1]+LINE[id][1]+1],"front":0.,"next":0,
-        "call":[0.,0.],"lost":0,"saved":0,"cut":0,"taken":0,"own":0,"flag":0,"act":0,"ready":false,"cut_at":0.,"board":0}
+        "call":[0.,0.],"lost":0,"saved":0,"cut":0,"taken":0,"own":0,"flag":0,"act":0,"ready":false,"cut_at":0.,"rammed":0}
     r.limit=INF
-    for key in ["prize_at","stream_at","next_wave","sea_at"]:r[key]=INF
-    r.call_index=99
-    r.calls=[]
-    r.calls_done=0
+    for key in ["prize_at","next_wave","sea_at"]:r[key]=INF
     r.level_foe=LEVELS[id]
-    r.boost.fill(1)
     pool=muster_roll(g.dock)
     g.enemies.clear()
     g.player.p=Vector2(0.,9.)
@@ -297,7 +294,7 @@ func deeds(g):
         for e in g.enemies:
             if e.get("quarry",0)==b.id:e.provoked=r.time+6.
         g.sides.orders_at=0.
-        g.gain_charge(14.,"loop")
+        g.gain_charge(14.,"deed")
         g.signal_wave(b.p,4.,"9dffb0")
         g.effect(b.p,"heal","Đã cứu!")
     # Through their line: they lose their order, and for a moment their guns.
@@ -311,16 +308,16 @@ func deeds(g):
             e.dazed=r.time+3.5
             e.reload+=2.5
             e.erase("aim_at")
-        g.gain_charge(18.,"loop")
+        g.gain_charge(18.,"deed")
         g.signal_wave(me.p,8.,"ffe08a")
         g.feel.shake=maxf(g.feel.shake,.3)
         g.say("Cắt đôi hàng tàu địch!")
-    # Ships taken whole sail for us.
-    var won=r.get("boarded",0)
-    if won>w.board:
-        w.ours+=won-w.board
-        w.taken+=won-w.board
-        w.board=won
+    # Every ship the captain rams under frees one of ours from the fight behind: it joins the line.
+    var won=r.get("rammed",0)
+    if won>w.rammed:
+        w.ours+=won-w.rammed
+        w.taken+=won-w.rammed
+        w.rammed=won
         g.effect(me.p,"heal","+1 tàu cho ta")
 
 # The salvo is the signal: every friendly gun speaks.
@@ -438,7 +435,8 @@ func shells(g,e):
 # Long balls, one after the other. From the second stage on each consort adds one of its own.
 func long(g,e):
     var w=g.r.armada
-    var t=1.5
+    # Longer than it was: turning hard no longer lets a ball pass through the ship. The great attacks likewise.
+    var t=1.75
     for i in 2:
         var aim=e.p.direction_to(ahead(g,t*.55+.5*i)).angle()
         g.kings.lane(g,e.p,aim,18.,1.,t+.55*i,26)
@@ -462,9 +460,9 @@ func great(g,e):
             # The Black Flag: every gun on one ring of water round the captain.
             if w.greats==1:g.say("Thoát qua khe hở")
             var before=g.r.zones.size()
-            g.kings.circle(g,ahead(g,.5),4.6,8,1.8,1.95,.05,25,{"from":e.p})
+            g.kings.circle(g,ahead(g,.5),4.6,8,1.8,2.1,.05,25,{"from":e.p})
             for i in range(before,g.r.zones.size()):g.r.zones[i].shell="great%d_%d"%[w.greats,i-before]
-            g.danger(ahead(g,.5),2.2,2.9,25)
+            g.danger(ahead(g,.5),2.2,3.05,25)
             g.r.zones[-1].merge({"shell":"greatm%d"%w.greats,"from":e.p})
             e.still_until=g.r.time+1.2
             return 5.
@@ -472,15 +470,15 @@ func great(g,e):
             # The Storm: a wall of water with one gap, then another from the side.
             if w.greats==1:g.say("Sóng lớn  ·  Lái vào khe hở")
             var way=e.p.direction_to(g.player.p).angle()
-            g.kings.tide_from(g,e.p,way,1.9)
-            e.still_until=g.r.time+2.
+            g.kings.tide_from(g,e.p,way,2.2)
+            e.still_until=g.r.time+2.3
             return 5.6
         _:
             # Heaven's Wrath: pressure runs outward from the flagship in rings with two gaps.
             if w.greats==1:g.say("Lọt qua khe hở")
             var base=e.p.direction_to(ahead(g,1.2)).angle()+g.rng.randf_range(.3,.6)*(1. if g.rng.randf()<.5 else -1.)
             for i in 1+int(w.stage==3):
-                var ring=g.kings.ring(g,e.p,base+i*.8,.56,5.2,1.7+1.5*i,24,Color("ff6a3a"))
+                var ring=g.kings.ring(g,e.p,base+i*.8,.56,5.2,1.9+1.5*i,24,Color("ff6a3a"))
                 ring.until=ring.go+22./ring.speed
             e.still_until=g.r.time+3.2
             return 6.2

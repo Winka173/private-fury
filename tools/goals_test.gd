@@ -72,10 +72,8 @@ func tables():
             var left=English.new().label(s)
             check(s=="" or left!=s,"English for '%s'"%s)
         check(English.new().LABELS.has(p[5]),"English story for %s"%p[1])
-    for pair in [["ship",g.Dock.HULLS.size()],["king",g.Coral.BOOK.BOSSES.size()],["gun",4],["unique",15],["water",g.Coral.BOOK.SEAS.size()],["sea_ev",5]]:
+    for pair in [["ship",g.Dock.HULLS.size()],["king",g.Coral.BOOK.BOSSES.size()],["gun",6],["unique",15],["water",g.Coral.BOOK.SEAS.size()],["sea_ev",5]]:
         for i in pair[1]:check(pair[0]+str(i) in keys,"a page for %s%d"%pair)
-    for sea in g.tidings.OFFERS:
-        for id in sea:check("sea_"+id in keys,"a page for the offer %s"%id)
 
 func has_art(art):
     for name_of in art.split("+"):
@@ -113,7 +111,7 @@ func old_save():
         check(book.reached(p,Goals.row(row[0]))==row[1],"old save: %s stands at %d"%[row[0],book.reached(p,Goals.row(row[0]))])
     check(book.news(p).is_empty(),"what was already done is not announced")
     check(book.waiting(p)>5,"what was already done can be collected")
-    for key in ["king0","king3","ship2","unique8","water4","foe_big","foe_ram","sea_ev3","sea_bottle","sea_narwhal"]:check(book.opens(p,key),"old save opens %s"%key)
+    for key in ["king0","king3","ship2","unique8","water4","foe_big","foe_ram","sea_ev0","sea_ev3"]:check(book.opens(p,key),"old save opens %s"%key)
     for key in ["king4","king9","ship16","unique14","water5","foe_ambush","sea_vent"]:check(not book.opens(p,key),"old save keeps %s shut"%key)
     # Collect one, write, read, and take the way through the cloud: the same text put in another file.
     var gems=p.coral.diamonds
@@ -150,19 +148,17 @@ func old_save():
 func counters():
     port.coral.cleared=g.Coral.STAGES
     port.cycle.claims=0
-    port.cycle.awarded=-1
     reset()
     var book=port.goals
     was=book.tally.duplicate()
-    voyage("story",4,true,{"kills":21,"grazes":17,"loops":4,"salvos":3,"boxes":12,"boarded":2,"rams":5,"calls_done":2,"treasures":1,"chains_won":1,"gold":300,"loop_max":4,"chosen":[1]})
-    for row in [["kills",21],["grazes",17],["loops",4],["salvos",3],["boxes",12],["boarded",2],["rams",5],["calls",2],["treasures",1],["chains",1],["trips",1],["wins",1],["rough",1],["intact",1],["kings",0]]:check(grown(row[0])==row[1],"%s counts %d of %d"%[row[0],grown(row[0]),row[1]])
+    voyage("story",4,true,{"kills":21,"salvos":7,"boxes":12,"rammed":2,"rams":5,"openings":3,"treasures":1,"chains_won":1,"gold":300,"record_streak":4,"blue":[3,2,0,0,0,0]})
+    for row in [["kills",21],["salvos",7],["boxes",12],["crushed",2],["rams",5],["openings",3],["plans",5],["treasures",1],["chains",1],["trips",1],["wins",1],["intact",1],["kings",0]]:check(grown(row[0])==row[1],"%s counts %d of %d"%[row[0],grown(row[0]),row[1]])
     check(grown("gold")==g.r.paid and g.r.paid>0,"gold counts what was brought home")
-    check(book.tally.loop_max==5 or book.tally.loop_max==4,"the best loop is kept")
-    check(book.tally.graze_max>=17,"the best dance is kept")
+    check(book.tally.streak_max>=4 and book.tally.salvo_max>=7,"the best streak and the most barrages are kept")
     was=book.tally.duplicate()
-    voyage("story",4,false,{"kills":3,"loop_max":1,"grazes":1})
+    voyage("story",4,false,{"kills":3,"record_streak":1})
     check(grown("kills")==3 and grown("wins")==0 and grown("trips")==1 and grown("intact")==0,"a lost voyage counts what it did")
-    check(grown("loop_max")==0,"a worse loop changes nothing")
+    check(grown("streak_max")==0,"a worse streak changes nothing")
     # A king: met, sunk, quickly and in good health.
     book.seen.clear()
     was=book.tally.duplicate()
@@ -188,10 +184,8 @@ func counters():
     port.cycle.claims=0
     voyage("order0",0,true,{"kills":18})
     check(grown("orders")==1,"a bounty counts")
-    voyage("order1",0,true,{"grazes":2})
+    voyage("order1",0,true,{"salvos":2})
     check(grown("orders")==1,"a missed bounty does not")
-    voyage("order3",0,true,{"boss":true,"boss_at":240.,"time":300.})
-    check(grown("weekly")==1,"the weekly king counts")
     was=book.tally.duplicate()
     voyage("deep",0,false,{"floor":13})
     check(port.coral.depth==12 and book.value(port,"depth")==12,"the depth is read")
@@ -239,15 +233,11 @@ func pages_open():
         g.hit(foe,99999.)
         check(foe.hp<=0 and book.opens(port,row[2]),"%s opens when sunk"%row[2])
     for key in ["sea_ev1","sea_ev2","sea_ev4"]:check(book.opens(port,key),"%s opens"%key)
-    check(not book.opens(port,"sea_ev0") and not book.opens(port,"sea_gates"),"what was not done stays shut")
+    check(not book.opens(port,"sea_ev0"),"what was not done stays shut")
     for pair in [["rescue","sea_ev0"],["cache","sea_ev3"]]:
-        g.r.loot=[{"id":7,"p":g.player.p,"count":1,"dropped":g.r.time,"gun":0,"plans":4,"elite":false,"hold":0.,pair[0]:true}]
+        g.r.loot=[{"id":7,"p":g.player.p,"count":1,"dropped":g.r.time,"gun":0,"plans":4,pair[0]:true}]
         g.salvage(.05)
         check(book.opens(port,pair[1]),"%s opens when taken"%pair[1])
-    var c=g.tidings.launch(g,"gates",g.player.p)
-    check(not book.opens(port,"sea_gates"),"an offer is shut when only seen")
-    g.tidings.pay(g,c,30,3)
-    check(book.opens(port,"sea_gates"),"an offer opens when done")
     g.home()
     # Ships, weapons and seas follow the port.
     port.coral.cleared=11

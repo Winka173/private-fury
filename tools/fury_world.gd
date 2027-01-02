@@ -103,9 +103,8 @@ func run():
         g.home()
         g.sail(false,10)
         check(g.r.units.size()==2*port.pairs(h,port.tiers[h]) and g.player.armament.y==port.ARCHERS[h],"loadout "+str(h))
-        g.gain_charge(9.,"graze")
-        g.rules.hard_turn(g)
-        g.closed_loop(PackedVector2Array([Vector2(-16,-16),Vector2(16,-16),Vector2(16,16),Vector2(-16,16)]))
+        g.gain_charge(100.)
+        g.unleash()
         for j in 110:
             g.steer=Vector2.UP
             g.fight(.1)
@@ -130,7 +129,7 @@ func run():
     check(g.r.floor==6 and g.r.curses==1,"endless")
     g.finish(false)
     g.home()
-    port.preset=[port.kits[2].duplicate(),port.extra[2].duplicate(),port.tuning[2].duplicate()]
+    port.preset=[port.kits[2].duplicate(),port.extra[2].duplicate()]
     port.path="user://world-test-%s.cfg"%OS.get_process_id()
     port.save()
     var saved=g.Dock.new()

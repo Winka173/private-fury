@@ -7,11 +7,11 @@ const BADGES={
 	"sea0":"CgkI9KTTxY4JEAIQAw","sea1":"CgkI9KTTxY4JEAIQBA","sea2":"CgkI9KTTxY4JEAIQBQ","sea3":"CgkI9KTTxY4JEAIQBg","sea4":"CgkI9KTTxY4JEAIQBw","sea5":"CgkI9KTTxY4JEAIQCA","sea6":"CgkI9KTTxY4JEAIQCQ","sea7":"CgkI9KTTxY4JEAIQCg","sea8":"CgkI9KTTxY4JEAIQCw","sea9":"","sea10":"","sea11":"","elite":"CgkI9KTTxY4JEAIQDA",
 	"trips":"CgkI9KTTxY4JEAIQDQ","wins":"CgkI9KTTxY4JEAIQDg","kills":"CgkI9KTTxY4JEAIQDw","gold":"CgkI9KTTxY4JEAIQEA","rich":"CgkI9KTTxY4JEAIQEQ","kings":"CgkI9KTTxY4JEAIQEg","crowns":"CgkI9KTTxY4JEAIQEw","swift":"CgkI9KTTxY4JEAIQFA","hale":"CgkI9KTTxY4JEAIQFQ","fleet":"CgkI9KTTxY4JEAIQFg",
 	"prize":"CgkI9KTTxY4JEAIQFw","tier":"CgkI9KTTxY4JEAIQGA","heavy":"CgkI9KTTxY4JEAIQGQ","level":"CgkI9KTTxY4JEAIQGg","grades":"CgkI9KTTxY4JEAIQGw","arrows":"CgkI9KTTxY4JEAIQHA","uniques":"CgkI9KTTxY4JEAIQHQ","awake":"CgkI9KTTxY4JEAIQHg","crew":"CgkI9KTTxY4JEAIQHw","sails":"CgkI9KTTxY4JEAIQIA",
-	"graze":"CgkI9KTTxY4JEAIQIQ","graze_run":"CgkI9KTTxY4JEAIQIg","loops":"CgkI9KTTxY4JEAIQIw","loop_run":"CgkI9KTTxY4JEAIQJA","salvos":"CgkI9KTTxY4JEAIQJQ","boards":"CgkI9KTTxY4JEAIQJg","rams":"CgkI9KTTxY4JEAIQJw","boxes":"CgkI9KTTxY4JEAIQKA","calls":"CgkI9KTTxY4JEAIQKQ","treasures":"CgkI9KTTxY4JEAIQKg",
-	"chains":"CgkI9KTTxY4JEAIQKw","intact":"CgkI9KTTxY4JEAIQLA","rough":"CgkI9KTTxY4JEAIQLQ","daily":"CgkI9KTTxY4JEAIQLg","day_score":"CgkI9KTTxY4JEAIQLw","deep":"CgkI9KTTxY4JEAIQMA","orders":"CgkI9KTTxY4JEAIQMQ","weekly":"CgkI9KTTxY4JEAIQMg","tickets":"CgkI9KTTxY4JEAIQMw","gifts":"CgkI9KTTxY4JEAIQNA",
+	"elites":"CgkI9KTTxY4JEAIQIQ","salvo_run":"CgkI9KTTxY4JEAIQIg","crushed":"CgkI9KTTxY4JEAIQIw","streak":"CgkI9KTTxY4JEAIQJA","salvos":"CgkI9KTTxY4JEAIQJQ","convoys":"CgkI9KTTxY4JEAIQJg","rams":"CgkI9KTTxY4JEAIQJw","boxes":"CgkI9KTTxY4JEAIQKA","foebook":"CgkI9KTTxY4JEAIQKQ","treasures":"CgkI9KTTxY4JEAIQKg",
+	"chains":"CgkI9KTTxY4JEAIQKw","intact":"CgkI9KTTxY4JEAIQLA","openings":"CgkI9KTTxY4JEAIQLQ","daily":"CgkI9KTTxY4JEAIQLg","day_score":"CgkI9KTTxY4JEAIQLw","deep":"CgkI9KTTxY4JEAIQMA","orders":"CgkI9KTTxY4JEAIQMQ","hard_kings":"CgkI9KTTxY4JEAIQMg","plans":"CgkI9KTTxY4JEAIQMw","gifts":"CgkI9KTTxY4JEAIQNA",
 	"jobs":"CgkI9KTTxY4JEAIQNQ","album":"CgkI9KTTxY4JEAIQNg",
 	"stars":"","perfect":"","night":"","chimes":"","wares":"",
-	"skips":"","fished":"","lifted":"","burst3":"","rewinds":"",
+	"skips":"","burst3":"","rewinds":"",
 	# Not created on the Play Console yet.
 	"rush":"","rush_full":"","forts":"","siege":"","siege_fast":"","armada":"","rescues":""}
 const BOARDS={"daily":"CgkI9KTTxY4JEAIQNw","deep":"CgkI9KTTxY4JEAIQOA"}

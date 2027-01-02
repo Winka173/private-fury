@@ -59,7 +59,7 @@ func threat(p,t):
         if e.get("aim_until",0.)>r.time:
             var q=(p-e.p).rotated(-e.lane_dir)
             if q.x>0. and q.x<14. and absf(q.y)<1.8:bad+=3.
-        if p.distance_to(e.p)<e.size*2.3+2. and not g.can_board(e):bad+=3.
+        if p.distance_to(e.p)<e.size*2.3+2.:bad+=3.
     for shot in g.shots:
         if not shot.good and not shot.has("duel") and p.distance_to(shot.p+shot.v*(t-r.time))<1.5:bad+=5.
     return bad
@@ -72,11 +72,11 @@ func helm():
     var hold=5.
     for e in g.enemies:
         if e.hp<=0 or e.has("yielded"):continue
-        var far=e.p.distance_to(me)-(5. if e.has("flagship") else 0.)-(4. if g.can_board(e) else 0.)
+        var far=e.p.distance_to(me)-(5. if e.has("flagship") else 0.)
         if far<least:
             least=far
             goal=e
-            hold=0. if g.can_board(e) else (6.8 if e.has("flagship") else 5.)
+            hold=6.8 if e.has("flagship") else 5.
     if w.get("cry")!=null and w.cry.p.distance_to(me)<16.:
         goal=w.cry
         hold=0.
@@ -170,7 +170,6 @@ func price():
             g.grant("shield",1.)
             g.r.cool.fill(9.)
             g.r.bow_cd=9.
-            g.r.fork=[]
             g.steer=Vector2.from_angle(i*.021)
             if g.r.has("armada"):
                 # Nobody is missed for long: the fight stays at its fullest.

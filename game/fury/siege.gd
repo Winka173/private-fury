@@ -102,15 +102,10 @@ func begin(g):
     r.siege={"at":0,"down":[],"next":INF,"step":0,"todo":[],"stand":r.time,"seen":{},"rollers":[],"chain":{},"wake":0.,"fallen":{}}
     r.limit=TIME
     r.prize_at=INF
-    r.stream_at=INF
     r.next_wave=INF
-    r.call_index=99
     r.sea_at=INF
-    r.calls=[]
-    r.calls_done=0
     r.level_foe=LEVELS[id]
     r.fierce=FIERCE[id]
-    r.boost.fill(1)
     g.player.p=here(Vector2(0.,18.5))
     g.player.dir=-.35
     g.enemies.clear()
@@ -134,7 +129,7 @@ func anchor(g,e):
     e.ice=0.
     e.burn=0.
     e.rush=0.
-    for key in ["swell","poison","snare","jolt","boarded"]:e.erase(key)
+    for key in ["swell","poison","snare","jolt"]:e.erase(key)
 
 func collision(e,from,step):
     var box=PARTS[e.fort].box
@@ -263,7 +258,7 @@ func topple(g,e):
     # The breach gives something back: two crates on the water and hands to patch the hull.
     for i in 2:
         var at=g.constrain(here(Vector2(clampf(PARTS[e.fort].p.x,-8.,8.)+(i*2-1)*1.7,7.2+i)),1.45)
-        r.loot.append({"id":7,"p":at,"count":1,"dropped":r.time,"gun":(r.siege.at+i)%4,"plans":3,"elite":false,"hold":0.})
+        r.loot.append({"id":7,"p":at,"count":1,"dropped":r.time,"gun":(r.siege.at+i)%4,"plans":3})
     g.heal(roundi(g.player.max*.08))
     r.gold+=18+6*id
     r.siege.at+=1
@@ -369,7 +364,8 @@ func culverin(g):
 # Three lanes at once with clear water between them.
 func spread(g,key):
     var from=muzzle(key)
-    var t=1.6*pace()
+    # A tenth longer than it was: turning hard no longer lets a shell pass through the ship.
+    var t=1.8*pace()
     var root=Vector2(from.x,from.z)
     var aim=ahead(g,t*.5)
     var way=root.direction_to(aim)
@@ -401,7 +397,8 @@ func sweep(g):
 
 # Two walls of fire with the middle of the bay left open, or the other way about.
 func crossfire(g):
-    var t=1.75*pace()
+    # A tenth longer than it was: turning hard no longer lets a shell pass through the ship.
+    var t=1.95*pace()
     var keep=part(g).key=="kp"
     var root=here(Vector2(0.,-7. if keep else -1.2))
     var aim=root.direction_to(ahead(g,.8)).angle()

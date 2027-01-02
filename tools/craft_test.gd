@@ -89,7 +89,7 @@ func shop(Kit):
         check(back.owned(i) and back.gold==5,"the save keeps it %d"%i)
         var f=ConfigFile.new()
         f.load(port.path)
-        for key in ["tiers","levels","xp","kits","extra","tuning"]:f.set_value("fleet",key,f.get_value("fleet",key).slice(0,23))
+        for key in ["tiers","levels","xp","kits","extra"]:f.set_value("fleet",key,f.get_value("fleet",key).slice(0,23))
         f.set_value("dock","shop",{"ships":0})
         f.save(port.path)
         back=Kit.new()
@@ -159,8 +159,11 @@ func market(port):
     g.steer=Vector2.RIGHT
     step(200)
     var wares=r.get("wares",[])
-    check(wares.size()>0 and wares.size()<=g.craft.MOST,"wares drift astern: %d"%wares.size())
+    check(r.get("ware_count",0)>0 and wares.size()<=g.craft.MOST,"wares drift astern: %d"%r.get("ware_count",0))
     r.wares=[]
+    g.enemies.clear()
+    # None of her own goes over the side meanwhile.
+    r.sale=r.time+60.
     g.craft.drop(g,g.player.p,g.player.p+Vector2(-6.,0.),.2)
     var w=r.wares[0]
     step(6)

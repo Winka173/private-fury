@@ -19,7 +19,6 @@ var counted=0.
 var statues=-1
 var hold=0.      # music steps back while this runs
 var stage_kind=""
-var stream_on=false
 var quiet=0.
 
 func reset():
@@ -27,7 +26,6 @@ func reset():
     gone.clear()
     was.clear()
     was_boss=false
-    stream_on=false
 
 func update(g,dt):
     hold=maxf(0.,hold-dt)
@@ -58,7 +56,6 @@ func beds(g):
     var want={"sea_open":0.,"sea_port":0.,"hull":0.,"rain":0.}
     if not g.ui.cover:
         var speed=clampf(g.player.v.length()/7.,0.,1.) if g.player else 0.
-        var riding=1.6 if stream_on and riding_stream(g) else 1.
         if g.mode=="home":
             var chart=on_chart(g)
             want.sea_port=.35 if chart else 1.
@@ -66,17 +63,11 @@ func beds(g):
             if chart and g.ui.atlas.leg<1.:want.hull=.9
         else:
             want.sea_open=.55 if g.mode in ["pause","cards","branch"] else .85
-            if g.mode=="play":want.hull=(.12+.75*speed)*riding
+            if g.mode=="play":want.hull=.12+.75*speed
             want.rain=clampf(g.wildlife.rain*1.1,0.,1.)*(1. if g.mode=="play" else .5)
     for key in want:bank.bed_want[key]=want[key]*(1.-.45*g.powder.dip)
 
 func on_chart(g):return g.mode=="home" and g.ui.get("atlas")!=null and g.ui.get("sheet")=="chart"
-
-func riding_stream(g):
-    if not g.r.has("stream"):return false
-    var s=g.r.stream
-    var local=(g.player.p-s.p).rotated(-s.dir)
-    return local.x>0. and local.x<s.span and absf(local.y)<s.wide
 
 # --- port and chart --------------------------------------------------------------
 func harbour(g,dt):
@@ -170,22 +161,12 @@ func voyage(g,dt):
         if z.has("heard"):continue
         z.heard=true
         if z.radius>0. and z.p.distance_to(p)<9.:powder.at(g,"incoming",z.p,0.)
-    if rose(r,"boarded"):
-        powder.at(g,"board",p,0.)
-        gone.append([g.clock+.8,"cheer",p,0.,1.])
-    if rose(r,"rakes"):powder.at(g,"rake",p,0.)
-    if rose(r,"grazes"):powder.at(g,"dash",p,-3.,1.15)
     if rose(r,"broken"):
         powder.at(g,"boss_hurt",p,0.)
         if boss:gone.append([g.clock+.45,"boss%d"%int(boss.get("zone",r.zone)),boss.p,-1.,1.12])
     if rose(r,"chains_won"):powder.at(g,"cheer",p,2.)
     if fresh(r,"dash"):powder.at(g,"dash",p,0.)
     if fresh(r,"shield"):powder.at(g,"shield",p,0.)
-    var flowing=r.has("stream")
-    if flowing and not stream_on:
-        powder.at(g,"wash",p,3.,.8)
-        powder.at(g,"dash",p,-1.,.8)
-    stream_on=flowing
     next_alarm-=dt
     if g.player.hp>0 and g.player.hp<g.player.max*.27 and next_alarm<=0.:
         next_alarm=9.

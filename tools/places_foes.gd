@@ -9,8 +9,7 @@ func step(n,hold=Callable()):
     for i in n:
         if g.mode=="pause":g.phase("play")
         g.player.hp=g.player.max
-        for k in ["next_wave","prize_at","sea_at","stream_at","mine_at","zones_next"]:g.r[k]=INF
-        g.r.call_index=99
+        for k in ["next_wave","prize_at","sea_at","mine_at","zones_next"]:g.r[k]=INF
         g.r.calm=-1e9
         g.r.zones.clear()
         if hold.is_valid():hold.call()

@@ -19,10 +19,8 @@ func falling_stars(port):
             g.sail(false,80+k%4)
             g.r.start=true
             g.r.time=20.+k
-            g.r.call_index=99
             g.r.prize_at=INF
             g.r.next_wave=INF
-            g.r.stream_at=INF
             g.enemies.clear()
             g.islands.clear()
             g.steer=Vector2.from_angle(k*TAU/8.)
@@ -98,13 +96,13 @@ func older_saves(port):
     var again=g.Coral.new()
     again.restore(file)
     check(again.cleared==top+1 and again.selected==top and again.stars==story.stars and again.medals==story.medals and again.elite==story.elite,"a full save comes back the same")
-    # Eighty stages open the Endless Sea and the weekly hunt, as they always did. Nobody sails past the next stage.
+    # Eighty stages open the Endless Sea and the bounties, as they always did. Nobody sails past the next stage.
     var was=[port.coral.cleared,port.coral.selected]
     port.coral.cleared=79
     g.sail(false,-1,"deep")
     check(g.mode=="home","the Endless Sea is shut at 79")
     port.coral.cleared=80
-    for kind in ["deep","order3","order4"]:
+    for kind in ["deep","order0","order2"]:
         g.home()
         g.sail(false,-1,kind)
         check(g.mode=="play" and g.r.kind==kind and g.r.zone<8,"%s opens at 80"%kind)
@@ -168,12 +166,12 @@ func run():
     g.ui.select_item("short")
     for i in 6:g.fight(.05)
     g.r.kills=7
-    g.r.grazes=4
+    g.r.salvos=4
     g.r.boxes=3
     g.r.gold=210
     g.finish(true)
     g.ui.stage.close()
-    var seen={"kills":7,"grazes":4,"boxes":3,"gold":g.r.paid,"trips":1,"wins":1,"kings":0}
+    var seen={"kills":7,"salvos":4,"boxes":3,"gold":g.r.paid,"trips":1,"wins":1,"kings":0}
     for i in 3:
         check(book.have(i)==mini(jobs[i][1],seen[jobs[i][0]]),"daily %s counted %d"%[jobs[i][0],book.have(i)])
         check(book.have(i,true)==mini(week[i][1],seen[week[i][0]]),"weekly %s counted %d"%[week[i][0],book.have(i,true)])

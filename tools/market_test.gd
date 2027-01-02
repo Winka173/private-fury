@@ -171,7 +171,7 @@ func premium(port):
     fresh.save()
     var f=ConfigFile.new()
     f.load(place)
-    for key in ["kits","extra","tiers","levels","xp","tuning"]:f.set_value("fleet",key,f.get_value("fleet",key).slice(0,20))
+    for key in ["kits","extra","tiers","levels","xp"]:f.set_value("fleet",key,f.get_value("fleet",key).slice(0,20))
     f.save(place)
     var old=Kit.new()
     old.campaign()

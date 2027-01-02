@@ -1,5 +1,5 @@
 extends SceneTree
-# The eight guns at the same quality, level and barrel against one mid-size ship, five close together, and a small fast one. Then what each
+# The six guns at the same quality, level and barrel against one mid-size ship, five close together, and a small fast one. Then what each
 # new gun, unique and bow promises. Prints the table and ARMS failed=0. "table" prints only the table.
 # The band: on one ship a new gun lies between the weakest and the strongest of the first four. The heavy gun stays within a quarter
 # of the mortar on five ships and under three quarters of the weakest old gun on the fast one.
@@ -22,17 +22,14 @@ func setup(gun,unique=-1,stop=35,rank=1,slots=1):
 	g.r.units=[gun,gun].slice(0,slots)
 	g.r.cool=[0.,0.].slice(0,slots)
 	g.r.period=g.r.cool.duplicate()
-	g.r.boost=[0,0].slice(0,slots)
 	g.r.uniques=[unique]
 	g.r.grades.fill(rank)
 	g.r.sockets=""
-	g.r.arrow=0
 	g.player.armament=Vector2i(1,0)
 	g.enemies.clear()
 	g.islands.clear()
 	g.rng.seed=77
-	for key in ["next_wave","prize_at","sea_at","call_index","limit","stream_at","unique_at","mine_at"]:g.r[key]=INF
-	g.r.call_index=99
+	for key in ["next_wave","prize_at","sea_at","limit","unique_at","mine_at"]:g.r[key]=INF
 
 func foe(p,size=.72,role=0):
 	var e=g.spawn(role,p)
@@ -87,19 +84,18 @@ func measure(gun,scene,seconds=SPAN):
 			e.v=(e.p-q)/dt
 			if e.v.length()>1.:e.dir=e.v.angle()
 			e.erase("snare")
-			if e.has("bubble"):e.v=Vector2.ZERO
 		step(dt)
 	return dealt()/seconds
 
 func table():
 	var rows=[]
-	for gun in 8:
+	for gun in g.Dock.GUN.size():
 		var row=[]
 		for scene in 3:row.append(measure(gun,scene))
 		rows.append(row)
 	print("TABLE damage a second, one gun, quality Lam, three minutes")
 	print("TABLE %-16s %8s %8s %8s"%["gun","one","five","fast"])
-	for gun in 8:print("TABLE %-16s %8.2f %8.2f %8.2f"%[g.Dock.GUN[gun],rows[gun][0],rows[gun][1],rows[gun][2]])
+	for gun in g.Dock.GUN.size():print("TABLE %-16s %8.2f %8.2f %8.2f"%[g.Dock.GUN[gun],rows[gun][0],rows[gun][1],rows[gun][2]])
 	return rows
 
 func run():
@@ -125,16 +121,15 @@ func run():
 func band(rows):
 	for scene in 3:
 		var old=range(4).map(func(i):return rows[i][scene])
-		for gun in range(4,8):
+		for gun in range(4,6):
 			var now=rows[gun][scene]
 			if scene==0:check(now>=old.min()*.97 and now<=old.max()*1.03,"%s on one ship: %.2f is outside %.2f to %.2f"%[g.Dock.GUN[gun],now,old.min(),old.max()])
 			elif scene==1:check(now<=old.max()*1.25,"%s on five ships: %.2f against %.2f"%[g.Dock.GUN[gun],now,old.max()])
-			elif gun!=5:check(now<=old.max()*1.03,"%s on the fast ship: %.2f against %.2f"%[g.Dock.GUN[gun],now,old.max()])
-	check(rows[7][1]<=rows[3][1]*1.25,"the heavy gun beats the mortar on five by %.2f"%(rows[7][1]/rows[3][1]))
-	check(rows[7][1]>=rows[3][1]*.8,"the heavy gun is worth its powder on five")
-	check(rows[7][2]<=rows[0][2]*.75,"the heavy gun loses on the fast ship: %.2f against %.2f"%[rows[7][2],rows[0][2]])
-	check(rows[5][2]>rows[0][2],"the swordfish finds the fast ship")
-	check(g.Dock.RELOAD[7]==g.Dock.RELOAD.max() and g.Dock.NEAR[7]>0.,"the heavy gun is the slowest and has a least range")
+			else:check(now<=old.max()*1.03,"%s on the fast ship: %.2f against %.2f"%[g.Dock.GUN[gun],now,old.max()])
+	check(rows[5][1]<=rows[3][1]*1.25,"the heavy gun beats the mortar on five by %.2f"%(rows[5][1]/rows[3][1]))
+	check(rows[5][1]>=rows[3][1]*.8,"the heavy gun is worth its powder on five")
+	check(rows[5][2]<=rows[0][2]*.75,"the heavy gun loses on the fast ship: %.2f against %.2f"%[rows[5][2],rows[0][2]])
+	check(g.Dock.RELOAD[5]==g.Dock.RELOAD.max() and g.Dock.NEAR[5]>0.,"the heavy gun is the slowest and has a least range")
 
 func wait(seconds,dt=1./30.):
 	for i in int(seconds/dt):step(dt)
@@ -150,54 +145,19 @@ func gun_rules():
 		var hurt=g.enemies.map(func(e):return e.max-e.hp).filter(func(n):return n>0.)
 		check(hurt.size()==[2,2,3,3][rank],"stone of quality %d struck %d ships"%[rank,hurt.size()])
 		for i in range(1,hurt.size()):check(hurt[i]<hurt[i-1],"each skip is weaker: %s"%[hurt])
-	# The fish turns after a ship that is no longer where it was.
-	setup(5)
-	var e=foe(Vector2(-9.,0.),.5,1)
-	g.guns(.01)
-	g.r.units=[]
-	wait(.7)
-	e.p=Vector2(-4.,-9.)
-	wait(4.5)
-	check(e.hp<e.max and g.r.arms.fly.is_empty(),"the swordfish follows")
-	# The bubble lifts a small ship, holds helm and guns, drops it, and does not take it again at once.
-	setup(6)
-	e=foe(Vector2(-6.,0.),.5,1)
-	e.v=Vector2(3.,0.)
-	g.guns(.01)
-	g.r.units=[]
-	wait(1.6)
-	check(e.has("bubble") and e.snare>g.r.time and not g.hulls.solid(g,e),"a small ship is lifted")
-	var at=e.p
-	var early=e.max-e.hp
-	for i in 20:g.hostile(e,.05)
-	check(e.p.distance_to(at)<.01 and g.shots.is_empty(),"it cannot steer or fire")
-	g.r.time+=2.
-	wait(.1)
-	check(not e.has("bubble") and e.max-e.hp>early*2.,"it falls and is hurt: %d then %d"%[early,e.max-e.hp])
-	g.arms.enfold(g,e,10.,e.p,Vector2.RIGHT)
-	check(not e.has("bubble"),"not twice in a row")
-	# Nothing big is ever lifted.
-	for kind in ["elite","boss","flagship","fort"]:
-		setup(6)
-		e=g.spawn(8,Vector2(-7.,0.),kind=="boss")
-		if kind=="flagship":e.flagship=true
-		if kind=="fort":check(not g.arms.hit_small({"size":.5,"boss":false,"role":0,"fort":0,"model":"x"}),"no wall is lifted")
-		var was=e.hp
-		g.arms.enfold(g,e,10.,e.p,Vector2.RIGHT)
-		check(not e.has("bubble") and e.hp<was and e.get("mired",0.)>g.r.time,kind+" is only hurt and slowed")
 	# The heavy shell: least range, and one blow for each ship however many fragments reach it.
-	setup(7)
-	e=foe(Vector2(-3.5,0.))
+	setup(5)
+	var e=foe(Vector2(-3.5,0.))
 	g.guns(.01)
 	check(g.r.get("arms",{"fly":[]}).fly.is_empty(),"too near for the heavy gun")
-	setup(7,-1,35,0)
+	setup(5,-1,35,0)
 	e=foe(Vector2(-9.,0.))
 	var side=foe(Vector2(-9.,5.1))
 	g.rng.seed=5
 	g.guns(.01)
 	g.r.units=[]
 	wait(4.)
-	check(e.max-e.hp>0. and e.max-e.hp<=g.Dock.POWER[7]*1.85+1. and side.hp<side.max and side.max-side.hp<e.max-e.hp,"core %d, fragments %d"%[e.max-e.hp,side.max-side.hp])
+	check(e.max-e.hp>0. and e.max-e.hp<=g.Dock.power_of(5,0,0)*1.85+1. and side.hp<side.max and side.max-side.hp<e.max-e.hp,"core %d, fragments %d"%[e.max-e.hp,side.max-side.hp])
 	check(g.r.arms.fly.is_empty(),"nothing is left in the air")
 
 func unique_rules():
@@ -290,7 +250,7 @@ func bow_rules():
 func earned():
 	var story=g.dock.coral
 	var was=story.cleared
-	for gun in range(4,8):
+	for gun in range(4,6):
 		story.cleared=g.Dock.GUN_AT[gun]-1
 		check(not g.dock.available(0,gun),"gun %d is shut"%gun)
 		check(story.GIFTS[story.cleared]==g.Dock.GUN[gun],"the gift of stage %d is gun %d"%[story.cleared+1,gun])
@@ -300,7 +260,7 @@ func earned():
 	for i in story.STAGES:
 		var text=story.GIFTS[i]
 		if text.begins_with("+"):check(text.ends_with(g.Dock.GUN[story.focus(i)]),"stage %d promises %s"%[i+1,text])
-	for gun in 8:
+	for gun in g.Dock.GUN.size():
 		check(range(90,100).any(func(i):return story.focus(i)==gun),"gun %d still has a stage in the last sea"%gun)
 		for i in story.STAGES:check(story.focus(i)!=gun or i>=g.Dock.GUN_AT[gun]-1,"stage %d pays gun %d too early"%[i+1,gun])
 	story.cleared=99
@@ -313,29 +273,57 @@ func earned():
 	check(story.owns(15) and story.owns(16),"a Nightmare chest and a sea battle bring them")
 	story.chests[2][3]=0
 	story.fleet_best[1]=0
-	# A save from the days of four guns.
+	saves()
+	story.cleared=was
+
+# Saves from the days of four guns and of eight. Nothing that was earned is lost: what two lost guns had cost comes back as gold, once.
+func saves():
 	var path="user://arms-test-%d.cfg"%OS.get_process_id()
 	var old=ConfigFile.new()
-	for row in [["dock","prints",[7,8,9,10]],["dock","grade",[1,2,0,1]],["coral","cleared",50],["fleet","arrow",1],["fleet","fork",[0,1,0,0]]]:old.set_value(row[0],row[1],row[2])
+	for row in [["dock","gold",100],["dock","prints",[7,8,9,10]],["dock","grade",[1,2,0,1]],["coral","cleared",50],["fleet","arrow",1],["fleet","arrow_grade",2],["fleet","fork",[0,1,0,0]]]:old.set_value(row[0],row[1],row[2])
 	old.save(path)
+	var port=open(path)
+	check(port.prints==[7,8,9,10,0,0] and port.grade==[1,2,0,1,0,0] and port.fork.size()==6 and port.bow==0 and port.arrow_grade==2 and port.gold==100 and port.refund==0,"a save of four guns keeps them: %s %s %d"%[port.prints,port.grade,port.gold])
+	# Eight guns: 5 the swordfish, 6 the bubbles, 7 the bombshell.
+	old=ConfigFile.new()
+	var kits=[]
+	var extra=[]
+	var tune=[]
+	for i in 25:
+		kits.append([0,1,-1])
+		extra.append([0,0,0,0,0,0,0,-1])
+		tune.append([2,1,0,0,0,0,0,0,0,0,0,0])
+	kits[0]=[5,7,3]
+	kits[1]=[6,4,-1]
+	extra[0]=[7,6,5,4,1,1,1,-1]
+	for row in [["dock","gold",100],["dock","prints",[1,2,3,4,5,10,20,8]],["dock","grade",[1,1,1,1,1,2,1,2]],["coral","cleared",90],["coral","feats",[5,20,3]],["fleet","arrow",2],["fleet","tiers",[5]],["fleet","kits",kits],["fleet","extra",extra],
+			["fleet","tuning",tune],["fleet","fork",[0,0,0,0,1,0,1,1]],["fleet","records",[1,0,0,1]],["fleet","preset",[[5,7,3],[7,0,0,0,1,0,1,-1],tune[0]]],["cycle","tickets",7],["cycle","season",400],["cycle","awarded",2900],["cycle","sail",true],
+			["goals","tally",{"grazes":900,"loops":44,"kills":70,"fished":12}],["goals","paid",{"graze":2,"loops":1}],["goals","seen",{"sea_bottle":1,"gun6":1}]]:old.set_value(row[0],row[1],row[2])
+	old.save(path)
+	port=open(path)
+	check(port.prints==[1,2,3,4,5,8] and port.grade==[1,1,1,1,1,2] and port.fork==[0,0,0,0,1,1],"the last gun moves up with its plans, grade and branch: %s %s %s"%[port.prints,port.grade,port.fork])
+	# Plans left: 10 and 20. Grades paid for: 12 and 56, and 12.
+	check(port.refund==(30+12+56+12)*port.PLAN_GOLD and port.gold==100+port.refund,"the two lost guns come back as gold: %d"%port.refund)
+	check(port.kits[0]==[0,5,3] and port.kits[1]==[0,4,-1] and port.extra[0]==[5,0,0,4,1,1,1,-1],"what was fitted: %s %s %s"%[port.kits[0],port.kits[1],port.extra[0]])
+	check(port.preset==[[0,5,3],[5,0,0,0,1,0,1,-1]],"and the template: %s"%[port.preset])
+	check(port.has_trim(0,4) and port.owned(6) and port.owned(18) and port.coral.owns(3) and port.coral.owns(4),"the sail, the ships and the weapons earned stay")
+	port.prints[5]=33
+	port.grade[5]=2
+	port.bow=2
+	port.save()
+	var again=open(path)
+	check(again.refund==0 and again.gold==port.gold and again.prints[5]==33 and again.grade[5]==2 and again.bow==2 and again.kits[0]==[0,5,3] and again.preset==port.preset,"a new save comes back the same and pays nothing twice")
+	again.coral.cleared=20
+	again.save()
+	check(open(path).kits[0][1]==0,"a gun not yet earned is not fitted")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+func open(path):
 	var port=g.Dock.new()
 	port.campaign()
 	port.path=path
 	port.restore()
-	check(port.prints==[7,8,9,10,0,0,0,0] and port.grade==[1,2,0,1,0,0,0,0] and port.fork.size()==8 and port.bow==0 and port.arrow==1,"an old save keeps its guns: %s %s"%[port.prints,port.grade])
-	port.prints[6]=33
-	port.grade[7]=2
-	port.bow=2
-	port.kits[0]=[5,7,-1]
-	port.save()
-	var again=g.Dock.new()
-	again.campaign()
-	again.path=path
-	again.restore()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	check(again.prints[6]==33 and again.grade[7]==2 and again.bow==2 and again.kits[0][0]==5,"a new save comes back the same")
-	check(again.kits[0][1]==0,"a gun not yet earned is not fitted")
-	story.cleared=was
+	return port
 
 # Nothing of this may move a voyage that carries none of it: same seed, no arms record, same first minute twice.
 func same_voyage():

@@ -1090,7 +1090,7 @@ func manifest():
             fit(name+" "+str(g.level(j)),pos+Vector2(0,34),130,16,ICE if j>=8 else GOLD)
         else:fit("–",pos,38,19,MUTED)
         next+=1
-    var extra=("%d tổ hợp    •    "%r.badges.size() if r.badges else "")+"Đâm %d lần   •   Khép vòng %d lần"%[r.rams,r.loops]
+    var extra=("%d tổ hợp    •    "%r.badges.size() if r.badges else "")+"Đâm %d lần"%r.rams
     if r.endless:extra="Vô tận   •   "+time_label(r.extra)+"   •   "+(g.CURSES[r.curse_id] if r.curse_id>=0 else "Chưa có lời nguyền")
     fit(extra,origin+Vector2(0,232),542,17,ICE)
     var controls=c+Vector2(325,0)

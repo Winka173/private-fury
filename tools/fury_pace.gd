@@ -8,15 +8,13 @@ func helm():
     var best=1e9
     for e in g.enemies:
         var score=e.p.distance_to(p)*(.35 if e.boss else 1.)
-        if g.can_board(e):score*=.4
         if e.hp>0 and score<best:
             best=score
             foe=e
     var way=Vector2.from_angle(g.player.dir)
     if foe:
         var gap=foe.p-p
-        if g.can_board(foe):way=gap.normalized()
-        else:
+        if true:
             var side=gap.normalized().rotated(PI*.5)
             if side.dot(way)<0:side=-side
             way=side+gap.normalized()*clampf((gap.length()-5.5)*.30,-.8,1.4)
@@ -69,14 +67,14 @@ func run():
             g.clock+=.05
             g.fight(.05)
             low=minf(low,g.player.hp/float(g.player.max))
-            if g.enemies.any(func(e):return e.p.distance_to(g.player.p)<12.) or g.r.has("stream"):quiet=0.
+            if g.enemies.any(func(e):return e.p.distance_to(g.player.p)<12.):quiet=0.
             else:
                 quiet+=.05
                 spell=maxf(spell,quiet)
                 total+=.05
         longest=maxf(longest,spell)
         var r=g.r
-        print("PACE %02d hull %d %s t %3.0f hp %3d%% low %3d%% kills %d boarded %d rams %d grazes %d loops %d boxes %d gold %d quiet max %.1f"%[i+1,port.hull,"win " if r.won else "LOSS",r.time,100*g.player.hp/g.player.max,100*low,r.kills,r.get("boarded",0),r.rams,r.grazes,r.loops,r.boxes,r.gold,spell])
+        print("PACE %02d hull %d %s t %3.0f hp %3d%% low %3d%% kills %d crushed %d rams %d barrages %d boxes %d gold %d quiet max %.1f"%[i+1,port.hull,"win " if r.won else "LOSS",r.time,100*g.player.hp/g.player.max,100*low,r.kills,r.get("boarded",0),r.rams,r.grazes,r.loops,r.boxes,r.gold,spell])
         g.home()
     print("PACE longest quiet spell %.1f s, %.0f s in all"%[longest,total])
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()

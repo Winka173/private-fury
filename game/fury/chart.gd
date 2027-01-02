@@ -213,7 +213,8 @@ func sketches(g,e,dir):
 # Two pipes of ink. Where a blot lands the sea is slow for a while.
 func spouts(g,e,_dir):
     var k=g.kings
-    var t=1.5*k.pace(g,e)
+    # Longer than it was: turning hard no longer lets a blot pass through the ship.
+    var t=1.7*k.pace(g,e)
     var many=[5,7,8][mini(2,e.king.act-1)]
     var way=Vector2.from_angle(course(g))
     for i in many:
@@ -254,10 +255,11 @@ func fold(g,e,_dir):
 func tool(g,z,kind,key="end"):desk(g).tools.append({"kind":kind,"z":z,"end":z[key],"born":g.r.time,"turn":g.rng.randf_range(-.5,.5)})
 
 # The ruler comes down flat along one line after another.
+# The Chartmaker's ruler, quill and redrawn shells give longer notice than they did, for the same reason as spouts().
 func measure(g,e,_dir):
     var k=g.kings
     var many=[2,3,3,3][e.king.act-1]
-    var t=1.55*k.pace(g,e)
+    var t=1.7*k.pace(g,e)
     var base=course(g)
     for i in many:
         k.later(e,g.r.time+1.2*i,func():
@@ -272,7 +274,7 @@ func measure(g,e,_dir):
 func stab(g,e,_dir):
     var k=g.kings
     var many=[2,3,4,4][e.king.act-1]
-    var t=1.7*k.pace(g,e)
+    var t=1.9*k.pace(g,e)
     for i in many:
         k.later(e,g.r.time+1.1*i,func():
             g.danger(k.ahead(g,.3),1.85,t,23)
@@ -312,7 +314,7 @@ func redraw(g,e,_dir):
         var shot={"from":e.p,"hold":hold,"born":g.r.time,"out":out,"end":INF,"go":hold}
         desk(g).shots.append(shot)
         k.later(e,g.r.time+out+.13*i,func():
-            var t=1.15*k.pace(g,e)
+            var t=1.4*k.pace(g,e)
             if i==0:e.cast47=g.r.time
             var aim=k.ahead(g,.65)+Vector2.from_angle(i*2.4)*(2.1 if i%3 else .3)
             var angle=hold.direction_to(aim).angle()
@@ -321,8 +323,8 @@ func redraw(g,e,_dir):
             shot.go=hold+Vector2.from_angle(angle)*19.
             shot.dir=angle
             g.powder.at(g,"scrape",hold,-9.,2.1))
-    k.later(e,g.r.time+out+.13*many+1.2,func():k.open(g,e,2.2))
-    return out+.13*many+1.5
+    k.later(e,g.r.time+out+.13*many+1.45,func():k.open(g,e,2.2))
+    return out+.13*many+1.75
 
 # Islands drawn round the ship. They are hard. One place is left open, and the middle will not stay quiet.
 func hem(g,e,_dir):

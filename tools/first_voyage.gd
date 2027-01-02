@@ -83,7 +83,7 @@ func run():
                         ui.queue_redraw()
                         await process_frame
                     if g.mode=="play":await snap("lesson "+ui.signs.LESSON[maxi(0,told)][0])
-        print("STAGE ",g.r.stop+1," won=",g.r.won," t=%.0f"%g.r.time," kills=",g.r.kills," boxes=",g.r.boxes," loops=",g.r.loops," boarded=",g.r.get("boarded",0)," gold=",g.r.paid)
+        print("STAGE ",g.r.stop+1," won=",g.r.won," t=%.0f"%g.r.time," kills=",g.r.kills," boxes=",g.r.boxes," barrages=",g.r.salvos," gold=",g.r.paid)
         await rest(70)
         await snap("result won=%s"%g.r.won)
         var next=""

@@ -328,7 +328,7 @@ func perform(g,e,name_of,dir):
 # A ship that is closing bow on gets longer: she has to turn before she can leave.
 func pace(g,e):
     var closing=clampf(g.player.v.dot(g.player.p.direction_to(e.p))/6.,0.,1.)
-    return lerpf(1.10,.96,minf(1.,g.r.zone/7.))*(.95 if e.king.act==3 else 1.)+.26*closing
+    return lerpf(1.10,.96,minf(1.,g.r.zone/7.))*(.95 if e.king.act==3 else 1.)+.34*closing
 
 func open(g,e,seconds):
     e.open_until=g.r.time+seconds
@@ -564,7 +564,8 @@ func arms(g,e,dir):
 # ---- Hải Long Băng: breath, spines, floes
 
 func breath(g,e,_dir):
-    var t=1.35*pace(g,e)
+    # A tenth longer than it was: turning hard no longer lets a shell pass through the ship.
+    var t=1.5*pace(g,e)
     var angle=e.p.direction_to(ahead(g,.45)).angle()
     fan(g,e.p,angle,13.+girth(e),.36,t,24,{"ice":true,"after":"ice"})
     if e.king.act==3:

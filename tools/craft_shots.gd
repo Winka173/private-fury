@@ -32,7 +32,6 @@ func sail(h,tier,stage=5):
     g.r.intro=false
     g.r.next_wave=9999.
     g.r.sea_at=9999.
-    g.r.stream_at=9999.
     g.clock=20.
     g.steer=Vector2.RIGHT
     step(40)

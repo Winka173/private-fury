@@ -1,6 +1,6 @@
 extends SceneTree
 # Frame strips of the new guns and uniques at 1440x2560, and the screens that sell them.
-# -- skip|fish|bubble|burst|compass|whale|star|bows|screens ... ; no word draws all. -> OUT (default tmp/arms)
+# -- skip|burst|compass|whale|star|bows|screens ... ; no word draws all. -> OUT (default tmp/arms)
 # TIER=0 draws on low graphics. EN=1 in English.
 var g
 var out
@@ -25,7 +25,6 @@ func stage(gun,unique,stop,hull=1):
 	g.r.units=[gun,gun] if gun>=0 else []
 	g.r.cool=[0.,0.]
 	g.r.period=[1.,1.]
-	g.r.boost=[0,0]
 	g.r.uniques=[unique]
 	g.r.grades.fill(2)
 	g.player.armament=Vector2i(1,4)
@@ -34,8 +33,7 @@ func stage(gun,unique,stop,hull=1):
 	g.player.dir=-PI*.5
 	g.player.v=Vector2(0.,-4.)
 	g.r.time=12.
-	for key in ["next_wave","prize_at","sea_at","stream_at","mine_at","call_index","unique_at"]:g.r[key]=INF
-	g.r.call_index=99
+	for key in ["next_wave","prize_at","sea_at","mine_at","unique_at"]:g.r[key]=INF
 	g.r.seed_ready=true
 
 func foe(p,role=0,boss=false,dir=-1.5):
@@ -102,23 +100,8 @@ func run():
 		play(.02)
 		g.r.units=[]
 		await strip("skip",[.10,.28,.44,.6,.74,.9,1.06,1.3])
-	if all or "fish" in want:
-		stage(5,-1,3)
-		var e=foe(Vector2(-5.5,-7.),1,false,1.2)
-		play(.02)
-		g.r.units=[]
-		play(.3)
-		# It has slipped away to the other side: the fish turns after it.
-		e.p=Vector2(4.5,-9.5)
-		await strip("fish",[.02,.2,.42,.62,.82,1.02,1.22,1.5])
-	if all or "bubble" in want:
-		stage(6,-1,13)
-		foe(Vector2(-5.5,-1.5),1)
-		play(.02)
-		g.r.units=[]
-		await strip("bubble",[.35,.75,1.05,1.3,1.8,2.5,2.95,3.15])
 	if all or "burst" in want:
-		stage(7,-1,23)
+		stage(5,-1,23)
 		for p in [Vector2(-5.3,-.6),Vector2(-6.6,-5.),Vector2(-2.6,-4.4),Vector2(-6.4,4.2),Vector2(-2.9,4.4)]:
 			var e=foe(p)
 			if p.y<-3.:e.hp=20
@@ -163,7 +146,7 @@ func run():
 	if all or "screens" in want:await screens()
 	if all or "result" in want:
 		stage(4,-1,40)
-		g.r.blue=[12,6,3,9,14,7,16,8]
+		g.r.blue=[12,6,3,9,14,7]
 		g.r.gold=1220
 		g.r.kind="elite"
 		g.finish(true)
@@ -175,10 +158,10 @@ func run():
 			g.ui.queue_redraw()
 		(await grab()).save_png(out+"ui_result.png")
 	if "perf" in want:
-		for gun in [3,7,4,5,6]:
+		for gun in [3,5,4]:
 			stage(gun,-1,3,5)
 			g.r.units=[gun,gun,gun,gun,gun,gun]
-			for key in ["cool","period","boost"]:g.r[key]=[0,0,0,0,0,0]
+			for key in ["cool","period"]:g.r[key]=[0,0,0,0,0,0]
 			for i in 8:foe(Vector2.from_angle(i*TAU/8.)*(5.5+i%3)).merge({"hp":99999,"max":99999},true)
 			var most=[0,0,0]
 			for i in 200:
@@ -205,11 +188,11 @@ func screens():
 	g.home()
 	port.hull=5
 	port.tiers[5]=4
-	port.prints=[70,9,31,4,60,20,8,130]
-	port.grade=[1,2,1,0,1,2,0,2]
+	port.prints=[70,9,31,4,60,20]
+	port.grade=[1,2,1,0,1,2]
 	port.kits[5]=[4,5,1]
-	port.extra[5][0]=6
-	port.extra[5][1]=7
+	port.extra[5][0]=3
+	port.extra[5][1]=5
 	port.coral.chests[2][0]=1
 	port.bow=2
 	g.ui.select_item("shop_outfit")
@@ -217,7 +200,7 @@ func screens():
 	g.ui.select_item("shop_pick3")
 	await settle("cung")
 	g.ui.select_item("shop_pick3")
-	for k in range(4,8):
+	for k in range(4,6):
 		g.ui.sheet="outfit"
 		g.ui.select_item("slot0")
 		g.ui.select_item("shop_gun%d"%k)
@@ -229,5 +212,5 @@ func screens():
 		await settle("unique%d"%k)
 	g.ui.sheet=""
 	g.ui.select_item("shop_depot")
-	g.ui.select_item("shop_ware8")
+	g.ui.select_item("shop_ware6")
 	await settle("shop")

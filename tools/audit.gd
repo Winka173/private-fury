@@ -17,8 +17,7 @@ func step(n,steer=Vector2.ZERO,draw_each=1,dt=DT):
         g.steer=steer if steer is Vector2 else steer.call()
         g.player.hp=g.player.max
         if quiet:
-            for k in ["next_wave","prize_at","sea_at","stream_at","mine_at","zones_next"]:g.r[k]=INF
-            g.r.call_index=99
+            for k in ["next_wave","prize_at","sea_at","mine_at","zones_next"]:g.r[k]=INF
             g.r.calm=-1e9
         g._process(dt)
         if g.mode in ["result","home"]:return
@@ -146,7 +145,7 @@ func salvos():
             await full("salvo%02d_%d"%[h,int(t*10)])
 
 func decks():
-    for gun in 8:
+    for gun in g.Dock.POWER.size():
         for q in 4:
             g.dock.grade[gun]=q
         for q in numbers("TIERS",[0,1,2,3]):
@@ -170,7 +169,7 @@ func still(p,role=0,hp=900):
     return e
 
 func guns():
-    for gun in 8:
+    for gun in g.Dock.POWER.size():
         if not wanted(gun):continue
         depart(3,5,3)
         empty_sea()
@@ -179,7 +178,6 @@ func guns():
         g.r.units=[gun,gun]
         g.r.cool=[0.,0.]
         g.r.period=[1.,1.]
-        g.r.boost=[0,0]
         g.r.grades.fill(2)
         still(Vector2(-4.6,-1.6))
         still(Vector2(-6.2,-5.))

@@ -1,6 +1,6 @@
 extends SceneTree
 # Contact sheet of one king: every attack at its warning and its blow, the opening and the fall.
-# ZONE=0..11 (8 the turtle, 9 the jellyfish, 10 the scorpion, 11 the Star Eater)  EVENTS=1 shows the two offers of that sea instead.
+# ZONE=0..11 (8 the turtle, 9 the jellyfish, 10 the scorpion, 11 the Star Eater)
 var g
 var cells=[]
 var names=[]
@@ -59,8 +59,6 @@ func run():
     var z=int(OS.get_environment("ZONE"))
     g.dock.hull=[0,1,2,3,4,10,7,15,17,16,18,15,15,15,15,15][z]
     g.dock.tiers[g.dock.hull]=3
-    if OS.get_environment("EVENTS")!="":
-        await events(z)
         quit()
         return
     g.sail(true,g.Coral.lair(z))
@@ -68,9 +66,7 @@ func run():
     g.r.time=238.
     g.r.prize_at=INF
     g.r.next_wave=INF
-    g.r.call_index=99
     g.enemies.clear()
-    g.r.stream_at=INF
     # A voyage entered late first launches the prizes it skipped. Let them pass, then clear the water.
     for i in 6:
         g.fight(.05)
@@ -169,37 +165,3 @@ func run():
     sheet("king%d"%z)
     quit()
 
-func events(z):
-    var plan=g.tidings.OFFERS
-    for zone in range(z,z+int(OS.get_environment("EVENTS"))):
-        for id in plan[zone]:
-            if OS.get_environment("ONLY")!="" and not OS.get_environment("ONLY").split(",").has(id):continue
-            g.home()
-            g.sail(false,zone*10+4)
-            g.r.start=true
-            g.r.time=30.
-            g.r.prize_at=INF
-            g.r.next_wave=INF
-            g.r.call_index=99
-            g.r.erase("stream")
-            g.r.stream_at=INF
-            g.enemies.clear()
-            await roll(.3)
-            var c=g.tidings.launch(g,id,g.player.p+Vector2(16,-15))
-            await roll(.5)
-            await snap(id+"_mark")
-            g.r.calls.clear()
-            g.tidings.close(g,c)
-            if g.r.has("sea"):g.r.sea.fields.clear()
-            g.enemies.clear()
-            c=g.tidings.launch(g,id,g.player.p+Vector2(1.5,-7.5))
-            await roll(1.3,Vector2(.05,-.12))
-            await snap(id+"_first")
-            await roll(1.1,Vector2(.05,-.12))
-            await snap(id+"_near")
-            await roll(1.6,Vector2(.1,-.5))
-            await snap(id+"_go")
-            if id=="vent":
-                await roll(.75,Vector2(.1,-.6))
-                await snap("vent_blast")
-    sheet("events%d"%z)

@@ -74,10 +74,10 @@ func fresh(cleared=46,selected=-1):
     ui.signs.learned=0
     story.depth=7 if cleared>=80 else 0
     port.gold=5200
-    port.prints=[70,9,31,4,0,0,0,0]
-    port.grade=[1,2,0,1,0,0,0,0] if cleared>20 else [0,0,0,0,0,0,0,0]
+    port.prints=[70,9,31,4,0,0]
+    port.grade=[1,2,0,1,0,0] if cleared>20 else [0,0,0,0,0,0]
     port.records=[1,0,0,0] if cleared>5 else [0,0,0,0]
-    port.fork=[0,0,0,0]
+    port.fork=[0,0,0,0,0,0]
     port.arrow_grade=1 if cleared>20 else 0
     port.skins=1
     port.skin=0
@@ -86,12 +86,11 @@ func fresh(cleared=46,selected=-1):
     port.preset=[]
     port.cycle.claims=1
     port.cycle.shards=2
-    port.cycle.tickets=5
     port.cycle.sail=false
     port.journal.entries.clear()
     if cleared==0:
         port.gold=0
-        port.prints=[0,0,0,0,0,0,0,0]
+        port.prints=[0,0,0,0,0,0]
         story.diamonds=0
         story.feats=[0,0,0]
         story.medals.fill(0)
@@ -113,7 +112,6 @@ func fresh(cleared=46,selected=-1):
     deeds_fresh()
     g.home()
     ui.page=0
-    ui.tuning_open=false
 
 # A captain from before the achievements: what the save proves is done, nothing is collected, nothing is announced.
 func deeds_fresh():
@@ -129,9 +127,9 @@ func deeds_mid():
     fresh(46)
     var book=port.goals
     for d in book.DEEDS:book.paid[d[0]]=book.reached(port,d)
-    for pair in [["kills",1204],["grazes",512],["loops",88],["salvos",151],["boxes",377],["boarded",64],["rams",203],["calls",41],["treasures",9],["chains",3],["gold",48210],["trips",97],["wins",52],["rough",21],["gifts",12],["jobs",17],["swift",1],["hale",4],["intact",15]]:book.tally[pair[0]]=pair[1]
+    for pair in [["kills",1204],["salvos",151],["boxes",377],["crushed",64],["rams",203],["convoys",41],["elites",22],["openings",35],["plans",1290],["streak_max",6],["salvo_max",7],["treasures",9],["chains",3],["gold",48210],["trips",97],["wins",52],["gifts",12],["jobs",17],["swift",1],["hale",4],["intact",15]]:book.tally[pair[0]]=pair[1]
     for id in ["kills","trips","intact","gifts","gold"]:book.paid[id]=book.reached(port,book.row(id))
-    for key in ["sea_icelock","sea_narwhal"]:book.see(key)
+    for key in ["sea_ev1","sea_ev3"]:book.see(key)
     book.news(port)
 
 func deeds_all():
@@ -143,13 +141,12 @@ func deeds_all():
     story.depth=23
     story.daily_wins=31
     port.cycle.awoken=32767
-    port.cycle.lifetime=80
     port.cycle.sail=true
     port.skins=127
     port.captains=31
     port.records=[1,1,1,1]
     port.shop.ships=(1<<25)-1
-    port.grade=[3,3,3,3,0,0,0,0]
+    port.grade=[3,3,3,3,0,0]
     port.arrow_grade=3
     for h in port.HULLS.size():rank(h,5)
     for p in book.lore().PAGES:book.see(p[1])
@@ -169,8 +166,8 @@ func press(keys):
 func log_rows(n):
     for i in n:
         port.journal.entries.append({"version":1,"stamp":"%02d/12 21:%02d  ·  Ải %d"%[10+i,12+i,20+i],"hull":[5,0,1][i%3],"left":false,"kit":"Đại bác  /  Súng cối  /  Vòi dầu cháy",
-            "result":[1,0,1,2][i%4],"duration":180+i*7,"kills":18+i,"grazes":4+i,"loops":2,"boxes":9+i,"first":9,"pickup":14,"boss":-1 if i%2 else 240,"salvos":3,
-            "reward":"Đại bác ×9  ·  Súng cối ×4","path":"Êm  ›  Dữ","fps":60,"p95":18,"peak":34,"slow":0,"next":1})
+            "result":[1,0,1,2][i%4],"duration":180+i*7,"kills":18+i,"rams":4+i,"streak":3,"boxes":9+i,"first":9,"pickup":14,"boss":-1 if i%2 else 240,"salvos":3,
+            "reward":"Đại bác ×9  ·  Súng cối ×4","fps":60,"p95":18,"peak":34,"slow":0,"next":1})
 
 func fight_setup(guns,boss=false,zone=2):
     fresh(10*zone+10 if zone>7 else 80,zone*10+(9 if boss else 4))
@@ -192,7 +189,6 @@ func fight_setup(guns,boss=false,zone=2):
         if j<3:e.hp=e.max*.55
     g.r.start=true
     g.r.boxes=6
-    g.r.boost[0]=2
 
 func end_run(won,kind="story",stop=24,guns=6):
     fresh(80 if kind!="story" else stop)
@@ -205,11 +201,9 @@ func end_run(won,kind="story",stop=24,guns=6):
     g.r.time=172.
     g.r.kills=23
     g.r.boxes=11
-    g.r.loops=3
-    g.r.grazes=7
     g.r.salvos=4
     g.r.gold=214
-    g.r.blue=[9,4,3,0,0,0,0,0]
+    g.r.blue=[9,4,3,0,0,0]
     g.finish(won)
     ui.stage.close()
 
@@ -242,7 +236,7 @@ func end_tier(stop,kind,won,hull,rescued):
     story.selected=stop
     g.sail(false,stop,kind)
     for i in 6:g.fight(.05)
-    g.r.merge({"time":172.,"kills":23,"boxes":11,"loops":3,"grazes":7,"salvos":4,"gold":214,"blue":[9,4,3,0,0,0,0,0],"revived":rescued},true)
+    g.r.merge({"time":172.,"kills":23,"boxes":11,"salvos":4,"gold":214,"blue":[9,4,3,0,0,0],"revived":rescued},true)
     g.player.hp=roundi(g.player.max*hull)
     if kind=="story":
         story.stars[0][stop]=1
@@ -324,12 +318,9 @@ func scenes():
             port.kits[5][1]=3,30],
         ["port-lure",func():
             fresh(4)
-            port.prints=[0,0,0,0,0,0,0,0]
+            port.prints=[0,0,0,0,0,0]
             port.gold=0
             port.kits[0][2]=-1,24],
-        ["gun-tune",func():
-            fresh()
-            press(["slot0","shop_drawer","shop_setbarrel1"]),30],
         ["gun-locked",func():
             fresh(5)
             press(["slot0","shop_gun3"]),30],
@@ -921,15 +912,11 @@ func scenes():
         ["hud-notice",func():
             fight_setup(4)
             g.r.time=4.
-            g.say("Trái · Đại bác +2  /  2 bản vẽ Đại bác"),2],
+            g.say("+2 bản vẽ Đại bác"),2],
         ["hud-order",func():
             # The one line of words: an order to act on.
             fight_setup(4)
             g.say("Sóng lớn  ·  Lái vào khe hở"),4],
-        ["hud-fork",func():
-            fight_setup(4)
-            g.r.time=80.
-            g.r.fork=[g.player.p+Vector2(-4,-4),g.player.p+Vector2(4,-5)],3],
         ["hud-boss",func():
             fight_setup(6,true)
             g.r.boss=true
@@ -952,19 +939,19 @@ func scenes():
             g.enemies[2].bullion=g.r.time+11.
             g.enemies[3].merchant=true
             g.enemies[4].magazine=g.r.time+30.
-            g.r.loot.append({"id":7,"p":g.player.p+Vector2(-13,3),"count":1,"dropped":g.r.time,"gun":1,"plans":4,"elite":false,"hold":0.,"rescue":true}),4],
+            g.r.loot.append({"id":7,"p":g.player.p+Vector2(-13,3),"count":1,"dropped":g.r.time,"gun":1,"plans":4,"rescue":true}),4],
         ["hud-prize",func():
             fight_setup(4)
             g.enemies[0].hp=g.enemies[0].max*.2
             g.enemies[1].bullion=g.r.time+6.
             g.enemies[2].merchant=true
             g.enemies[3].magazine=g.r.time+30.
-            g.r.loot.append({"id":7,"p":g.player.p+Vector2(1.5,-9),"count":1,"dropped":g.r.time,"gun":1,"plans":4,"elite":false,"hold":0.,"rescue":true})
+            g.r.loot.append({"id":7,"p":g.player.p+Vector2(1.5,-9),"count":1,"dropped":g.r.time,"gun":1,"plans":4,"rescue":true})
             g.r.streak=5
             g.r.last_sink=g.r.time-.6
             for k in 5:g.effect(g.enemies[k%5].p+Vector2(k*.4,0),"hit",str([12,38,124,9,61][k]))
             g.effect(g.player.p,"hit","−18")
-            g.effect(g.enemies[4].p,"heal","Lướt đạn"),3],
+            g.effect(g.enemies[4].p,"heal","Mưa vàng"),3],
         ["contract",func():
             fresh(80)
             g.sail(false,-1,"order1"),4],
@@ -972,16 +959,17 @@ func scenes():
             fight_setup(6,true)
             g.r.boss=true
             g.spawn(8,g.player.p+Vector2(5,-6),true),22],
-        ["lesson-loop",func():
+        ["lesson-salvo",func():
             fight_setup(2)
+            g.r.charge=100.
             ui.signs.run_seen=g.r
-            ui.signs.lesson=5
+            ui.signs.lesson=6
             ui.signs.lesson_at=g.clock,8],
-        ["lesson-board",func():
+        ["lesson-crate",func():
             fight_setup(6)
-            g.enemies[2].hp=g.enemies[2].max*.2
+            g.r.loot.append({"id":7,"p":g.player.p+Vector2(1.5,-6),"count":1,"dropped":g.r.time,"gun":1,"plans":4})
             ui.signs.run_seen=g.r
-            ui.signs.lesson=4
+            ui.signs.lesson=1
             ui.signs.lesson_at=g.clock,8],
         ["lesson-ram",func():
             fight_setup(4)
@@ -1200,7 +1188,7 @@ func scenes():
             for i in 6:g.fight(.05)
             g.r.time=172.
             g.r.gold=80
-            g.r.blue=[3,2,0,0,0,0,0,0]
+            g.r.blue=[3,2,0,0,0,0]
             g.finish(true),20],
         ["m-gun",func():
             fresh()

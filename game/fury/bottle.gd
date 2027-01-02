@@ -83,8 +83,6 @@ func slosh(g,dt):
             g.feel.lean(g,e,axis,1.3)
             if e.p.distance_squared_to(g.player.p)<300.:g.effect(e.p,"splash")
     for box in r.loot:box.p+=axis*flow*.9*dt
-    for c in r.get("calls",[]):
-        if c.get("act","")=="drift":c.p+=axis*flow*.7*dt
     for m in r.get("mines_laid",[]):m.p+=axis*flow*.8*dt
     if r.time>=t.get("foam",0.) and lead>-1.3:
         t.foam=r.time+.075
@@ -140,9 +138,10 @@ func marks(g,feel):
 # ---- Con Tàu Mô Hình
 
 # One side speaks, every ball in its own lane, all the same distance apart. The second time the rows have moved over by half.
+# A tenth longer than it was: turning hard no longer lets a shell pass through the ship.
 func rows(g,e,_dir):
     var k=g.kings
-    var t=1.45*k.pace(g,e)
+    var t=1.6*k.pace(g,e)
     var many=5
     var step=4.1
     var angle=toward(g,e,.5)

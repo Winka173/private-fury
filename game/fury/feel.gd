@@ -4,7 +4,6 @@ extends RefCounted
 const RED=Color("ff4a2e")
 const COLD=Color("7fe6ff")
 const GOLD=Color("ffd25e")
-const STREAM=Color("d2fff6")
 const MINT=Color("8dffc9")
 const AMOUNT=150
 const CODE="""
@@ -50,7 +49,7 @@ void fragment(){
         a=(1.-smoothstep(.86,.98,side))*(.13+.28*step(UV.x,t))*(1.-smoothstep(.82,1.,UV.x));
         a+=band(side,.9,.08)*.6*(1.-smoothstep(.8,1.,UV.x))+step(.62,run)*(1.-smoothstep(.7,.8,side))*.32*(1.-smoothstep(.75,1.,UV.x));
     }else if(kind<3.5){
-        // A crippled ship that can be boarded.
+        // A ring that turns: something open to be struck, or a thing worth having.
         float r=length(p);
         float turn=fract(atan(p.y,p.x)*.6366+clock*.55);
         a=band(r,.90-.05*sin(clock*6.),.06)*step(.28,turn)+band(r,.70,.03)*.45;
@@ -96,12 +95,6 @@ void fragment(){
         float x=p.x+side*.85;
         a=(1.-smoothstep(.32,.38,abs(x-.1)))*(1.-smoothstep(.78,.84,side));
         a+=(1.-smoothstep(.10,.15,abs(x+.72)))*(1.-smoothstep(.62,.68,side))*.6;
-    }else if(kind>10.5&&kind<11.5){
-        // A streak of wind on the water.
-        float along=UV.x;
-        float bend=p.y+.28*sin(along*5.+data.z*6.);
-        a=(1.-smoothstep(.08,.30,abs(bend)))*smoothstep(0.,.35,along)*(1.-smoothstep(.55,1.,along))*.55;
-        a+=(1.-smoothstep(.05,.2,abs(bend-.48)))*smoothstep(.2,.45,along)*(1.-smoothstep(.5,.8,along))*.25;
     }else if(kind>12.5&&kind<13.5){
         // A pen line: runs along x as far as t, a little uneven, thin at both ends. data.z seed.
         float bend=p.y+.34*sin(UV.x*7.+data.z*9.)+.16*sin(UV.x*19.+data.z*5.);
@@ -135,19 +128,7 @@ void fragment(){
         for(int i=0;i<5;i++){float w=float(i)*1.3+data.z*4.;a=max(a,(1.-smoothstep(.05,.075,length(p-vec2(cos(w),sin(w))*(.84+.06*sin(w*3.)))))*.9*step(.8,t));}
         wet=.16*smoothstep(.30,.0,length(p-vec2(-.22,-.26)));
     }else{
-        // A fast current: threads of foam that run down a winding lane, each brightest at its head.
-        float bend=p.y+.07*sin(UV.x*data.z*1.7-clock*1.4)+.04*sin(UV.x*data.z*4.1+clock*.9);
-        float side=abs(bend);
-        float v=bend*3.1;
-        float lane=floor(v+.5);
-        float across=abs(v-lane);
-        float h=fract(sin(lane*12.9898+4.1)*43758.5453);
-        float run=fract(UV.x*data.z*.36-clock*(.55+.35*h)+h*5.);
-        float head=smoothstep(.10,.96,run)*(1.-smoothstep(.96,1.,run));
-        a=(1.-smoothstep(.02+.07*head,.05+.17*head,across))*head*head*.9*(1.-smoothstep(.62,.98,side));
-        a+=(1.-smoothstep(.30,1.,side))*(.15+.05*sin(UV.x*data.z*1.3-clock*1.8));
-        a+=band(side,.86,.09)*.16*(.6+.4*sin(UV.x*data.z*2.3-clock*2.1));
-        a*=smoothstep(0.,.16,UV.x)*(1.-smoothstep(.82,1.,UV.x));
+        a=0.;
     }
     vec3 hue=tone.rgb+wet*vec3(.7,.9,1.4);
     if(paper>.5 && (kind<12.5)){
@@ -203,10 +184,6 @@ func draw(g):
     var r=g.r
     if g.mode in ["play","pause"] and r.has("fury"):
         material.set_shader_parameter("clock",g.clock)
-        if r.has("stream"):
-            var s=r.stream
-            var fade=smoothstep(0.,.8,r.time-s.born)*(1.-smoothstep(s.until-1.2,s.until,r.time))
-            put(s.p+Vector2.from_angle(s.dir)*s.span*.5,Vector2.from_angle(s.dir),Vector2(s.span,s.wide*2.),Color(4.,0.,s.span*.42,fade),STREAM)
         if r.has("surge"):
             # Flying Fish salvo: a broad ring of foam, then a thinner one behind it.
             for k in 2:
@@ -240,8 +217,6 @@ func draw(g):
         g.kings.map.marks(g,self)
         g.sides.marks(g,self)
         sea(g)
-        guide(g)
-        if r.has("breeze"):streaks(g)
         for e in g.enemies:
             if e.hp<=0 or e.has("fort") or e.p.distance_squared_to(g.player.p)>625.:continue
             if e.get("aim_at",0.)>r.time:
@@ -254,8 +229,6 @@ func draw(g):
                 put(e.p+axis*long*.5,axis,Vector2(long,e.size*(4.7 if e.boss and e.model.begins_with("beast") else 3.)),Color(2.,t,long*.45,minf(1.,t*5.)),RED)
             if e.get("open_until",0.)>r.time:
                 put(e.p,Vector2.from_angle(e.dir),Vector2.ONE*e.size*(7.6+.5*sin(g.clock*7.)),Color(3.,0.,0.,1.),GOLD)
-            if g.can_board(e) and e.p.distance_squared_to(g.player.p)<196.:
-                put(e.p,Vector2.from_angle(e.dir),Vector2(8.2,5.4)*e.size,Color(3.,0.,0.,.95),GOLD)
     if not used:put(g.player.p,Vector2.RIGHT,Vector2.ONE,Color(0.,0.,0.,0.),RED)
     field.visible_instance_count=used
 
@@ -311,42 +284,6 @@ func sea(g):
             for k in [0.,PI]:
                 var axis=Vector2.from_angle(s.dir+k)
                 put(s.p+axis*6.6,axis,Vector2(7.,3.2),Color(2.,1.,2.6,.55*minf(1.,t*4.)),MINT)
-
-# Where something worth sailing for lies: a mark near the edge of the screen, no words.
-func guide(g):
-    if not g.r.has("calls"):return
-    var frame=g.horizon_bounds(0.).grow_individual(-1.7,-5.4,-1.7,-5.6)
-    for c in g.r.calls:
-        if c.get("quiet",false):continue
-        var tone=c.get("tone",MINT)
-        var p=c.p
-        if frame.has_point(p):
-            put(p,Vector2.RIGHT,Vector2.ONE*(c.get("size",2.4)*2.+.25*sin(g.clock*4.)),Color(3.,0.,0.,.45),tone)
-            continue
-        var way=g.player.p.direction_to(p)
-        var room=Vector2(frame.end.x if way.x>0. else frame.position.x,frame.end.y if way.y>0. else frame.position.y)-g.player.p
-        var step=(room.abs()/way.abs().max(Vector2(.001,.001)))
-        var at=g.player.p+way*minf(step.x,step.y)
-        var beat=1.+.10*sin(g.clock*5.)
-        put(at,way,Vector2.ONE*1.5*beat,Color(10.,0.,0.,.85),tone)
-
-# The wind is drawn where it blows. A following wind is bright, a headwind is faint.
-func streaks(g):
-    var axis=Vector2.from_angle(g.r.wind)
-    var side=axis.orthogonal()
-    var help=g.r.breeze
-    var cell=Vector2(9.,5.2)
-    var base=Vector2(g.player.p.dot(axis),g.player.p.dot(side))
-    for i in range(-2,3):
-        for j in range(-2,3):
-            var row=roundi(base.y/cell.y)+j
-            var slide=g.clock*(4.2+fposmod(row*1.7,1.6))
-            var spot=roundi((base.x-slide)/cell.x)+i
-            var dice=fposmod(sin(row*12.9898+spot*78.233)*43758.5453,1.)
-            if dice<.42:continue
-            var local=Vector2(spot*cell.x+slide+dice*4.,row*cell.y+(dice-.5)*3.)
-            var fade=1.-smoothstep(9.,13.,local.distance_to(base))
-            put(axis*local.x+side*local.y,axis,Vector2(5.4+2.*dice,1.05),Color(11.,0.,dice,fade*(.34+.40*maxf(0.,help))),Color("f4ffff") if help>=0. else Color("bcd6e6"))
 
 # Two hulls meet. Force runs from 0 for a rub to about 1.6 for a full charge.
 # The blow is felt at once; splinters, spray and noise wait for show_crashes, two a step,

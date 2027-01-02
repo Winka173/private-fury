@@ -55,7 +55,6 @@ func run():
     g.r.time=238.
     g.r.boss_at=238.
     g.r.next_wave=INF
-    g.r.call_index=99
     g.enemies.clear()
     g.r.boss=true
     var b=g.spawn(8,g.player.p+Vector2(3,-9.),true)

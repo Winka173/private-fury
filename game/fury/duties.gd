@@ -3,7 +3,7 @@ extends RefCounted
 # Kinds of gift: 0 gold, 1 diamonds.
 const GIFTS=[[0,300],[1,5],[0,600],[1,8],[0,1000],[1,12],[1,40]]
 # What is counted, how many, and the words.
-const DAILY=[["kills",25,"Hạ 25 tàu địch"],["grazes",15,"Lướt sát 15 viên đạn"],["wins",2,"Thắng 2 chuyến"],["boxes",8,"Nhặt 8 kiện đồ"],["trips",3,"Ra khơi 3 chuyến"],["gold",500,"Kiếm 500 vàng"]]
+const DAILY=[["kills",25,"Hạ 25 tàu địch"],["salvos",8,"Tung 8 Bão pháo"],["wins",2,"Thắng 2 chuyến"],["boxes",8,"Nhặt 8 kiện đồ"],["trips",3,"Ra khơi 3 chuyến"],["gold",500,"Kiếm 500 vàng"]]
 const WEEKLY=[["kills",200,"Hạ 200 tàu địch"],["wins",12,"Thắng 12 chuyến"],["kings",3,"Hạ 3 trùm biển"],["gold",5000,"Kiếm 5.000 vàng"]]
 const DAY_GEMS=3
 const WEEK_GEMS=10

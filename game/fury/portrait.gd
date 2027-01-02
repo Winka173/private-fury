@@ -19,8 +19,6 @@ var blast_id=-1
 var blast_point=Vector2.ZERO
 var page=0
 var candidate=0
-var preview_barrel=0
-var preview_priority=0
 var orbit_id=-1
 var orbit_pos=Vector2.ZERO
 var unique_page=0
@@ -187,8 +185,6 @@ func select_item(key):
         else:
             var idx=g.studio.aim
             candidate=port.gun_at(idx)
-            preview_barrel=port.tuning[port.hull][idx*2] if port.coral else 0
-            preview_priority=port.tuning[port.hull][idx*2+1] if port.coral else 0
         sheet="gear"
     elif key.begins_with("equip"):
         if not port.slot_open(focus_slot) or not port.available(focus_slot,n):return
@@ -394,9 +390,7 @@ func sea_ui(port):
         if int(king.get("level",0))>0:signs.wax(Vector2(c.x+262,roof+175),int(king.level),PAPER,true)
     if r.contract>=0 and not r.start:
         var info=""
-        if r.contract<3:info=port.cycle.GOALS[r.contract]+"   ·   "+port.cycle.LAWS[r.contract]
-        if r.contract==3:info="Hạ trùm tuần để nhận 3 mảnh thức tỉnh"
-        if r.contract==4:info=port.cycle.SEA_LAWS[r.weather]
+        info=port.cycle.GOALS[r.contract]+"   ·   "+port.cycle.LAWS[r.contract]
         cloth(Rect2(c.x-290,roof+342,580,52))
         fit(info,Vector2(c.x,roof+368),568,22,Color("c9f5a4"))
     if not r.start:
@@ -511,17 +505,7 @@ func workshop(action_id,n):
         "sample":lens.fire_sample(g)
         "mount":
             if not port.available(focus_slot,candidate):return
-            if story:
-                port.tuning[h][lens.aim*2]=preview_barrel
-                port.tuning[h][lens.aim*2+1]=preview_priority
             select_item("equip"+str(candidate))
-            return
-        "barrel","priority":
-            if story.cleared<31:
-                feedback("Tinh chỉnh mở sau ải 31")
-                return
-            if action_id=="barrel":preview_barrel=(preview_barrel+1)%3
-            else:preview_priority=(preview_priority+1)%3
             return
         "rank":
             if port.upgrade(candidate):
@@ -538,17 +522,14 @@ func workshop(action_id,n):
         "awaken":
             var id=port.kits[h][2]
             if port.cycle.enhance(id):feedback("Thức tỉnh  ·  Nhặt kiện thêm khiên")
-        "season":
-            if port.cycle.sail:port.skin=0 if port.skin==4 else 4
-        "arrow":port.arrow=(port.arrow+1)%(3 if story.cleared>=43 else (2 if story.cleared>=16 else 1))
         "arank":
             var cost=Kit.COST[port.arrow_grade]
             if port.arrow_grade<port.grade_cap() and port.prints[1]>=cost:
                 port.prints[1]-=cost
                 port.arrow_grade+=1
-                feedback("Tên "+Kit.QUALITY[port.arrow_grade])
+                feedback("Cung thủ  ·  Phẩm "+Kit.QUALITY[port.arrow_grade])
         "store":
-            port.preset=[port.kits[h].duplicate(),port.extra[h].duplicate(),port.tuning[h].duplicate()]
+            port.preset=[port.kits[h].duplicate(),port.extra[h].duplicate()]
             feedback("Đã lưu bộ mẫu")
         "apply":
             if port.preset:
