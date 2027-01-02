@@ -305,16 +305,7 @@ func salvo(g,id):
     var size=g.player.size
     match id:
         0:show("mend",p,1.3)
-        5:show("bastion",p,1.0)
         8:hooks(g)
-        10:show("dragon",p,1.15,{"turn":g.player.dir})
-        11:show("wraith",p,2.5)
-        12:
-            pyre.light(p,7.,.35,Color("ff3324"),1.,pyre.STAR)
-            for k in 14:
-                var a=k*TAU/14.
-                pyre.dart(Vector3(p.x,.1,p.z)+Vector3(cos(a),0.,sin(a))*size*2.,Vector3(cos(a),.55,sin(a)).normalized(),.62,3.9 if k%2 else 2.6,.6,pyre.SPINE,Color("d8202c") if k%2 else Color("7a1230"),.6,0.,1.,.012*k)
-            show("rage",p,6.)
         15:show("flares",p,1.9)
         16:
             show("rime",Vector3(p.x,0.,p.z),.75,{"reach":9.})
@@ -341,19 +332,6 @@ func do_mend(g,s,_t,u):
     pyre.light(to,2.2,.36,Color("9dff8c"),1.,pyre.STAR,fly)
     for k in 2:pyre.dart(to,pyre.way(1.6,2.4),.04,.24,.3,pyre.SPARK,Color("ffd27a"),1.,-8.,.6,fly)
     pyre.light(to,1.,.9,Color("7dff9a"),.9,pyre.ROUND,fly+.1,g.to3(g.player.v)+Vector3.UP*1.3)
-
-# Fortress: every port on both sides, bow to stern, until a bank of smoke stands on each hand.
-func do_bastion(g,s,t,_u):
-    while s.n<14 and t>s.n*.055:
-        var side=1. if s.n%2 else -1.
-        var at=side_spot(g,1.-int(s.n/2)*.333,side,.9)
-        var axis=g.to3(Vector2(0.,side).rotated(g.player.dir))
-        pyre.light(at+axis*.6,2.8,.16,pyre.WARM,1.)
-        pyre.dart(at,axis,.60,3.9,.24,pyre.FLARE,pyre.WARM)
-        for k in [-1.,1.]:pyre.dart(at,(axis+Vector3.UP*.3*k+g.to3(Vector2(k*.3,0.).rotated(g.player.dir))).normalized(),.2,1.5,.17,pyre.FLARE,pyre.WARM)
-        for k in 2:pyre.lump_at(at+axis*(.4+.5*k),axis*(4.-k),.22,.5,.32,pyre.FIRE,Color.WHITE,1.28,.5,3.)
-        for k in pyre.few(3):pyre.puff(at+axis*(.5+.5*k),axis*(5.2-1.1*k),.28,pyre.r(.62,.9),pyre.r(1.3,1.9),pyre.SMOKE.lightened(.16),.6,.25,2.3,.03+.03*k,pyre.SOOT)
-        s.n+=1
 
 # Corsair: hooks on ropes bite the nearest ships, and what was in their holds comes flying back.
 func hooks(g):
@@ -385,24 +363,6 @@ func do_hook(g,s,t,u):
 func coin(at,v,life,pull=-9.,drag=.4,delay=0.):
     pyre.lump_at(at,v,.25,.25,life,pyre.COIN,GOLD if pyre.dice.randf()<.7 else Color("ffe69a"),1.,pull,drag,delay)
     if pyre.dice.randf()<.35:pyre.light(at,.55,life,Color("ffe28a"),.9,pyre.STAR,delay,v,0.,pull)
-
-# Fire Dragon: a ring of fire leaves the hull, runs out over the water and stays burning where it ends.
-func do_dragon(g,s,_t,u):
-    var want=int(u*9.)
-    while s.n<want:
-        s.n+=1
-        var reach=g.player.size*1.4+s.n*.72
-        var many=pyre.few(8+2*s.n)
-        for k in many:
-            var a=(k+.5*(s.n%2))*TAU/many
-            var out=Vector3(cos(a),0.,sin(a))
-            pyre.lump_at(s.p*Vector3(1,0,1)+out*reach+Vector3.UP*.3,out*3.5+Vector3.UP*pyre.r(1.,2.),.3,pyre.r(.5,.8),pyre.r(.36,.5),pyre.FIRE,Color.WHITE,1.12,1.,2.2)
-            pyre.dart(s.p*Vector3(1,0,1)+out*(reach+.2)+Vector3.UP*.3,out*2.2+Vector3.UP*pyre.r(3.4,5.)+pyre.way(.6),pyre.r(.5,.8),pyre.r(1.5,2.3),pyre.r(.38,.52),pyre.FIRE,Color.WHITE,1.08,.5,1.6)
-            if k%3==0:pyre.dart(s.p*Vector3(1,0,1)+out*reach,out*6.+Vector3.UP*4.,.06,.5,.5,pyre.SPARK,pyre.WARM,1.,-9.)
-            if k%4==0:pyre.puff(s.p*Vector3(1,0,1)+out*reach+Vector3.UP*.8,out*2.+Vector3.UP,.3,.8,1.2,pyre.DARK,.45,.5,2.,.2,pyre.SOOT)
-        if s.n==8:
-            for k in 12:seat(Vector2(s.p.x,s.p.z)+Vector2.from_angle(k*TAU/12.)*(reach+.3*(k%2)),pyre.r(.42,.6),pyre.r(1.5,2.3))
-    if s.n==1:pyre.light(s.p,9.,.5,pyre.WARM,.9,pyre.POOL)
 
 # Ghost: pale mist clings to a hull that is no longer quite there. The hull itself fades in paint.gdshader.
 func do_wraith(g,s,_t,u):

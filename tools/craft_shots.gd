@@ -1,5 +1,5 @@
 extends SceneTree
-# Pictures of the two ships bought with gold. SHOT=tiers|near|chime|hold|chase|spill OUT=folder
+# Pictures of the two ships bought with gold. SHOT=tiers|near|chime|hold|chase|bribe OUT=folder
 var g
 var out
 func _initialize():call_deferred("run")
@@ -124,13 +124,13 @@ func chase():
             e.dir=g.player.dir
             e.v=g.player.v
 
-func spill():
+func bribe():
     sail(24,3)
     for k in 5:foe(g.player.p+Vector2.from_angle(k*1.26+.3)*(8.5+k%2),260.)
     g.r.charge=100.
     g.unleash()
     step(3)
-    await strip("spill",6,8)
+    await strip("bribe",6,8)
 
 # The two as friends in a great sea battle, and at their moorings while another ship is out.
 func ally():

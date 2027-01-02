@@ -237,7 +237,7 @@ func run():
     check(port.captain==0,"the free captain takes the helm")
     g.ui.sheet=""
     g.ui.select_item("short")
-    check(g.player.max==roundi(plain*1.1),"hull captain: %d against %d"%[g.player.max,plain])
+    check(g.r.mate==0 and g.player.max==plain,"the captain sails along: %d against %d"%[g.player.max,plain])
     g.home()
     port.coral.diamonds=45
     g.ui.select_item("shop_mate3")
@@ -256,7 +256,7 @@ func run():
     port.captains|=16
     port.captain=4
     g.ui.select_item("short")
-    check(g.r.stats[3]==pace+6,"speed captain adds 6")
+    check(g.r.stats[3]==pace+8,"speed captain adds 8")
     g.home()
     g.sail(false,-1,"day")
     check(g.r.mate==-1,"no captain on a borrowed ship")

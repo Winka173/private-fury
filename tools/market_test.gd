@@ -225,7 +225,7 @@ func premium(port):
         var purse=port.gold
         g.finish(true)
         check(g.r.paid==row[2] and port.gold==purse+row[2],"voyage pay %s: %d"%[row,g.r.paid])
-    # Ramming: the same blow from the tiger and from a plain hull of the same strength.
+    # The first shell into a ship: three times as hard from the tiger as from a plain hull of the same strength.
     var blows=[]
     for h in [19,20]:
         port.hull=h
@@ -233,18 +233,13 @@ func premium(port):
         g.home()
         g.sail(false,12)
         g.r.start=true
-        g.r.sockets=""
         g.enemies.clear()
         var foe=g.spawn(0,g.player.p+Vector2(0,-3))
         foe.hp=100000
         foe.max=100000
-        foe.dir=0.
-        foe.erase("hull_at")
-        g.player.dir=-PI*.5
-        seed(3)
         g.rng.seed=3
-        g.meet(foe,Vector2.UP,g.player.p+Vector2(0,-g.player.size*1.5),5.4,0.)
+        g.hit(foe,20.,-1,foe.p,Vector2.UP)
         blows.append(100000-foe.hp)
-    check(blows[1]>blows[0]*1.6,"the tiger rams harder: %s"%[blows])
+    check(blows[1]==blows[0]*3,"the tiger pounces: %s"%[blows])
     g.home()
     await process_frame

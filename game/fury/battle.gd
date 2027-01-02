@@ -100,7 +100,6 @@ func helpers(g,dt):
 
 func environment(g,dt):
     var r=g.r
-    if r.contract==1 or r.zone==1:g.player.p=g.navigate(g.player,g.player.p+Vector2.DOWN*dt*.61)
     if r.zone==2:g.storm=maxf(.63,g.storm)
     if r.zone==5:r.fog=true
     if r.zone==6:g.player.p=g.navigate(g.player,g.player.p+Vector2.RIGHT*sin(r.time*.6)*dt*.92)
@@ -127,21 +126,22 @@ func environment(g,dt):
         r.erase("beacon")
         g.say("Đã phá sương")
     wing_fire(g)
-    if g.pilot in [2,17,20] or "B" in r.sockets and not r.slots[4]:
+    if g.pilot in [2,17] or "B" in r.sockets and not r.slots[4]:
         for e in g.enemies:
             var pos=(e.p-g.player.p).rotated(-g.player.dir)
-            if e.hp<=0 or e.has("fort") or e.get("ram_at",0.)>r.time:continue
+            if e.hp<=0 or e.has("fort") or e.has("yielded") or e.get("ram_at",0.)>r.time:continue
             if pos.length()>8.5 or not (g.pilot==17 or r.straight>1.4 or g.buff("stampede")) or not g.hulls.close_to(g,g.player,e,.62):continue
             var blade=g.pilot==17 and absf(pos.y)>absf(pos.x)*.55
-            var rush=(r.straight>(1.4 if g.pilot==2 else 2.) or g.buff("stampede")) and pos.x>g.player.size and absf(pos.y)<pos.x
+            var rush=(r.straight>2. or g.buff("stampede")) and pos.x>g.player.size and absf(pos.y)<pos.x
             if not blade and not rush:continue
-            g.grant("dodge",.48)
+            g.grant("dodge",.48 if rush else .2)
             e.ram_at=r.time+1.6
             var axis=g.player.p.direction_to(e.p)
             g.feel.crash(g,g.player,e,e.p-axis*e.size,axis,1.1)
             r.hull_blow=true
             r.rams+=int(rush)
-            g.hit(e,e.max*2 if rush and g.pilot==2 and not e.boss and e.size<.6 else 165.*g.strength()*(2.5 if g.buff("stampede") else 1.))
+            if rush:g.skills.rammed(g)
+            g.hit(e,e.max*2 if g.buff("stampede") and not g.skills.big(e) and e.size<.6 else 165.*g.strength()*(2.5 if g.buff("stampede") else 1.)*(1.5 if rush and r.get("mate",-1)==6 else 1.))
             r.hull_blow=false
     helpers(g,dt)
 

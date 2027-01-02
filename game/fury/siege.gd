@@ -364,8 +364,8 @@ func culverin(g):
 # Three lanes at once with clear water between them.
 func spread(g,key):
     var from=muzzle(key)
-    # A tenth longer than it was: turning hard no longer lets a shell pass through the ship.
-    var t=1.8*pace()
+    # Longer than it was: turning hard no longer lets a shell pass through the ship.
+    var t=1.92*pace()
     var root=Vector2(from.x,from.z)
     var aim=ahead(g,t*.5)
     var way=root.direction_to(aim)
@@ -397,7 +397,7 @@ func sweep(g):
 
 # Two walls of fire with the middle of the bay left open, or the other way about.
 func crossfire(g):
-    # A tenth longer than it was: turning hard no longer lets a shell pass through the ship.
+    # Longer than it was: turning hard no longer lets a shell pass through the ship.
     var t=1.95*pace()
     var keep=part(g).key=="kp"
     var root=here(Vector2(0.,-7. if keep else -1.2))
@@ -488,7 +488,7 @@ func shock(g):
     return t+1.6
 func debris(g):
     var from=Vector3(AT.x,7.,AT.y-7.5)
-    var t=1.8*pace()
+    var t=1.92*pace()
     for i in 5+id:lob(g,from,ahead(g,.6)+Vector2.from_angle(i*2.4+g.rng.randf())*[0.,3.9,4.6,6.4,6.,7.4,7.][i],1.8,t+.2*i,24)
     blast(g,from,1.5,"blast")
     return t+1.4

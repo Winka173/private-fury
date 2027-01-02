@@ -1,7 +1,7 @@
 extends RefCounted
 # Offline rotations use UTC. No online leaderboard reads these local totals.
-const GOALS=["Hạ 18 tàu","Tung 4 Bão pháo","Nhặt 12 kiện"]
-const LAWS=["Giảm hồi máu","Gió ngược","Địch bắn nhanh"]
+const GOALS=["Hạ 18 tàu","Dùng kỹ năng 4 lần","Nhặt 12 kiện"]
+const LAWS=["Giảm hồi máu","Địch dày giáp","Địch bắn nhanh"]
 var day=-1
 var claims=0
 var week=-1

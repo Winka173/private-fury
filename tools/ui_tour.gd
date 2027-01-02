@@ -702,7 +702,7 @@ func scenes():
             port.captains=1
             port.captain=-1
             port.coral.diamonds=60
-            press(["shop_crew","shop_mate2"]),16],
+            press(["shop_crew","shop_face5","shop_mate5"]),16],
         ["sails-more",func():
             fresh()
             port.coral.diamonds=60

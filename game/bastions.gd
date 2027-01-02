@@ -93,7 +93,7 @@ func update(g,dt):
             if site.kind=="yard":
                 if g.player.hp>=g.player.max or r.pact==1:continue
                 g.heal(ceili(g.player.max*.26))
-                g.say("Xưởng tàu  •  Đã vá thân tàu")
+                g.say("Xưởng tàu  •  Đã hồi máu")
             else:
                 g.grant("shield",maxf(8.,r.timer.get("shield",0.)-r.time))
                 g.say("Đền thủy tinh  •  Khiên 8 giây")

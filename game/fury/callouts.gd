@@ -8,7 +8,7 @@ const LESSON=[
     ["",""," "],
     ["",""," "],
     ["",""," "],
-    ["salvo","gun2","Bão pháo đã đầy: chạm nút để dùng kỹ năng của tàu"],
+    ["salvo","skill","Nút đã đầy: chạm để dùng kỹ năng của tàu"],
     ["",""," "],
     ["",""," "],
     ["",""," "],
@@ -338,7 +338,7 @@ func sea():
         var pt=g.project(e.p,5.6*e.size)
         if e.has("foe") and g.foes.hidden(e):continue
         if e.has("yielded"):
-            if screen.has_point(pt):say_at("Đầu hàng",pt,20,ui.ICE)
+            if screen.has_point(pt):say_at("Bắn giúp" if e.has("hired") else "Đầu hàng",pt,20,ui.ICE)
             continue
         var prize=e.has("bullion")
         var trader=e.has("merchant")
@@ -580,5 +580,6 @@ func lesson_line(s,art,show):
         ui.draw_circle(pic,16.,Color(ALERT,show),true,-1,true)
         exclaim(pic,18.)
     elif lesson>12:ui.draw_texture_rect_region(preload("res://art/fury_foes.png"),Rect2(pic-Vector2.ONE*26,Vector2.ONE*52),Rect2((lesson-13)*128,0,128,128),Color(1,1,1,show))
+    elif art=="skill":ui.draw_texture_rect(ui.painting("skill%d"%ui.g.pilot),Rect2(pic-Vector2.ONE*25,Vector2.ONE*50),false,Color(1,1,1,show))
     else:ui.paint_art(art,pic,44,Color(1,1,1,show))
     ui.fit(s,Vector2(box.position.x+64.,y),room+4.,21,Color(ui.QUILL,show),-1)

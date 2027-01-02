@@ -607,7 +607,7 @@ func settle_up(g,story,won):
     var spent=maxi(1,int(r.time-(END if won else 0.)))
     r.rank_score=(10000+maxi(0,3600-spent)) if won else 0
     if not won:
-        r.gifts.append("Thân kỳ hạm địch: %d%%"%ceili(100.*w.get("flag_hp",1.)) if w.flag>0 else "Tàu địch còn lại: %d"%(w.theirs+w.get("others",0)+1))
+        r.gifts.append("Máu kỳ hạm địch: %d%%"%ceili(100.*w.get("flag_hp",1.)) if w.flag>0 else "Tàu địch còn lại: %d"%(w.theirs+w.get("others",0)+1))
         return
     var first=story.fleet_best[id]==0
     if first:

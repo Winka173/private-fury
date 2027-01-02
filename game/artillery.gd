@@ -200,7 +200,8 @@ func projectiles(g):
         color.a=heat_left
         var axis=flight.record(g,flight.key(shot),pos,g.to3(v),heat_left,shot.v.length() if heavy else 0.)
         ball_at(pos,axis,shot.v.length(),color,1.12 if heavy else (.84 if shot.good else 1.07))
-    for shot in g.r.get("barrage",[]):
+    # The Fortress's bombs come down out of the sky: fury/deeds.gd.
+    for shot in g.r.get("barrage",[]) if g.get("pilot")!=5 else []:
         var t=(g.r.time-shot[2])/g.SALVO_FLIGHT
         if t<0. or t>1.:continue
         var distance=shot[0].distance_to(shot[1])

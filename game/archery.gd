@@ -66,7 +66,7 @@ func volley(g,b,target,dt):
     var reach=REACH[bow] if main else (10. if friendly else 8.6)
     var cadence=PERIOD/(1.+.022*level)+.049*(count-1) if main else (1.31 if friendly else 2.49)
     cadence*=RHYTHM[bow]
-    timer.bow_cd=maxf(0.,timer.get("bow_cd",.38 if main else 1.07+.15*(absi(b.id)%5))-dt)
+    timer.bow_cd=maxf(0.,timer.get("bow_cd",.38 if main else 1.07+.15*(absi(b.id)%5))-dt*(g.skills.archers(g) if main and g.r.has("fury") else 1.))
     if not target or target.hp<=0 or target.p.distance_squared_to(b.p)>reach*reach:return
     if timer.bow_cd>0.:return
     var pending=timer.get("remaining_bows",0)

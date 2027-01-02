@@ -139,7 +139,7 @@ func picture(art,p,side,known=true):
     var at=p if main.begins_with("sea") else p+Vector2(side*.52,side*.26)
     var wide=side*(.74 if main.begins_with("sea") else .42)
     if painting(part[1]):draw_texture_rect(painting(part[1]),Rect2(at-Vector2.ONE*wide*.5,Vector2.ONE*wide),false)
-    elif part[1].begins_with("foe"):picture(part[1],at,wide)
+    elif part[1].begins_with("foe") or part[1].begins_with("hull"):picture(part[1],at,wide)
     else:paint_art(part[1],at,wide)
 
 # A medal for an achievement: the metal tells how many of its steps are done.
@@ -300,22 +300,6 @@ func album_cell(port,i,box):
     fit(entry[3] if known else "Chưa gặp",mid+Vector2(0,69),CELL.x-12,19,PAPER if known else Color("a39272"))
     buttons.append([box,"shop_tale%d"%i])
 
-# Words in lines no wider than w. Returns how many lines it took.
-func story_lines(s,p,w,size,col,gap):
-    if signs.big:size=roundi(size*1.1)
-    var line=""
-    var n=0
-    var cut=Lang.pieces(loc(s))
-    for word in cut[0]:
-        var longer=line+cut[1]+word if line else word
-        if line and font.get_string_size(longer,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>w:
-            text_at(line,p+Vector2(0,gap*n),size,col,-1,0)
-            n+=1
-            longer=word
-        line=longer
-    text_at(line,p+Vector2(0,gap*n),size,col,-1,0)
-    return n+1
-
 func tale_page(port):
     buttons.clear()
     var L=col_l()
@@ -353,7 +337,7 @@ func tale_page(port):
     else:
         fit("Trang này còn trống",Vector2(L,row+44),R-L,21,Color("b3a283"),-1)
         thread(row+74)
-        var hint=port.requirement(number) if entry[0]==0 else ("Qua ải %d để ghi vào sổ"%(Tales.ENDINGS[number].stop+1) if last else Lore.HINTS[entry[0]])
+        var hint="Mời người này lên tàu để ghi vào sổ" if entry[1].begins_with("mate") else port.requirement(number) if entry[0]==0 else ("Qua ải %d để ghi vào sổ"%(Tales.ENDINGS[number].stop+1) if last else Lore.HINTS[entry[0]])
         story_lines(hint,Vector2(L,row+110),R-L,24,Color("d6c8ab"),38)
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))

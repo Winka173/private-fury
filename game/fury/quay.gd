@@ -230,6 +230,7 @@ func trial_port(port):
 # --- the captain's cabin ----------------------------------------------------------
 # Gifts, deeds, the journal and who holds the helm: everything that is not about the next voyage.
 var from_cabin=false
+const MATES=preload("res://fury/lore.gd").MATES
 func cabin_page(port):
     buttons.clear()
     from_cabin=true
@@ -614,7 +615,7 @@ func logbook(rows):
     fleet_icon(entry.hull,Vector2(R-84,y+30),210,Color.WHITE,3)
     fit(entry.kit.replace("  /  ","  ·  "),Vector2(L,y+96),640,20,PAPER,-1)
     thread(y+124)
-    var names=["Thời gian","Tàu hạ","Kiện đồ","Cú húc","Hạ một hơi","Bão pháo"]
+    var names=["Thời gian","Tàu hạ","Kiện đồ","Cú húc","Hạ một hơi","Kỹ năng"]
     var values=[time_label(entry.duration),entry.kills,entry.boxes,entry.get("rams",0),entry.get("streak",0),entry.salvos]
     for i in 6:
         var at=Vector2(c.x+(i%3-1)*216,y+162+int(i/3)*88)
@@ -698,7 +699,24 @@ func credits_page():
     chevron(Rect2(L,B-122.,92,92),"set_credits")
 
 # Real money, and the free gems of the day. Every row is one thing with its price on the right.
-# The captain's table: five faces, one at the helm.
+# Words in lines no wider than w. Returns how many lines it took.
+func story_lines(s,p,w,size,col,gap):
+    if signs.big:size=roundi(size*1.1)
+    var line=""
+    var n=0
+    var cut=Lang.pieces(loc(s))
+    for word in cut[0]:
+        var longer=line+cut[1]+word if line else word
+        if line and font.get_string_size(longer,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>w:
+            text_at(line,p+Vector2(0,gap*n),size,col,-1,0)
+            n+=1
+            longer=word
+        line=longer
+    text_at(line,p+Vector2(0,gap*n),size,col,-1,0)
+    return n+1
+
+# The captain's table: twelve faces, the one at the helm in the light. Below them the one you are looking at speaks for himself.
+var face_on=-1
 func crew_page(port):
     var L=col_l()
     var R=col_r()
@@ -706,26 +724,37 @@ func crew_page(port):
     purse(port)
     var y=B-900.
     shelf(y)
-    heading("Thuyền trưởng","",y-6)
-    y+=92.
+    heading("Thuyền trưởng","",y-6,"%d / %d"%[port.goals.value(port,"crew"),Kit.CAPTAINS.size()])
+    var on=face_on if face_on>=0 else maxi(0,port.captain)
+    y+=56.
+    var w=(R-L)/6.
     for i in Kit.CAPTAINS.size():
-        var on=port.captain==i
-        board(Rect2(L,y,R-L,124),(.06)*6.,on)
-        var face=painting("cap%d"%i)
-        if face:draw_texture_rect(face,Rect2(L+10,y+10,104,104),false)
-        bold(Kit.CAPTAINS[i][0],Vector2(L+128,y+44),300,28,PAPER,Color("04141b"),-1)
-        fit(Kit.CAPTAINS[i][1],Vector2(L+128,y+84),300,20,Color("ffd88e"),-1)
-        var act=Rect2(R-206,y+18,196,88)
-        if on:text_at("Đang cầm lái",act.get_center(),20,Color("ffd88e"),0,0)
-        elif port.has_captain(i):quiet_button(act,"Chọn","shop_mate%d"%i,22)
+        var box=Rect2(L+w*(i%6),y+132.*int(i/6),w,128)
+        var have=port.has_captain(i)
+        if i==on or press_of(box):board(box.grow(-2),.6,i==on)
+        var mid=box.position+Vector2(w*.5,43)
+        draw_texture_rect(painting("cap%d"%i),Rect2(mid-Vector2.ONE*40,Vector2.ONE*80),false,Color.WHITE if have else Color(.52,.56,.60))
+        if i==port.captain:draw_texture_rect(painting("ic_check"),Rect2(mid+Vector2(16,14),Vector2(30,30)),false)
+        elif not have:paint_art("gem",mid+Vector2(30,30),28)
+        fit(Kit.CAPTAINS[i][0],box.position+Vector2(w*.5,106),w-8,18,PAPER if i==on else Color("d6c8ab"))
+        buttons.append([box,"shop_face%d"%i])
+    y+=276.
+    board(Rect2(L,y,R-L,366),.5)
+    draw_texture_rect(painting("cap%d"%on),Rect2(L+14,y+14,190,190),false)
+    bold(Kit.CAPTAINS[on][0],Vector2(L+222,y+38),R-L-240,36,PAPER,Color("04141b"),-1)
+    story_lines(Kit.CAPTAINS[on][1],Vector2(L+222,y+84),R-L-240,23,Color("ffd88e"),31)
+    thread(y+218)
+    story_lines(MATES[on],Vector2(L+18,y+246),R-L-36,21,Color("eadfc6"),30)
+    var act=Rect2(L+104,B-122,R-L-104,92)
+    if on==port.captain:text_at("Đang cầm lái",act.get_center(),24,Color("ffd88e"),0,0)
+    elif port.has_captain(on):quiet_button(act,"Cầm lái","shop_mate%d"%on,28)
+    else:
+        var fee=Kit.CAPTAIN_FEE[on]
+        var mid=solid_button(act,"gold","shop_mate%d"%on)
+        if hire_for==100+on and g.clock-hire_at<3.:bold("Chạm lần nữa",mid,360,30,Color("4a2505"))
         else:
-            var fee=Kit.CAPTAIN_FEE[i]
-            var mid=solid_button(act,"gold","shop_mate%d"%i)
-            if hire_for==100+i and g.clock-hire_at<3.:bold("Chạm lần nữa",mid,180,22,Color("4a2505"))
-            else:
-                paint_art("gem",mid-Vector2(30,0),40)
-                bold(str(fee),mid+Vector2(-4,0),100,28,Color("4a2505") if port.coral.diamonds>=fee else Color("a3200f"),Color(0,0,0,0),-1)
-        y+=134.
+            paint_art("gem",mid-Vector2(34,0),46)
+            bold(str(fee),mid+Vector2(-2,0),160,34,Color("4a2505") if port.coral.diamonds>=fee else Color("a3200f"),Color(0,0,0,0),-1)
     chevron(Rect2(L,B-122.,92,92))
 
 # The wardrobe: sails, flags, wakes and prow ornaments. A tap tries one on the ship outside, one raised key buys or wears it.
@@ -876,7 +905,7 @@ func rescue_ui():
     var y=B-404.
     shelf(y)
     bold("Tàu sắp chìm",Vector2(L,y+14),600,48,PAPER,Color("04141b"),-1)
-    fit("Vá tàu và đánh tiếp với nửa thân tàu  ·  Một lần mỗi chuyến",Vector2(L,y+60),R-L,21,Color("d6c8ab"),-1)
+    fit("Hồi nửa máu và đánh tiếp  ·  Một lần mỗi chuyến",Vector2(L,y+60),R-L,21,Color("d6c8ab"),-1)
     var foot=B-200.
     if g.market.can_watch():
         var at=solid_button(Rect2(L,foot,R-L,104),"gold","shop_rescue")
@@ -927,7 +956,7 @@ func settings():
     toggle(Rect2(L+340,y+270,308,88),"Số sát thương",signs.numbers,"set_numbers")
     y+=90.
     thread(y+274)
-    picker(y+280,"Bão pháo",["Tay trái","Tay phải"],0 if g.dock.left_handed else 1,"set_hand")
+    picker(y+280,"Nút kỹ năng",["Tay trái","Tay phải"],0 if g.dock.left_handed else 1,"set_hand")
     text_at("Ngôn ngữ",Vector2(L,y+416),23,PAPER,-1,0)
     raw=true
     quiet_button(Rect2(L+170,y+372,R-L-170,88),Lang.NAMES[maxi(0,Lang.CODES.find(own.lang))]+"   ›","set_tongues",23,Color("ffd88e"))
@@ -1225,7 +1254,7 @@ func report_panel(done):
             for piece in (part.split(" và ") if "kim cương" in part else [part.replace(" và Biển Vô Tận","").replace(" và Buồm Sao Mẹ","")]):
                 var text=piece.strip_edges()
                 # A score or a miss is news, not a gift.
-                if ["Điểm","Kỷ lục","Vượt","Chưa","Phá ","Tàu địch còn lại","Thân kỳ hạm địch"].any(func(w):return text.begins_with(w)):news.append(text)
+                if ["Điểm","Kỷ lục","Vượt","Chưa","Phá ","Tàu địch còn lại","Máu kỳ hạm địch"].any(func(w):return text.begins_with(w)):news.append(text)
                 elif text and text not in gifts:gifts.append(text)
     # A gun is named only when it can be raised now.
     var aim={} if demo else gun_goal()
@@ -1539,6 +1568,11 @@ func workshop(action_id,n):
         return
     if action_id=="crew":
         sheet="crew"
+        face_on=-1
+        return
+    if action_id.begins_with("face"):
+        face_on=clampi(n,0,Kit.CAPTAINS.size()-1)
+        hire_for=-1
         return
     if action_id.begins_with("mate"):
         var port=g.dock
@@ -1557,6 +1591,7 @@ func workshop(action_id,n):
             sound("gem")
         port.captain=n
         g.persist()
+        face_on=n
         feedback(Kit.CAPTAINS[n][0]+"  ·  "+Kit.CAPTAINS[n][1])
         return
     if action_id=="depart":

@@ -180,6 +180,9 @@ func fairness():
                     for c in 12:plans.append([c*TAU/12.,c*TAU/12.,9.])
                     for c in 12:
                         for turn in [1.57,-1.57]:plans.append([c*TAU/12.,c*TAU/12.+turn,1.7])
+                    # A finer search for the last few: the same turns, sooner and later.
+                    for c in 12:
+                        for turn in [1.57,-1.57]:for at in [1.,2.5]:plans.append([c*TAU/12.,c*TAU/12.+turn,at])
                     for plan in plans:
                         var out=attack_case(pair[0],pair[1],heading,spot,plan)
                         check(out[2],"%s lays its mark first"%pair[0])

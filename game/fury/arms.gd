@@ -200,6 +200,14 @@ func mightiest(g,reach,walls=true):
         if best==null or e.hp>best.hp:best=e
     return best
 
+# The two whales of the twin ship: the same breach, called by name and as hard as the ship's level makes it.
+func whales(g,prey,power):
+    var a=box(g)
+    for i in prey.size():
+        var e=prey[i]
+        a.whales.append({"p":e.p,"foe":e.id,"born":g.r.time,"go":g.r.time+.7+.35*i,"dir":g.player.p.direction_to(e.p).angle()+(.9 if i%2 else -.9),"hit":false,"blow":power})
+    g.powder.at(g,"conch",g.player.p,2.)
+
 func call_down(g,id):
     var r=g.r
     var e=mightiest(g,15.,id==STAR)
@@ -233,8 +241,8 @@ func breach(g,w):
         for x in g.enemies.duplicate():
             if x.hp<=0 or x.has("fort"):continue
             var away=x.p-w.p
-            if x.id==w.foe and away.length()<WHALE[2]+x.size*2.:g.hit(x,WHALE[1],-1)
-            elif away.length()<WHALE[2]:g.hit(x,WHALE[1]*.4,-1)
+            if x.id==w.foe and away.length()<WHALE[2]+x.size*2.:g.hit(x,w.get("blow",WHALE[1]),-1)
+            elif away.length()<WHALE[2]:g.hit(x,w.get("blow",WHALE[1])*.4,-1)
             else:continue
             if x.hp>0 and hit_small(x):
                 var out=away.normalized() if away.length()>.2 else Vector2.from_angle(w.dir+PI*.5)
@@ -419,7 +427,7 @@ func draw(g):
                 var node=k.stand(g,"shard%d"%(s.id%42),"arms_shard",s.p,1.5,.4+8.*u*(1.-u),s.from.direction_to(s.to).angle())
                 node.rotation.z=.9-1.8*u
                 node.rotation.x=g.clock*13.+s.n
-    for w in a.whales:whale(g,w)
+    for i in a.whales.size():whale(g,a.whales[i],i)
     for s in a.stars:
         var u=clampf((s.end-r.time)/.62,0.,1.)
         if u<1.:
@@ -433,12 +441,12 @@ func draw(g):
     elif a.has("flash") and r.time-a.flash[1]<.5:clock_face(g,a.flash[0],5.4*(1.+(r.time-a.flash[1])*1.6),0.,1.-(r.time-a.flash[1])*2.)
     elif ribbon:ribbon.hide()
 
-func whale(g,w):
+func whale(g,w,i=0):
     var t=g.r.time-w.go
     if t<0.:return
     var u=t/UP
     var pose=clampi(int(u*5.6),0,4)
-    var node=g.kings.stand(g,"whale","arms_whale%d"%pose,w.p+Vector2.from_angle(w.dir)*(5.2*u-.5),1.3,-2.5+21.*u*(1.-u)*(1.-.25*u)-2.2*smoothstep(.72,1.,u),w.dir)
+    var node=g.kings.stand(g,"whale%d"%i,"arms_whale%d"%pose,w.p+Vector2.from_angle(w.dir)*(5.2*u-.5),1.3,-2.5+21.*u*(1.-u)*(1.-.25*u)-2.2*smoothstep(.72,1.,u),w.dir)
     node.mesh=g.models.make_mesh("arms_whale%d"%pose)
     node.basis=Basis(Vector3.UP,-w.dir)*Basis(Vector3.BACK,1.25-2.5*u)*Basis(Vector3.RIGHT,.55*sin(u*2.6))*Basis.from_scale(Vector3.ONE*1.3)
     if g.clock>=w.get("drip",0.) and u<.8:

@@ -25,7 +25,7 @@ const DEEDS=[
 	["kings","unique5","Kẻ săn vua","Hạ trùm biển %s lần","kings",[5, 25, 80],[3, 5, 8],25],
 	["crowns","ic_wanted","Cả đội lập công","Ghi %s dấu hạ trùm, mỗi tàu một dấu cho mỗi trùm","crowns",[10, 30, 80],[3, 5, 8],25],
 	["swift","ic_time","Đánh nhanh thắng gọn","Hạ trùm trong 60 giây, %s lần","swift",[2, 10],[4, 6],20],
-	["hale","ic_hull","Không một giọt mồ hôi","Hạ trùm khi thân tàu còn quá nửa, %s lần","hale",[2, 10, 30],[2, 4, 6],20],
+	["hale","ic_hull","Không một giọt mồ hôi","Hạ trùm khi còn quá nửa máu, %s lần","hale",[2, 10, 30],[2, 4, 6],20],
 	["fleet","hull7","Chủ bến cảng","Có %s con tàu trong đội","fleet",[5, 12, 20],[3, 5, 10],25],
 	["prize","hull12","Chuyện kể ở quán rượu","Lập %s kỳ tích của tàu thưởng","prize",[2, 4],[3, 6],20],
 	["tier","anvil","Long cốt mới","Nâng một con tàu lên bậc %s","tier",[2, 3, 5],[2, 4, 8],20],
@@ -35,20 +35,20 @@ const DEEDS=[
 	["arrows","arrow0","Mắt cung thủ","Nâng phẩm tên %s lần","arrows",[2, 3],[2, 4],10],
 	["uniques","unique2","Kho đồ lạ","Có %s vũ khí độc nhất","uniques",[5, 10, 15],[3, 5, 10],25],
 	["awake","shard","Sao thức giấc","Thức tỉnh %s vũ khí độc nhất","awake",[1, 4, 10],[3, 5, 8],20],
-	["crew","cap1","Một bàn rượu, năm ghế","Có %s thuyền trưởng trong cảng","crew",[2, 5],[3, 6],15],
+	["crew","cap1","Một bàn rượu, mười hai ghế","Có %s thuyền trưởng trong cảng","crew",[2, 6],[3, 6],15],
 	["sails","sail1","Tủ buồm","Có %s cánh buồm","sails",[3, 6, 10],[2, 4, 8],15],
 	["elites","foe7","Gà chọi hạng nặng","Hạ %s tàu tinh nhuệ","elites",[10, 60, 250],[2, 4, 8],20],
-	["salvo_run","gun2","Một trận, trăm tiếng nổ","Tung %s Bão pháo trong một chuyến","salvo_max",[6, 10],[3, 6],15],
+	["salvo_run","gun2","Một trận, trăm tiếng nổ","Dùng kỹ năng %s lần trong một chuyến","salvo_max",[6, 10],[3, 6],15],
 	["crushed","hull2","Mũi cứng hơn sườn","Húc chìm %s tàu","crushed",[10, 100, 400],[2, 4, 8],20],
 	["streak","unique3","Một mẻ lưới","Hạ %s tàu trong một hơi","streak_max",[5, 8],[3, 6],15],
-	["salvos","ic_storm","Trời sập","Tung Bão pháo %s lần","salvos",[20, 150, 600],[2, 4, 6],20],
+	["salvos","ic_storm","Trời sập","Dùng kỹ năng %s lần","salvos",[20, 150, 600],[2, 4, 6],20],
 	["convoys","chest0","Hàng về bến khác","Hạ %s tàu buôn","convoys",[5, 30, 120],[2, 4, 6],20],
 	["rams","ram","Mũi sắt","Húc %s lần bằng mũi tàu","rams",[20, 200, 1000],[2, 4, 6],20],
 	["boxes","ic_crate","Vớt của trời","Nhặt %s kiện đồ","boxes",[50, 500, 2500],[2, 4, 6],20],
 	["foebook","ic_journal","Biết người biết ta","Ghi %s kẻ địch vào Sổ sưu tầm","foebook",[8, 18, 28],[2, 4, 6],20],
 	["treasures","chest0","Đuổi theo ánh vàng","Hạ %s tàu kho báu","treasures",[3, 20, 80],[2, 4, 6],20],
 	["chains","mine","Pháo hoa cướp biển","Cho nổ dây chuyền cả kho thuốc súng, %s lần","chains",[2, 10],[3, 5],10],
-	["intact","unique14","Sơn còn mới","Về đích với thân tàu gần như nguyên vẹn, %s lần","intact",[3, 15, 60],[2, 3, 5],15],
+	["intact","unique14","Sơn còn mới","Về đích với máu gần như còn nguyên, %s lần","intact",[3, 15, 60],[2, 3, 5],15],
 	["openings","unique6","Chớp thời cơ","Khiến trùm sơ hở %s lần","openings",[20, 100, 300],[2, 4, 6],15],
 	["daily","ic_daily","Hoa tiêu chăm chỉ","Thắng Thử thách ngày trong %s ngày","daywins",[3, 10, 30],[3, 5, 10],25],
 	["day_score","ic_voyages","Số đẹp trên bảng","Đạt %s điểm trong một Thử thách ngày","day_best",[11000, 12000],[3, 6],15],
@@ -240,6 +240,7 @@ func see(key):seen[key]=1
 func opens(port,key):
 	var n=key.to_int()
 	if key.begins_with("ship"):return port.owned(n)
+	if key.begins_with("mate"):return port.has_captain(n)
 	if key.begins_with("gun"):return port.available(0,n)
 	if key.begins_with("bow"):return port.has_bow(n)
 	if key.begins_with("unique"):return port.available(2,n)

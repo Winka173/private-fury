@@ -1,6 +1,6 @@
 extends RefCounted
 const DEFAULT=[KEY_W,KEY_A,KEY_S,KEY_D,KEY_SPACE,KEY_TAB,KEY_P,KEY_R]
-const LABELS=["Tiến","Trái","Lùi","Phải","Bão pháo","Hải đồ","Tạm dừng","Đổi thẻ"]
+const LABELS=["Tiến","Trái","Lùi","Phải","Kỹ năng","Hải đồ","Tạm dừng","Đổi thẻ"]
 const PAD={JOY_BUTTON_DPAD_LEFT:KEY_LEFT,JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT,JOY_BUTTON_DPAD_UP:KEY_UP,JOY_BUTTON_DPAD_DOWN:KEY_DOWN}
 var listening=-1
 var bindings=false

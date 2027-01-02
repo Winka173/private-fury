@@ -90,7 +90,7 @@ func fresh_save():
     check(p.goals.done(p)==0 and p.goals.waiting(p)==0,"a new save has nothing done")
     check(p.goals.news(p).is_empty(),"a new save has no news")
     # The sloop, the cannon and the first bay are there from the start.
-    check(p.goals.opened(p)==4,"a new save opens four pages, the first bow among them: %d"%p.goals.opened(p))
+    check(p.goals.opened(p)==5,"a new save opens five pages, the first bow and the first captain among them: %d"%p.goals.opened(p))
     check(not p.goals.opens(p,"ship1") and not p.goals.opens(p,"unique0") and not p.goals.opens(p,"water1"),"the rest is shut")
     check(p.goals.claim(p,"wins").gems==0 and p.coral.diamonds==0,"nothing to collect")
 

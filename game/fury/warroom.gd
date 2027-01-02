@@ -14,7 +14,7 @@ func best_hunt(story,many):
 func campaigns(port,box,step):
     var story=port.coral
     var ready=Hunt.open(story,5)
-    strip(box,8,"Săn vua liên tiếp",(best_hunt(story,10 if story.hunt_best[2]>story.hunt_best[0] else 5) if story.hunt_best[0]+story.hunt_best[2] else "Trùm nối trùm, thân tàu giữ nguyên") if ready else "Thắng ải 50 để mở","","shop_hunts",ready,KING+Hunt.order(story,5,port.cycle.week)[0] if ready else -1)
+    strip(box,8,"Săn vua liên tiếp",(best_hunt(story,10 if story.hunt_best[2]>story.hunt_best[0] else 5) if story.hunt_best[0]+story.hunt_best[2] else "Trùm nối trùm, máu không hồi đầy") if ready else "Thắng ải 50 để mở","","shop_hunts",ready,KING+Hunt.order(story,5,port.cycle.week)[0] if ready else -1)
     box.position.y+=step
     var won=story.fort_best.filter(func(t):return t>0)
     var first=War.open(story,0)
@@ -206,7 +206,7 @@ func breather_ui():
     var was=h.from/float(g.player.max)
     var now=g.player.hp/float(g.player.max)
     var u=smoothstep(.5,1.7,t)
-    text_at("Thân tàu",Vector2(L,y),22,PAPER,-1,4)
+    text_at("Máu tàu",Vector2(L,y),22,PAPER,-1,4)
     text_at("+%d"%roundi(h.patched*u),Vector2(R,y),24,Color("9dffb0"),1,4)
     gauge(Rect2(L,y+17,R-L,32),lerpf(was,now,u),Color("7bd88a"))
     fit("Súng đã mạnh lên vẫn được giữ",Vector2(c.x,y+72),600,21,Color("eadfc6"))

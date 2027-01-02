@@ -1143,7 +1143,7 @@ func modal():
             if g.mode=="result" and not r.intro:
                 info("Hạ %d tàu    •    %s    •    Cấp %d    •    %d sự kiện"%[r.kills,time_label(r.time),r.level,r.done],333,21,ICE)
                 if report[1].strip_edges()!="":info(report[1],382,21,GOLD)
-                else:info("Liên hạ cao nhất   ×%d     /     %d loạt Bão pháo"%[r.record_streak,r.salvos],381,17,GOLD)
+                else:info("Liên hạ cao nhất   ×%d     /     %d lần kỹ năng"%[r.record_streak,r.salvos],381,17,GOLD)
             else:info(report[1],329,22,ICE)
             if g.mode=="victory":
                 info("Đã cất thưởng chiến dịch. Có thể rút bất cứ lúc nào.",385,20)
@@ -1716,7 +1716,7 @@ func salvo_status():
     var rect=Rect2(p-Vector2(10,32),Vector2(228,66))
     var color=OCHRE if ready else PAPER
     if desktop:keycap("A" if g.controls.gamepad else g.controls.name_of(g,4).left(6),p+Vector2(26,-5),59)
-    text_at("Bão pháo",p+Vector2(69 if desktop else 0,-5),16,color,-1,2)
+    text_at("Kỹ năng",p+Vector2(69 if desktop else 0,-5),16,color,-1,2)
     var pct=int(r.charge)
     text_at("%d%%"%pct,p+Vector2(201,-5),14,color,1,2)
     draw_rect(Rect2(p+Vector2(0,14),Vector2(201,3)),Color("111815"))

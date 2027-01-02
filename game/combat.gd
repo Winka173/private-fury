@@ -130,7 +130,7 @@ func begin(n,quick=false,level=0,tutorial=false):
     for i in 16:
         r.power.append(1.)
         r.reload.append(0.)
-    if d.hull==7 or d.relic==2 or r.syn[5]>0:r.lv[7]=1
+    if d.relic==2 or r.syn[5]>0:r.lv[7]=1
     player=boat(Vector2(0,1.4),-.348,"wood" if d.hull==8 else "ship"+str(d.hull),.89 if d.hull==8 else .81,roundi(660*(1+stats[1]*.01)),0)
     enemies=[]
     shots=[]
@@ -473,7 +473,6 @@ func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false
 
         amount*=1.+.05*d.build[8]
         if e.get("zone",r.zone)==5 and not buff("light"):amount*=.48
-    if d.hull==6 and e.model.begins_with("beast"):amount*=1.6
     if r.syn[3] and rng.randf()<.07*r.syn[3]:chill(e,1.3)
     var cookoff=not arrow and point!=null and e.burn>.0 and r.time-e.get("ignited",r.time)>1.35 and e.hp<e.max*.52 and not e.boss and not e.get("cooked",false) and rng.randf()<.21
     if cookoff:
@@ -528,7 +527,7 @@ func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false
     if element==0:
         r.firekills+=1
         if r.firekills>=100:secret(2)
-    if d.hull==4 or d.relic==5 or r.syn[2]>0:heal(3+r.syn[2])
+    if d.relic==5 or r.syn[2]>0:heal(3+r.syn[2])
     if e.boss and e.model=="beast1":
         for guard in enemies:
             if guard.get("guardian47",-1)==e.id and guard.hp>0:

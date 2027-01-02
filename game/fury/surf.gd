@@ -7,7 +7,7 @@ extends RefCounted
 # Only pictures. Called once a frame by fury/feel.gd, after all things have been placed.
 const MOST=72
 # Things known by the first letters of their key in g.extras: reach on the water, height.
-const THINGS={"powder":[.60,.5],"laid":[.66,.5],"mine":[.72,.5],"foemine":[.64,.5],"bells":[.78,1.3],"gates":[.52,2.6],"clue":[.6,.8],"fort":[1.2,2.],"drift":[.95,.7],"icelock":[1.,.7],"pearl":[1.3,.6],
+const THINGS={"powder":[.60,.5],"laid":[.66,.5],"mine":[.72,.5],"foemine":[.64,.5],"clue":[.6,.8],"fort":[1.2,2.],"drift":[.95,.7],"icelock":[1.,.7],"pearl":[1.3,.6],
     "crosses":[.8,.5],"buttons":[.9,.3],"rafts":[.75,.4],"storm":[.72,.6],"spiral":[.50,.4],"save":[1.5,1.],"bottle":[.8,.4],"fireshipc":[.7,.6],"event":[1.,.8],"coin":[.46,.4],"ware":[.62,.5],"cargo":[.9,.6]}
 # Keys that start alike but fly, glow or lie under something else.
 const LOOSE=["starsb","minefield","raftsm","bottlew","driftw","savew","savef","bottley"]
@@ -21,7 +21,6 @@ var mist
 var thick=0.
 var rock
 var beam
-var flame
 var reach_of={}
 var gales=[[Vector2.ZERO,5.,0.],[Vector2.ZERO,5.,0.]]   # the two whirls of tempest.gd: where, how wide, how strong
 
@@ -44,7 +43,7 @@ func clear():
     thick=0.
     used=0
     pooled=0
-    for n in pools+[mist,rock,beam,flame]:
+    for n in pools+[mist,rock,beam]:
         if n:n.hide()
     if touches:touches.visible_instance_count=0
 
@@ -94,7 +93,7 @@ func draw(g):
         lamps(g)
     else:
         thick=0.
-        for n in [mist,rock,beam,flame]:
+        for n in [mist,rock,beam]:
             if n:n.hide()
     for i in range(pooled,pools.size()):pools[i].hide()
     for pair in [["clock",g.clock],["night",g.tides.night],["paper",wakes.paper]]:skin.set_shader_parameter(pair[0],pair[1])
@@ -161,26 +160,6 @@ func lamps(g):
     elif rock:
         rock.hide()
         beam.hide()
-    var light=null
-    for c in r.get("calls",[]):
-        if c.id=="wisp":light=c
-    if light:
-        if flame==null:
-            flame=MeshInstance3D.new()
-            flame.mesh=QuadMesh.new()
-            flame.mesh.size=Vector2(2.,2.)
-            flame.material_override=coat("res://ghost_flame.gdshader",2)
-            flame.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-            flame.extra_cull_margin=4.
-            g.add_child(flame)
-        var gone=smoothstep(0.,.6,r.time-light.born)*smoothstep(0.,.8,light.until-r.time)
-        if g.extras.has("wisp"):g.extras.wisp.hide()
-        flame.visible=gone>.02
-        flame.position=g.to3(light.p,1.2+.16*sin(g.clock*2.1))
-        flame.scale=Vector3.ONE*(1.5+.05*sin(g.clock*3.3))*gone
-        flame.material_override.set_shader_parameter("clock",g.clock)
-        touch(light.p+Vector2(0.,.15),1.75+.10*sin(g.clock*3.3),0.,.9*gone,1.)
-    elif flame:flame.hide()
     haze(g,near)
 
 const TOP=.78

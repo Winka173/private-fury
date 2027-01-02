@@ -10,6 +10,7 @@ var pilot=0
 var run_type="story"
 var rules=preload("res://fury/battle.gd").new()
 var skills=preload("res://fury/skills.gd").new()
+var deeds=preload("res://fury/deeds.gd").new()
 var arms=preload("res://fury/arms.gd").new()
 var studio=preload("res://fury/studio.gd").new()
 var hulls=preload("res://fury/hulls.gd").new()
@@ -298,6 +299,7 @@ func visuals(dt):
     foes.draw(self)
     craft.draw(self)
     arms.draw(self)
+    deeds.draw(self)
     if bastions==siege:siege.draw(self)
     sides.draw(self)
     if r.has("armada"):armada.draw(self)
@@ -441,11 +443,11 @@ func sail(challenge,level_index=-1,kind="story"):
     if dock.coral:
         r.prize_at=INF if kind=="demo" else 23.
         r.next_wave=8. if stop_index<2 else 5.
-    r.charge=0.
     r.stats.fill(0)
     # The captain at the helm sails with the player's own ship, never with a borrowed one.
     var mate=dock.captain if dock.coral and kind not in ["day","demo"] else -1
-    r.stats[3]=dock.speed_bonus(pilot,tier)+(6 if mate==4 else 0)+(8 if "S" in r.sockets and not r.slots[6] else 0)
+    r.charge=100. if mate==8 else 0.
+    r.stats[3]=dock.speed_bonus(pilot,tier)+(8 if mate==4 else 0)+(8 if "S" in r.sockets and not r.slots[6] else 0)
     dock.cycle.prepare(self)
     r.awake=0 if kind=="day" else dock.cycle.awoken
     for id in r.uniques:
@@ -456,7 +458,7 @@ func sail(challenge,level_index=-1,kind="story"):
     player.dir=-PI*.5
     player.fore_archers=pilot==14
     player.armament=Vector2i(Dock.pairs(pilot,tier),Dock.ARCHERS[pilot])
-    player.turn_rate=1.42+.045*Dock.SPEED[pilot]
+    player.turn_rate=(1.42+.045*Dock.SPEED[pilot])*(skills.SPIN if pilot==19 else 1.)
     player.size=Dock.hull_scale(pilot,tier)
     player.keel=Dock.DECK[pilot]/6.3
     player.beam=studio.Hulls.BEAM[pilot]
@@ -464,7 +466,7 @@ func sail(challenge,level_index=-1,kind="story"):
     if dock.coral and stop_index>=0:
         r.level_foe=80 if kind=="deep" else mini(150,stop_index+1+(15 if kind.begins_with("order") else Coral.GRADE_LEVEL[Coral.grade_of(kind)]))
         r.level_me=r.level_foe if kind in ["day","demo"] else dock.levels[pilot]
-        player.max=roundi(Dock.life_at(pilot,r.level_me)*(1.1 if mate==0 else 1.))
+        player.max=Dock.life_at(pilot,r.level_me)
     else:player.max=roundi((300+60*Dock.LIFE[pilot])*(1.+.65*(tier-1)))
     # The heavy sail stiffens the whole ship, and a scale of the Leviathan lies over her planks.
     player.max=roundi(player.max*(1.08 if "S" in r.sockets and r.slots[6]>0 else 1.)*(1.15 if 14 in r.uniques else 1.))
@@ -649,6 +651,8 @@ func spawn(role,p,boss=false):
             elif role!=8:e.max=roundi(e.max*(.8+.052*(stop_index%10)+(.26 if stop_index in range(3,10) else 0.)))
             e.max=roundi(e.max*multiplier*(1.2 if r.zone==3 else 1.)*(1.18 if stop_index>9 else 1.))
         if r.get("kind","")=="deep":e.max=roundi(e.max*(1.+r.curses*.18))
+        # The second bounty law: thicker hulls.
+        if r.get("contract",-1)==1:e.max=roundi(e.max*1.3)
         e.hp=e.max
     return e
 
@@ -665,15 +669,7 @@ func record_sink(foe,element):
     if r.kind!="demo":dock.goals.sunk(self,foe)
     super.record_sink(foe,element)
     if foe.has("flagship") and r.has("armada"):r.armada.grave=foe.p
-    if pilot==16:
-        r.roar=r.get("roar",0)+1
-        if r.roar%5==0:
-            grant("freeze",1.4)
-            say("Long hống")
     if foe.has("foe"):foes.fell(self,foe)
-    if foe.get("gilded",-1.)>=r.time:
-        for i in 4:drop_coin(foe.p+Vector2.from_angle(i*TAU/4.+foe.dir)*1.5)
-        effect(foe.p,"heal","Mưa vàng")
     if r.convoys-before>=5:
         chain_slow=.56
         r.chains_won+=1
@@ -724,7 +720,7 @@ func salvage(dt):
         r.blue[drawn]+=box.plans
         if r.kind!="demo":say("+%d bản vẽ %s"%[box.plans,Dock.GUN[drawn]])
         if buff("blessing"):grant("shield",.7)
-        if r.kind!="night":heal(roundi((.4 if r.contract==0 else 1.)*(65 if box.has("rescue") else (3 if dock.coral else 11))*pow(1.23,rank_me()))+(roundi(player.max*.04) if pilot==0 else 0))
+        if r.kind!="night":heal(roundi((.4 if r.contract==0 else 1.)*(65 if box.has("rescue") else (3 if dock.coral else 11))*pow(1.23,rank_me()))+(roundi(player.max*.03) if r.get("mate",-1)==10 else 0))
         powder.at(self,"crate",player.p)
 
 # What fills the skill button: time, every blow that lands (by the share of the hull it takes) and every ship sunk.
@@ -745,13 +741,6 @@ func turned(shot,contact):return skills.turned(self,shot,contact)
 # A few gold pieces on the water.
 func drop_coin(p,life=14.):
     r.loot.append({"id":0,"p":constrain(p,1.),"count":1,"dropped":r.time,"gun":0,"plans":0,"coin":r.time+life})
-
-func salvo_landed(impact):
-    if pilot==10:area(impact,3.6,34.*skills.might(self),0)
-    if pilot==21:
-        # Golden rain: what these shells sink, now or within a breath, pays extra.
-        for e in enemies:
-            if e.hp>0 and e.p.distance_to(impact)<=2.8:e.gilded=r.time+1.5
 
 # Ten levels are worth what one sea used to be. A ship at the enemy's level fights as it did before levels.
 func level_foe():
@@ -780,7 +769,7 @@ func guns(dt):
         var gun=r.units[i]
         var side=-1. if i%2==0 else 1.
         var target=null
-        var reach=Dock.REACH[gun]
+        var reach=Dock.REACH[gun]*skills.reach(self)
         # The nearest ship in its arc.
         var best=INF
         for e in enemies:
@@ -801,6 +790,8 @@ func guns(dt):
         r.period[i]=r.cool[i]
         var power=Dock.power_of(gun,r.grades[gun],r.forks[gun])
         skills.fired(self,gun)
+        var extra=skills.charge_of(self,i)
+        power*=extra
         var slot=battery.ORDER[int(i/2)]
         var port_xy=battery.deck(slot,side)
         var muzzle=player.p+port_xy.rotated(player.dir)*player.size
@@ -811,6 +802,7 @@ func guns(dt):
         var aim=lead(muzzle,target,speed,offset)
         var length=maxf(1.,muzzle.distance_to(target.p+target.v*best/speed))
         var miss=smoothstep(9.,18.,best)*rng.randf_range(-.065,.065)
+        if extra>1.:deeds.hot(self,muzzle,target)
         if gun>3:
             arms.loose(self,gun,power,muzzle,target,aim.rotated(miss),length,r.grades[gun])
             continue
@@ -942,7 +934,14 @@ func fight(dt):
     step_now=dt
     if arms.rewinding(self,dt):return
     hulls.mark(self)
-    helm(dt)
+    if buff("stampede") and steer.length()<.09:
+        # The charge runs on by itself, with the thumb on the glass or not.
+        var hand=steer
+        var way=Vector2.from_angle(player.dir)
+        steer=Vector2(way.x,way.y*sin(deg_to_rad(PITCH))).normalized()
+        helm(dt)
+        steer=hand
+    else:helm(dt)
     if not r.start:return
     # While the Clockwork holds the hour the step is short for all but the player.
     var full=dt
@@ -957,7 +956,7 @@ func fight(dt):
     schedule()
     if dock.coral:dock.coral.current(self,dt)
     rules.environment(self,dt)
-    skills.tick(self)
+    skills.tick(self,dt)
     kings.sea_tick(self,dt)
     foes.sea_tick(self,dt)
     if not sides.on:rules.pulse(self,dt)
@@ -1035,7 +1034,6 @@ func finish(won):
     r.paid=r.gold if won or r.kind=="deep" or r.has("rulers") else int(r.gold*.5)
     if r.get("mate",-1)==1:r.paid=roundi(r.paid*1.2)
     if pilot==21:r.paid=roundi(r.paid*1.25)
-    r.paid=craft.gold(self,r.paid)
     dock.gold+=r.paid
     for i in r.blue.size():dock.prints[i]+=r.blue[i]
     if r.has("level_me") and r.kind!="day":
@@ -1089,7 +1087,7 @@ func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false
         charge_by(e,wall)
         return
     if e.get("protected",0.)>r.time:amount*=.48
-    if r.get("mate",-1)==3:amount*=1.08
+    amount=skills.worth(self,e,amount,point!=null and not arrow and not r.get("hull_blow",false))
     # A king grows fiercer at two thirds and at one third of his hull. Each step costs him a crate.
     # A flagship is no prey for tricks that sink a small ship in one blow.
     if e.has("flagship"):amount=minf(amount,e.max*.06)
@@ -1098,6 +1096,7 @@ func hit(e,amount,element=-1,point=null,axis=Vector2.ZERO,height=-1.,arrow=false
     var before=float(e.hp)
     super.hit(e,amount,element,point,axis,height,arrow)
     charge_by(e,before)
+    skills.shared(self,e,before-maxf(0.,e.hp))
     if act and e.hp>0 and kings.act_of(e)>act:
         e.phase_at=r.time
         r.broken+=1
@@ -1118,6 +1117,7 @@ func boss_move(e,dir):
 
 func hostile(e,dt):
     if e.has("fort"):return
+    if e.has("hired") and skills.serve(self,e,dt):return
     if e.has("yielded"):
         e.p=constrain(e.p+e.v*dt,1.1)
         if r.time>=e.yielded or not horizon_bounds(1.).has_point(e.p):e.hp=0
@@ -1142,14 +1142,20 @@ func hostile(e,dt):
     if not rules.enemy_tick(self,e,dt):return
     if e.boss and not kings.tick(self,e,dt):return
     if sides.on and sides.engage(self,e,dt):return
-    if e.has("foe"):foes.tick(self,e)
+    if e.has("foe") and e.get("fear",0.)<=r.time:foes.tick(self,e)
     if r.contract==2:e.reload-=dt*.42
     super.hostile(e,dt)
     if e.boss and not e.has("parts") and e.stage>old:wreck_station(e,old)
 
 func damage(amount,point=null,axis=Vector2.ZERO,arrow=false):
-    if pilot==7 and point!=null and (point-player.p).rotated(-player.dir).x>.5:amount*=.5
+    if buff("plated"):
+        amount*=skills.PLATE
+        if point!=null:r.clang=[point,r.time]
+    # Without a point it came from the sea itself: lightning, waves, fire on the water.
+    if point==null and r.get("mate",-1)==7:amount*=.67
+    var before=player.hp
     super.damage(amount*pow(1.2,rank_foe())*(1.+.1*r.curses)/(1.+.03*r.zone)*r.get("fierce",1.),point,axis,arrow)
+    if player.hp<before:skills.hurt(self)
 
 # The quiet unique weapons leave a small sign the moment they work.
 func worn(look,p,h=1.,more={}):artillery.pyre.shows.call(look,self,more,to3(p,h))
@@ -1164,8 +1170,8 @@ func offshore(radius=15.):
         if p.distance_to(player.p)>radius*.68:break
     return p
 
-func captain(e,dir,distance,side,wish):return rules.captain(self,e,dir,distance,side,wish)
-func cleared_to_fire(e,dir,distance):return rules.cleared_to_fire(self,e,dir,distance)
+func captain(e,dir,distance,side,wish):return -dir if e.get("fear",0.)>r.time else rules.captain(self,e,dir,distance,side,wish)
+func cleared_to_fire(e,dir,distance):return e.get("fear",0.)<=r.time and rules.cleared_to_fire(self,e,dir,distance)
 func wind_charge(e,seconds):rules.wind_charge(self,e,seconds)
 
 func on_contact(a,b,n,point,closing,graze):
@@ -1223,8 +1229,9 @@ func meet(e,n,point,closing,graze):
     if mine:
         r.rams+=1
         var power=88.*strength()*force
-        if pilot in [2,17,20]:power*=1.8
-        elif "B" in r.sockets and not r.slots[4]:power*=1.35
+        if "B" in r.sockets and not r.slots[4]:power*=1.35
+        if r.get("mate",-1)==6:power*=1.5
+        skills.rammed(self)
         if absf(head.dot(n))<.5:power*=1.3
         blow(e,power,point,n)
         if not charge:grant("dodge",.35)

@@ -5,7 +5,7 @@ const LEAF=Color("8fe06a")
 const RUST=Color("ff9983")
 const ROLE=["Tàu to ở xa  ·  Một viên thẳng","Tàu nhỏ, nhanh  ·  Bắn liên tục","Cụm địch áp sát  ·  Năm viên tỏa quạt","Đội hình chậm, đông  ·  Rơi cầu vồng, nổ lan","Tàu đi thành hàng  ·  Viên đạn nảy sang tàu kế","Hạm đội dàn rộng  ·  Nổ rất to, nạp rất lâu"]
 const TOOLS=[["Mũi đâm","Pháo mũi"],["Mìn","Phao mồi"],["Buồm nhẹ","Buồm dày"]]
-const TOOLTIP=[["Lao thẳng qua đội hình","Bắn phía trước khi rượt đuổi"],["Gài kẻ bám theo","Kéo đạn địch đi chỗ khác"],["Tàu chạy nhanh hơn 8%","Thân tàu dày thêm 8%"]]
+const TOOLTIP=[["Lao thẳng qua đội hình","Bắn phía trước khi rượt đuổi"],["Gài kẻ bám theo","Kéo đạn địch đi chỗ khác"],["Tàu chạy nhanh hơn 8%","Máu tàu +8%"]]
 const BOWTIP=["Vừa tầm","Tầm 10, nhanh","Tầm 18, chậm"]
 const TOOLGATE=[14,13,17]
 var from_yard=false
@@ -755,7 +755,7 @@ func orb_face(p,charge,ready):
         draw_circle(p,r,Color("e2761f"),true,-1,true)
         draw_circle(p+Vector2(0,6),r*.84,Color("ffb043"),true,-1,true)
         draw_circle(p+Vector2(0,12),r*.60,Color("ffdc80"),true,-1,true)
-    elif charge>2.:
+    elif charge>6.:
         var top=1.-minf(97.,charge)*.02
         var from=asin(clampf(top,-1.,1.))
         var pts=PackedVector2Array()
@@ -769,8 +769,11 @@ func orb_face(p,charge,ready):
         # The same charge runs round the brass, clear of the gun in the middle.
         draw_arc(p,r+11.,0.,TAU,48,Color(.13,.07,.03,.75),9.,true)
         if charge>1.:draw_arc(p,r+11.,-PI*.5,-PI*.5+TAU*minf(1.,charge*.01),48,Color("ff9226").lerp(Color.WHITE,gain*.6),7.5,true)
-    paint_art("gun2",p-Vector2(0,14 if ready else 2),(94+8*pulse if ready else 98+10*gain),Color.WHITE if ready else Color(.86,.90,.93))
-    if ready:bold("BẮN",p+Vector2(0,40),120,31,Color.WHITE,Color("4a1c05"))
+    # Every ship has her own sign here, the skill the button sets off.
+    var mark=painting("skill%d"%g.pilot)
+    var side=(112.+8.*pulse) if ready else 104.+10.*gain
+    if ready:draw_texture_rect(mark,Rect2(p-Vector2.ONE*side*.5+Vector2(0,5),Vector2.ONE*side),false,Color(.30,.10,.0,.45))
+    draw_texture_rect(mark,Rect2(p-Vector2.ONE*side*.5,Vector2.ONE*side),false,Color.WHITE if ready else Color(.66,.70,.74))
 
 # --- setting sail -------------------------------------------------------------
 # sky top, sky bottom, sun, sea
@@ -899,7 +902,7 @@ func voyage_card(progress,_caption):
     poly([-10,3,10,3,6,10,-6,10],QUILL)
     poly([-1,1,-1,-11,9,1],Color("c0341a"))
     turn_to(Vector2.ZERO)
-    var tips=["Xoay mạn trái hoặc phải về phía tàu địch để bắn.","Lái qua kiện đồ để nhận vàng và bản vẽ.","Hạ tàu địch để nạp Bão pháo nhanh hơn."]
+    var tips=["Xoay mạn trái hoặc phải về phía tàu địch để bắn.","Lái qua kiện đồ để nhận vàng và bản vẽ.","Hạ tàu địch để kỹ năng nạp nhanh hơn."]
     fit(tips[(int(g.r.stop)+g.dock.voyages)%3],Vector2(c.x,y+78),620,23,PAPER)
 
 func swell(y,height,phase,col,floor_y):
@@ -1502,7 +1505,8 @@ func fleet(port):
     bold(Kit.HULLS[h],Vector2(L,y+12),room,44,PAPER,Color("04141b"),-1)
     if Kit.PREMIUM.has(h):paint_art("gem",Vector2(L+minf(room,serif.get_string_size(loc(Kit.HULLS[h]),HORIZONTAL_ALIGNMENT_LEFT,-1,44).x)+22,y+13),28)
     fit(Kit.TRAITS[h],Vector2(L,y+62),648,20,Color("ffd88e"),-1)
-    fit(Kit.SALVOS[h],Vector2(L,y+87),648,20,NOTE,-1)
+    draw_texture_rect(painting("skill%d"%h),Rect2(L-1,y+72,27,27),false)
+    fit(Kit.SALVO_NAMES[h]+"  ·  "+Kit.SALVOS[h],Vector2(L+34,y+87),614,20,PAPER,-1)
     # Five berths on one rope. Each names what it adds.
     var from=Vector2(L+44,y+140)
     groove(Rect2(from-Vector2(0,4),Vector2(560,8)),(tier-1)/4.,Color("f0bd62"))
@@ -1525,7 +1529,7 @@ func fleet(port):
         buttons.append([box,"shop_tier"+str(i+1)])
     var lv=port.levels[h]
     var top=port.level_cap(h)
-    stat_bar(Vector2(L,y+236),648,"Thân tàu",Kit.life_at(h,lv),Kit.life_at(h,mini(lv+1,top)),Kit.life_at(h,80))
+    stat_bar(Vector2(L,y+236),648,"Máu tàu",Kit.life_at(h,lv),Kit.life_at(h,mini(lv+1,top)),Kit.life_at(h,80))
     stat_bar(Vector2(L,y+270),648,"Tốc độ",100+port.speed_bonus(h,tier),100+port.speed_bonus(h,next_tier),140.,"%")
     # The level on the same columns as the bars above, and the coin that buys the next one.
     var can_train=own and lv<top

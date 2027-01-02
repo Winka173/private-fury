@@ -177,10 +177,10 @@ static func lair(king):return LAIRS.get(king,king*10+9)
 # The medal of a sea belongs to the ruler at its end. Rulers half way carry none.
 static func medal_of(king):return int(lair(king)/10) if lair(king)%10==9 else -1
 const BOOK=preload("res://logbook.gd")
-const WATER=["Vùng nước êm","Gió ngược · tàu truy đuổi","Bão · đoàn hộ vệ","Băng trôi · giáp dày","Tro nóng · hỏa lực kép","Sương mù · phục kích","Thủy triều · tàu sửa chữa","Dòng xiết · hỏa lực ba lớp","Đêm sao rơi · tránh vệt sáng","Mây bình minh · ở ngoài bóng tối","Chai bị nghiêng · quay mũi vào sóng","Ngòi bút vẽ trước mũi tàu · tránh nét mực"]
+const WATER=["Vùng nước êm","Nước sâu · tàu truy đuổi","Bão · đoàn hộ vệ","Băng trôi · giáp dày","Tro nóng · hỏa lực kép","Sương mù · phục kích","Thủy triều · tàu sửa chữa","Dòng xiết · hỏa lực ba lớp","Đêm sao rơi · tránh vệt sáng","Mây bình minh · ở ngoài bóng tối","Chai bị nghiêng · quay mũi vào sóng","Ngòi bút vẽ trước mũi tàu · tránh nét mực"]
 const BOSS_GIFT=[2,8,9,10,11,12,13,14]
 const PARTS=[["Đuôi","Pháo","Mũi"],["Đuôi","Vây","Hàm"],["Vòi","Mắt","Mỏ"],["Đuôi","Vảy","Sừng"],["Cánh","Lõi","Mỏ"],["Đuôi","Đèn","Mũi"],["Sóng","Giáp","Đinh ba"],["Đuôi","Lõi","Hàm"]]
-const FEATS=["Húc 5 lần bằng mũi tàu","Tung 10 Bão pháo","Hạ 3 tàu kho báu"]
+const FEATS=["Húc 5 lần bằng mũi tàu","Dùng kỹ năng 10 lần","Hạ 3 tàu kho báu"]
 const GOALS=[5,10,3]
 const REWARDS=["Thủy lôi Mẹ","Gương Tiên Cá","Cờ Đầu Lâu"]
 var cleared=0
@@ -214,10 +214,10 @@ const GRADES=["Bình thường","Tinh anh","Ác mộng"]
 const GRADE_RUN=["story","elite","night"]
 const GRADE_LEVEL=[0,15,30]
 const NIGHT_GEMS=[3,8]
-const NIGHT_RULE=["Kiện đồ không vá thân tàu","Mỗi chặng thêm một tàu tinh nhuệ"]
+const NIGHT_RULE=["Kiện đồ không hồi máu","Mỗi chặng thêm một tàu tinh nhuệ"]
 const GRADE_LOCK=["","Thắng đủ 10 ải Bình thường ở vùng này để mở Tinh anh","Thắng đủ 10 ải Tinh anh ở vùng này để mở Ác mộng"]
 # One star each, kept for good once earned. They need not come from the same voyage.
-const STAR=["Thắng ải","Thân tàu quá nửa","Không cứu hộ"]
+const STAR=["Thắng ải","Còn quá nửa máu","Không cứu hộ"]
 # A chest for every ten stars of one sea on one tier, as [kind, amount]: 0 gold, 1 diamonds.
 const CHEST=[[[0,300],[1,2],[1,4]],[[0,500],[1,3],[1,6]],[[0,800],[1,4],[1,8]]]
 var stars=[]         # tier -> stage -> three bits

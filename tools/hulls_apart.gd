@@ -151,7 +151,8 @@ func run():
             still=0. if g.player.p.distance_to(mark)>.6 else still+dt
             if still==0.:mark=g.player.p
             if still>1.5 and still<1.5+dt and "log" in OS.get_cmdline_user_args():print("STILL h%d s%d t%.1f foe %s gap%.1f boss%s v%s steer%s dir%.1f isle%s devour%s"%[h,item[1]+1,g.r.time,foe.model if foe else "-",gap,foe.boss if foe else false,g.player.v,g.steer,g.player.dir,g.islands.any(func(q):return Vector2(q[0],q[1]).distance_to(g.player.p)<q[2]+3.),g.r.extra_vortex!=null])
-            # The helmsman is blind to land. Only ships count here.
+            # The helmsman is blind to land. Only ships count here, and not a ship he has pinned against a shore.
+            if foe and g.islands.any(func(q):return Vector2(q[0],q[1]).distance_to(foe.p)<q[2]+2.5):still=0.
             if g.islands.any(func(q):return Vector2(q[0],q[1]).distance_to(g.player.p)<q[2]+4.):still=0.
             longest_stop=maxf(longest_stop,still)
         g.home()

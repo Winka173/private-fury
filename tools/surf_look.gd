@@ -20,9 +20,6 @@ func sea(z,hull=5,tier=3):
     g.r.units=[]
     g.r.uniques=[]
     g.r.time=25.
-func call_up(id,p):
-    g.r.calls=g.r.get("calls",[])
-    g.tidings.launch(g,id,p)
 func astern(far):return func():return g.player.p-Vector2.from_angle(g.player.dir)*far
 
 func look(word):
@@ -83,15 +80,8 @@ func look(word):
             await step(4)
             var p=g.player.p
             for k in 3:g.r.mines.append([p+Vector2(-4.+2.2*k,-3.),g.r.time+50.,1.])
-            call_up("bells",p+Vector2(-1.,-8.))
             await step(30,Vector2.ZERO)
             await row("things%d"%z,1,2,p+Vector2(0.,-5.),Vector2i(1400,1300),Vector2.ZERO)
-        "gates":
-            sea(z)
-            await step(4)
-            call_up("gates",g.player.p+Vector2(0.,-6.))
-            await step(24,Vector2.ZERO)
-            await row("gates",2,6,g.player.p+Vector2(0.,-6.),Vector2i(1200,1100),Vector2.ZERO)
         "beacon":
             sea(z)
             await step(4)
@@ -99,12 +89,6 @@ func look(word):
             g.r.fog=true
             await step(30,Vector2.ZERO)
             await row("beacon",3,12,g.r.beacon,Vector2i(1000,900),Vector2.ZERO)
-        "wisp":
-            sea(z)
-            await step(4)
-            call_up("wisp",g.player.p+Vector2(1.5,-5.))
-            await step(24,Vector2.ZERO)
-            await row("wisp",4,4,func():return g.r.calls[-1].p,Vector2i(700,700),Vector2.ZERO)
         "mist":
             depart(z*10+4,5,3)
             empty_sea()

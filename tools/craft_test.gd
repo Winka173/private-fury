@@ -1,5 +1,5 @@
 extends SceneTree
-# The two ships bought with gold: the sale, the free volley, the held hour, the wares astern, the gold of a voyage.
+# The two ships bought with gold: the sale, the free volley, the held hour, the wares astern.
 var g
 var failed=0
 func _initialize():call_deferred("run")
@@ -171,9 +171,6 @@ func market(port):
     g.craft.adrift(g)
     check(r.wares.is_empty() and e.hp<1000. and e.get("snare",0.)>r.time,"the chaser runs into them and stops")
     check(port.goals.tally.get("wares",0)>=1,"counted")
-    check(g.craft.gold(g,200)==230,"fifteen in the hundred more gold")
-    g.pilot=0
-    check(g.craft.gold(g,200)==200,"for this ship only")
     g.steer=Vector2.ZERO
 
 func looks(h):

@@ -2,7 +2,7 @@ extends RefCounted
 # The two ships that gold buys, and everything only they do.
 # Clockwork (Đồng Hồ): every twelve seconds all guns fire once more for nothing, and the hand on deck shows when.
 #   Its salvo holds the hour: for three seconds the fight runs slow, and this ship does not.
-# Floating Market (Chợ Nổi): wares go over the stern and whoever chases runs into them. Its salvo throws the whole hold overboard.
+# Floating Market (Chợ Nổi): wares go over the stern and whoever chases runs into them. What its button does, buying ships, is in skills.gd.
 const Plan=preload("res://fury/clock_data.gd").PLAN
 const CLOCK=23
 const MARKET=24
@@ -10,9 +10,7 @@ const HOUR=12.       # seconds of the fight between two free volleys
 const HOLD=3.        # real seconds the salvo holds the hour
 const SLOW=.30       # how fast the rest of the sea runs meanwhile
 const LIFE=15.       # seconds a crate floats
-const MOST=6         # crates adrift from the stern; the salvo may go past it
-const SPILL=15
-const SHARE=1.15     # gold of a voyage
+const MOST=6         # crates adrift from the stern
 const SHELL=.075     # seconds between two pairs of guns in the free volley
 var dial
 
@@ -154,26 +152,11 @@ func snag(g,w,e):
 # --- the salvo button ---------------------------------------------------------------
 func salvo(g):
     var r=g.r
-    if g.pilot==CLOCK:
-        r.halt=HOLD
-        r.halted=g.clock
-        g.feel.shake=maxf(g.feel.shake,.18)
-        g.powder.at(g,"iron_big",g.player.p,3.,.55)
-        g.powder.at(g,"statue",g.player.p,3.,.6)
-        return
-    # Two rings of cargo, thrown from the deck, the far one last.
-    g.feel.shake=maxf(g.feel.shake,.22)
-    g.powder.at(g,"crate",g.player.p,2.,.9)
-    g.powder.at(g,"wood_big",g.player.p,2.,.8)
-    for i in SPILL:
-        var far=i>=6
-        var way=g.player.dir+(TAU*(i-6)/9.+.2 if far else TAU*i/6.)
-        var reach=(7.6 if far else 4.4)+.5*g.battery.random_unit(g)
-        # Thrown from a moving deck, so the ring lies round the ship and not behind it.
-        var lead=g.player.v*.75
-        drop(g,g.player.p+Vector2.from_angle(way)*.5,g.player.p+lead+Vector2.from_angle(way)*reach,.85 if far else .6,.04*i)
-
-func gold(g,paid):return roundi(paid*SHARE) if g.pilot==MARKET else paid
+    r.halt=HOLD
+    r.halted=g.clock
+    g.feel.shake=maxf(g.feel.shake,.18)
+    g.powder.at(g,"iron_big",g.player.p,3.,.55)
+    g.powder.at(g,"statue",g.player.p,3.,.6)
 
 # --- what is seen ---------------------------------------------------------------------
 const PULP=["ffb52e","ff5a3c","f0468a"]
