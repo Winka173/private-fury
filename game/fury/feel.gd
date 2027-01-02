@@ -11,6 +11,7 @@ const CODE="""
 shader_type spatial;
 render_mode unshaded,blend_mix,depth_draw_never,cull_disabled,shadows_disabled;
 uniform float clock=0.;
+uniform float paper=0.;   // 1 on the Living Chart: light colours turn to ink there
 varying vec4 data;
 varying vec4 tone;
 void vertex(){data=INSTANCE_CUSTOM;tone=COLOR;}
@@ -28,6 +29,7 @@ void fragment(){
     float t=data.y;
     float a=0.;
     float hot=0.;
+    float wet=0.;
     if(kind<.5){
         // Shell or tentacle: the inner disc reaches the rim at the moment of impact.
         float r=length(p);
@@ -100,6 +102,38 @@ void fragment(){
         float bend=p.y+.28*sin(along*5.+data.z*6.);
         a=(1.-smoothstep(.08,.30,abs(bend)))*smoothstep(0.,.35,along)*(1.-smoothstep(.55,1.,along))*.55;
         a+=(1.-smoothstep(.05,.2,abs(bend-.48)))*smoothstep(.2,.45,along)*(1.-smoothstep(.5,.8,along))*.25;
+    }else if(kind>12.5&&kind<13.5){
+        // A pen line: runs along x as far as t, a little uneven, thin at both ends. data.z seed.
+        float bend=p.y+.34*sin(UV.x*7.+data.z*9.)+.16*sin(UV.x*19.+data.z*5.);
+        float press=.30+.10*sin(UV.x*13.+data.z*3.);
+        a=(1.-smoothstep(press,press+.16,abs(bend)))*smoothstep(0.,.03,UV.x)*smoothstep(0.,.03,t-UV.x)*.95;
+    }else if(kind>13.5&&kind<14.5){
+        // Rubbed out: bare paper, with the streaks of the rubber. t how far along.
+        float rag=grain(vec2(UV.x*data.z*2.2,p.y*7.));
+        a=(1.-smoothstep(.80,.97,abs(p.y)+.20*(rag-.5)))*smoothstep(0.,.02,t-UV.x)*(.62+.30*grain(vec2(UV.x*data.z*.8,p.y*16.)));
+        a*=smoothstep(0.,.03,UV.x);
+    }else if(kind>14.5&&kind<15.5){
+        // A strip marked off with a dashed line, as on a plan: what lies in it will go.
+        float side=abs(p.y);
+        float dash=step(.38,fract(UV.x*data.z-clock*.5));
+        a=band(side,.93,.07)*dash*.9+step(side,.93)*.16*(1.-step(.5,fract((UV.x*data.z*2.1+p.y*1.1))))+step(side,.93)*step(UV.x,t)*.26;
+        a*=smoothstep(0.,.02,UV.x)*(1.-smoothstep(.98,1.,UV.x));
+    }else if(kind>15.5&&kind<16.5){
+        // A circle drawn with dividers: t of it is there. data.z half the width of the band that is swept.
+        float r=length(p);
+        float turn=fract(atan(p.y,p.x)/6.28318+1.);
+        float in_=step(abs(r-(1.-data.z)),data.z);
+        a=band(r,1.-data.z,.018)*step(turn,t)*.95;
+        a+=in_*.20+band(abs(r-(1.-data.z)),data.z*.96,.012)*.6*step(.4,fract(turn*48.));
+    }else if(kind>16.5&&kind<17.5){
+        // A blot: round arms of ink, still wet.
+        float r=length(p);
+        float an=atan(p.y,p.x);
+        float rag=.70+.10*sin(an*5.+data.z*7.)+.08*sin(an*9.-data.z*3.)+.05*sin(an*17.+data.z);
+        a=(1.-smoothstep(rag-.03,rag+.02,r/max(t,.05)))*.90;
+        hot=0.;
+        for(int i=0;i<5;i++){float w=float(i)*1.3+data.z*4.;a=max(a,(1.-smoothstep(.05,.075,length(p-vec2(cos(w),sin(w))*(.84+.06*sin(w*3.)))))*.9*step(.8,t));}
+        wet=.16*smoothstep(.30,.0,length(p-vec2(-.22,-.26)));
     }else{
         // A fast current: threads of foam that run down a winding lane, each brightest at its head.
         float bend=p.y+.07*sin(UV.x*data.z*1.7-clock*1.4)+.04*sin(UV.x*data.z*4.1+clock*.9);
@@ -115,7 +149,13 @@ void fragment(){
         a+=band(side,.86,.09)*.16*(.6+.4*sin(UV.x*data.z*2.3-clock*2.1));
         a*=smoothstep(0.,.16,UV.x)*(1.-smoothstep(.82,1.,UV.x));
     }
-    ALBEDO=mix(tone.rgb,vec3(1.,.88,.42),hot);
+    vec3 hue=tone.rgb+wet*vec3(.7,.9,1.4);
+    if(paper>.5 && (kind<12.5)){
+        // White and pale marks would be lost on paper.
+        float low=min(hue.r,min(hue.g,hue.b));
+        hue=low>.68?vec3(.115,.170,.400):pow(hue,vec3(2.6))*vec3(.92,.58,.60);
+    }
+    ALBEDO=mix(hue,vec3(1.,.88,.42),hot);
     ALPHA=clamp(a,0.,.92)*data.w;
 }
 """
@@ -197,6 +237,7 @@ func draw(g):
         g.siege.marks(g,self)
         g.kings.sky.marks(g,self)
         g.kings.jar.marks(g,self)
+        g.kings.map.marks(g,self)
         g.sides.marks(g,self)
         sea(g)
         guide(g)
@@ -233,7 +274,9 @@ func sea(g):
         var fade=smoothstep(0.,.5,r.time-f.born)*smoothstep(0.,.6,f.until-r.time)
         match f.kind:
             "fire":put(f.p,Vector2.RIGHT,Vector2.ONE*f.radius*2.5,Color(8.,0.,f.seed,fade),Color("ff8a2a"))
-            "ink":put(f.p,Vector2.from_angle(f.seed),Vector2.ONE*f.radius*2.5,Color(9.,0.,f.seed,fade),Color("5a2796"))
+            "ink":
+                if r.zone==11:put(f.p,Vector2.from_angle(f.seed),Vector2.ONE*f.radius*2.3,Color(17.,smoothstep(0.,.35,r.time-f.born)*.9+.1,f.seed,smoothstep(0.,1.2,f.until-r.time)),Color("1c2a62"))
+                else:put(f.p,Vector2.from_angle(f.seed),Vector2.ONE*f.radius*2.5,Color(9.,0.,f.seed,fade),Color("5a2796"))
             "whirl":
                 put(f.p,Vector2.RIGHT,Vector2.ONE*f.radius*2.,Color(7.,0.,0.,fade),Color("d9fbff"))
                 put(f.p,Vector2.RIGHT,Vector2.ONE*8.,Color(9.,0.,f.seed,fade*.8),Color("03202e"))

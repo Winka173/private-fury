@@ -60,6 +60,9 @@ func marked(e,p):
     if maxf(e.get("aim_until",0.),e.get("leap_until",0.))>now or g.r.get("shafts",[]).size():
         var local=(p-e.get("lane_from",e.p)).rotated(-e.get("lane_dir",0.))
         if absf(local.y)<e.get("lane_half",f.LANE_HALF)+.35 and local.x>-1. and local.x<e.get("lane_span",f.LANE)+1.5:return true
+    if e.has("gale_at"):
+        var local=(p-e.lane_from).rotated(-e.lane_dir)
+        if absf(local.y)<f.GALE_HALF+.35 and local.x>-1. and local.x<e.lane_span+1.5:return true
     if e.has("bite_at") and p.distance_to(e.bite_from)<f.BITE_REACH+.3:return true
     if e.has("spit_at") and p.distance_to(e.spot)>f.SPIT_IN-.3 and p.distance_to(e.spot)<f.SPIT_OUT+.3:return true
     if e.get("sweep_until",0.)>now:
@@ -101,7 +104,10 @@ func dodge(e,goal):
                 if not o[2]:o[1]=rotate_toward(o[1],o[0].direction_to(p+Vector2.from_angle(dir)*1.9).angle(),f.ORB_TURN*.1)
                 o[0]+=Vector2.from_angle(o[1])*f.ORB_PACE*.1
                 if o[0].distance_to(p)<f.ORB_REACH+.6:risk+=2.
-            if e.get("aim_until",0.)>now or e.get("leap_until",0.)>now:
+            if e.has("gale_at"):
+                var local=(p-e.lane_from).rotated(-e.lane_dir)
+                if t>e.gale_at-.1 and t<e.gale_at+f.GALE and absf(local.y)<f.GALE_HALF+.3 and local.x>-1. and local.x<e.lane_span+1.:risk+=.8
+            elif e.get("aim_until",0.)>now or e.get("leap_until",0.)>now:
                 var local=(p-e.lane_from).rotated(-e.lane_dir)
                 if e.foe=="flyer":
                     if absf(local.y)<f.LEAP_HALF+.6 and absf(local.x-(t-e.aim_until)*f.LEAP_PACE)<3.2 and t>e.aim_until-.1:risk+=3.
@@ -211,7 +217,7 @@ func run():
             check(kind in g.Coral.FOES[int(stop/10)],[stop,kind])
         check(met.is_empty()==(stop<3),["stage",stop+1,met])
         if stop<10:check(met.values().reduce(func(a,b):return a+b,0)<=6,["first sea",stop+1,met])
-    check(first=={"flyer":3,"croc":10,"miner":20,"volt":23,"whaler":30,"breaker":33,"mortar":40,"spitter":43,"lantern":50,"ray":60,"siren":63,"eel":70,"angler":74,"comet":80,"owl":90,"chime":92,"paper":100,"tin":102},first)
+    check(first=={"flyer":3,"croc":10,"miner":20,"volt":23,"whaler":30,"breaker":33,"mortar":40,"spitter":43,"lantern":50,"ray":60,"siren":63,"eel":70,"angler":74,"comet":80,"owl":90,"chime":92,"paper":100,"tin":102,"squid":110,"kite":112},first)
     check(shown.size()==foes.KINDS.size(),["a kind opens the stage that shows it first",shown])
     for zone in g.Coral.STAGES/10:check(first.values().any(func(s):return int(s/10)==zone),["a debut in sea",zone+1])
     for kind in foes.KINDS:
@@ -224,7 +230,7 @@ func run():
     var census=[]
     var most=0
     var only=OS.get_environment("KIND").split(",",false)
-    for stop in [1,4,10,14,20,24,30,35,40,45,50,60,66,70,76,80,88,90,93,98,100,103,108] if only.is_empty() else []:
+    for stop in [1,4,10,14,20,24,30,35,40,45,50,60,66,70,76,80,88,90,93,98,100,103,108,110,113,118] if only.is_empty() else []:
         depart(stop)
         g.r.time=12.
         var kinds={}

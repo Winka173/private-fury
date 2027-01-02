@@ -104,7 +104,7 @@ func update(g,home):
             mat.set_shader_parameter("age",max(.0,elapsed))
             mat.set_shader_parameter("gust",sin(g.wildlife.wind))
             mat.set_shader_parameter("power",power)
-            mat.set_shader_parameter("hostile",hostile)
+            mat.set_shader_parameter("hostile",hostile and int(g.r.get("zone",0))!=11)
             mat.set_shader_parameter("night",g.tides.night)
             mat.set_shader_parameter("bolt",pulse)
     return surge

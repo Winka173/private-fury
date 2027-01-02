@@ -15,6 +15,7 @@ const DEEDS=[
 	["sea8","medal8","Nơi sao rơi","Qua đủ mười ải Biển Sao Rơi","sea8",[10],[8],30],
 	["sea9","medal11","Ngồi lại chỗ cũ","Qua đủ mười ải Biển Trời","sea9",[10],[10],0],
 	["sea10","medal13","Ra khỏi nút chai","Qua đủ mười ải Biển Trong Chai","sea10",[10],[10],0],
+	["sea11","medal15","Người giữ cây bút","Qua đủ mười ải Hải Đồ Sống","sea11",[10],[10],0],
 	["elite","ic_rough","Ngược dòng","Thắng %s ải tinh anh","elite",[5, 25, 60],[2, 4, 8],25],
 	["trips","ic_free","Ăn sóng nói gió","Ra khơi %s chuyến","trips",[20, 100, 400],[2, 3, 5],15],
 	["wins","ic_crown","Cờ thắng trận","Thắng %s chuyến","wins",[10, 50, 200],[2, 4, 6],20],

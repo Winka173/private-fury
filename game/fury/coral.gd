@@ -115,7 +115,17 @@ const ROUTES=[
     ["Chiếc đồng hồ ngủ",4,0.932,5.12,2,[CYCLONE,GOLD]],
     ["Chìa khóa không cửa",6,3.332,5.04,3,[WRECK,CONVOY]],
     ["Con mắt sau kính",3,5.732,4.96,0,[POWDER,CYCLONE]],
-    ["Nhà Sưu Tầm",5,1.852,4.90,1,[GOLD,WRECK,CONVOY]]
+    ["Nhà Sưu Tầm",5,1.852,4.90,1,[GOLD,WRECK,CONVOY]],
+    ["Nét bút đầu tiên",3,4.252,5.60,2,[CONVOY,GOLD]],
+    ["Mép giấy quăn",1,0.372,5.52,3,[WRECK,CYCLONE]],
+    ["Hoa gió cũ",6,2.772,5.44,0,[POWDER,CONVOY]],
+    ["Lọ mực đổ",4,5.172,5.36,1,[GOLD,WRECK]],
+    ["Quái Vật Lề Giấy",2,1.292,5.28,2,[CYCLONE,CONVOY,GOLD]],
+    ["Nếp gấp giữa trang",5,3.692,5.20,3,[WRECK,POWDER]],
+    ["Rừng chép tay",3,6.092,5.12,0,[CONVOY,GOLD]],
+    ["Vệt tẩy trắng",1,2.212,5.04,1,[CYCLONE,WRECK]],
+    ["Góc giấy cháy",6,4.612,4.96,2,[POWDER,CONVOY]],
+    ["Người Vẽ Hải Đồ",4,0.732,4.90,3,[GOLD,CYCLONE,CONVOY]]
 ]
 const GIFTS=["Liên thanh","Hải Ưng","Vòi dầu cháy","+4 bản vẽ Liên thanh","+4 bản vẽ Đại bác","Bình sương giá","+6 bản vẽ Đại bác","+6 bản vẽ Liên thanh","+8 bản vẽ Đại bác","Neo Vua Hải Tặc",
     "Pháo chùm","Tê Giác","Phao mồi","Pháo mũi","Cột điện","Tên móc","Căng gió","+6 bản vẽ Liên thanh","+6 bản vẽ Pháo chùm","Hàm Cá Mập",
@@ -127,10 +137,10 @@ const GIFTS=["Liên thanh","Hải Ưng","Vòi dầu cháy","+4 bản vẽ Liên 
     "+12 bản vẽ Pháo chùm","+12 bản vẽ Pháo tạc đạn","+12 bản vẽ Pháo nảy","+12 bản vẽ Pháo bong bóng","+12 bản vẽ Pháo chùm","+12 bản vẽ Súng cối","+12 bản vẽ Pháo cá kiếm","+12 bản vẽ Pháo tạc đạn","+12 bản vẽ Pháo chùm","Vảy Leviathan và Biển Vô Tận",
     "+13 bản vẽ Đại bác","+13 bản vẽ Pháo bong bóng","+13 bản vẽ Pháo nảy","+13 bản vẽ Súng cối","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh","+13 bản vẽ Pháo tạc đạn","+13 bản vẽ Pháo cá kiếm","+13 bản vẽ Đại bác","+13 bản vẽ Liên thanh",
     "+14 bản vẽ Pháo nảy","+14 bản vẽ Pháo bong bóng","+14 bản vẽ Pháo cá kiếm","+14 bản vẽ Súng cối","+14 bản vẽ Đại bác","+14 bản vẽ Liên thanh","+14 bản vẽ Pháo chùm","+14 bản vẽ Pháo tạc đạn","+14 bản vẽ Đại bác","Mảnh Sao và Buồm Sao Mẹ",
-    "+15 bản vẽ Đại bác","+15 bản vẽ Pháo nảy","+15 bản vẽ Pháo chùm","+15 bản vẽ Súng cối","+15 bản vẽ Pháo cá kiếm","+15 bản vẽ Liên thanh","+15 bản vẽ Pháo bong bóng","+15 bản vẽ Pháo tạc đạn","+15 bản vẽ Đại bác","Mũi Nút Chai"
-]
+    "+15 bản vẽ Đại bác","+15 bản vẽ Pháo nảy","+15 bản vẽ Pháo chùm","+15 bản vẽ Súng cối","+15 bản vẽ Pháo cá kiếm","+15 bản vẽ Liên thanh","+15 bản vẽ Pháo bong bóng","+15 bản vẽ Pháo tạc đạn","+15 bản vẽ Đại bác","Mũi Nút Chai",
+    "+16 bản vẽ Pháo chùm","+16 bản vẽ Pháo nảy","+16 bản vẽ Đại bác","+16 bản vẽ Pháo cá kiếm","+16 bản vẽ Pháo chùm","+16 bản vẽ Pháo bong bóng","+16 bản vẽ Đại bác","+16 bản vẽ Pháo tạc đạn","+16 bản vẽ Pháo nảy","Sóng Nét Mực"]
 # Stages whose crates hold plans for one of the four later guns instead of the gun in ROUTES. The voyage itself is the same.
-const SEAM={28:4,33:4,37:4,44:4,52:4,62:4,72:4,82:4,90:4,38:5,43:5,47:5,56:5,67:5,76:5,87:5,92:5,48:6,53:6,57:6,63:6,73:6,81:6,91:6,58:7,61:7,66:7,71:7,77:7,86:7,97:7,101:4,104:5,106:6,107:7}
+const SEAM={28:4,33:4,37:4,44:4,52:4,62:4,72:4,82:4,90:4,38:5,43:5,47:5,56:5,67:5,76:5,87:5,92:5,48:6,53:6,57:6,63:6,73:6,81:6,91:6,58:7,61:7,66:7,71:7,77:7,86:7,97:7,101:4,104:5,106:6,107:7,111:4,113:5,115:6,117:7,118:4}
 static func focus(stop):return SEAM.get(stop,ROUTES[stop][4])
 # What a crate with this gun in it pays in plans.
 static func plan(stop,gun):return focus(stop) if stop>=0 and gun==ROUTES[stop][4] else gun
@@ -142,21 +152,22 @@ static func turn(port,n):
 # one or two for the first time. The first stage of a sea starts with the first in its row; "from" in foes.gd holds back the other.
 const FOES=[["flyer"],["croc","flyer"],["miner","volt","croc"],["whaler","breaker","miner"],["mortar","spitter","whaler"],["lantern","volt","whaler","miner"],["ray","siren","mortar"],["eel","angler","ray","breaker"],["comet","spitter","eel","whaler","ray"],
     ["owl","comet","chime","ray","breaker","eel","flyer","volt","siren","lantern","mortar","angler","whaler","spitter","miner","croc"],
-    ["paper","tin","chime","ray","comet","volt","breaker","flyer","eel","mortar","siren","whaler"]]
+    ["paper","tin","chime","ray","comet","volt","breaker","flyer","eel","mortar","siren","whaler"],
+    ["squid","kite","paper","tin","chime","ray","comet","volt","breaker","flyer","mortar","eel"]]
 # The end of the chart. What opens at the end of the eighth sea (GATE) stays there.
-const STAGES=110
+const STAGES=120
 const GATE=80
 # From the Starfall Sea on every sea has a second ruler half way. The first nine rulers are counted by sea, the others
 # after them in the order they were added: the Jellyfish Queen, the Star Scorpion, the Star Eater, the Model Ship,
-# the Collector. A new sea adds two lines to LAIRS, two numbers to MEETING and two models to FIGURES; the rest follows.
+# the Collector, the Margin Beast, the Chartmaker. A new sea adds two lines to LAIRS, two numbers to MEETING and two models to FIGURES; the rest follows.
 const MID_KING=84
 const QUEEN=9
-const LAIRS={9:84,10:94,11:99,12:104,13:109}
-const KINGS=14
+const LAIRS={9:84,10:94,11:99,12:104,13:109,14:114,15:119}
+const KINGS=16
 # In the order they are met.
-const MEETING=[0,1,2,3,4,5,6,7,9,8,10,11,12,13]
+const MEETING=[0,1,2,3,4,5,6,7,9,8,10,11,12,13,14,15]
 # Each of them standing still, in the order of the rulers: for the poster, the lawn and the icons.
-const FIGURES=["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5","titan7","titan6","titan8","titan9","tier_model_5","jar_bust"]
+const FIGURES=["tier_corsair_5","titan0","titan1","titan2","titan3","tier_ghost_5","titan4","titan5","titan7","titan6","titan8","titan9","tier_model_5","jar_bust","titan11","chart_bust"]
 static func is_boss(stop):return stop%10==9 or stop in LAIRS.values()
 static func king_of(stop):
     for king in LAIRS:
@@ -166,7 +177,7 @@ static func lair(king):return LAIRS.get(king,king*10+9)
 # The medal of a sea belongs to the ruler at its end. Rulers half way carry none.
 static func medal_of(king):return int(lair(king)/10) if lair(king)%10==9 else -1
 const BOOK=preload("res://logbook.gd")
-const WATER=["Vùng nước êm","Gió ngược · tàu truy đuổi","Bão · đoàn hộ vệ","Băng trôi · giáp dày","Tro nóng · hỏa lực kép","Sương mù · phục kích","Thủy triều · tàu sửa chữa","Dòng xiết · hỏa lực ba lớp","Đêm sao rơi · tránh vệt sáng","Mây bình minh · ở ngoài bóng tối","Chai bị nghiêng · quay mũi vào sóng"]
+const WATER=["Vùng nước êm","Gió ngược · tàu truy đuổi","Bão · đoàn hộ vệ","Băng trôi · giáp dày","Tro nóng · hỏa lực kép","Sương mù · phục kích","Thủy triều · tàu sửa chữa","Dòng xiết · hỏa lực ba lớp","Đêm sao rơi · tránh vệt sáng","Mây bình minh · ở ngoài bóng tối","Chai bị nghiêng · quay mũi vào sóng","Ngòi bút vẽ trước mũi tàu · tránh nét mực"]
 const BOSS_GIFT=[2,8,9,10,11,12,13,14]
 const PARTS=[["Đuôi","Pháo","Mũi"],["Đuôi","Vây","Hàm"],["Vòi","Mắt","Mỏ"],["Đuôi","Vảy","Sừng"],["Cánh","Lõi","Mỏ"],["Đuôi","Đèn","Mũi"],["Sóng","Giáp","Đinh ba"],["Đuôi","Lõi","Hàm"]]
 const FEATS=["Khép 5 vòng","Lướt sát 20 viên đạn","Hạ 3 tàu kho báu"]
@@ -403,7 +414,7 @@ const TIPS={28:"Pháo nảy trúng cả hàng tàu  ·  Săn ở ải 29",38:"C�
 func tip(level):
     if TIPS.has(level):return TIPS[level]
     if level>=10:
-        return ["Pháo chùm chặn tàu đâm  ·  Săn ở ải 12","Súng cối phá hộ vệ  ·  Săn ở ải 21","Nòng dài để giữ khoảng cách  ·  Tinh chỉnh ở cảng","Tên xuyên đội hình  ·  Nhận ở ải 43","Liên thanh hạ phục binh  ·  Săn ở ải 2","Diệt tàu sửa trước  ·  Dùng Đèn U Linh từ ải 60","Đinh Ba Sấm trị cụm tàu  ·  Nhận ở ải 70","Rời vệt sáng trước khi sao chạm nước","Vòng qua bóng tối, đừng chạy ngang giữa","Nước rút về đâu, quay mũi về đó"][int(level/10)-1]
+        return ["Pháo chùm chặn tàu đâm  ·  Săn ở ải 12","Súng cối phá hộ vệ  ·  Săn ở ải 21","Nòng dài để giữ khoảng cách  ·  Tinh chỉnh ở cảng","Tên xuyên đội hình  ·  Nhận ở ải 43","Liên thanh hạ phục binh  ·  Săn ở ải 2","Diệt tàu sửa trước  ·  Dùng Đèn U Linh từ ải 60","Đinh Ba Sấm trị cụm tàu  ·  Nhận ở ải 70","Rời vệt sáng trước khi sao chạm nước","Vòng qua bóng tối, đừng chạy ngang giữa","Nước rút về đâu, quay mũi về đó","Nét đứt là chỗ sắp bị tẩy, mũi tên là gió"][int(level/10)-1]
     if level==0:return "Lái ngang mục tiêu để cả hai Đại bác luân phiên bắn"
     if level<3:return "Liên thanh hạ tàu nhỏ nhanh  ·  Săn bản vẽ ở ải 2"
     if level<6:return "Vòi dầu cháy trị nhóm hộ tống  ·  Nhận ở ải 3"

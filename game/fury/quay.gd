@@ -344,12 +344,14 @@ func records_book(port):
 func crowns_book(port):
     var story=port.coral
     var y=book(3,"Mỗi tàu hạ trùm lần đầu: 5 kim cương, 8 bản vẽ")
-    var w=129.6
+    # Five in a row; six once there are more than fifteen of them.
+    var cols=5 if Coral.MEETING.size()<=15 else 6
+    var w=648./cols
     # In the order they are met. Who waits half way through a sea carries no prize of his own.
     var order=Coral.MEETING
     for k in order.size():
         var i=order[k]
-        var box=Rect2(col_l()+(k%5)*w,y+int(k/5)*(197 if order.size()>10 else 230),w,190)
+        var box=Rect2(col_l()+(k%cols)*w,y+int(k/cols)*(197 if order.size()>10 else 230),w,190)
         var mid=box.get_center()
         var met=story.cleared>=Coral.lair(i)
         var down=story.cleared>Coral.lair(i)
@@ -359,11 +361,14 @@ func crowns_book(port):
         draw_texture_rect(tex("glow"),Rect2(mid-Vector2(78,100),Vector2(156,156)),false,Color("ffc650" if mine else "3b8fa0",.35 if met else .12))
         var portrait=painting("boss%d"%i)
         if portrait:
-            var frame=Rect2(mid-Vector2(56,94),Vector2(112,118))
+            var frame=Rect2(mid-Vector2(minf(56.,w*.5-6.),94),Vector2(minf(112.,w-12.),118))
             draw_rect(frame.grow(3),Color("ffd27a") if mine else Color("5b4026"))
             fill_with(self,portrait,frame,Color.WHITE if met else Color(.10,.18,.23),.35)
         else:fleet_icon(KING+i,mid-Vector2(0,26),160,Color.WHITE if met else Color(.10,.20,.26))
-        fit(Coral.BOOK.BOSSES[i] if met else "Ải %d"%(Coral.lair(i)+1),mid+Vector2(0,50),w-8,19,PAPER if met else Color("b3a283"))
+        var title=loc(Coral.BOOK.BOSSES[i])
+        # A long compound name may break after its hyphen.
+        if title.length()>12:title=title.replace("-","- ")
+        fit(title if met else "Ải %d"%(Coral.lair(i)+1),mid+Vector2(0,50),w-8,19,PAPER if met else Color("b3a283"))
         if mine:text_at("Đã hạ",mid+Vector2(0,84),18,Color("ffd88e"),0,0)
         elif met and prize:
             paint_art("gem",mid+Vector2(-18,84),26)
@@ -1438,7 +1443,7 @@ func next_reveal():
             grade=1
             ending(what.id)
         "trim":
-            stage.play("item",{"art":Trim.picture(what.kind,what.id),"dye":Trim.color_of(what.kind,what.id),"name":Trim.name_of(what.kind,what.id),"title":"BUỒM MỚI" if what.kind==Trim.SAIL else "MŨI TÀU MỚI","note":"Treo nó ở trang Ngoại trang trên bến","col":Color("ffe6a0")})
+            stage.play("item",{"art":Trim.picture(what.kind,what.id),"dye":Trim.color_of(what.kind,what.id),"name":Trim.name_of(what.kind,what.id),"title":{Trim.SAIL:"BUỒM MỚI",Trim.WAKE:"VỆT NƯỚC MỚI"}.get(what.kind,"MŨI TÀU MỚI"),"note":"Treo nó ở trang Ngoại trang trên bến","col":Color("ffe6a0")})
     reveals=rest
 
 # The pages that close a story (fury/tales.gd). Played once after the last stage, and again from the collection.

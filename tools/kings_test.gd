@@ -13,7 +13,7 @@ func check(ok,label):
 
 func set_out(zone):
     g.home()
-    g.dock.hull=[0,1,2,3,4,10,7,15,17,16,18,15,15,15][zone]
+    g.dock.hull=[0,1,2,3,4,10,7,15,17,16,18,15,15,15,15,15][zone]
     g.dock.tiers[g.dock.hull]=mini(5,1+int(zone/1.7))
     # The ship meets the ruler at the level of his stage, or at the cap its tier allows.
     g.dock.levels[g.dock.hull]=mini(g.dock.level_cap(g.dock.hull),g.Coral.lair(zone)+1)
@@ -137,6 +137,7 @@ func threat(p,t,e):
         for f in r.sea.fields:
             if f.kind in ["fire","floe"] and p.distance_to(f.p)<f.radius+.4:bad+=3.
     if r.has("beam") and t<r.beam.until and p.distance_to(r.beam.p)<4.:bad+=3.
+    bad+=preload("res://../tools/chart_eye.gd").peril(g,p,t)
     for e2 in g.enemies:
         if e2.has("shock_at") or e2.rush>0.:
             var axis=Vector2.from_angle(e2.strike_dir if e2.has("strike_dir") else e2.dir)

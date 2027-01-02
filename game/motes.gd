@@ -6,7 +6,8 @@ const AIR={1:["8fcf4a","d9a93c",Vector4(.9,.55,.7,.13),.22],3:["ffffff","dff2ff"
     6:["ffe9a6","aef7ff",Vector4(.25,-.16,.5,.15),.45],7:["b56bff","62e4ff",Vector4(.2,-.42,.6,.18),.7],
     8:["ffd977","6ffbe6",Vector4(.3,-.20,.7,.14),.75],
     9:["fff0c8","ffc0d0",Vector4(.35,-.26,.6,.13),.8],
-    10:["ffe2a0","c8fff0",Vector4(.22,-.10,.7,.12),.7]}
+    10:["ffe2a0","c8fff0",Vector4(.22,-.10,.7,.12),.7],
+    11:["3a4a80","ffe2a8",Vector4(.42,.10,.9,.15),.5]}
 const POOL=130
 var cloud
 var zone=-2

@@ -1,5 +1,5 @@
 extends Node
-# The living sea chart. One 3D diorama in its own world, eleven seas long, that the reader
+# The living sea chart. One 3D diorama in its own world, twelve seas long, that the reader
 # drags through. It owns no rules: the UI keeps sea_index, preview_stop and every button key.
 const Map=preload("res://fury/atlas_data.gd")
 const Coral=preload("res://fury/coral.gd")
@@ -12,8 +12,8 @@ const STEP=14
 const GOLD=Color("ffcf6a")
 const LEAF=Color("8fe06a")
 const FADED=Color("7f97a8")
-const STONE=[Color(1,1,1),Color(.95,1,.92),Color(.58,.64,.86),Color(.86,.96,1),Color(.62,.44,.42),Color(.62,.74,.70),Color(1,1,.95),Color(.62,.52,.95),Color(.56,.80,.86),Color(1,.90,.98),Color(1,.90,.72)]
-const MANY=11
+const STONE=[Color(1,1,1),Color(.95,1,.92),Color(.58,.64,.86),Color(.86,.96,1),Color(.62,.44,.42),Color(.62,.74,.70),Color(1,1,.95),Color(.62,.52,.95),Color(.56,.80,.86),Color(1,.90,.98),Color(1,.90,.72),Color(.98,.92,.74)]
+const MANY=12
 # The chart takes the colour of the tier it shows: for the sea and for its letters.
 const TIER_LIGHT=[Color(1,1,1),Color(1,.66,.50),Color(.66,.52,.84)]
 const TIER_MIST=[Color(0,0,0,0),Color(.86,.24,.06,.20),Color(.34,.08,.50,.24)]
@@ -160,7 +160,7 @@ func flock(id,mat,parent=null):
     node.multimesh=mm
     node.material_override=mat
     node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    node.custom_aabb=AABB(Vector3(-60,-20,-590),Vector3(120,60,650))
+    node.custom_aabb=AABB(Vector3(-60,-20,-640),Vector3(120,60,700))
     (parent if parent else world).add_child(node)
     return node
 
@@ -238,7 +238,7 @@ func fill_weather():
         list.append([t,Color(kind,rng.randf(),1.,0.),[Color("a9c4ea"),Color.WHITE,Color("ff9a3c"),Color("b8f6e0")][kind-3]])
     pour(weather,list)
 
-# --- the eleven seas -------------------------------------------------------------
+# --- the twelve seas -------------------------------------------------------------
 func actor(home,id,mat,at_pos,s=1.,yaw=0.):
     var node=MeshInstance3D.new()
     node.mesh=mesh_of(id)
@@ -261,7 +261,7 @@ func enter_sea(i):
     var o=i*L
     var cast={"node":home,"boats":[],"born":clock}
     if i in [0,1,6,9]:cast.gulls=flock("atlas_gull",skin("gull","actor",{"gait":6}),home)
-    var routes=[[Vector2(-3,13),Vector2(2,8.4)],[Vector2(4,17),Vector2(-2,25)],[],[Vector2(3,14),Vector2(-3.4,8)],[],[],[Vector2(-2,13.4),Vector2(4,17.6)],[],[Vector2(-3,10),Vector2(3.6,13.4)],[Vector2(4.6,11),Vector2(-3.4,14.6)],[Vector2(-4.4,8.6),Vector2(3.,17.)]][i]
+    var routes=[[Vector2(-3,13),Vector2(2,8.4)],[Vector2(4,17),Vector2(-2,25)],[],[Vector2(3,14),Vector2(-3.4,8)],[],[],[Vector2(-2,13.4),Vector2(4,17.6)],[],[Vector2(-3,10),Vector2(3.6,13.4)],[Vector2(4.6,11),Vector2(-3.4,14.6)],[Vector2(-4.4,8.6),Vector2(3.,17.)],[Vector2(3.4,9.),Vector2(-3.6,20.)]][i]
     for j in int(routes.size()/2):
         cast.boats.append([actor(home,"life_ferry",skin("boat","actor",{"gait":4}),Vector3.ZERO,.62),routes[2*j]+Vector2(0,o),routes[2*j+1]+Vector2(0,o)])
     match i:
@@ -315,6 +315,13 @@ func enter_sea(i):
             cast.papers=[]
             for j in 3:cast.papers.append(actor(home,"tier_paper_1",skin("paper%d"%j,"actor",{"gait":4}),Vector3.ZERO,.36))
             cast.moth=actor(home,"jar_moth",skin("moth","actor"),Vector3.ZERO,.40)
+        11:
+            # The tools stand where the paper burnt. Half way the drawing in the margin lifts its head; the pen is never still.
+            cast.boss=actor(home,"titan12",skin("drafter","actor",{"gait":4,"vigor":.1}),Vector3(.4,0.,o+40.6),.66,-PI*.5)
+            cast.guard=actor(home,"titan11",skin("margin","actor",{"gait":4,"vigor":.2}),Vector3(-7.2,0.,o+19.4),.58,-1.0)
+            cast.pen=actor(home,"chart_quill",skin("quill","actor"),Vector3.ZERO,.44)
+            cast.kite=actor(home,"chart_kite",skin("kite","actor"),Vector3.ZERO,.62)
+            cast.glider=actor(home,"tier_kite_1",skin("glider","actor",{"gait":4}),Vector3.ZERO,.40)
     seas[i]=cast
     stale=true
 
@@ -336,7 +343,7 @@ func dress():
         var r=RandomNumberGenerator.new()
         r.seed=77+i
         if o+L>front and i<MANY:
-            var tint=[Color("ffffff"),Color("e2f2e4"),Color("8f9cc6"),Color("bcd9f0"),Color("b98a86"),Color("a9c4b6"),Color("fff3d6"),Color("8c74c8"),Color("6f94b8"),Color("ffe0d6"),Color("8a6a50")][i]
+            var tint=[Color("ffffff"),Color("e2f2e4"),Color("8f9cc6"),Color("bcd9f0"),Color("b98a86"),Color("a9c4b6"),Color("fff3d6"),Color("8c74c8"),Color("6f94b8"),Color("ffe0d6"),Color("8a6a50"),Color("f2dcae")][i]
             for row in 11:
                 var d=o+L+1.-row*4.3
                 for k in 6:
@@ -344,9 +351,9 @@ func dress():
                     if r.randf()<.24 or row in [1,2] and k in [2,3] and r.randf()<.6:continue
                     var x=-15.+6.*k+r.randf_range(-1.6,1.6)+(3. if row%2 else 0.)
                     clouds.append([place(x,d+r.randf_range(-1.2,1.2),1.6+r.randf_range(0,1.6),r.randf_range(6.4,11.4)),Color(r.randi()%4,0.,r.randf(),.95),tint.lerp(Color.WHITE,.35*r.randf()).darkened(.12*r.randf())])
-        for k in [5,4,7,3,5,8,3,5,3,8,0][i]:
+        for k in [5,4,7,3,5,8,3,5,3,8,0,2][i]:
             var side=-1. if k%2 else 1.
-            var sky=[Color("ffffff"),Color("f6fff4"),Color("7986b2"),Color("ffffff"),Color("7a5a5c"),Color("93a89c"),Color("fff6e2"),Color("7a63b8"),Color("46688e"),Color("ffe4da"),Color("8a6a50")][i]
+            var sky=[Color("ffffff"),Color("f6fff4"),Color("7986b2"),Color("ffffff"),Color("7a5a5c"),Color("93a89c"),Color("fff6e2"),Color("7a63b8"),Color("46688e"),Color("ffe4da"),Color("8a6a50"),Color("f2dcae")][i]
             clouds.append([place(side*r.randf_range(11,21),o+4+k*9.+r.randf_range(-3,3),5.+r.randf()*2.,r.randf_range(5,8.5)),Color(r.randi()%4,1.,r.randf(),.55 if i!=2 else .72),sky])
         match i:
             0:
@@ -385,6 +392,11 @@ func dress():
                     lights.append([place(q.x,o+q.y,q.z,q.w),Color(0,r.randf(),.55,0),Color("ffb24a")])
                     lights.append([place(q.x,o+q.y,q.z,2.6),Color(0,r.randf(),.9,0),Color("ffe6a0")])
                 for k in 10:lights.append([place(r.randf_range(-9.,9.),o+3.+k*4.,r.randf_range(1.,5.),r.randf_range(.5,1.1)),Color(0,r.randf(),.5,0),Color("ffe2a0")])
+            11:
+                # Embers along the burnt edge, and the candle that did it.
+                for k in 16:lights.append([place(-13.+k*1.9,o+43.4+.9*sin(k*1.7),.5,r.randf_range(1.6,3.4)),Color(0,r.randf(),.6,0),Color("ff8a3a")])
+                lights.append([place(15.2,o+6.4,3.4,12.),Color(0,.3,.55,0),Color("ffb24a")])
+                lights.append([place(15.2,o+6.4,3.4,2.6),Color(0,.6,.9,0),Color("ffe6a0")])
     clouds.sort_custom(func(a,b):return a[0].origin.z<b[0].origin.z)
     pour(veil,clouds)
     pour(glow,lights)
@@ -514,7 +526,7 @@ func step(dt):
     ocean.position=Vector3(0,0,-(floorf(at/.9)*.9)-17.)
     var near=1.-smoothstep(.30,.52,absf((at+4.)/L-floorf((at+4.)/L)-.5))
     var z=clampi(int((at+4.)/L),0,MANY-1)
-    var look=[Vector4(0,0,0,.25),Vector4(0,0,0,.5),Vector4(1,0,0,0),Vector4(0,1,0,0),Vector4(0,0,1,0),Vector4(0,0,0,.7),Vector4(0,0,0,.9),Vector4(0,0,0,1),Vector4(0,0,.35,.9),Vector4(0,0,0,.6),Vector4(0,0,0,.55)][z]*near
+    var look=[Vector4(0,0,0,.25),Vector4(0,0,0,.5),Vector4(1,0,0,0),Vector4(0,1,0,0),Vector4(0,0,1,0),Vector4(0,0,0,.7),Vector4(0,0,0,.9),Vector4(0,0,0,1),Vector4(0,0,.35,.9),Vector4(0,0,0,.6),Vector4(0,0,0,.55),Vector4(0,0,0,.4)][z]*near
     mats.weather.set_shader_parameter("cast",look)
     every("clock",clock)
     every("focus",at)
@@ -528,7 +540,7 @@ func step(dt):
     mats.pillar.set_shader_parameter("tint",GOLD if standing(story,clampi(ui.preview_stop,0,LAST)) else Color("d6c8ab"))
 
 func load_tone(d):
-    var c=[Color("c8f0f6"),Color("b4dfc4"),Color("46527e"),Color("e4f6fc"),Color("8a3a28"),Color("7f9d90"),Color("ffe6b0"),Color("3a1c68"),Color("12304e"),Color("c79ac0"),Color("5a3c26")]
+    var c=[Color("c8f0f6"),Color("b4dfc4"),Color("46527e"),Color("e4f6fc"),Color("8a3a28"),Color("7f9d90"),Color("ffe6b0"),Color("3a1c68"),Color("12304e"),Color("c79ac0"),Color("5a3c26"),Color("dcc08a")]
     var u=clampf(d/L-.5,0.,MANY-1.001)
     return c[int(u)].lerp(c[int(u)+1],smoothstep(.3,.7,u-int(u)))
 
@@ -745,6 +757,22 @@ func play(i,cast):
             cast.moth.position=Vector3(-4.+3.*sin(t*.5),1.6+.4*sin(t*2.3),-(o+12.+3.*cos(t*.37)))
             cast.moth.rotation.y=t*.5
             cast.moth.scale=Vector3(1.,1.,.45+.55*absf(sin(t*7.)))*.40
+        11:
+            boss.position.y=.04*sin(t*1.1)
+            boss.rotation=Vector3(.02*sin(t*.7),-PI*.5+.10*sin(t*.35),.015*sin(t*.9))
+            # A drawing most of the time; now and then it remembers that it was meant to be a monster.
+            var wake_=smoothstep(.35,.75,sin(t*.42))
+            cast.guard.scale=Vector3(1.,lerpf(.06,1.,wake_),1.)*.58
+            cast.guard.position.y=.03+.10*sin(t*1.3)*wake_
+            cast.guard.rotation.y=-1.0+.10*sin(t*.5)
+            var line=t*.21
+            cast.pen.position=Vector3(3.2+2.6*sin(line)+.16*sin(t*9.),.05+.10*absf(sin(t*11.)),-(o+30.+1.9*sin(line*2.)))
+            cast.pen.rotation=Vector3(-.20+.05*sin(t*9.),.4,-.34+.06*sin(t*7.))
+            var lap=t*.13
+            cast.glider.position=Vector3(2.4+4.4*cos(lap),.03*sin(t*2.),-(o+9.4+2.2*sin(lap)))
+            cast.glider.rotation.y=atan2(2.2*cos(lap),-4.4*sin(lap))
+            cast.kite.position=cast.glider.position+Vector3(.9*sin(lap),2.1+.18*sin(t*1.9),-.9)
+            cast.kite.rotation=Vector3(.16*sin(t*2.3),cast.glider.rotation.y,.30)
 
 func fract(x):return x-floorf(x)
 

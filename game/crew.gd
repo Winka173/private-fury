@@ -14,7 +14,7 @@ const DRESS=[
     ["e8e4da","2a2830","1b1a20"],["178a62","ffcf4a","0b4f3c"],["c3261a","ffd23f","7d1018"],
     ["2f8f80","f2c25a","3a2420"],["e8402c","ffd166","d9b65a"]]
 const ENEMY=[["6a2a24","2a2226","241c20"],["3a4a3a","b98149","26301f"],["3a3a52","c9b98a","24243a"],["7a92a8","e8f4ff","4a6478"],
-    ["4a1e1a","ff8a3a","2a0f0c"],["3a6a62","9fe8d8","1f4540"],["2a7a88","f0c04e","15505c"],["3a2a6a","ff7ad0","1c1238"],["2c5a66","ffcf5a","17323e"],["5a4a8a","ffd9a8","2c2450"],["3a6a78","e2604a","f2dfb4"]]
+    ["4a1e1a","ff8a3a","2a0f0c"],["3a6a62","9fe8d8","1f4540"],["2a7a88","f0c04e","15505c"],["3a2a6a","ff7ad0","1c1238"],["2c5a66","ffcf5a","17323e"],["5a4a8a","ffd9a8","2c2450"],["3a6a78","e2604a","f2dfb4"],["2a3c80","f0c04e","f8e9c4"]]
 
 static func make(g,role,hull=-1,zone=0,index=0):
     var node=g.models.make("crew_"+role)

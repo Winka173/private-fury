@@ -15,12 +15,12 @@ const ITEMS=[
     [["Cờ gốc","e9dcc0"],["Cờ Đỏ Thắm","d8342c","coin",750],["Cờ Sọc Biển","2c62b8","gem",10],["Cờ Mỏ Neo","1f8f88","gem",15],["Cờ Sao Đêm","4a50c0","gem",15],
         ["Cờ Xương Chéo","fff6e2","",0,"Qua ải 10","cleared",10],["Cờ Mặt Trời","f08a24","gem",20],["Cờ Rồng","ffd24a","gem",30],["Cờ Vương Miện","9a5ad8","",0,"Hạ trùm biển 25 lần","kings",25]],
     [["Sóng gốc","bfeaf2"],["Sóng San Hô","ff9ec4","coin",750],["Sóng Ngọc","4fe0a0","gem",15],["Sóng Bụi Vàng","ffc83a","gem",20],["Sóng Bụi Sao","a98bff","gem",30],
-        ["Sóng Sương Ma","e6fff6","",0,"Qua ải 60","cleared",60]],
+        ["Sóng Sương Ma","e6fff6","",0,"Qua ải 60","cleared",60],["Sóng Nét Mực","3f5cc0","",0,"Qua ải 120","cleared",120]],
     [["Mũi gốc","c99746"],["Đèn Lồng","ffc24a","",0,"Thắng Thử thách ngày 3 ngày","daywins",3],["Cừu Vàng","f0b43c","gem",20],["Nàng Tiên Cá","2fae94","gem",30],
         ["Nanh Cá Mập","efe3c8","",0,"Qua ải 20","cleared",20],["Mỏ Neo Sắt","8fb0c4","coin",750],["Sao Bắc Đẩu","ffd24a","gem",15],["Mũi Nút Chai","d9a866","",0,"Qua ải 110","cleared",110]]
 ]
 # The order on the shelf: free and cheap first, earned in between, dear last.
-const SHELF=[[0,2,3,1,4,5,6,7,8,9,10],[0,5,1,2,3,4,6,7,8],[0,1,2,3,4,5],[0,1,5,6,4,2,3,7]]
+const SHELF=[[0,2,3,1,4,5,6,7,8,9,10],[0,5,1,2,3,4,6,7,8],[0,1,2,3,4,5,6],[0,1,5,6,4,2,3,7]]
 const CLOTH=Vector2(1.95,1.22)
 
 static func name_of(kind,n):return ITEMS[kind][n][0]

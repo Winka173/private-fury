@@ -74,6 +74,14 @@ func older_saves(port):
     ten.restore(hundred)
     check(ten.cleared==100 and ten.can_sail(0,100) and not ten.can_sail(0,101) and ten.sea_stars(0,9)==30 and ten.sea_stars(0,10)==0 and ten.medals[9]==9 and ten.medals[10]==0 and ten.chests[1].slice(0,10).min()==1 and ten.chests[0][10]==0,"a save at 100 keeps everything and finds stage 101 open")
     check(ten.grade_open(1,9) and not ten.grade_open(1,10),"and the tiers of the bottle wait")
+    # One from the days of eleven seas: the cork is out, and the chart opens.
+    var older=ConfigFile.new()
+    var won=range(110).map(func(_i):return 1)
+    for pair in [["cleared",110],["selected",109],["diamonds",31],["crowns",1],["depth",4],["medals",range(11).map(func(i):return i+1)],["elite",won],["feats",[1,2,3]],["stars",[range(110).map(func(_i):return 7),won,won]],["chests",[range(11).map(func(_i):return 7),range(11).map(func(_i):return 1),range(11).map(func(_i):return 0)]]]:older.set_value("coral",pair[0],pair[1])
+    var eleven=g.Coral.new()
+    eleven.restore(older)
+    check(eleven.cleared==110 and eleven.can_sail(0,110) and not eleven.can_sail(0,111) and eleven.sea_stars(0,10)==30 and eleven.sea_stars(0,11)==0 and eleven.medals[10]==11 and eleven.medals[11]==0 and eleven.chests[1].slice(0,11).min()==1 and eleven.chests[0][11]==0,"a save at 110 keeps everything and finds stage 111 open")
+    check(eleven.grade_open(1,10) and not eleven.grade_open(1,11),"and the tiers of the chart wait")
     # And back again at full length.
     var top:int=g.Coral.STAGES-1
     story.cleared=top+1
@@ -118,7 +126,7 @@ func older_saves(port):
     g.sail(false,100)
     check(g.mode=="play" and g.r.zone==10 and g.r.level_foe==101,"stage 101 opens the eleventh sea")
     port.coral.cleared=g.Coral.STAGES
-    for pair in [[84,"beast6",9],[89,"beast7",8],[94,"beast8",10],[99,"beast9",11],[104,"admiral",12],[109,"beast10",13]]:
+    for pair in [[84,"beast6",9],[89,"beast7",8],[94,"beast8",10],[99,"beast9",11],[104,"admiral",12],[109,"beast10",13],[114,"beast11",14],[119,"beast12",15]]:
         g.home()
         g.sail(false,pair[0])
         var e=g.spawn(8,g.player.p+Vector2(8,0),true)

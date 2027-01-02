@@ -39,7 +39,9 @@ const OLD={"stick36":"tap","iron36":"seat","rope36":"rope","timber33":"thud","lo
     # So do those of the Sky Sea.
     "sea9":"sea3","boss10":"boss1","boss11":"boss7",
     # And those of the Sea in a Bottle.
-    "sea10":"sea0","boss12":"boss0","boss13":"boss6"}
+    "sea10":"sea0","boss12":"boss0","boss13":"boss6",
+    # And those of the Living Chart.
+    "sea11":"sea3","boss14":"boss2","boss15":"boss6"}
 const BEDS={"sea_open":-3.,"sea_port":-3.,"hull":-7.,"rain":-6.}
 const VOICES=18
 

@@ -15,17 +15,28 @@ uniform float blast_age=8.;
 uniform vec2 blast_origin;
 uniform vec3 player_clear=vec3(0.);
 uniform int biome=0;
+// The Living Chart: where the reader is. Land further off is only a drawing; it stands up as he comes near.
+uniform vec3 reader=vec3(0.);
 // Lanterns of the home port: x, z, height, reach. Zero of them in battle.
 // Older kits have no light of their own in the glass, so the port finds panes by their yellow. Islands need no guess.
 uniform bool panes=true;
 uniform int lamp_count=0;
 uniform vec4 lamps[16];
-const vec3 FOAM[11]={vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.62,.30),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.55,1.,.92),vec3(1.,.93,.88),vec3(.92,1.,.96)};
+const vec3 FOAM[12]={vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.62,.30),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.55,1.,.92),vec3(1.,.93,.88),vec3(.92,1.,.96),vec3(.17,.24,.50)};
 varying vec3 wp;
+varying float sketch;
 float glow(vec4 source){
     return source.w*pow(max(0.,1.-length(vec3(wp.xz-source.xy,wp.y-.74))/max(.001,source.z*1.72)),2.);
 }
 void vertex(){
+    sketch=0.;
+    if(reader.z>.5){
+        float far=length((MODEL_MATRIX*vec4(0.,0.,0.,1.)).xz-reader.xy);
+        float up=1.-smoothstep(11.6,16.6,far);
+        sketch=1.-smoothstep(.35,1.,up);
+        // Up like a page of a pop-up book, a little too far, and back.
+        VERTEX.y*=max(.012,up*up*(3.-2.*up)+.30*sin(3.14159*up)*up);
+    }
     wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     float w=COLOR.a*255.;
     if(w>.5 && w<81.){
@@ -61,8 +72,15 @@ void fragment(){
         // Wet foot of the island, and a thread of foam that climbs with each wave.
         float level=.040+.022*sin(clock*1.3+wp.x*1.7+wp.z);
         col=mix(col,col*vec3(.52,.62,.66),1.-smoothstep(level,level+.10,wp.y));
-        col=mix(col,FOAM[clamp(biome,0,10)],(1.-smoothstep(level-.03,level,wp.y))*.8);
+        col=mix(col,FOAM[clamp(biome,0,11)],(1.-smoothstep(level-.03,level,wp.y))*.8);
         col*=1.-.15*smoothstep(.56,.74,texture(grain,wp.xz*.017+vec2(clock*.0042,clock*.0016)).g);
+    }
+    if(sketch>.001){
+        float lum=dot(COLOR.rgb,vec3(.35,.50,.15));
+        float hatch=step(.58,fract((wp.x-wp.z*.8)*4.6+.15*sin(wp.z*7.)))*smoothstep(.52,.34,lum);
+        float pen=max(hatch,smoothstep(.20,.13,lum));
+        float edge=smoothstep(.10,.26,fwidth(lum));
+        col=mix(col,mix(vec3(.90,.78,.55),vec3(.115,.170,.400),clamp(max(pen,edge)*.85,0.,1.)),sketch);
     }
     if(player_clear.z>.01 && wp.y>.5){
         // Whatever hides the player opens in a round window.

@@ -3,9 +3,9 @@ var cargo=[]
 var motes=preload("res://motes.gd").new()
 var haven=preload("res://haven.gd").new()
 var harbour_lit=false
-# Foam of the eleven seas and how far it takes over from plain white. Lava throws up embers, not milk.
-const FOAM=[Vector3(1.,1.,1.),Vector3(.95,1.,.92),Vector3(.80,.89,1.),Vector3(1.,1.,1.),Vector3(1.08,.52,.20),Vector3(.70,.96,.84),Vector3(.94,1.,1.),Vector3(.88,.70,1.08),Vector3(.72,1.05,1.02),Vector3(1.06,.96,.94),Vector3(.94,1.06,1.)]
-const STAIN=[0.,.25,.35,0.,1.,.65,.15,.80,.55,.35,.30]
+# Foam of the twelve seas and how far it takes over from plain white. Lava throws up embers, not milk; on the chart every wake is a stroke of ink.
+const FOAM=[Vector3(1.,1.,1.),Vector3(.95,1.,.92),Vector3(.80,.89,1.),Vector3(1.,1.,1.),Vector3(1.08,.52,.20),Vector3(.70,.96,.84),Vector3(.94,1.,1.),Vector3(.88,.70,1.08),Vector3(.72,1.05,1.02),Vector3(1.06,.96,.94),Vector3(.94,1.06,1.),Vector3(.115,.170,.400)]
+const STAIN=[0.,.25,.35,0.,1.,.65,.15,.80,.55,.35,.30,1.]
 var toned=-1
 func tone(zone):
     if zone==toned:return

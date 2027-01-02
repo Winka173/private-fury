@@ -1,7 +1,7 @@
 extends RefCounted
 # Sea beasts on a real skeleton: Giant Shark (beast0), Kraken (beast1), Ice Sea Dragon (beast2), Phoenix (beast3),
 # Hai Than (beast4), Leviathan (beast5), Jellyfish Queen (beast6), Island Turtle (beast7), Star Scorpion (beast8),
-# Star Eater (beast9), the Collector (beast10).
+# Star Eater (beast9), the Collector (beast10), the Margin Beast (beast11), the Chartmaker (beast12).
 # Models: tools/beast_*.py, in the style of the ships. Clips: F:/RigLibrary, fitted by tools/rigkit.py and packed
 # by tools/rig_bake.gd into art/rig_*.scn. Nothing here knows damage or hits.
 #
@@ -16,7 +16,7 @@ extends RefCounted
 # Each frame: drives -> springs -> which clip, where in it, how strong -> one pose -> late parts (tail, beard, cape).
 # A blow clip has three marks: `up` (all the way back), `hit` (the blow lands), 1 (at rest again).
 const SKIN=preload("res://rigged.gdshader")
-const KIND={"beast0":"shark","beast1":"kraken","beast2":"dragon","beast3":"phoenix","beast4":"seagod","beast5":"leviathan","beast6":"jelly","beast7":"turtle","beast8":"scorpion","beast9":"eater","beast10":"collector"}
+const KIND={"beast0":"shark","beast1":"kraken","beast2":"dragon","beast3":"phoenix","beast4":"seagod","beast5":"leviathan","beast6":"jelly","beast7":"turtle","beast8":"scorpion","beast9":"eater","beast10":"collector","beast11":"margin","beast12":"drafter"}
 const SPEC={
 "shark":{"file":"rig_shark","base":"","add":"swim","rate":.58,"blow":"blow","up":.42,"hit":.55,"spell":"blow","spell_up":.42,"spell_hit":.55,"flinch":.42,"deep":4.6,"float":.0,"bob":.05,"size":1.,
     "seam":Color(.95,.20,.14),"rim":Color(.36,.62,.80),
@@ -67,13 +67,22 @@ const SPEC={
 # hands: two arms from above the picture. One that is away on an errand (boat.away) is drawn up and out.
 "collector":{"soft":true,"clean":true,"file":"rig_collector","base":"idle","add":"","rate":.17,"blow":"blow","up":.42,"hit":.55,"spell":"cast","spell_up":.42,"spell_hit":.53,"flinch":.45,"deep":9.,"float":.0,"bob":.05,"size":1.05,
     "seam":Color(1.,.80,.50),"rim":Color(.62,.80,.74),"hands":true,"late":{"HandR":18.,"HandL":18.,"F0_1R":14.,"F1_1R":13.,"F2_1R":12.,"F3_1R":11.,"F0_2R":10.,"F1_2R":9.,"F2_2R":9.,"F3_2R":8.},"hang":{},
-    "broken":[[],[],[]],"wide":1.1}}
+    "broken":[[],[],[]],"wide":1.1},
+# A drawing that comes loose from the chart. fury/chart.gd presses it flat and turns it to ink.
+"margin":{"soft":true,"file":"rig_margin","base":"","add":"swim","rate":.25,"blow":"blow","up":.42,"hit":.55,"spell":"cast","spell_up":.42,"spell_hit":.52,"flinch":.45,"deep":6.0,"float":.06,"bob":.06,"size":.96,
+    "seam":Color(1.,.62,.30),"rim":Color(.80,.74,.62),"late":{"Spout":9.,"EarL":8.,"EarR":8.,"WhiskL":6.,"WhiskR":6.,"FinL_0":12.,"FinR_0":12.,"FinL_1":7.,"FinR_1":7.},"hang":{},
+    "broken":[["Body_10"],[],[]],"wide":1.15,"trail":["Head","Neck_1","Body_1","Body_3","Body_5","Body_7","Body_9","Body_11","Body_12"]},
+# The tools of a mapmaker, standing up. stiff: it does not roll over when it falls, it kneels.
+"drafter":{"soft":true,"clean":true,"file":"rig_drafter","base":"idle","add":"","rate":.17,"blow":"blow","up":.42,"hit":.55,"spell":"cast","spell_up":.42,"spell_hit":.53,"flinch":.45,"deep":9.,"float":.0,"bob":.04,"size":.94,
+    "seam":Color(1.,.80,.45),"rim":Color(.80,.72,.55),"late":{"Needle":7.,"Hat":12.,"HandR":18.,"HandL":18.,"Seal":9.},
+    "hang":{"CapeU":[.45,7.,.05],"CapeD":[.60,4.6,.11]},
+    "broken":[[],[],[]],"wide":1.0}}
 # The long ones: every joint of the trunk follows the pose a little later than the one before it.
 const TRUNK=[24.,7.5]
 # The ones with eight arms, and the joint near the tip of an arm.
 const EIGHT={"kraken":6,"jelly":4}
 # Blows that only raise the sea take the other clip: a spell, a breath, a roar, instead of a stab or a bite.
-const SPELLS=["tidal","twin_tides","pillars","ink","whirl","breath","hail","spikes","pulse","coils","abyss","fire_ring","fire_rings","embers","boulders","landslide","brood","bloom","weave","crown","tide","deep","swallow","hunt","parade","ten","press","shake","sweep","clutter"]
+const SPELLS=["tidal","twin_tides","pillars","ink","whirl","breath","hail","spikes","pulse","coils","abyss","fire_ring","fire_rings","embers","boulders","landslide","brood","bloom","weave","crown","tide","deep","swallow","hunt","parade","ten","press","shake","sweep","clutter","spouts","loops","measure","hem","rubout","stamp"]
 # Speed (radians a second) and damping (1 = no overshoot) of each drive.
 const FEEL={"windup":[8.5,.95],"attack":[13.,.9],"hurt":[18.,.6],"submerge":[13.,1.],"coil":[6.,.9],"rage":[4.,1.],"breath":[9.,.9],"lean":[6.,.85]}
 static var kept={}
@@ -163,7 +172,7 @@ static func drive(boat,body,phase:float)->Dictionary:
     var act:={"windup":(maxf(.7,smoothstep(-.95,-.25,phase)) if wait else smoothstep(-.95,-.25,phase))*(1.-smoothstep(-.26,-.11,phase)),
         "attack":smoothstep(-.30,-.18,phase)*(1.-smoothstep(.42,1.35,phase)),
         "hurt":clampf(boat.get("flash",0.)*5.,0.,1.),"submerge":0.,"coil":0.,"rage":0.,"breath":0.,"lean":0.}
-    if boat.get("rush",0.)>.1 and body.beast in ["shark","dragon","leviathan","turtle","scorpion"]:act.attack=1.
+    if boat.get("rush",0.)>.1 and body.beast in ["shark","dragon","leviathan","turtle","scorpion","margin"]:act.attack=1.
     act.merge(boat.get("act",{}),true)
     if SPEC[body.beast].has("tuck") and act.coil>0.:
         # Inside the shell there is nothing to strike with: the shell itself jolts as the wave leaves it.
@@ -472,6 +481,13 @@ static func mark(g,body,now,dying,dt):
         for s in ["L","R"]:
             pairs.append([spot(body,"High%s_0"%s),spot(body,"High%s_3"%s)])
             pairs.append([spot(body,"Low%s_0"%s),spot(body,"Low%s_3"%s)])
+    elif body.beast=="drafter":
+        body.mouth=spot(body,"Head",Vector3(1.2,1.1,0.))
+        for i in [0,7]:body["elbow"+str(i)]=spot(body,"HandR" if i==0 else "HandL",Vector3(.6,-3.6,0.))
+        for s in ["L","R"]:
+            pairs.append([spot(body,"Leg"+s),spot(body,"Leg"+s,Vector3(0.,-4.4,-2. if s=="L" else 2.))])
+            pairs.append([spot(body,"Up"+s),spot(body,"Hand"+s)])
+        pairs.append([spot(body,"Body"),spot(body,"Head",Vector3(0.,1.6,0.))])
     elif body.beast=="collector":
         body.mouth=spot(body,"HandR",Vector3(1.,0.,0.))
         for i in [0,7]:body["elbow"+str(i)]=spot(body,"TipA",Vector3(3.6,0.,0.)) if i==0 else spot(body,"F1_2R",Vector3(.5,0.,0.))

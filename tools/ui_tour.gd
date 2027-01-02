@@ -47,6 +47,7 @@ func cloud_on(session):
 
 func fresh(cleared=46,selected=-1):
     if g.mode!="home":g.home()
+    ui.reveals.clear()
     if ui.stage.busy():ui.stage.close()
     if g.dock!=port:g.switch_port()
     ui.sheet=""
@@ -1093,6 +1094,57 @@ func scenes():
             g.r.boss=true
             g.spawn(8,g.player.p+Vector2(5,-6),true),22],
         ["hud-bottle",func():fight_setup(6,false,10),4],
+        ["win-sheet",func():end_run(true,"story",119),70],
+        ["ending-sheet",func():
+            end_run(true,"story",119)
+            press(["continue"])
+            ui.stage.t+=2.
+            ui.stage.tap(),70],
+        ["ending-sheet-sail",func():
+            end_run(true,"story",119)
+            press(["continue"])
+            for i in 2:
+                ui.stage.t+=2.
+                ui.stage.tap(),70],
+        ["prelude-sheet",func():
+            fresh(110,110)
+            # The pages are switched off in tests. This one press is made as a player makes it; the port has no file to save to.
+            var kept=port.path
+            port.path=""
+            ui.preluded=-1
+            g.test=false
+            press(["short"])
+            g.test=true
+            port.path=kept
+            if not ui.stage.busy() or ui.stage.kind!="ending":
+                failed+=1
+                print("TOUR the pages before stage 111 do not open")
+            ui.stage.t+=2.,70],
+        ["chart-sheet",func():
+            fresh(115)
+            press(["chart"]),150],
+        ["tale-maker",func():
+            deeds_all()
+            tale("king15"),16],
+        ["tale-squid",func():
+            deeds_all()
+            tale("foe_squid"),16],
+        ["tale-nib",func():
+            deeds_all()
+            tale("sea_nib"),16],
+        ["tale-sheet-end",func():
+            fresh(g.Coral.STAGES)
+            tale("end2"),16],
+        ["crowns-sheet",func():
+            fresh(g.Coral.STAGES)
+            press(["shop_crowns"]),16],
+        ["port-sheet",func():
+            fresh(g.Coral.STAGES),16],
+        ["boss-card-maker",func():
+            fight_setup(6,true,11)
+            g.r.boss=true
+            g.spawn(8,g.player.p+Vector2(5,-6),true),22],
+        ["hud-sheet",func():fight_setup(6,false,11),4],
         ["chart-sky",func():
             fresh(95)
             press(["chart"]),150],

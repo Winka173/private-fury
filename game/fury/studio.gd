@@ -114,7 +114,7 @@ func paint(g,node):
         node.mesh=g.models.make_mesh(hull)
     var mat=node.material_override
     var skin=g.ui.worn(Trim.SAIL) if home or g.r.get("kind","")!="day" else 0
-    var color=Color(g.Dock.COLORS[id]) if not skin else Color(["","93caff","e55938","ecd176","af85ff","3fc9a0","ff8fa3","3a4152","f2f6ff","2f55d4"][skin])
+    var color=Color(g.Dock.COLORS[id]) if not skin else Trim.color_of(Trim.SAIL,skin)
     mat.set_shader_parameter("livery",Vector4(color.r,color.g,color.b,1. if skin else 99.))
     if home:
         var u=clampf((g.clock-maxf(level_at,sweep_at))/1.65,0.,1.)
@@ -375,7 +375,7 @@ func play(g):
     trophies(g)
     if gilt:gilt.set_shader_parameter("night",g.tides.night)
 
-const ISLET=[Vector2(7.58,4.98),Vector2(8.98,4.98)]
+const ISLET=[Vector2(7.58,4.98),Vector2(8.98,4.98),Vector2(7.58,5.94),Vector2(8.98,5.94)]
 # One gilded statue on the lawn for every boss that has fallen.
 func trophies(g):
     var beaten=range(8).filter(func(k):return g.dock.coral.cleared>g.Coral.lair(k)) if g.dock.coral else []

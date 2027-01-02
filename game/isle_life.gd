@@ -202,6 +202,8 @@ func update(g,dt):
         var at=Vector2(g.islands[town.at][0],g.islands[town.at][1])
         var gap=at-focus
         var seen=absf(gap.x)<wide+8. and absf(gap.y)<tall+9.
+        # On the Living Chart nobody is at home while the island is still a drawing.
+        if int(g.r.zone)==11 and at.distance_to(g.player.p)>12.8:seen=false
         if town.smoke:town.smoke.visible=seen
         if fresh and seen and at.distance_to(source)<11.+g.islands[town.at][2]:town.alarm=g.clock
         if at.distance_to(g.player.p)<close:

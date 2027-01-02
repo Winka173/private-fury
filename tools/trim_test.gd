@@ -104,7 +104,7 @@ func run():
     for pair in [["flag",6],["wake",99],["prow","x"],["flags",-4]]:old.set_value("fleet",pair[0],pair[1])
     old.save(file)
     back=captain(file)
-    check(back.flag==0 and back.wake==5 and back.prow==0 and back.flags==0,"what is not owned is not worn: %s"%[[back.flag,back.wake,back.prow,back.flags]])
+    check(back.flag==0 and back.wake==0 and back.prow==0 and back.flags==0,"what is not owned is not worn: %s"%[[back.flag,back.wake,back.prow,back.flags]])
     DirAccess.remove_absolute(file)
     # A place on every ship at every tier.
     check(Data.STAFF.size()==Kit.HULLS.size() and Data.PROW.size()==Kit.HULLS.size(),"every ship has its places")

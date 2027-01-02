@@ -24,12 +24,16 @@ extends RefCounted
 #            runs down a line, burning
 #   tin      fires a row of shells, one behind the       turn out of the row; then it stands still while its key
 #            other, each a step nearer                   is wound
+#   squid    throws three blots; where one lands the     keep out of the rings, steer round the puddles
+#            sea holds on to a keel for a while
+#   kite     draws a wind from itself over the ship and   leave the lane sideways; the wind pushes along it
+#            sends three paper darts down it
 # They only have hull. Which sea has which: FOES in fury/coral.gd. Models: tools/foes.py and tools/foes_sea.py.
 # A new kind is an ordinary enemy of role 0 with "foe" set. combat.gd moves it, steer() says where to.
 # New kinds go to the end: the place in the list is the place in both picture sheets and in the lessons.
-const KINDS=["miner","whaler","mortar","ray","flyer","croc","volt","breaker","spitter","lantern","siren","eel","angler","comet","owl","chime","paper","tin"]
+const KINDS=["miner","whaler","mortar","ray","flyer","croc","volt","breaker","spitter","lantern","siren","eel","angler","comet","owl","chime","paper","tin","squid","kite"]
 const NAME={"miner":"Tàu rải mìn","whaler":"Tàu săn cá voi","mortar":"Tàu súng cối","ray":"Cá đuối sét","flyer":"Đàn cá chuồn","croc":"Cá sấu hoang đảo",
-    "volt":"Tàu cầu sét","breaker":"Tàu phá băng","spitter":"Cua núi lửa","lantern":"Thuyền đèn ma","siren":"Tiên cá hát","eel":"Lươn vực thẳm","angler":"Cá mồi câu","comet":"Sao chổi con","owl":"Cú trời","chime":"Tàu chuông mây","paper":"Thuyền giấy","tin":"Pháo hạm lên dây"}
+    "volt":"Tàu cầu sét","breaker":"Tàu phá băng","spitter":"Cua núi lửa","lantern":"Thuyền đèn ma","siren":"Tiên cá hát","eel":"Lươn vực thẳm","angler":"Cá mồi câu","comet":"Sao chổi con","owl":"Cú trời","chime":"Tàu chuông mây","paper":"Thuyền giấy","tin":"Pháo hạm lên dây","squid":"Mực Tàu","kite":"Thuyền diều"}
 # hp is a share of the hull of an ordinary gun ship of the same stage: between a raider (.75) and a large ship (1.55).
 # No hull: a creature, drawn by rig() from art/titan_<kind>. from: the first stage it comes in, counted from 0, if that is not
 # the first of its sea. wide: its attack takes a lot of water, so only one of these is about at a time.
@@ -51,9 +55,11 @@ const KIND={
     "owl":{"hull":"","size":.98,"hp":1.1,"pace":4.6,"helm":2.4,"like":"","wide":true},
     "chime":{"hull":"chime_1","size":.68,"hp":1.2,"pace":3.4,"helm":1.4,"like":"fort_2","from":92,"wide":true},
     "paper":{"hull":"paper_1","size":.72,"hp":.74,"pace":6.,"helm":2.6,"like":"wood_1"},
-    "tin":{"hull":"tin_1","size":.68,"hp":1.25,"pace":5.2,"helm":1.6,"like":"fort_1","from":102}}
+    "tin":{"hull":"tin_1","size":.68,"hp":1.25,"pace":5.2,"helm":1.6,"like":"fort_1","from":102},
+    "squid":{"hull":"","size":.84,"hp":1.1,"pace":4.6,"helm":2.2,"like":"","wide":true},
+    "kite":{"hull":"kite_1","size":.70,"hp":.95,"pace":5.6,"helm":2.2,"like":"wood_1","from":112,"wide":true}}
 # Stern, bow and beam for fury/hulls.gd.
-const FORM={"miner":[2.9,2.7,1.34],"whaler":[3.15,3.35,.92],"mortar":[2.68,2.66,1.48],"volt":[2.9,3.1,1.14],"breaker":[2.8,3.4,1.38],"lantern":[3.1,3.1,.86],"chime":[2.85,2.98,1.24],"paper":[2.6,2.6,1.15],"tin":[2.7,2.8,1.26]}
+const FORM={"miner":[2.9,2.7,1.34],"whaler":[3.15,3.35,.92],"mortar":[2.68,2.66,1.48],"volt":[2.9,3.1,1.14],"breaker":[2.8,3.4,1.38],"lantern":[3.1,3.1,.86],"chime":[2.85,2.98,1.24],"paper":[2.6,2.6,1.15],"tin":[2.7,2.8,1.26],"kite":[2.7,2.7,1.62]}
 const MINE_LIFE=11.
 const MINE_ARM=1.1
 const MINE_REACH=1.5
@@ -110,6 +116,14 @@ const ROW=5            # shells in a row, a beat apart
 const ROW_WARN=1.40
 const ROW_BEAT=.30
 const REWIND=2.9
+const SQUIRT=1.35      # a blot in the air
+const BLOTS=3
+const PUDDLE=5.2       # seconds the ink stays
+const DRAW=1.35        # the wind is being drawn
+const GALE=3.1         # and blows
+const GALE_PUSH=3.3
+const GALE_HALF=2.3
+const DART_PACE=16.
 
 # --- who comes ----------------------------------------------------------------
 # Two waves in five bring one of these, one in five in the first sea. Everything else keeps its old order.
@@ -225,6 +239,13 @@ func steer(g,e,dir,distance,side,_wish):
         "tin":
             if e.get("rewind",0.)>g.r.time or e.get("row_until",0.)>g.r.time:return Vector2.from_angle(e.dir)
             return ahead(g,e,6.5,6.8)
+        "squid":
+            keep_up(g,e,9.5)
+            if e.has("squirt_at"):return Vector2.from_angle(e.dir)
+            return dir if distance>7. else dir.orthogonal()*side-dir*clampf((6.-distance)*.6,-.3,.9)
+        "kite":
+            if e.has("gale_at"):return Vector2.from_angle(e.dir)
+            return ahead(g,e,6.,7.2)
     return dir
 
 # The ship is faster than most of them. Whoever has dropped this far back may use everything it has.
@@ -632,6 +653,56 @@ func tick(g,e):
                     g.danger(e.p+axis*(far-5.4+2.7*i),1.55,wait,22)
                     r.zones[-1].merge({"shell":"tin%d_%d"%[e.id,i],"from":e.p+axis*1.4,"owner":e.id})
                 g.powder.at(g,"thump",e.p,0.,1.3)
+        "squid":
+            if e.has("squirt_at"):
+                if r.time<e.squirt_at:return
+                e.erase("squirt_at")
+                e.next=r.time+3.9
+                g.effect(e.p,"splash")
+                g.powder.at(g,"splash_big",e.p,-6.,1.5)
+            elif r.time>=e.next and away<11.5 and in_view(gap):
+                # It fills itself up, leans back, and lets go: one blot at the ship, one ahead of it and one beside. The other side is open.
+                e.squirt_at=r.time+.55
+                e.wind_up=e.squirt_at
+                var side=1. if g.rng.randf()<.5 else -1.
+                e.still_until=e.squirt_at+.25
+                var way=Vector2.from_angle(g.player.v.angle() if g.player.v.length()>1. else g.player.dir)
+                for i in BLOTS:
+                    var goal=later(g,.55+SQUIRT)+way*[0.,3.2,1.4][i]+way.orthogonal()*[0.,-.5,3.3][i]*side
+                    g.danger(goal,1.7,.55+SQUIRT+.14*i,17)
+                    r.zones[-1].merge({"blot":true,"from":e.p-Vector2.from_angle(e.dir)*.9*e.size,"fly":SQUIRT,"side":0.,"owner":e.id})
+        "kite":
+            if e.has("gale_at"):
+                var axis=Vector2.from_angle(e.lane_dir)
+                if r.time<e.gale_at:return
+                if r.time>e.gale_at+GALE:
+                    e.erase("gale_at")
+                    e.next=r.time+3.4
+                    return
+                var local=(g.player.p-e.lane_from).rotated(-e.lane_dir)
+                for i in 3:
+                    var run=(r.time-e.gale_at-.15-.32*i)*DART_PACE
+                    if run<0. or run>e.lane_span or e.darts[i]:continue
+                    if absf(local.x-run)<1.5 and absf(local.y-dart_off(e,i))<1.3:
+                        e.darts[i]=true
+                        g.damage(13.,g.player.p,axis)
+                        g.effect(g.player.p,"hit")
+            elif r.time>=e.next and away<11.5 and away>4. and in_view(gap):
+                # Where the first dart and the ship will meet, with the wind already under her.
+                var flight=away/DART_PACE
+                var meet=g.player.p
+                for i in 4:
+                    meet=later(g,DRAW+.15+flight)+e.p.direction_to(meet)*GALE_PUSH*.7*flight
+                    flight=minf(1.,e.p.distance_to(meet)/DART_PACE)
+                # Out of reach: it sails on until it has her in front.
+                if e.p.distance_to(meet)>12.5:return
+                aim(g,e,meet,DRAW,16.,GALE_HALF)
+                e.gale_at=e.aim_until
+                # The wind itself is one of the sheet: it carries everything that lies in it.
+                g.kings.map.desk(g).winds.append({"p":e.p,"dir":e.lane_dir,"span":e.lane_span,"half":GALE_HALF,"born":r.time,"go":e.gale_at,"end":e.gale_at+GALE,"push":GALE_PUSH})
+                e.still_until=e.gale_at+GALE*.5
+                e.darts=[false,false,false]
+                g.powder.at(g,"scrape",e.p,-4.,1.6)
         "comet":
             if e.has("loop"):
                 var l=e.loop
@@ -853,6 +924,13 @@ func marks(g,feel):
     for e in g.enemies:
         if e.hp<=0 or not e.has("foe") or e.p.distance_squared_to(g.player.p)>900.:continue
         match e.foe:
+            "kite":
+                if not e.has("gale_at"):continue
+                var axis=Vector2.from_angle(e.lane_dir)
+                var mid=e.lane_from+axis*e.lane_span*.5
+                var t=clampf(1.-(e.gale_at-r.time)/DRAW,0.,1.)
+                var gone=smoothstep(e.gale_at+GALE,e.gale_at+GALE-.5,r.time)
+                feel.put(mid,axis,Vector2(e.lane_span,GALE_HALF*2.1),Color(2.,t,e.lane_span*.45,minf(1.,t*5.)*gone*(1. if t<1. else .55)),feel.RED)
             "whaler","flyer","paper":
                 # The lane of a shoal stays until the last fish is through.
                 if maxf(e.get("aim_until",0.),e.get("leap_until",0.))<=r.time:continue
@@ -972,6 +1050,25 @@ func draw(g):
                 var at=e.p-Vector2.from_angle(e.dir)*2.1*e.size
                 g.visual_extra("key%d"%e.id,"jar_key",at,e.size*1.05,1.34*e.size+g.views[e.id].node.position.y,e.dir)
                 g.extras["key%d"%e.id].rotation.x=e.key_turn
+            "kite":
+                # The kite stands before the bow on its string; while the wind blows it strains at it.
+                if not g.views.has(e.id):continue
+                var pull=float(e.has("gale_at") and r.time>e.gale_at)
+                var fore=Vector2.from_angle(e.dir+.28*sin(g.clock*1.1+e.id))
+                var at=e.p+fore*(1.7+1.3*pull)*e.size
+                var high=(4.9+.35*sin(g.clock*2.1+e.id)-.7*pull)*e.size
+                g.visual_extra("kite%d"%e.id,"chart_kite",at,e.size*1.15,high,e.dir+.25*sin(g.clock*1.7))
+                g.extras["kite%d"%e.id].rotation.z=.42+.10*sin(g.clock*2.6)
+                g.extras["kite%d"%e.id].rotation.x=.20*sin(g.clock*2.0+e.id)
+                var from=g.to3(e.p+Vector2.from_angle(e.dir)*1.35*e.size,.95*e.size)
+                g.kings.sky.bar(g,"string%d"%e.id,from,g.to3(at,high+.1),.035,Color("6b4a2a"))
+                if not e.has("gale_at") or r.time<e.gale_at:continue
+                for i in 3:
+                    var run=(r.time-e.gale_at-.15-.32*i)*DART_PACE
+                    if run<0. or run>e.lane_span+2. or e.darts[i]:continue
+                    var axis=Vector2.from_angle(e.lane_dir)
+                    g.visual_extra("dart%d_%d"%[e.id,i],"jar_plane",e.lane_from+axis*run+axis.orthogonal()*dart_off(e,i),.95,.8+.15*sin(g.clock*8.+i),e.lane_dir)
+                    g.extras["dart%d_%d"%[e.id,i]].rotation.x=.3*sin(g.clock*7.+i*2.)
             "paper":
                 # The head of the match burns through the whole warning.
                 if e.get("aim_until",0.)>r.time and r.time>=e.get("spark_at",0.) and g.views.has(e.id):
@@ -1016,7 +1113,8 @@ const SKIN={
     "eel":{"aura":Vector3(.50,.45,.95),"seam":Vector3(1.,.9,.4),"up":.02,"foam":2.,"hinge":Vector2(3.35,.25),"open":Vector2(0.,.55)},
     "angler":{"aura":Vector3(.45,.35,.80),"seam":Vector3(.4,1.,.85),"up":.05,"foam":3.,"hinge":Vector2(.95,.72),"open":Vector2(.55,.40)},
     "comet":{"aura":Vector3(.60,.60,1.),"seam":Vector3(1.,.9,.5),"up":.45,"foam":2.},
-    "owl":{"aura":Vector3(.70,.58,1.),"seam":Vector3(1.,.9,.5),"up":.85,"foam":0.}}
+    "owl":{"aura":Vector3(.70,.58,1.),"seam":Vector3(1.,.9,.5),"up":.85,"foam":0.},
+    "squid":{"aura":Vector3(.40,.52,.90),"seam":Vector3(.5,.7,1.),"up":.10,"foam":3.,"hinge":Vector2(1.0,.25),"open":Vector2(.95,0.)}}
 
 static func rig(g,head,model):
     var kind=model.trim_prefix("beast_")
@@ -1119,6 +1217,15 @@ static func swim(g,boat,body,dt,light,frozen):
             body.yaw_now=body.yaw
             high+=.16*sin(body.beat-.6)+.25*load
             pitch=.06+.05*sin(body.beat*.5)
+        "squid":
+            # It pumps: long and slow at rest, and swells before it lets go.
+            var load=wound(boat,"squirt_at",.55,now)
+            body.beat+=dt*(2.4+.6*speed)
+            body.sway=.42
+            body.open=lerpf(body.open,load+.22+.16*sin(body.beat*.8),1.-exp(-dt*10.))
+            body.glow=load*.5
+            high+=.10*sin(body.beat*.8)+.34*load
+            pitch=.05*sin(body.beat*.5)+.24*load
         "comet":
             body.beat+=dt*5.
             body.sway=.45
@@ -1177,6 +1284,8 @@ static func founder(body,a):
     body.node.position=body.origin+Vector3.UP*size*(1.5*sin(PI*minf(1.,a*3.))+.5*roll+minf(body.deep,2.)*roll)+Vector3.DOWN*size*6.*pow(smoothstep(.45,1.,a),1.4)
     body.node.rotation=Vector3(roll*(2.7 if body.foe not in ["siren","comet","owl"] else .5),body.yaw+(.5 if body.foe!="comet" else 7.)*a,-.5*smoothstep(.45,1.,a))
 
+func dart_off(e,i):return [0.,1.25,-1.25][i]*(1. if int(e.id)%2 else -1.)
+
 func flame(g,e,much):
     for k in 2:
         g.effect(e.p+Vector2.from_angle(e.dir)*(k*1.6-.8)*e.size,"hit")
@@ -1187,6 +1296,12 @@ func fell(g,e):
         "paper":
             g.signal_wave(e.p,3.4,"ffb45a")
             g.effect(e.p,"burst")
+        "squid":
+            g.signal_wave(e.p,4.,"5f7ede")
+            g.kings.field(g,e.p,2.3,"ink",4.)
+        "kite":
+            g.signal_wave(e.p,3.6,"ffe2a8")
+            g.powder.at(g,"sail",e.p,1.,1.4)
         "tin":
             g.signal_wave(e.p,4.,"ffe27a")
             g.powder.at(g,"metal",e.p,4.,1.5)

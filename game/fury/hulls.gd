@@ -378,7 +378,7 @@ func shift(g,b,step):
     return ship.p-from
 
 func room(e):
-    return e.size*(3.48 if e.boss and e.model in ["beast1","beast4","beast6","beast7","beast8","beast9","beast10"] else 1.48)
+    return e.size*(3.48 if e.boss and e.model in ["beast1","beast4","beast6","beast7","beast8","beast9","beast10","beast11","beast12"] else 1.48)
 
 func respond(g,a,b,n,point,dt):
     var one=a.ship

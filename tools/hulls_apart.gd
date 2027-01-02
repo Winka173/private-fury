@@ -70,6 +70,8 @@ func run():
     plan.append([12,99,1/30.,45.])
     plan.append([7,104,.05,45.])
     plan.append([12,109,1/30.,45.])
+    plan.append([7,114,.05,45.])
+    plan.append([12,119,1/30.,45.])
     # Level 1 against the ghost ship: nobody sinks, and in this fight he turns solid on top of four escorts.
     plan.append([4,59,1/30.,45.,1,1117])
     # HULLS_ONLY=hull:stage runs one fight.

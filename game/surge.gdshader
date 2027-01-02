@@ -50,6 +50,8 @@ void fragment(){
     if(region==9)col=mix(vec3(.05,.12,.36),vec3(1.,.80,.78),clamp(pos.y*1.1+.14+ripple.x*.25,0.,1.));
     // Candle light through the glass.
     if(region==10)col=mix(vec3(.02,.30,.30),vec3(.86,1.,.86),clamp(pos.y*1.1+.10+ripple.x*.25,0.,1.));
+    // Ink, and the paper that rises with it.
+    if(region==11)col=mix(vec3(.10,.15,.36),vec3(.95,.84,.60),clamp(pos.y*1.1+.34+ripple.x*.25,0.,1.));
     if(region==4)col+=vec3(1.,.30,.05)*(exp(-length(pos.xz)*.30)*(.50+froth)+.55*smoothstep(.09,.0,abs(n.g-.5)));
     float glint=smoothstep(.37,.69,abs(ripple.x*.6+ripple.y*.5+normal.z*.65));
     col+=glint*at_sea(vec3(.44,.66,.8))*(.45+flash);

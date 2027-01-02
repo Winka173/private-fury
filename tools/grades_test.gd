@@ -148,7 +148,7 @@ func prizes():
     clean()
     story.cleared=g.Coral.STAGES
     var before=story.diamonds
-    for row in [["elite",3,2],["elite",9,6],["elite",84,6],["elite",94,6],["elite",99,6],["elite",104,6],["elite",109,6]]:
+    for row in [["elite",3,2],["elite",9,6],["elite",84,6],["elite",94,6],["elite",99,6],["elite",104,6],["elite",109,6],["elite",114,6],["elite",119,6]]:
         voyage(row[0],row[1],true)
         check(story.diamonds==before+row[2],"%s stage %d pays %d"%[row[0],row[1]+1,story.diamonds-before])
         voyage(row[0],row[1],true)
@@ -273,6 +273,7 @@ func threat(p,t):
         for f in r.sea.fields:
             if f.kind in ["fire","floe"] and p.distance_to(f.p)<f.radius+.4:bad+=3.
     if r.has("beam") and t<r.beam.until and p.distance_to(r.beam.p)<4.:bad+=3.
+    bad+=preload("res://../tools/chart_eye.gd").peril(g,p,t)
     for e in g.enemies:
         if e.hp<=0:continue
         if e.has("shock_at") or e.rush>0.:
@@ -377,7 +378,7 @@ func run():
         clean()
         story.cleared=g.Coral.STAGES
         story.elite.fill(1)
-        var stops=Array(OS.get_environment("STOPS").split(",",false)).map(func(s):return int(s)) if OS.get_environment("STOPS") else [109,99,89,59,88]
+        var stops=Array(OS.get_environment("STOPS").split(",",false)).map(func(s):return int(s)) if OS.get_environment("STOPS") else [119,109,99,89,59,88]
         var hull=int(OS.get_environment("HULL")) if OS.get_environment("HULL") else 16
         var tries=int(OS.get_environment("RUNS")) if OS.get_environment("RUNS") else 10
         for stop in stops:

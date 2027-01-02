@@ -6,6 +6,7 @@ uniform sampler2D noise_map:repeat_enable,filter_linear_mipmap;
 uniform float clock;
 uniform float night;
 uniform vec2 flow;
+uniform float paper=0.;  // 1 on the Living Chart: water is drawn with a pen there
 varying float age;
 varying float strength;
 varying float kind;
@@ -17,7 +18,7 @@ void vertex(){
     strength=INSTANCE_CUSTOM.z;
     float seconds=max(0.,clock-INSTANCE_CUSTOM.x);
     float life=kind>6.5?1.83:(kind>5.5?.94:(kind==4.?3.2:(kind==3.?1.56:(kind==2.?1.04:(.78+2.16*strength)))));
-    if(dye>5.5){
+    if(dye>5.5 && dye<6.5){
         // Mist lies wider and stays longer than foam.
         life*=1.3;
         VERTEX.xz*=1.22;
@@ -98,5 +99,7 @@ void fragment(){
         ALBEDO=mix(wake_dye(k,.12+.95*foam,night),vec3(1.,.99,.92),glint);
         opacity=max(opacity*1.12,min(1.,glint*2.2)*smoothstep(0.,.5,cover));
     }
+    // Pen strokes have an edge.
+    if(dye>6.5 || paper>.5 && dye<1.5)opacity=smoothstep(.20,.27,opacity*(.55+.45*strength))*(dye>6.5?.92:.66);
     ALPHA=opacity*strength*(1.-smoothstep(.23,1.,age))*smoothstep(.0,.054,age);
 }

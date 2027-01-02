@@ -165,6 +165,71 @@ func run():
         skip_to(239.)
         await sail(40.,true)
         await roll(165)
+    elif OS.get_environment("SEG")=="J":
+        # A late sea on film. STOP=stage index from 0, FOR=seconds filmed, BOSS=1 goes straight to the ruler and ends him.
+        var stop=int(OS.get_environment("STOP"))
+        port.coral.cleared=stop
+        port.coral.selected=stop
+        port.hull=16
+        port.tiers[16]=5
+        port.levels[16]=80
+        port.kits[16]=[4,7,10]
+        port.grade=[3,3,3,3,2,2,2,2]
+        g.home()
+        g.test=false
+        await roll(50)
+        if OS.get_environment("BOSS")=="":
+            # The pages before the sea, turned by hand.
+            await press("short",60)
+            for page in 4:
+                if g.mode=="play" or not g.ui.stage.busy():break
+                await tap(Vector2(360,520),110)
+        await cast_off()
+        for wait in 900:
+            if not g.primer.active:break
+            await process_frame
+        var long=float(OS.get_environment("FOR")) if OS.get_environment("FOR")!="" else 30.
+        if OS.get_environment("BOSS")=="":
+            skip_to(14.,2)
+            await sail(long*.5)
+            # The bottle is tipped: wait for the warning, then ride it out on film.
+            var guard=0
+            while not (g.r.has("tilt") and g.r.tilt.hit-g.r.time<3.2 and g.r.tilt.hit>g.r.time) and g.mode=="play" and guard<4000:
+                guard+=1
+                g.steer=helm()
+                g.fight(.05)
+                g.clock+=.05
+                g.player.hp=maxf(g.player.hp,g.player.max*.8)
+                g.r.fork=[]
+            await sail(long*.5)
+            g.finish(false)
+            g.home()
+            await roll(20)
+        else:
+            var guard=0
+            while not g.enemies.any(func(e):return e.boss and e.hp>0) and g.mode=="play" and guard<14000:
+                guard+=1
+                g.steer=helm()
+                g.fight(.05)
+                g.clock+=.05
+                g.player.hp=maxf(g.player.hp,g.player.max*.9)
+                g.r.fork=[]
+            print("PLAY ruler at ",g.r.time," after ",guard)
+            # His health falls in steps, so every part of the fight is seen.
+            for part in 4:
+                await sail(long*.25)
+                for e in g.enemies:
+                    if e.boss:e.hp=minf(e.hp,e.max*[.72,.46,.2,.01][part])
+            for wait in int(40./dt):
+                if g.mode=="result":break
+                g.steer=helm()
+                await frame()
+            await roll(100)
+            # The last stage of a story has pages to read; the others only the result.
+            if g.ui.buttons.any(func(b):return b[1]=="continue"):
+                await press("continue",120)
+                for page in 6:await tap(Vector2(360,520),120)
+            await roll(60)
     elif OS.get_environment("SEG")=="C":
         # The salvo button on ten hulls, one short fight each.
         port.coral.cleared=75
@@ -303,12 +368,15 @@ func helm():
         var reach=float(a[2])+3.2
         if d.length()<reach+2.:way+=d.normalized()*3.2*clampf((reach+2.-d.length())/3.,0.,1.)
     way+=Vector2(.12,-.16)
+    # A bottle that tips: the bow belongs to the coming crest.
+    if g.r.has("tilt") and g.r.tilt.hit>g.r.time and g.r.tilt.hit-g.r.time<1.9:return Vector2.from_angle(g.r.tilt.dir+PI)
     return way.normalized()
 
 func sail(seconds,till_end=false):
     var stick=g.steer
     for i in int(seconds/dt):
         if g.mode=="result":break
+        if OS.get_environment("SEG")=="J":g.player.hp=maxf(g.player.hp,g.player.max*.45)
         stick=stick.lerp(helm(),.14)
         g.steer=stick.limit_length(1.)
         g.ui.drag_id=77

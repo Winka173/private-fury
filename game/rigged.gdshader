@@ -14,6 +14,7 @@ uniform float fadeout;
 uniform float flash;
 uniform float frost;
 uniform float rage;
+uniform float ink; // 1: still a drawing on the chart (fury/chart.gd presses it flat as well)
 uniform float own; // how much of the colour is light of its own
 // The small ones of fury/foes.gd have no bones. x size of the beat, y where in it, z a lift of its own, w who:
 // 1 a ray, 2 an eel (the whole body runs in waves), 3 a shoal (every fish by itself), 4 a body with a tail.
@@ -110,6 +111,16 @@ void fragment(){
     light=max(light,own);
     // Where the sea closes round it
     col=mix(col,mix(vec3(.93,1.,1.),vec3(.05,.33,.42)*(.5+aura),smoothstep(.02,.24,world.y+.10*(rough.b-.5))),(1.-smoothstep(.05,.36,world.y))*.62);
+    if(ink>.001){
+        float lum=dot(COLOR.rgb,vec3(.35,.50,.15))*(.72+.5*lam);
+        float hatch=step(.55,fract((UV.x*1.7-UV.y)*9.))*smoothstep(.50,.30,lum);
+        float pen=clamp(max(max(hatch,smoothstep(.22,.14,lum)),smoothstep(.07,.20,fwidth(lum))),0.,1.);
+        // Coloured by hand: a thin wash of vermilion and ochre, full strength only in the eyes.
+        float wash=clamp((COLOR.r-COLOR.b)*1.25-.18,0.,1.)*.62;
+        if(stuff>2.5&&stuff<4.5)wash=.9;
+        vec3 sheet=mix(vec3(.93,.83,.62),COLOR.rgb,wash)*(.80+.22*lam);
+        col=mix(col,mix(sheet,vec3(.115,.170,.400),pen*.9),ink);
+    }
     vec3 dusk=col*vec3(.62,.66,.80)+vec3(.012,.022,.045)+aura*rim*.45;
     col=mix(col,mix(dusk,col*1.1,light),night);
     col+=vec3(.55,.75,.95)*bolt*(.25+.4*lam);

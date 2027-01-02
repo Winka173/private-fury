@@ -68,7 +68,7 @@ func run():
     var port=g.dock
     port.path=""
     var world=port.coral
-    var stops=range(g.Coral.STAGES) if "all" in OS.get_cmdline_user_args() else [0,1,2,3,4,5,6,7,8,9,14,24,34,44,54,64,74,86,90,93,100,103]
+    var stops=range(g.Coral.STAGES) if "all" in OS.get_cmdline_user_args() else [0,1,2,3,4,5,6,7,8,9,14,24,34,44,54,64,74,86,90,93,100,103,110,113]
     if not "all" in OS.get_cmdline_user_args():prove()
     world.cleared=0
     var offered={}

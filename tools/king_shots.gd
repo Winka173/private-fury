@@ -57,7 +57,7 @@ func run():
     g.dock.path=""
     g.dock.coral.cleared=g.Coral.STAGES
     var z=int(OS.get_environment("ZONE"))
-    g.dock.hull=[0,1,2,3,4,10,7,15,17,16,18,15,15,15][z]
+    g.dock.hull=[0,1,2,3,4,10,7,15,17,16,18,15,15,15,15,15][z]
     g.dock.tiers[g.dock.hull]=3
     if OS.get_environment("EVENTS")!="":
         await events(z)

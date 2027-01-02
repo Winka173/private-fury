@@ -358,7 +358,7 @@ func spawn(role,p,boss=false):
     if role==8:size=.8
     if boss:
         hp=(950+min(5500,r.limit*6))*(1.4 if r.hunt else 1.)
-        model=["admiral","beast0","beast1","beast2","beast3","admiral","beast4","beast5","beast7","beast6","beast8","beast9","admiral","beast10"][king_id()]
+        model=["admiral","beast0","beast1","beast2","beast3","admiral","beast4","beast5","beast7","beast6","beast8","beast9","admiral","beast10","beast11","beast12"][king_id()]
         if r.block>=10:model=player.model
         # A ruler stands far larger than anything else afloat. The ghost ship charges twice in a breath and stays at the size
         # that can still be dodged. The beasts grew from 1.08: kings.girth() moves their attacks out by the extra body.
@@ -1715,9 +1715,9 @@ const PATH_DESC=[
     ["Đánh thêm lần hai","Xóa đạn gần tàu","Đẩy xa và tăng lực"],["Thêm một tàu","Hồi máu mỗi loạt","Đạn xuyên mạnh"]]
 const RECIPES=["Dầu lửa","Lôi vũ","Phá băng","Mìn xoáy","Sóng băng","Bão lửa","Vòng sấm","Đội cứu nạn"]
 const CONDITIONS=[[13,2],[14,1],[4,0],[3,5],[6,4],[2,5],[1,5],[7,12]]
-const SIGNS=["Đánh chéo mạn","Đánh hơi máu","Xúc tu trồi lên","Băng vỡ","Vòng lửa","Màn sương","Nghịch lưu","Nuốt chửng","Mai đảo","Lưới gai","Đuôi sao","Nhật thực","Hàng pháo đều","Chiếc nhíp"]
+const SIGNS=["Đánh chéo mạn","Đánh hơi máu","Xúc tu trồi lên","Băng vỡ","Vòng lửa","Màn sương","Nghịch lưu","Nuốt chửng","Mai đảo","Lưới gai","Đuôi sao","Nhật thực","Hàng pháo đều","Chiếc nhíp","Bầy phác thảo","Thước và bút"]
 # Rulers that lie broad on the water and keep further off the land.
-const WIDE=["beast1","beast4","beast6","beast7","beast8","beast9","beast10"]
+const WIDE=["beast1","beast4","beast6","beast7","beast8","beast9","beast10","beast11","beast12"]
 const CHAPTERS=["Pháo đài ven bờ","Đàn cá mập","Giông sét","Băng trôi","Mưa dung nham","Sương ma","Xoáy ngầm","Vết nứt"]
 const CURSES=["Nước xiết","Bầy săn mồi","Sương ăn mòn","Lời nguyền máu","Tàn lửa","Băng đen"]
 const LINKS=["Tín hiệu cầu cứu","Hải đồ thất lạc","Mảnh ấn","Cờ tiền đồn","Đoàn di tản","Lời thề","Phiên chợ"]

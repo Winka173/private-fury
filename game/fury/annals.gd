@@ -279,7 +279,7 @@ func album_page(port):
         var box=Rect2(Vector2(L+(k%4)*CELL.x,window.position.y+PAD+int(k/4)*CELL.y-roll),CELL)
         in_window(box,album_cell.bind(port,list[k],box))
     close_window(y)
-    heading("Sổ sưu tầm","Chuyện của mười một vùng biển",y,"%d / %d"%[port.goals.opened(port),Lore.PAGES.size()])
+    heading("Sổ sưu tầm","Chuyện của mười hai vùng biển",y,"%d / %d"%[port.goals.opened(port),Lore.PAGES.size()])
     var w=(R-L)/Lore.SECTIONS.size()
     for i in Lore.SECTIONS.size():
         var box=Rect2(L+w*i,y+82,w,88)
@@ -374,8 +374,8 @@ func tale_fact(entry):
 # The water behind the picture.
 func tale_sea(entry):
     if entry[0]==4:return entry[2].get_slice("+",0).to_int()
-    if entry[0]==1:return {"foe_ram":1,"foe_big":2,"foe_guard":2,"foe_twin":4,"foe_ambush":5,"foe_mend":6,"foe_elite":7,"foe_owl":9,"foe_chime":9,"foe_paper":10,"foe_tin":10}.get(entry[1],0)
-    return entry[1].to_int()%11 if entry[0]==0 else 7
+    if entry[0]==1:return {"foe_ram":1,"foe_big":2,"foe_guard":2,"foe_twin":4,"foe_ambush":5,"foe_mend":6,"foe_elite":7,"foe_owl":9,"foe_chime":9,"foe_paper":10,"foe_tin":10,"foe_squid":11,"foe_kite":11}.get(entry[1],0)
+    return entry[1].to_int()%12 if entry[0]==0 else 7
 
 # --- the toast -------------------------------------------------------------------------
 # Shown over the result screen and the open port, never over a fight or a page.

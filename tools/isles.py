@@ -1,4 +1,4 @@
-"""Islands met in battle, six for each of the eleven seas.  python tools/isles.py [sea ...]
+"""Islands met in battle, six for each of the twelve seas.  python tools/isles.py [sea ...]
 Then  godot --headless --path game --script res://bake.gd -- isle
 Every island is a few circles (x, d, radius; d is away from the reader). tools/shore.py turns them into land, and
 game/art/shores.json hands the same circles to the fight, so hulls and surf meet the drawn shore. The first circle
@@ -15,6 +15,7 @@ W.ROUGH=.055;W.DEPTH=1.0
 W.SUN=np.array([-.62,1.,.60],"f");W.SUN/=np.linalg.norm(W.SUN)
 W.room=lambda x,d:9.
 import trinkets as T
+import papercraft as P_
 from coast import lighthouse,treasure,crate,windmill,skiff
 KINDS=('port','village','lagoon','arch','palma','palmb')
 C=['b45cff','5de0ff','ff5fc4']
@@ -191,6 +192,12 @@ def beacon(x,d):
         burn(y+2.72,.28,'ffe7a0');top=y+3.0
     elif z==10: # a match, burning from top to bottom for as long as anyone remembers
         T.match((x,y-.2,-d),(x+.14,y+3.1,-d),.15,True);[T.match((x+q,y-.2,-d+.25*abs(q)),(x+.08+q*.3,y+1.3,-d),.07) for q in(-.7,.6)];top=y+3.4;t=.14
+    elif z==11: # a quill left in its inkwell; the drop at the nib still shines
+        P_.inkpot(x,d,y-.1,.62);top=y+2.7;t=.0;lump(v(x+.1,y+.95,-d+.5),(.13,.17,.13),'9fd0ff',8)
+        for m in range(len(geo.colors)-1,-1,-1):
+            if tuple(geo.colors[m][:3])!=(0x9f,0xd0,0xff) and abs(int(geo.colors[m][2])-0xff)>24:break
+            geo.colors[m]=b'\x9f\xd0\xff'+bytes([GLOW])
+        glowing(x,d-.4,y+1.,1.6)
     elif z==8:part(lambda:dome(0,0,0,.92),x,d);top=y+2.2;glowing(x+.1,d-1.3,y+2.1,1.8)
     else: # abyss: a floating shard held by a ring of claws
         for a in np.arange(3)*tau/3+.5:rod(v(x+.55*cos(a),y-.1,-d+.55*sin(a)),v(x+.62*cos(a),y+1.3,-d+.62*sin(a)),.19,'4a3a86',5,.14,caps=False);rod(v(x+.62*cos(a),y+1.3,-d+.62*sin(a)),v(x+.18*cos(a),y+2.2,-d+.18*sin(a)),.14,'5a48a0',5,.02,caps=False)
@@ -572,10 +579,43 @@ def bottle(k):
         base([(0,0,1.75),(-1.7,.7,.85)],.35,seed=1);T.knight(.15,.25,G(.15,.25)-.06,1.12,.45);T.rook(-1.75,.75,G(-1.75,.75)-.05,.78);T.button_(1.25,-.95,G(1.25,-.95)-.03,.36,'8fc46a');foot(4,.28,S,1.);perch((.15,.25,4.1))
     else: # coins and matches under a paper palm
         base([(0,0,1.65),(1.8,.4,.9)],.38,seed=6);T.coins(-.45,.35,G(-.45,.35)-.05,7,.74);T.matches(1.85,.45,G(1.85,.45),.72);P([(.75,.75)],.95);T.die(.45,-.85,G(.45,-.85)-.06,.42,.5);glowing(1.85,.45,2.2,1.8);foot(4,.28,S,1.)
-SETS=[coral,jungle,storm,ice,fire,ghost,temple_sea,abyss,starfall,sky,bottle]
-DRESS=[4,18,9,6,10,11,17,19,9,17,7]
+def chart(k):
+    """Signs of a map that stood up: mountains with hatching, trees of two cards, a town out of a pop-up book."""
+    P_.rng=np.random.default_rng(1200+KINDS.index(k));T.rng=np.random.default_rng(1250+KINDS.index(k));S='7f93c0';L='ffd27a';Q=P_
+    pk=lambda ps:[Q.peak(x,d,G(x,d)-.08,s,h) for x,d,s,h in ps];tr=lambda ps,s=1.:[Q.treelet(x,d,G(x,d)-.02,s*r(.85,1.12)) for x,d in ps];cd=lambda x,d,w,h,s=1.,yaw=0.,*a,**kw:Q.card(x,d,G(x,d)-.02,w,h,s,yaw,*a,**kw)
+    if k=='port': # the town that was on the cover of the atlas
+        base([(0,0,3.5),(4.1,1.2,1.7),(-4.1,.9,1.8)],.5,seed=4,paths=[[(0,-3.2),(0,-.6),(-1.9,-.2)],[(0,-.6),(3.6,.7)]],track='ecd9ac')
+        cd(0,1.5,2.3,1.5,1.,0.,Q.PAPER,Q.RED,deep=1.1);cd(-1.25,1.6,.9,2.1,1.,.1,Q.CREAM,Q.BLUE,'tower',.9);cd(1.3,1.65,.9,1.8,1.,-.1,Q.CREAM,Q.BLUE,'tower',.9);beacon(4.3,1.5)
+        cd(-2.3,-.1,1.25,.95,1.,.25,Q.PAPER,Q.BLUE);cd(2.1,-.4,1.2,.9,1.,-.2,Q.PAPER,'d99a3c');cd(-4.3,.8,1.15,.9,1.,.35,Q.CREAM,Q.RED);cd(3.4,.2,.9,.8,.9,-.35,Q.PAPER,'7ba06a')
+        tr([(-3.2,1.9),(2.7,2.1),(-5.1,1.4),(-3.3,-1.3),(4.9,.6)]);Q.scroll(1.5,-1.9,G(1.5,-1.9)-.02,.42,.3);Q.rose(-.9,-1.6,G(-.9,-1.6)+.0,.62)
+        pier('boats',L);lampost(-.8,-2.5,1.1,L);lampost(1.,-2.7,1.1,L);who('captain',[(-2.,-.9),(0,-1.),(0,-2.9)],dress=4);who('woman',[(1.9,-1.2),(.2,-1.1)],dress=3);who('lookout',[(3.5,1.1)],'spy',6,face=.6);foot(6,.30,S,1.)
+    elif k=='village': # a church with two steeples and the mapmaker's hills behind it
+        base([(0,0,3.5),(3.4,-.9,1.5),(-3.4,-.8,1.6)],.48,seed=2,paths=[[(0,-3.2),(0,-1.2)],[(-3.,-.9),(3.,-1.)]],track='ecd9ac')
+        pk([(-1.3,2.2,.92,2.5),(.5,2.5,1.05,2.9),(2.,2.0,.78,2.2)]);cd(0,.35,1.5,1.15,1.,0.,Q.PAPER,Q.RED,deep=1.3);Q.spirelet(-.95,.45,G(-.95,.45)-.05,.78);Q.spirelet(.95,.45,G(.95,.45)-.05,.78)
+        cd(-2.5,-.2,1.1,.85,1.,.3,Q.CREAM,'d99a3c');cd(2.45,-.2,1.1,.85,1.,-.3,Q.CREAM,Q.BLUE);cd(-3.9,-1.1,.95,.8,.9,.45,Q.PAPER,Q.RED);cd(3.8,-1.1,.95,.8,.9,-.45,Q.PAPER,'7ba06a')
+        garland((-2.5,G(-2.5,-.2)+1.35,.25),(2.45,G(2.45,-.2)+1.35,.25),10,.16);tr([(-3.1,1.1),(3.2,.9),(-4.7,-.4),(4.5,-.6),(-1.4,-1.8)]);pier('deck',L);lampost(-.8,-2.4,1.1,L);lampost(.9,-2.4,1.1,L)
+        who('woman',[(-1.9,-1.2),(0,-1.7),(0,-2.8)],dress=3);who('hand',[(1.9,-1.2),(0,-1.7)],dress=4);who('captain',[(-.9,-1.4)],'cheer',16,face=1.3);foot(5,.30,S,1.)
+    elif k=='lagoon': # somebody knocked an inkwell over, and the lake is still wet
+        base([(0,0,3.35)],.34,seed=5,wob=.10);skerry(-.2,5.3,.9,.2);y=G(0,0)
+        with at(-1.55,1.35,y+.95,.55):
+            with geo.at((0,0,0),0,1.):
+                for a,b,q,p,c in((-1.05,-.1,1.02,1.02,'2b4488'),(-.1,.55,1.02,.64,'3a5cb0'),(.55,.72,.74,.74,'f2c054'),(.72,.90,.74,.66,'b9822e')):rod((a,-.05,0),(b,-.05,0),q,shade(c,.04),8,p)
+                rod((.88,-.05,0),(.92,-.05,0),.52,'141b3c',8)
+        pool(.55,-.15,1.75,y+.05,'2f4a9a','9fb6e8');also(0,0,3.2)
+        tr([(-2.5,-1.1),(2.5,.9),(2.1,1.8),(-.1,2.5)]);cd(2.35,-1.1,1.0,.8,.92,-.5,Q.PAPER,Q.RED);Q.scroll(-1.,-2.1,G(-1.,-2.1)-.02,.5,-.3);Q.feather((1.2,y+.10,-1.9),(2.6,y+1.9,-3.1),.8)
+        pier('bar');who('woman',[(-1.9,-1.4),(-.9,-2.3)],dress=3);who('hand',[(2.3,-.2)],'idle',7,face=2.2);foot(5,.28,S,.9);perch((0,-4.6,.9))
+    elif k=='arch': # dividers that were never picked up again
+        base([(0,0,1.9),(2.7,.6,1.2)],.4,seed=3);Q.divider(.9,.3,G(.3,.3)-.25,1.,.16,1.75,4.4);pk([(-.55,.75,.55,1.9)]);tr([(2.9,.9),(2.6,-.2),(-.9,-.6)],.9);Q.scroll(.7,-1.,G(.7,-1.)-.02,.5,.25,Q.BLUE);foot(5,.30,S,1.);perch((.9,.3,5.2))
+    elif k=='palma': # the sign for mountains
+        base([(0,0,1.75),(-1.7,.7,.85)],.35,seed=1);pk([(.15,.35,1.0,3.1),(-.85,.55,.66,2.2),(1.0,.5,.56,1.9),(-1.9,.8,.5,1.7)]);tr([(-.6,-.9),(.7,-.9),(1.2,-.4)],.85);foot(4,.28,S,1.);perch((.15,.35,3.2))
+    else: # the sign for woods, and where the treasure is
+        base([(0,0,1.65),(1.8,.4,.9)],.38,seed=6);tr([(-.9,.5),(-.25,.9),(.5,.75),(-.95,-.3),(1.9,.7)],1.1);Q.needle(1.75,.1,G(1.75,.1)-.02,.66,.5);y=G(.2,-.65)+.03
+        for s in(-1,1):Q.stroke(v(.2-.42,y,.65-.42*s),v(.2+.42,y,.65+.42*s),.20,Q.RED,Y)
+        glowing(1.75,.1,1.4,1.2);foot(4,.28,S,1.)
+SETS=[coral,jungle,storm,ice,fire,ghost,temple_sea,abyss,starfall,sky,bottle,chart]
+DRESS=[4,18,9,6,10,11,17,19,9,17,7,4]
 # Dim seas are lifted: in battle an island must still read against dark water.
-LIFT=[1.,1.06,1.22,1.,1.45,1.3,1.,1.2,1.15,1.,1.16]
+LIFT=[1.,1.06,1.22,1.,1.45,1.3,1.,1.2,1.15,1.,1.16,1.06]
 def refine(tri,col,most=1.15):
     """Corner light needs corners: cut every long edge of the ground."""
     for _ in range(6):
@@ -621,9 +661,14 @@ def reef10():
     """What lies in the shallows of the bottle: a bead, a button and a lump of sand."""
     W.sea=10;W.rng=np.random.default_rng(29);T.rng=np.random.default_rng(31);chunks.clear();rock(-.1,.2,.40,'d2a96a');T.button_(.42,-.18,.06,.34,'e2604a');T.marble(-.42,-.25,-.02,.26);take()
     tri=np.concatenate([c[0] for c in chunks]).astype('f');col=np.concatenate([c[1] for c in chunks]);chunks.clear();col=col.copy();col[...,3]=0;write('craft_reef10',tri,col)
+def reef11():
+    """Small rocks a mapmaker dots along a coast: ink stone, bare paper on the tips."""
+    W.sea=11;W.rng=np.random.default_rng(37);chunks.clear()
+    for x,d,s,h in((-.22,.1,.42,.62),(.40,-.16,.30,.46),(.05,-.42,.24,.36)):P_.peak(x,d,-.06,s,h/s,.05,('93a5cc','7f93c0','5a6fa6'),True,5)
+    take();tri=np.concatenate([c[0] for c in chunks]).astype('f');col=np.concatenate([c[1] for c in chunks]);chunks.clear();col=col.copy();col[...,3]=0;write('craft_reef11',tri,col)
 if __name__=='__main__':
     if not sys.argv[1:]:afloat()
-    if sys.argv[1:]==['reef']:reef();reef9();reef10();sys.exit()
+    if sys.argv[1:]==['reef']:reef();reef9();reef10();reef11();sys.exit()
     path=ART/'shores.json';book=json.loads(path.read_text()) if path.exists() else {}
     for q in sys.argv[1:] or range(len(SETS)):book.update(make(int(q)))
     path.write_text(json.dumps(dict(sorted(book.items())),separators=(',',':')))

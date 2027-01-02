@@ -10,11 +10,16 @@ const ENDINGS=[
     {"stop":109,"gift":[3,7],"cards":[
         ["story15","Ông lão ghé sát mặt kính","Ông giữ những vùng biển không còn ai nhớ","để chúng khỏi cạn",.10,.80],
         ["story16","Nút chai bật ra","Ông nghiêng chai thật chậm","và trả biển về chỗ rộng hơn",.05,.85],
-        ["story17","Nước tràn lên tấm hải đồ cũ","Mực bắt đầu gợn sóng","Lão Bạch chỉ vào chỗ còn để trắng",.05,.80]]}]
+        ["story17","Nước tràn lên tấm hải đồ cũ","Mực bắt đầu gợn sóng","Lão Bạch chỉ vào chỗ còn để trắng",.05,.80]]},
+    {"stop":119,"gift":[2,6],"cards":[
+        ["story19","Người vẽ buông thước xuống","Nó vẽ mọi bờ biển trên đời","mà chưa từng ra khơi lần nào",.10,.80],
+        ["story20","Cây bút đổi chủ","Từ nay tàu chạy tới đâu","bờ biển hiện ra tới đó",.05,.85]]}]
 # Told before the first stage of a sea is sailed for the first time.
 const PRELUDES={10:[
     ["story14","Đêm đó có ai nhấc biển lên","Gọn trong một bàn tay","như nhấc một miếng thạch",.10,.75],
-    ["story13","Và đóng nút lại","Giờ cả vùng biển nằm trên kệ","Ngoài kính có người đang ngắm ta",.05,.80]]}
+    ["story13","Và đóng nút lại","Giờ cả vùng biển nằm trên kệ","Ngoài kính có người đang ngắm ta",.05,.80]],
+    11:[
+    ["story18","Trước mũi tàu có ai đang vẽ","Nét mực còn ướt đã hóa thành đảo","Ta vẫn chưa thấy bàn tay cầm bút",.10,.80]]}
 # What the page of a sea shows, where it is not story<number>.
-const SEA_PAGE={10:"story13"}
+const SEA_PAGE={10:"story13",11:"story18"}
 static func sea_page(n):return SEA_PAGE.get(n,"story%d"%n)

@@ -159,7 +159,7 @@ def p7():   # a cork on its stem, wired down with gold, a glass bead where the e
     stuff(GLOW);lump(o+d*.75,(.085,.085,.085),'9ff0e0',7)
 for i in range(1,8):globals()['p%d'%i]();geo.points[:]=[p*1.2 for p in geo.points];save('prow_%d'%i)
 stuff(WOOD);rod((0,0,0),(0,2,0),.036,'6b4426',5,.026,caps=False);stuff(BRASS);lathe([(0,.0),(.045,.062),(.10,.0)],'f0b43c',5,(0,1.99,0),Y);save('flagstaff')
-# ---- shelf pictures drawn flat: the six wakes, and the two plain ones. The rest are photographed by trim_shots.gd, ICONS=1.
+# ---- shelf pictures drawn flat: the seven wakes, and the two plain ones. The rest are photographed by trim_shots.gd, ICONS=1.
 def wash(i,low,top):
     Q=768;im=Image.new('RGBA',(Q,Q),(0,0,0,0));d=ImageDraw.Draw(im);h=lambda c:tuple(int(c[k:k+2],16) for k in(0,2,4));dice=np.random.default_rng(3)
     path=[(230+340*t+40*sin(t*3.1),640-540*t) for t in np.linspace(0,1,34)]
@@ -170,12 +170,15 @@ def wash(i,low,top):
     for j,(x,y) in enumerate(path[4:28:3]):w=15+9*dice.random();d.ellipse([x-w,y-w,x+w,y+w],fill=h(top)+(255,))
     if i in(3,4):
         for x,y,r in((150,300,74),(585,520,86),(330,120,56),(420,420,50)):d.polygon([(x+(r if k%2==0 else r*.24)*cos(k*pi/4),y+(r if k%2==0 else r*.24)*sin(k*pi/4)) for k in range(8)],fill=h('fffbe0')+(255,))
+    if i==6:   # a pen line down the middle, small drawn waves beside it
+        d.line(path,fill=h('f4e6c0')+(255,),width=20)
+        for x,y in((470,470),(610,330),(250,330),(380,170)):d.line([(x+q,y+20*cos(q/16)) for q in range(-56,57,8)],fill=h(low)+(255,),width=17)
     if i==5:
         from PIL import ImageFilter
         im=im.filter(ImageFilter.GaussianBlur(20))
     im.resize((160,160),Image.LANCZOS).save(ART/('paint/wake_%d.png'%i),optimize=True)
 if ONE<0:
-    for i,(l,t) in enumerate((('7cc4d6','f2ffff'),('a81420','ff8d78'),('128a5c','a9ffd0'),('d07c10','ffe27a'),('5330c4','d3b6ff'),('9fc4c6','f4fffb'))):wash(i,l,t)
+    for i,(l,t) in enumerate((('7cc4d6','f2ffff'),('a81420','ff8d78'),('128a5c','a9ffd0'),('d07c10','ffe27a'),('5330c4','d3b6ff'),('9fc4c6','f4fffb'),('16204e','5f7ede'))):wash(i,l,t)
     Q=640;im=Image.new('RGBA',(Q,Q),(0,0,0,0));d=ImageDraw.Draw(im);d.line([(120,600),(120,60)],fill='#6b4426',width=34);d.ellipse([88,22,152,86],fill='#e0a540')
     up=[(130+430*t,130+34*sin(t*6)) for t in np.linspace(0,1,20)];dn=[(x,y+120-40*(x-130)/430) for x,y in up];d.polygon(up+[(500,up[-1][1]+44)]+dn[::-1],fill='#e9dcc0');d.line(up,fill='#2f7f86',width=16);d.line(dn,fill='#2f7f86',width=16)
     im.resize((160,160),Image.LANCZOS).save(ART/'paint/flag_0.png',optimize=True)

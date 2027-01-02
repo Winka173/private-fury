@@ -1,6 +1,6 @@
-// The bought colours of a wake. 1 crimson, 2 jade, 3 gold dust, 4 star dust, 5 ghost mist.
-const vec3 WAKE_LOW[6]={vec3(1.),vec3(.60,.03,.07),vec3(.02,.55,.34),vec3(.80,.44,.03),vec3(.27,.13,.74),vec3(.55,.74,.76)};
-const vec3 WAKE_TOP[6]={vec3(1.),vec3(1.,.50,.42),vec3(.66,1.,.80),vec3(1.,.91,.50),vec3(.84,.72,1.),vec3(.95,1.,.98)};
+// The bought colours of a wake. 1 crimson, 2 jade, 3 gold dust, 4 star dust, 5 ghost mist, 6 ink.
+const vec3 WAKE_LOW[7]={vec3(1.),vec3(.60,.03,.07),vec3(.02,.55,.34),vec3(.80,.44,.03),vec3(.27,.13,.74),vec3(.55,.74,.76),vec3(.06,.09,.28)};
+const vec3 WAKE_TOP[7]={vec3(1.),vec3(1.,.50,.42),vec3(.66,1.,.80),vec3(1.,.91,.50),vec3(.84,.72,1.),vec3(.95,1.,.98),vec3(.30,.42,.86)};
 vec3 wake_dye(int k,float thick,float dark){
     return mix(WAKE_LOW[k],WAKE_TOP[k],clamp(thick,0.,1.))*mix(1.,.80,dark);
 }

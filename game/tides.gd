@@ -291,7 +291,7 @@ func update(g,dt,home):
     var sun=sin(TAU*cycle)
     night=1.-smoothstep(-.52,.1,sun)
     # Dark seas keep some day: a fight must stay readable on a phone in daylight.
-    if not home:night*=[.9,.9,.78,.9,.42,.66,.9,.7,.62,.5,.45][clampi(r.get("zone",0),0,10)]
+    if not home:night*=[.9,.9,.78,.9,.42,.66,.9,.7,.62,.5,.45,.55][clampi(r.get("zone",0),0,11)]
     amber=1.-smoothstep(.0,.48,abs(sun))
     if not home and int(r.get("zone",0))==8:
         # It is always night in the Starfall Sea, only darker or lighter.

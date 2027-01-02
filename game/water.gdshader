@@ -34,6 +34,9 @@ uniform int region=-1;
 // The Sky Sea only: how far the light is eaten.
 uniform float darkness=0.;
 uniform vec2 air;
+// The Living Chart only: the ornaments of the mapmaker, and how far the paper has turned to water (x, y, radius).
+uniform sampler2D doodle:filter_linear_mipmap,repeat_disable;
+uniform vec3 thaw=vec3(0.);
 float pulse(vec4 wave,vec2 p){
     if(wave.w<=0.)return 0.;
     float x=length(p-wave.xy)-wave.z;
@@ -54,6 +57,7 @@ vec3 whirl(vec3 col,vec4 cell,vec2 p,vec2 chop){
     float foam=smoothstep(.65,1.,n.r*.46+n.g*.32+.46*streak+.31*(1.-d));
     vec3 light=cell.w<0.?vec3(.95,.56,1.):vec3(.73,1.,1.);
     vec3 bed=cell.w<0.?vec3(.24,.04,.38):vec3(.01,.23,.29);
+    if(region==11){light=vec3(.95,.84,.62);bed=vec3(.075,.110,.280);}
     vec3 surf=mix(bed,col,.21+.36*d+.14*streak);
     return mix(col,mix(surf,light,foam*.64+.11*n.r),depth);
 }
@@ -89,13 +93,95 @@ vec3 puffs(vec2 p){
     }
     return vec3(sum,lean/max(sum,.001));
 }
+float hash1(vec2 c){return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453);}
+// A sheet of old paper with everything a mapmaker puts on it. d: how far the land is.
+vec3 sheet(vec2 p,float d,vec4 n,float t){
+    vec3 ink=vec3(.115,.170,.400);
+    float fib=texture(grain,p*.31).g;
+    float big=texture(grain,p*.017+.37).a;
+    vec3 col=mix(vec3(.735,.585,.355),vec3(.905,.775,.535),smoothstep(.15,.80,big*.75+.25*fib))*(.92+.14*fib);
+    // Creases of a sheet that was folded too often: one side catches the light.
+    vec2 f=(fract(p/29.+vec2(.31,.17))-.5)*29.;
+    vec2 e=exp(-abs(f)*1.7)*sign(f);
+    col*=1.+.13*(e.x+e.y)-.10*(exp(-abs(f.x)*9.)+exp(-abs(f.y)*9.));
+    // A wash of blue-green along every coast, thin where the brush was dry.
+    float wash=exp(-max(d,0.)*.40)*(.62+.55*n.g);
+    col=mix(col,vec3(.335,.610,.610),clamp(wash,0.,1.)*.70);
+    float line=0.;
+    // Coast lines, each fainter than the one before.
+    float px=max(fwidth(d),.012);
+    for(int i=0;i<4;i++){
+        float at=.22+.52*float(i)+.10*float(i*i);
+        line=max(line,(1.-smoothstep(.030,.030+px*1.6,abs(d-at)))*(.85-.19*float(i))*smoothstep(.20,.36,n.a+.10*float(3-i)));
+    }
+    // Roses of the winds, far apart, and the straight courses that leave them.
+    const float REACH=58.;
+    vec2 home=(floor(p/REACH+.5))*REACH;
+    vec2 q=p-home;
+    float r=length(q);
+    float bearing=atan(q.y,q.x)/6.28318*16.;
+    float off=abs(bearing-round(bearing))*6.28318/16.*r;
+    float main=step(mod(abs(round(bearing)),4.),.5);
+    float course=(1.-smoothstep(.018,.018+fwidth(off)*1.3,off))*smoothstep(4.1,4.6,r);
+    col=mix(col,main>.5?vec3(.62,.16,.10):vec3(.20,.40,.34),course*.46*(1.-smoothstep(1.,6.,wash*6.)));
+    if(r<4.05){
+        vec2 uv=q/8.1+.5;
+        line=max(line,smoothstep(.34,.62,texture(doodle,vec2(uv.x,1.+uv.y)*.5).r)*.86);
+    }
+    // Monsters and winds: they are drawn while you come nearer, from one side to the other.
+    vec2 grid=floor(p/19.);
+    float h=hash1(grid);
+    vec2 mid=(grid+.5)*19.+vec2(h-.5,hash1(grid+7.)-.5)*8.;
+    vec2 u=(p-mid)/7.4;
+    if(h>.34 && abs(u.x)<.5 && abs(u.y)<.5 && length(mid-home)>9.){
+        float come=clamp((17.5-length(mid-focus))/7.,0.,1.);
+        if(h>.67)u.x=-u.x;
+        int kind=int(h*41.)%3;
+        vec2 cell=kind==0?vec2(0.):(kind==1?vec2(1.,0.):vec2(1.));
+        float drawn=texture(doodle,(u+.5+cell)*.5).r;
+        float pen=u.x+.5+.10*sin(u.y*31.);
+        line=max(line,smoothstep(.34,.60,drawn)*.74*smoothstep(0.,.06,come*1.25-pen)*smoothstep(-.2,1.2,d));
+    }
+    // Little waves, put down one stroke at a time, gone again when the ink is dry.
+    for(int k=0;k<2;k++){
+        vec2 s=p*vec2(.40,.64)*(k==0?1.:.71)+float(k)*vec2(5.3,2.9);
+        s.x+=.5*mod(floor(s.y),2.);
+        vec2 c=floor(s);
+        float seed=hash1(c+float(k)*19.);
+        float beat=t*.105+seed*9.;
+        float life=fract(beat);
+        float go=hash1(c+floor(beat)*3.1+float(k)*5.);
+        vec2 w=fract(s)-.5-vec2(go-.5,fract(go*7.)-.5)*.34;
+        float y=w.y-.085*cos(w.x*(k==0?18.:11.));
+        float thick=.030*(1.-.55*smoothstep(.0,.34,abs(w.x)));
+        float stroke=(1.-smoothstep(thick,thick+fwidth(w.y)*1.4,abs(y)))*step(abs(w.x),.32);
+        line=max(line,stroke*step(.46,go)*smoothstep(0.,.05,life*3.4-.25-(w.x+.32))*(1.-smoothstep(.62,.95,life))*smoothstep(1.9,3.1,d)*.72);
+    }
+    // Drops that fell off the pen
+    vec2 spot=p*.37;
+    float drop=hash1(floor(spot)+3.);
+    float near_=length(fract(spot)-.5-.3*vec2(sin(drop*61.),cos(drop*97.)));
+    line=max(line,step(.90,drop)*(1.-smoothstep(.045*fract(drop*91.)+.02,.045*fract(drop*91.)+.035,near_))*.75);
+    col=mix(col,ink,clamp(line,0.,1.)*.86);
+    // Here and there a candle stood too close.
+    vec2 plot=floor(p/47.);
+    float luck=hash1(plot+41.);
+    vec2 hole=(plot+.5)*47.+(vec2(luck,fract(luck*17.))-.5)*24.;
+    float burn=length(p-hole)-1.1-2.0*fract(luck*5.)+1.5*(texture(grain,p*.13).g-.5)+.7*(fib-.5);
+    if(luck>.42){
+        col*=mix(vec3(1.),vec3(.52,.32,.18),1.-smoothstep(.0,1.5,burn));
+        col=mix(col,vec3(.040,.026,.030),1.-smoothstep(-.12,.02,burn));
+        col+=vec3(1.,.36,.06)*(1.-smoothstep(.0,.09,abs(burn+.02)))*(.45+.55*sin(t*2.1+p.x*3.+p.y*2.));
+    }
+    return col;
+}
 void vertex(){
     pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
 }
-// Water of the harbour, then one body, shoal and foam colour for each of the eleven seas.
-const vec3 DEEP[12]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.100,.200,.360),vec3(.110,.390,.560),vec3(.060,.125,.200),vec3(.100,.245,.255),vec3(.025,.260,.520),vec3(.140,.070,.330),vec3(.016,.075,.165),vec3(.085,.215,.500),vec3(.020,.315,.345)};
-const vec3 SHOAL[12]={vec3(.25,.84,.78),vec3(.28,.88,.80),vec3(.31,.76,.60),vec3(.23,.48,.63),vec3(.60,.92,.96),vec3(.30,.38,.40),vec3(.29,.52,.44),vec3(.17,.84,.90),vec3(.37,.20,.68),vec3(.05,.66,.68),vec3(.62,.52,.74),vec3(.44,.88,.68)};
-const vec3 FOAM[12]={vec3(1.),vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.84,.66),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.68,1.,.95),vec3(1.,.95,.90),vec3(.94,1.,.96)};
+// Water of the harbour, then one body, shoal and foam colour for each of the twelve seas.
+const vec3 DEEP[13]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.100,.200,.360),vec3(.110,.390,.560),vec3(.060,.125,.200),vec3(.100,.245,.255),vec3(.025,.260,.520),vec3(.140,.070,.330),vec3(.016,.075,.165),vec3(.085,.215,.500),vec3(.020,.315,.345),vec3(.030,.330,.560)};
+const vec3 SHOAL[13]={vec3(.25,.84,.78),vec3(.28,.88,.80),vec3(.31,.76,.60),vec3(.23,.48,.63),vec3(.60,.92,.96),vec3(.30,.38,.40),vec3(.29,.52,.44),vec3(.17,.84,.90),vec3(.37,.20,.68),vec3(.05,.66,.68),vec3(.62,.52,.74),vec3(.44,.88,.68),vec3(.34,.86,.80)};
+const vec3 FOAM[13]={vec3(1.),vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.84,.66),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.68,1.,.95),vec3(1.,.95,.90),vec3(.94,1.,.96),vec3(1.)};
 void fragment(){
     float t=clock;
     vec4 n=texture(grain,pos*.083+vec2(t*.013,-t*.017));
@@ -271,6 +357,21 @@ void fragment(){
         float life=fract(t*.23+seed*7.);
         float ring=abs(length(fract(cell)-.5-.3*vec2(sin(seed*61.),cos(seed*97.)))-.10*life);
         col+=vec3(.75,1.,.92)*step(.84,seed)*smoothstep(.028,.0,ring)*(1.-life)*.6*open_water;
+    }
+    if(region==11){
+        vec3 paper=sheet(pos+wave*.05,d,n,t);
+        // By candle at night, and the long light of evening: paper stays readable.
+        paper*=mix(vec3(1.),vec3(1.08,.86,.70),amber*.8);
+        paper*=mix(vec3(1.),vec3(.50,.47,.60),night);
+        paper=mix(paper,paper*vec3(.74,.74,.82),storm);
+        paper*=1.-.10*open_water*smoothstep(.15,.75,drift(pos*.105-air*t*.05+7.));
+        paper*=1.+.035*long_wave*open_water;
+        // When the pen is given away the sheet turns to water, from the middle outwards. Its edge runs like wet ink.
+        float soaked=thaw.z>.01?length(pos-thaw.xy)-thaw.z+2.6*(n.g-.5)+1.4*(k.a-.5):9.;
+        float dry=smoothstep(-.25,.25,soaked);
+        col=mix(col,paper,dry);
+        col=mix(col,vec3(.115,.170,.400),(1.-smoothstep(.0,.55,abs(soaked)))*.85*step(.01,thaw.z));
+        rim*=mix(1.,.0,dry);
     }
     col+=vec3(.68,.9,1.)*rim*(.38+n.b*.5+net*.4);
     // Lightning catches crests and foam, never the net of light on the sea bed.

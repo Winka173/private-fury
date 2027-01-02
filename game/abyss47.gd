@@ -143,7 +143,7 @@ func prowl(g,boat,body,t,phase,target,dt,light):
     var now=body.now
     if dt>0 and g.clock>=body.get("foam",0.) and now.submerge<.6:
         body.foam=g.clock+.18
-        var width=5.4 if body.beast in ["seagod","kraken","turtle","eater","scorpion","collector"] else 3.6
+        var width=5.4 if body.beast in ["seagod","kraken","turtle","eater","scorpion","collector","drafter"] else 3.6
         if not spec.has("fly"):g.surface.stamp(boat.p,Vector2.from_angle(target),width*boat.size,width*boat.size,6.,.36)
         if now.attack>.55:
             for i in [0,7]:
@@ -163,7 +163,7 @@ func sink(g,foe):
     body.start=g.clock
     body.origin=body.node.position
     # The Star Eater takes its time: it is pulled apart by the light, not by the sea.
-    body.span=(5.2 if body.get("beast","") in ["eater","collector"] else 3.9) if foe.boss else 2.15
+    body.span=(5.2 if body.get("beast","") in ["eater","collector","drafter"] else 3.9) if foe.boss else 2.15
     lost.append(body)
 
 # A separate submerged strike emerges beside the point of impact, swings
@@ -226,9 +226,19 @@ func update(g):
                 # He lets go and takes his hands home, slowly.
                 var up=pow(smoothstep(.30,1.,a),1.6)
                 body.node.position=body.origin+Vector3(0.,17.*up,-15.*up)*body.node.scale.x
+            elif body.beast=="drafter":
+                # It kneels, and goes into the wet paper to the brim of its hat.
+                body.node.position=body.origin+Vector3.DOWN*(7.5*pow(smoothstep(.42,1.,a),1.5))*body.node.scale.x
+            elif body.beast=="margin":
+                # It lies down in its margin and is a drawing again. Then the ink runs.
+                body.home=body.get("home",body.node.scale)
+                var flat=smoothstep(.16,.44,a)
+                body.node.position=body.origin+Vector3.DOWN*(.55*smoothstep(.80,1.,a))*body.home.x+Vector3.UP*.05
+                body.node.scale=Vector3(body.home.x,body.home.x*lerpf(1.,.045,flat),body.home.z)
+                for mat in body.coats:mat.set_shader_parameter("ink",flat)
             elif body.beast=="phoenix":body.node.position=body.origin+Vector3.DOWN*(6.2*pow(smoothstep(.10,1.,a),1.5))*body.node.scale.x
             else:body.node.position=body.origin+Vector3.DOWN*(4.4*smoothstep(.34,1.,a))*body.node.scale.x
-        body.node.rotation=Vector3(.34*a,body.yaw+.84*a,-.42*a) if body.get("beast","")!="collector" else Vector3(0.,body.yaw,0.)
+        body.node.rotation=Vector3(.34*a,body.yaw+.84*a,-.42*a) if body.get("beast","") not in ["collector","margin","drafter"] else Vector3(0.,body.yaw,0.)
         if body.has("foe"):Foes.founder(body,a)
         pose(g,body,body.age+elapsed,-3.,body.stage,0.,a)
         if g.clock>=body.get("foam",0.):

@@ -1,5 +1,5 @@
 extends RefCounted
-# The fourteen kings of the sea. One question at a time: every attack draws its shape on
+# The sixteen kings of the sea. One question at a time: every attack draws its shape on
 # the water first, strikes once, and the big ones leave the king open for a moment.
 # Station 0 is the stern or tail, 1 the middle, 2 the bow or head. A wrecked station
 # takes its attacks out of the script. Losing a station, or a third of the hull, also
@@ -21,7 +21,10 @@ const SCRIPT_OF=[
     [[["claws",2],["hunt",1],["tide",0]],[["swallow",2],["pyre",0],["claws",2],["deep",1]],[["landslide",-1],["gaze",1],["claws",2],["parade",0],["swallow",2]],[["ten",-1],["gaze",1],["parade",0],["swallow",2]]],
     # The two of the Sea in a Bottle: bottle.gd. The Collector has a fourth act.
     [[["rows",1],["charge",2],["threads",0]],[["rows",1],["pirouette",0],["charge",2],["threads",0]],[["squadron",-1],["threads",0],["double_charge",2],["rows",1],["pirouette",0]]],
-    [[["pinch",2],["press",1],["scorch",0]],[["clutter",0],["pinch",2],["pins",1],["scorch",0],["press",1]],[["shake",-1],["sweep",1],["pins",0],["scorch",2],["clutter",0],["pinch",1]],[["clap",-1],["shake",0],["clutter",1],["sweep",2],["pins",0]]]]
+    [[["pinch",2],["press",1],["scorch",0]],[["clutter",0],["pinch",2],["pins",1],["scorch",0],["press",1]],[["shake",-1],["sweep",1],["pins",0],["scorch",2],["clutter",0],["pinch",1]],[["clap",-1],["shake",0],["clutter",1],["sweep",2],["pins",0]]],
+    # The two of the Living Chart: chart.gd. The Chartmaker has a fourth act.
+    [[["sketches",1],["charge",2],["spouts",0]],[["spouts",0],["fold",1],["charge",2],["loops",0]],[["fold",-1],["sketches",1],["double_charge",2],["loops",0],["spouts",1]]],
+    [[["measure",1],["stab",2],["compass",0]],[["redraw",1],["hem",0],["rubout",2],["stab",1],["measure",0]],[["stamp",-1],["compass",0],["redraw",1],["rubout",2],["hem",0],["measure",1]],[["stamp",-1],["stab",0],["redraw",1],["measure",2],["rubout",0]]]]
 # Said once per voyage, the first time the shape appears. Everything else is drawn.
 const HINT={"broadside":"Ra khỏi rẻ quạt","charge":"Né sang bên","breach":"Đừng đứng yên","grasp":"Thoát qua khe hở","whirl":"Lái ra xa miệng xoáy",
     "ice_charge":"Dụ nó đâm vào băng","fire_ring":"Lọt qua khe lửa","vanish":"Chạm đèn để lộ mặt nó","tidal":"Lái vào khe sóng","twin_tides":"Lái vào khe sóng","devour":"Thoát khỏi miệng vực",
@@ -31,16 +34,20 @@ const HINT={"broadside":"Ra khỏi rẻ quạt","charge":"Né sang bên","breach
     "claws":"Đứng giữa các vệt vuốt","hunt":"Tránh đường bóng ma chạy","tide":"Lái vào khe sóng","pyre":"Giữ giữa hai vệt lửa","deep":"Luồn giữa các vòng","swallow":"Lái ra xa cái miệng","gaze":"Chạy theo chiều quét",
     "parade":"Các vị vua cũ đi qua  ·  Né từng bóng","ten":"Mười mảnh sao rơi  ·  Đừng đứng yên","landslide":"Thoát qua khe hở",
     "rows":"Đứng giữa hai hàng đạn","threads":"Đứng giữa các sợi chỉ","pirouette":"Lọt qua khe hở","squadron":"Luồn giữa các tàu tí hon",
-    "pinch":"Đừng đứng yên","press":"Rời khỏi bóng bàn tay","scorch":"Chạy khỏi đốm nắng","clutter":"Tránh đồ rơi xuống","pins":"Thoát qua khe hở","shake":"Quay mũi vào từng con sóng","sweep":"Luồn giữa hai bàn tay","clap":"Chạy lên hoặc chạy xuống"}
+    "pinch":"Đừng đứng yên","press":"Rời khỏi bóng bàn tay","scorch":"Chạy khỏi đốm nắng","clutter":"Tránh đồ rơi xuống","pins":"Thoát qua khe hở","shake":"Quay mũi vào từng con sóng","sweep":"Luồn giữa hai bàn tay","clap":"Chạy lên hoặc chạy xuống",
+    "sketches":"Luồn giữa các bức phác thảo","spouts":"Tránh vòng đỏ  ·  Vũng mực níu tàu","loops":"Thoát qua khe hở","fold":"Rời khỏi nếp gấp",
+    "measure":"Tránh đường cây thước rơi","stab":"Đừng đứng yên","compass":"Vào sát tâm, hoặc ra hẳn ngoài vòng","redraw":"Đạn đổi hướng theo nét vẽ","hem":"Thoát qua khe hở","rubout":"Rời khỏi dải nét đứt","stamp":"Rời khỏi bóng con dấu"}
 const OPENING="Trùm sơ hở  ·  Bắn mạnh"
 const REST=[1.35,1.05,.8,.8]
 const FALL=3.3
 const SkySea=preload("res://fury/skysea.gd")
 const Bottle=preload("res://fury/bottle.gd")
+const Chart=preload("res://fury/chart.gd")
 var sky=SkySea.new()
 var jar=Bottle.new()
+var map=Chart.new()
 # Where the questions are kept. The files of later seas go to the end.
-var courts=[self,sky,jar]
+var courts=[self,sky,jar,map]
 var body={}
 var stands={}
 
@@ -94,6 +101,7 @@ func sea_tick(g,dt):
     var r=g.r
     sky.tick(g,dt)
     jar.tick(g,dt)
+    map.tick(g,dt)
     for z in r.zones:
         # Young jellies drift until they swell. A star or a boulder throws up the sea where it lands.
         if z.has("drift") and r.time<z.lock:z.p+=z.drift*dt
@@ -214,6 +222,7 @@ func tick(g,e,dt):
     var r=g.r
     if not e.has("king"):enter(g,e)
     jar.posture(g,e,dt)
+    map.posture(g,e,dt)
     var k=e.king
     if e.get("act_until",INF)<=r.time:
         # Emptied, not erased: the picture of a ship keeps whatever it was last told.
@@ -277,6 +286,7 @@ func turn_act(g,e,act):
         guard.guardian47=e.id
     elif int(e.get("zone",g.r.zone))==11:sky.act(g,e,act)
     elif int(e.get("zone",g.r.zone)) in [12,13]:jar.act(g,e,act)
+    elif int(e.get("zone",g.r.zone)) in [14,15]:map.act(g,e,act)
     else:g.say("Trùm nổi giận")
 
 func script_for(g,e):
@@ -828,7 +838,7 @@ func bloom(g,e,dir):
 
 # ---- a death worth watching
 
-func fall_time(foe):return {11:SkySea.FALL,13:Bottle.FALL}.get(int(foe.get("zone",-1)),FALL)
+func fall_time(foe):return {11:SkySea.FALL,13:Bottle.FALL,15:Chart.FALL}.get(int(foe.get("zone",-1)),FALL)
 
 func begin_fall(g,foe):
     var r=g.r
@@ -842,6 +852,7 @@ func begin_fall(g,foe):
     r.extra_vortex=null
     r.erase("beacon")
     r.erase("way_out")
+    r.erase("sheet")
     for shot in g.shots.duplicate():
         if not shot.good:g.shots.erase(shot)
     # His captains lose heart.
@@ -870,13 +881,13 @@ func fall_tick(g,_dt):
     var f=g.r.fall
     var t=g.r.time-f.born
     g.grant("shield",.5)
-    var beats=[0.,.35,.7,1.05,1.35,1.75,2.3] if f.zone not in [11,13] else [0.,.5,1.,1.5,2.,3.3,4.]
+    var beats=[0.,.35,.7,1.05,1.35,1.75,2.3] if f.zone not in [11,13,15] else [0.,.5,1.,1.5,2.,3.3,4.]
     while f.beat<beats.size() and t>=beats[f.beat]:
         var last_one=f.beat==5
         var at=f.p+Vector2.from_angle(f.beat*2.4+f.dir)*(0. if last_one else 1.5)*f.size
         if last_one:
             g.battery.wave(g,f.p,5.)
-            g.signal_wave(f.p,11.,["ffce7a","9be8ff","d79bff","c8f2ff","ff9a4a","a9ffd8","7ff0ff","c78bff","ffd98a","ff9fc0","9cc8ff","fff0c0","ffd98a","e9fff6"][f.zone])
+            g.signal_wave(f.p,11.,["ffce7a","9be8ff","d79bff","c8f2ff","ff9a4a","a9ffd8","7ff0ff","c78bff","ffd98a","ff9fc0","9cc8ff","fff0c0","ffd98a","e9fff6","5f7ede","ffe0a0"][f.zone])
             g.feel.shake=maxf(g.feel.shake,.9)
             g.strike=maxf(g.strike,.35)
             for j in 6:
@@ -914,6 +925,7 @@ func draw(g):
     if r.has("fall"):draw_fall(g)
     sky.draw(g)
     jar.draw(g)
+    map.draw(g)
     for e in g.enemies:
         if not e.boss or not g.views.has(e.id):continue
         var node=g.views[e.id].node
@@ -1040,6 +1052,7 @@ func draw_fall(g):
     if g.mode in ["result","victory"]:t=maxf(t,FALL)
     if f.zone==11:sky.draw_fall(g,f,t)
     jar.draw_fall(g,f,t)
+    map.draw_fall(g,f,t)
     if body.has("node") and is_instance_valid(body.node):
         var node=body.node
         var u=clampf(t/FALL,0.,1.)
