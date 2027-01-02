@@ -198,6 +198,7 @@ func put(p,axis,size,data,tone):
 
 func draw(g):
     if field==null:setup(g)
+    g.surface.surf.draw(g)
     used=0
     var r=g.r
     if g.mode in ["play","pause"] and r.has("fury"):
@@ -216,15 +217,14 @@ func draw(g):
             if r.time>r.surge[1]+1.1:r.erase("surge")
         for f in r.get("blaze",[]):
             put(f[0],Vector2.RIGHT,Vector2.ONE*5.2,Color(9.,0.,f[3],.9*smoothstep(0.,.3,r.time-f[1])*smoothstep(0.,.9,f[2]-r.time)),Color("20130f"))
-        # Every blast pushes a ring across the water; every plume leaves a small one.
+        # Every blast pushes a ring across the water. What falls in leaves its own foam: plunge.gd.
         for fx in g.effects:
-            if fx.t<0. or fx.t>.7 or fx.has("look") or fx.kind not in ["blast","burst","wreck","spout","splash"]:continue
+            if fx.t<0. or fx.t>.7 or fx.has("look") or fx.kind not in ["blast","burst","wreck"]:continue
             if fx.p.distance_squared_to(g.player.p)>900.:continue
-            var wet=fx.kind in ["spout","splash"]
-            var t=fx.t/(.45 if wet else .62)
+            var t=fx.t/.62
             if t>=1.:continue
-            var reach=(1.15 if wet else (4.8 if fx.kind=="wreck" else (3.5 if fx.kind=="blast" else 2.6)))*(.25+.75*(1.-pow(1.-t,2.4)))
-            put(fx.p,Vector2.RIGHT,Vector2.ONE*reach*2.1,Color(5.,1.,-1.,(1.-t)*(.5 if wet else .55)),Color(Color("f2ffff"),clampf((.3 if wet else .16)/reach,.03,.22)))
+            var reach=(4.8 if fx.kind=="wreck" else (3.5 if fx.kind=="blast" else 2.6))*(.25+.75*(1.-pow(1.-t,2.4)))
+            put(fx.p,Vector2.RIGHT,Vector2.ONE*reach*2.1,Color(5.,1.,-1.,(1.-t)*.55),Color(Color("f2ffff"),clampf(.16/reach,.03,.22)))
         for z in r.zones:
             if z.radius<=0. or z.p.distance_squared_to(g.player.p)>700.:continue
             if not z.has("born"):z.born=r.time
@@ -277,9 +277,6 @@ func sea(g):
             "ink":
                 if r.zone==11:put(f.p,Vector2.from_angle(f.seed),Vector2.ONE*f.radius*2.3,Color(17.,smoothstep(0.,.35,r.time-f.born)*.9+.1,f.seed,smoothstep(0.,1.2,f.until-r.time)),Color("1c2a62"))
                 else:put(f.p,Vector2.from_angle(f.seed),Vector2.ONE*f.radius*2.5,Color(9.,0.,f.seed,fade*.35),Color("2b1740"))
-            "whirl":
-                put(f.p,Vector2.RIGHT,Vector2.ONE*f.radius*2.,Color(7.,0.,0.,fade),Color("d9fbff"))
-                put(f.p,Vector2.RIGHT,Vector2.ONE*8.,Color(9.,0.,f.seed,fade*.8),Color("03202e"))
             "storm":put(f.p,Vector2.from_angle(g.clock*.2),Vector2.ONE*f.radius*2.5,Color(9.,0.,f.seed,fade*.8),Color("5468b8"))
     for s in r.sea.lanes:
         if r.time>s.end:continue
@@ -323,7 +320,6 @@ func guide(g):
         if c.get("quiet",false):continue
         var tone=c.get("tone",MINT)
         var p=c.p
-        if c.id=="wisp":put(p,Vector2.RIGHT,Vector2.ONE*(4.6+.5*sin(g.clock*3.)),Color(9.,0.,c.born,.85),Color("7dffce"))
         if frame.has_point(p):
             put(p,Vector2.RIGHT,Vector2.ONE*(c.get("size",2.4)*2.+.25*sin(g.clock*4.)),Color(3.,0.,0.,.45),tone)
             continue

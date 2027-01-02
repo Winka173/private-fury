@@ -21,7 +21,7 @@ void vertex(){
         o.x+=sign(o.x+.01)*open*(13.+4.*ph);
         o.y+=open*2.;
         a*=1.-smoothstep(.35,1.,open);
-        s*=1.+.06*sin(clock*.5+ph*20.);
+        s*=1.28+.06*sin(clock*.5+ph*20.);
         o.x+=.7*sin(clock*.17+ph*17.);o.y+=.22*sin(clock*.4+ph*31.);
         turn=.10*sin(clock*.13+ph*9.);
     }else if(kind<1.5){

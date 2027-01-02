@@ -77,7 +77,7 @@ func _ready():
     artillery.setup(self)
     tides.wreckage.setup(self)
     surface.setup(self)
-    models.ocean.set_shader_parameter("turbulence",preload("res://art/squall.png"))
+    models.ocean.set_shader_parameter("billow",preload("res://art/billow.png"))
 
     var layer=CanvasLayer.new()
     add_child(layer)

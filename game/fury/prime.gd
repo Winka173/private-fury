@@ -31,7 +31,7 @@ func prepare(g):
     var sets=[
         ["Chuẩn bị đạn", [a.balls,a.trails,g.archery.batch,g.archery.slipstream,a.flight.vapor]],
         ["Chuẩn bị pháo", [a.pyre.pools[0].mm,a.pyre.pools[1].mm]],
-        ["Dựng sóng", [a.water.mesh,a.water.mist,g.surface.bed]],
+        ["Dựng sóng", [a.water.mesh,a.water.mist,g.surface.bed,g.surface.surf.wakes.bed,g.surface.surf.touches]],
         ["Chuẩn bị khói lửa", [a.impacts,a.pyre.pools[2].mm,a.pyre.pools[3].mm,a.fire.tongues]],
         ["Kiểm tra boong tàu", [g.tides.wreckage.chips,g.tides.wreckage.contact_shadows,a.ejected]]
     ]
@@ -41,9 +41,6 @@ func prepare(g):
     var submitted=0
     for group in sets:
         caption=group[0]
-        if submitted==0:
-            g.wash.rebuild(g,[[g.player.p,0.,4.],[g.player.p+Vector2.UP,0.,4.]])
-            g.wash.trail.show()
         for mm in group[1]:
             submitted+=1
             progress=.05+.95*float(submitted)/total
@@ -55,7 +52,6 @@ func prepare(g):
             mm.visible_instance_count=1
             await RenderingServer.frame_post_draw
             mm.visible_instance_count=0
-            if submitted==1:g.wash.trail.hide()
             await g.get_tree().process_frame
     completed=true
     await linger(g,opened,1700.)

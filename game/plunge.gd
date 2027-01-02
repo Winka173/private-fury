@@ -1,6 +1,6 @@
 extends RefCounted
-# A closed asymmetric core, four lighter tongues and a pair of open crowns.
-# One mesh per quality tier shared across all shell, mast and surge contacts.
+# The one splash of the game: a column, a crown that splits into fingers, drops on their own arcs, and a ring of foam left on the sea.
+# One mesh per quality tier shared across all shell, mast and surge contacts. No two look alike: all comes from the seed.
 var mesh
 var mist
 var shader
@@ -11,41 +11,36 @@ var fine
 var coarse
 var centers=[]
 
-func volume(sides,levels):
+func volume(parts):
     var st=SurfaceTool.new()
     st.begin(Mesh.PRIMITIVE_TRIANGLES)
-    for plume in 7:
-        var n=sides if plume==0 or plume>=5 else sides/2
-        var m=levels if plume<5 else 4
-        var base=0
-        for y in m+1:
-            for i in n:
-                var a=TAU*i/n
-                st.set_uv(Vector2(float(i)/n,float(y)/m))
-                st.set_uv2(Vector2(plume,0.))
-                st.add_vertex(Vector3(cos(a),float(y)/m,sin(a)))
-        for j in range(plume):
-            base+=(sides if j==0 or j>=5 else sides/2)*((levels if j<5 else 4)+1)
-        for y in m:
-            for i in n:
-                var a=base+y*n+i
-                var b=base+y*n+(i+1)%n
-                for k in [a,b,a+n,b,b+n,a+n]:st.add_index(k)
+    var base=0
+    for k in parts.size():
+        var sides=parts[k][0]
+        var levels=parts[k][1]
+        for y in levels+1:
+            for i in sides+1:
+                st.set_uv(Vector2(float(i)/sides,float(y)/levels))
+                st.set_uv2(Vector2(k,0.))
+                st.add_vertex(Vector3(0.,float(y)/levels,0.))
+        for y in levels:
+            for i in sides:
+                var a=base+y*(sides+1)+i
+                for j in [a,a+1,a+sides+1,a+1,a+sides+2,a+sides+1]:st.add_index(j)
+        base+=(levels+1)*(sides+1)
     return st.commit()
 
 func setup(g):
     shader=ShaderMaterial.new()
     shader.shader=preload("res://plunge.gdshader")
-    shader.set_shader_parameter("noise_map",preload("res://art/squall.png"))
+    shader.set_shader_parameter("noise_map",preload("res://art/atlas_noise.png"))
     shader.render_priority=2
-    fine=volume(24,10)
-    coarse=volume(12,5)
+    fine=volume([[14,8],[72,6],[48,6]])
+    coarse=volume([[9,5],[36,4]])
     mesh=g.artillery.batch(g,fine,shader,48,true)
     drops=ShaderMaterial.new()
     drops.shader=preload("res://droplets.gdshader")
-    drops.set_shader_parameter("cloud",preload("res://art/powder42.png"))
-    drops.render_priority=3
-    mist=g.artillery.batch(g,g.artillery.burst_mesh([34,0,0,86,0]),drops,48,true)
+    mist=g.artillery.batch(g,g.artillery.burst_mesh([54,0,0,0,0]),drops,48,true)
 
 func begin(g):
     used=0
@@ -54,7 +49,7 @@ func begin(g):
         tier=g.d.quality
         mesh.mesh=coarse if tier<2 else fine
         drops.set_shader_parameter("detail",[.25,.45,.72,1.][tier])
-    var dark=g.tides.night*.48+g.wildlife.rain*.19
+    var dark=g.tides.night*.50+g.wildlife.rain*.10
     shader.set_shader_parameter("dark",dark)
     drops.set_shader_parameter("dark",dark)
     drops.set_shader_parameter("air",Vector2.from_angle(g.wildlife.wind)*g.wildlife.gust)
@@ -106,10 +101,14 @@ func splash(g,fx):
             g.surface.stamp(fx.p,Vector2.from_angle(axis),4.42*size,2.2*size,0.,.81)
         else:g.surface.stamp(fx.p+Vector2.from_angle(axis)*.26*size,Vector2.from_angle(axis),4.14*size,3.8*size,7.,.91)
     if surge:
-        for j in 5:
-            var a=axis+j*TAU/5.
-            jet(g,fx.p+Vector2.from_angle(a)*(.74+.48*t),a,(t-.03*(j%3))/duration,fx.seed+j,.74,.11,1.65)
-    else:jet(g,fx.p,axis,t/duration,fx.seed,size,slope)
+        # Big water: one great column, and lesser ones that break out round it a moment later.
+        jet(g,fx.p,axis,t/(duration*1.12),fx.seed,1.45+.25*sin(fx.seed*5.),.55)
+        var many=[2,3,4,4][tier]
+        for j in many:
+            var own=sin(fx.seed*(3.1+j)+j*2.3)
+            var a=axis+j*TAU/many+own*.6
+            jet(g,fx.p+Vector2.from_angle(a)*(.85+.35*own),a,(t-.05-.045*j)/duration,fx.seed+j*1.37,.72+.24*own,.12,1.2)
+    else:jet(g,fx.p,axis,t/duration,fx.seed,size*1.12,slope)
 
 func finish():
     mesh.visible_instance_count=used

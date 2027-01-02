@@ -28,10 +28,45 @@ uniform vec4 lamps[16];
 const vec3 FOAM[12]={vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.62,.30),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.55,1.,.92),vec3(1.,.93,.88),vec3(.92,1.,.96),vec3(.17,.24,.50)};
 varying vec3 wp;
 varying float sketch;
+varying vec3 home;      // the place on the island itself
 float glow(vec4 source){
     return source.w*pow(max(0.,1.-length(vec3(wp.xz-source.xy,wp.y-.74))/max(.001,source.z*1.72)),2.);
 }
+// Shallow water shut in by sand: the beach runs under it, then ripples, then coral, and blue only in the middle. out_: 0 middle, 1 shore.
+vec3 lagoon(float out_,vec2 p,vec4 n){
+    bool lit=biome==8;
+    vec4 b=texture(grain,p*.21+.3);
+    vec4 c=texture(grain,p*.46+n.ga*.05);
+    vec3 sand=lit?vec3(.52,.74,.80):vec3(.98,.87,.78);
+    vec3 shallow=lit?vec3(.17,.80,.78):vec3(.55,.82,.88);
+    vec3 mid=lit?vec3(.05,.50,.60):vec3(.34,.58,.86);
+    vec3 deep=lit?vec3(.02,.22,.38):vec3(.24,.37,.72);
+    float d=out_+.13*(b.a-.5)+.05*(c.a-.5);
+    vec3 col=mix(deep,mid,smoothstep(.18,.50,d));
+    col=mix(col,shallow,smoothstep(.46,.74,d));
+    col=mix(col,sand*.86,smoothstep(.72,.90,d));
+    // Ripples of sand seen through the shallows.
+    float comb=sin(dot(p,vec2(5.2,8.4))+2.6*sin(p.x*1.6)+4.*(n.g-.5));
+    col*=1.+.07*comb*smoothstep(.55,.78,d);
+    // Heads of coral, three colours, dark at the foot.
+    float field=smoothstep(.50,.62,b.g+.12*(c.a-.5))*smoothstep(.34,.48,d)*(1.-smoothstep(.72,.82,d));
+    float knob=c.b;
+    vec3 coral=mix(lit?vec3(.10,.62,.66):vec3(.86,.45,.55),lit?vec3(.36,.96,.74):vec3(.96,.70,.48),smoothstep(.42,.58,b.b));
+    col=mix(col,col*.58,field*smoothstep(.05,.25,knob));
+    col=mix(col,mix(coral*.62,coral,smoothstep(.40,.80,knob)),field*smoothstep(.22,.38,knob)*.80);
+    // Light that plays on the bottom.
+    float net=texture(grain,p*.17+n.ga*.08+vec2(-clock*.010,clock*.007)).r;
+    col+=mix(vec3(.16,.20,.16),vec3(.10,.26,.24),float(lit))*smoothstep(.30,.9,net)*smoothstep(.15,.6,d);
+    if(lit)col+=vec3(.10,.75,.62)*pow(texture(grain,p*.30+clock*.006).b,3.)*(1.-smoothstep(.3,.9,d))*(.45+.55*sin(clock*1.2+p.x*2.));
+    // A thin edge of foam that breathes, and the wet sand it leaves.
+    float at=out_+.045*(c.a-.5)+.030*(b.a-.5);
+    float tide=.925+.012*sin(clock*1.1+p.x*1.3)+.008*sin(clock*1.9+p.y*2.1);
+    col=mix(col,sand*.80,smoothstep(tide,tide+.02,at));
+    float foam=(1.-smoothstep(.0,.020,abs(at-tide)))*.95+(1.-smoothstep(.0,.014,abs(at-tide+.075)))*.35*c.a;
+    return mix(col,vec3(1.,1.,.98),clamp(foam,0.,1.)*(lit?.72:.9));
+}
 void vertex(){
+    home=VERTEX;
     sketch=0.;
     if(reader.z>.5){
         float far=length((MODEL_MATRIX*vec4(0.,0.,0.,1.)).xz-reader.xy);
@@ -54,7 +89,14 @@ void fragment(){
     float w=COLOR.a*255.;
     vec3 col=COLOR.rgb;
     float own=0.;
-    if(w>190.){
+    // The lagoon of the two late seas. Its place on the island is known: tools/isles.py, pool(0,.35,2.7).
+    vec2 from=vec2(home.x,-home.z-.35);
+    float way=atan(from.y,from.x);
+    float out_=length(from)/(2.7*(1.+.06*sin(3.*way)+.03*sin(5.*way+1.)));
+    if(w>190. && (biome==8||biome==9) && home.y<.075 && home.y>.03 && out_<1.03){
+        own=biome==8?.75:.35;
+        col=lagoon(out_,wp.xz,texture(grain,wp.xz*.13+vec2(clock*.012,-clock*.016)));
+    }else if(w>190.){
         own=1.;
         col*=1.05+.22*sin(clock*2.1+wp.x*1.7+wp.z*1.3);
         col+=col*col*.35;

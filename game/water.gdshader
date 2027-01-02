@@ -17,12 +17,13 @@ uniform float clock=0.;
 uniform float night=0.;
 uniform float amber=0.;
 uniform float aurora=0.;
-uniform vec4 cyclone0;
-uniform vec4 cyclone1;
 uniform vec4 heat0;
 uniform vec4 heat1;
 uniform vec4 heat2;
-uniform sampler2D turbulence:repeat_enable,filter_linear_mipmap;
+// The Sky Sea only: painted clouds, tools/clouds.py.
+uniform sampler2D billow:filter_linear_mipmap,repeat_enable;
+// Rain that can be seen falling, 0 to 1.
+uniform float rain=0.;
 uniform vec4 ring0;
 uniform vec4 ring1;
 uniform vec4 ring2;
@@ -42,25 +43,6 @@ float pulse(vec4 wave,vec2 p){
     float x=length(p-wave.xy)-wave.z;
     return wave.w*(1.-smoothstep(.03,.43,abs(x))+.43*(1.-smoothstep(.04,.22,abs(x+.67))));
 }
-vec3 whirl(vec3 col,vec4 cell,vec2 p,vec2 chop){
-    if(abs(cell.w)<.001)return col;
-    vec2 v=(p-cell.xy)/cell.z;
-    float d=length(v);
-    if(d>1.28)return col;
-    float a=atan(v.y,v.x+.00001);
-    float depth=abs(cell.w)*(1.-smoothstep(.54,1.26,d));
-    d+=.064*sin(a*3.+clock*1.92)+.055*chop.x;
-    float spin=a+1.71*log(.14+abs(d))-clock*2.11+.12*sin(a*2.+d*13.-clock*2.);
-    vec2 q=vec2(cos(spin),sin(spin))*d;
-    vec3 n=texture(turbulence,.93*q+chop*.054).rgb;
-    float streak=sin(3.*spin+3.41*n.b+chop.y*1.54);
-    float foam=smoothstep(.65,1.,n.r*.46+n.g*.32+.46*streak+.31*(1.-d));
-    vec3 light=cell.w<0.?vec3(.95,.56,1.):vec3(.73,1.,1.);
-    vec3 bed=cell.w<0.?vec3(.24,.04,.38):vec3(.01,.23,.29);
-    if(region==11){light=vec3(.95,.84,.62);bed=vec3(.075,.110,.280);}
-    vec3 surf=mix(bed,col,.21+.36*d+.14*streak);
-    return mix(col,mix(surf,light,foam*.64+.11*n.r),depth);
-}
 vec3 firelight(vec4 source,vec2 p,vec2 chop){
     if(source.w<=.001)return vec3(0.);
     vec2 q=(p-source.xy)/(source.z+.01);
@@ -74,24 +56,10 @@ float drift(vec2 p){
     p+=vec2(sin(p.y*.83+1.3),cos(p.x*.71-.4))*.9;
     return (sin(p.x*1.13+.6*p.y)+sin(p.y*1.37-.8*p.x+2.1)+.6*sin(dot(p,vec2(2.3,1.9))+.7*sin(p.x)))/2.6;
 }
-// Banks of cloud: round puffs that crowd together where a bank lies. Height of the cloud, then which way its side faces.
-vec3 puffs(vec2 p){
-    vec2 home=floor(p-.5);
-    float sum=0.;
-    vec2 lean=vec2(0.);
-    for(int i=0;i<4;i++){
-        vec2 c=home+vec2(float(i&1),float(i>>1));
-        vec2 h=fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*437.58);
-        vec2 at=c+.5+(h-.5)*.5;
-        float room=drift(at*.17)+.5*drift(at*.41+4.1);
-        float r=.78*smoothstep(.34,.72,room)*(.74+.26*h.x);
-        vec2 d=(p-at)/max(r,.01);
-        float w=max(0.,1.-dot(d,d));
-        w*=w*r;
-        sum+=w;
-        lean+=w*d;
-    }
-    return vec3(sum,lean/max(sum,.001));
+// One sheet of painted clouds: tone, cover.
+vec2 clouds(vec2 p,float size,vec2 shift){
+    vec4 c=texture(billow,p/size+shift);
+    return c.ra;
 }
 float hash1(vec2 c){return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453);}
 // A sheet of old paper with everything a mapmaker puts on it. d: how far the land is.
@@ -182,8 +150,12 @@ void vertex(){
 const vec3 DEEP[13]={vec3(.035,.36,.56),vec3(.030,.36,.60),vec3(.030,.335,.375),vec3(.100,.200,.360),vec3(.110,.390,.560),vec3(.060,.125,.200),vec3(.100,.245,.255),vec3(.025,.260,.520),vec3(.140,.070,.330),vec3(.016,.075,.165),vec3(.085,.215,.500),vec3(.020,.315,.345),vec3(.030,.330,.560)};
 const vec3 SHOAL[13]={vec3(.25,.84,.78),vec3(.28,.88,.80),vec3(.31,.76,.60),vec3(.23,.48,.63),vec3(.60,.92,.96),vec3(.30,.38,.40),vec3(.29,.52,.44),vec3(.17,.84,.90),vec3(.37,.20,.68),vec3(.05,.66,.68),vec3(.62,.52,.74),vec3(.44,.88,.68),vec3(.34,.86,.80)};
 const vec3 FOAM[13]={vec3(1.),vec3(1.),vec3(.95,1.,.93),vec3(.80,.89,1.),vec3(1.),vec3(1.,.84,.66),vec3(.82,.93,.87),vec3(.95,1.,1.),vec3(.85,.74,1.),vec3(.68,1.,.95),vec3(1.,.95,.90),vec3(.94,1.,.96),vec3(1.)};
+// How each sea walks. x: how many crests, y: which way its streaks run against the wind, z: how strong they are, w: the net of light.
+const vec4 GAIT[13]={vec4(1.,0.,.7,1.),vec4(.92,.15,.55,1.15),vec4(1.55,-.45,.9,.55),vec4(.58,.05,1.5,.30),vec4(1.15,-.6,.6,.6),vec4(.8,.35,.3,.35),vec4(.66,1.2,.15,.18),vec4(.46,-.75,.5,.45),vec4(.72,.95,.1,.50),vec4(1.,-.3,.3,1.),vec4(.5,.2,.3,.35),vec4(1.3,0.,.25,1.),vec4(1.)};
 void fragment(){
     float t=clock;
+    vec4 gait=GAIT[region+1];
+    vec2 blow=mat2(vec2(cos(gait.y),sin(gait.y)),vec2(-sin(gait.y),cos(gait.y)))*air;
     vec4 n=texture(grain,pos*.083+vec2(t*.013,-t*.017));
     vec4 k=texture(grain,pos.yx*vec2(.046,-.046)+vec2(-t*.007,t*.006)+n.ga*.045);
     vec2 swell_dir=vec2(sin(pos.x*.53+pos.y*.29+t*.94),cos(pos.y*.78-pos.x*.25+t*.59));
@@ -226,14 +198,14 @@ void fragment(){
     col=mix(col,col*vec3(.50,.72,.76),reef*.55);
     col*=.88+.25*k.g;
     // Long rollers and the shadows of passing clouds.
-    float long_wave=sin(dot(pos,air)*.36-t*.72+.9*sin(dot(pos,air.yx*vec2(-1.,1.))*.11));
+    float long_wave=sin(dot(pos,blow)*.36*gait.x-t*.72+.9*sin(dot(pos,blow.yx*vec2(-1.,1.))*.11));
     col*=1.+open_water*(.10*long_wave*long_wave*long_wave+.05*long_wave);
     col*=1.-.21*open_water*smoothstep(.15,.75,drift(pos*.105-air*t*.05+7.));
     // A net of light, strongest over the shallows.
-    float net=(n.r*.58+k.r*.62)*(region==9?.30:1.);
+    float net=(n.r*.58+k.r*.62)*gait.w;
     col+=foamy*net*(.055+.20*near)*(1.-.45*storm);
     // Short crests run before the wind. They break up where the noise is low.
-    float along=dot(pos,air);
+    float along=dot(pos,blow)*gait.x;
     float run=sin(along*1.25-t*1.55+4.6*k.g+1.1*n.g);
     // A crisp leading edge with a soft back, like a drawn wave.
     float ph=fract((along*1.25-t*1.55+4.6*k.g+1.1*n.g)/6.2832);
@@ -241,8 +213,52 @@ void fragment(){
     col+=foamy*cap*(.06+.42*storm+.10*sea_state.y)*(.35+.65*open_water);
     col*=1.-.10*smoothstep(.55,1.,sin(along*1.25-t*1.55+4.6*k.g+1.1*n.g-1.1))*open_water;
     if(fine){
-        float streak=texture(grain,vec2(dot(pos,air.yx*vec2(-1.,1.))*.15+k.g*.10,along*.020-t*.014)).a;
-        col+=foamy*.085*smoothstep(.60,.80,streak)*open_water;
+        float streak=texture(grain,vec2(dot(pos,blow.yx*vec2(-1.,1.))*.15*mix(1.,gait.x,.5)+k.g*.10,along*.020-t*.014)).a;
+        col+=foamy*.095*gait.z*smoothstep(.60,.80,streak)*open_water;
+    }
+    // One thing that only this sea has on its face.
+    if(region==0){
+        // Sand lies close under the water here and there, combed into ripples.
+        float bar=smoothstep(.50,.80,drift(pos*.085+vec2(1.7,4.2))+.35*(k.a-.5))*open_water;
+        float comb=sin(dot(pos,vec2(1.9,3.1))+2.2*sin(pos.x*.55+pos.y*.2)+3.*(n.g-.5));
+        col=mix(col,vec3(.27,.74,.72)+vec3(.13,.10,.02)*smoothstep(-.2,.7,comb),bar*.42);
+    }else if(region==1){
+        // Weed drifts in long rows along the wind: gold-green, with its berries.
+        float row=texture(grain,vec2(dot(pos,blow.yx*vec2(-1.,1.))*.060,along*.0085+t*.0016)).a;
+        float leaf=texture(grain,pos*.34+n.ga*.10).b*.62+texture(grain,pos.yx*.71).a*.55;
+        float weed=smoothstep(.63,.76,row)*smoothstep(.52,.62,leaf*.80+row*.26)*open_water;
+        col=mix(col,col*.62,smoothstep(.57,.76,row)*.30*open_water);
+        col=mix(col,mix(vec3(.16,.29,.10),vec3(.56,.58,.22),smoothstep(.55,.85,leaf)),weed*.88);
+    }else if(region==2){
+        // Gale: foam is combed down the backs of the rollers in long torn cords.
+        float q=dot(pos,blow.yx*vec2(-1.,1.));
+        float cord=texture(grain,vec2(q*.11+.35*(k.g-.5),along*.018-t*.010)).a;
+        vec4 torn=texture(grain,vec2(q*.50,along*.16-t*.012)+n.ga*.10);
+        float whole=smoothstep(.54,.82,cord+.16*(k.a-.5));
+        float shred=smoothstep(1.02,1.18,whole*.85+torn.a*.55+.30*torn.g);
+        col+=foamy*(shred*.34+whole*.06)*(.65+.55*max(0.,long_wave))*open_water;
+    }else if(region==5){
+        // Dead water: a skin that curls slowly and never breaks.
+        vec2 slow=pos*.035+vec2(t*.0030,-t*.0022);
+        vec2 bent=slow+(texture(grain,slow*1.1).ga-.5)*.62;
+        float skin_=texture(grain,bent).a+.35*texture(grain,bent*2.3).g;
+        float lines=1.-smoothstep(.0,.085,abs(fract(skin_*6.)-.5));
+        col+=vec3(.20,.42,.32)*lines*.26*open_water*(.45+.9*n.a);
+        col*=1.-.16*smoothstep(.45,.9,skin_)*open_water;
+    }else if(region==6){
+        // Two old swells cross here and cut the deep blue into slow diamonds.
+        float s1=sin(dot(pos,vec2(.62,.50))+.7*sin(pos.y*.13)-t*.62);
+        float s2=sin(dot(pos,vec2(-.66,.46))+.7*sin(pos.x*.11+1.)-t*.55);
+        float peak=s1+s2;
+        col*=1.+(.10*peak-.02)*open_water;
+        col+=vec3(.06,.30,.36)*smoothstep(.2,2.,peak)*.22*open_water;
+        col+=foamy*smoothstep(1.35,1.9,peak)*smoothstep(.52,.72,n.a+.25*(k.b-.5))*.30*open_water;
+    }else if(region==7){
+        // Veins of violet light run through the deep and meet.
+        vec2 w=pos*.030+(texture(grain,pos*.014+vec2(t*.0018,0.)).ga-.5)*.55;
+        float vein=abs(texture(grain,w+vec2(0.,t*.0012)).a-.5);
+        float beat=.65+.35*sin(t*.8-pos.y*.25+pos.x*.17);
+        col+=(vec3(.62,.24,1.)*(1.-smoothstep(.0,.055,vein))*.42+vec3(.95,.70,1.)*(1.-smoothstep(.0,.011,vein))*.40)*beat*open_water;
     }
     // Sea foam: a breathing edge and two sets of surf rolling in.
     float edge=tide+(n.g-.5)*.34;
@@ -280,11 +296,33 @@ void fragment(){
     }
     col=mix(col,moon,night);
     if(region==4)col+=vec3(.95,.22,.03)*(1.-smoothstep(.10,2.6,d))*(.15+net*net);
-    // The fire sea is still a sea: dark water, and fire only where the bed has split into beds of glowing cracks.
+    // The fire sea is still a sea: dark water, and here and there a raft of crust that has come up, split by glowing cracks.
     if(region==4){
         vec4 bedn=texture(grain,pos*.027+vec2(.31,.73));
-        float bed=smoothstep(.62,.78,bedn.a+.18*(bedn.g-.5))*open_water;
-        col+=vec3(.98,.30,.04)*net*net*1.25*bed+vec3(.26,.055,.01)*bed;
+        float bed=bedn.a+.20*(bedn.g-.5)+.10*(k.a-.5);
+        vec2 q=pos*.105+(n.ga-.5)*.055+vec2(t*.0012,0.);
+        vec4 plate=texture(grain,q);
+        vec4 chip=texture(grain,q*2.6+.37);
+        float beat=.72+.28*sin(t*1.1+pos.x*.6+bedn.g*20.);
+        // Near the rim the plates are small and far apart, so the raft falls to pieces instead of ending.
+        float in_=(bed-.625)*9.*open_water;
+        float crack=max(smoothstep(.34,.95,plate.r),.75*smoothstep(.45,1.,chip.r)*smoothstep(1.3,.3,in_));
+        float solid=smoothstep(-.03,.05,in_-crack*.75-.35*(1.-plate.b)*smoothstep(1.2,.0,in_));
+        // What glows lights the water round it, and the water steams.
+        float near_=smoothstep(-1.5,.55,in_)*open_water;
+        col+=vec3(.95,.24,.03)*near_*near_*(.20+.45*net)*beat*(1.-solid);
+        vec3 hot=mix(vec3(.72,.10,.015),vec3(1.,.50,.08),smoothstep(.15,.60,crack));
+        hot=mix(hot,vec3(1.,.90,.50),smoothstep(.62,.95,crack*beat+.15*(k.g-.3)));
+        float lip=texture(grain,q+vec2(-.0065,.0052)).r;
+        vec3 crust=mix(vec3(.085,.060,.068),vec3(.215,.150,.145),smoothstep(.35,.75,chip.a*.6+k.a*.45));
+        crust+=vec3(.26,.19,.16)*smoothstep(.06,.34,lip-plate.r*.9)*(1.-smoothstep(.05,.25,plate.r));
+        crust+=vec3(.55,.11,.02)*smoothstep(.10,.36,plate.r)*.6;
+        float seam=smoothstep(.05,.9,in_)*smoothstep(.34,.58,plate.r);
+        vec3 raft=mix(crust,hot,max(seam,smoothstep(.6,1.,chip.r)*.35*smoothstep(.55,.85,bedn.a)));
+        col=mix(col,hot*(.55+.45*beat),smoothstep(.02,.42,in_)*(1.-solid)*.92);
+        col=mix(col,raft,solid);
+        float steam=texture(grain,pos*.050+vec2(-t*.011,t*.019)).a*.6+texture(grain,pos*.13+vec2(t*.008,t*.030)).a*.4;
+        col=mix(col,vec3(.50,.42,.42)*(1.-.55*night),smoothstep(.52,.80,steam)*smoothstep(-1.2,.0,in_)*(1.-smoothstep(.4,1.8,in_))*.42);
     }
     // The ice sea carries fields of broken plates that drift with the stream: each has an edge, a wall, a part under water.
     if(region==3){
@@ -353,22 +391,26 @@ void fragment(){
     }
     if(region==9){
         // The sea on top of the sky: banks of morning cloud lie on deep blue, and where it is clear the stars show from below.
-        vec2 q=pos+vec2(t*.16,-t*.07);
-        // Few and long, soft at the edge and close to the blue: small ships must read in front of them.
-        vec3 wide=puffs(q*vec2(.25,.34)+.5*(n.ga-.5));
-        float heap=wide.x;
-        vec2 side=wide.yz;
-        float bank=smoothstep(.004,.30,heap);
-        // The side that looks at the low sun is cream, the far side rose, and the foot is lilac.
-        float sunny=dot(side,vec2(-.72,-.62));
-        vec3 puff=mix(vec3(.80,.62,.94),vec3(1.,.80,.80),smoothstep(-.50,.05,sunny));
-        puff=mix(puff,vec3(1.,.97,.91),smoothstep(.0,.60,sunny+.55*heap));
-        // Their shadow on the blue below.
-        col*=1.-.26*smoothstep(-.05,.30,drift(q*.0612)+.5*drift(q*.1476+4.1));
-        // As the light is eaten they sink into violet.
-        puff*=mix(vec3(1.),vec3(.26,.20,.56),smoothstep(0.,.75,darkness));
-        puff=mix(puff,vec3(.44,.42,.74),.50);
-        col=mix(col,puff*(1.-.40*night),bank*.62);
+        // Three sheets at three heights: banks as long as a fleet, heaps the size of a ship, and tufts. Each throws its shadow on what lies under it.
+        vec2 q=pos+(n.ga-.5)*.35;
+        vec2 tuft=clouds(q,13.,vec2(t*.0150+.13,-t*.0050+.4));
+        vec2 heap=clouds(q,23.,vec2(t*.0060,-t*.0021));
+        vec2 wide=clouds(q,58.,vec2(t*.0021+.55,-t*.0008+.27));
+        float shade=.34*clouds(q-vec2(.9,1.5),23.,vec2(t*.0060,-t*.0021)).y+.34*clouds(q-vec2(1.5,2.6),58.,vec2(t*.0021+.55,-t*.0008+.27)).y;
+        col*=1.-min(.24,shade*.6);
+        float bank=0.;
+        for(int i=0;i<3;i++){
+            vec2 c=i==0?tuft:(i==1?wide:heap);
+            // Lilac foot, rose side, cream crown.
+            vec3 puff=mix(vec3(.47,.42,.74),vec3(.74,.58,.82),smoothstep(.16,.42,c.x));
+            puff=mix(puff,vec3(.96,.78,.84),smoothstep(.45,.72,c.x));
+            puff=mix(puff,vec3(1.,.95,.90),smoothstep(.75,.98,c.x));
+            // Far below the keel they are bluer, so the ships read in front of them.
+            puff=mix(puff,vec3(.34,.40,.74),i==0?.60:(i==1?.46:.36));
+            puff*=mix(vec3(1.),vec3(.26,.20,.56),smoothstep(0.,.75,darkness));
+            col=mix(col,puff*(1.-.45*night)*mix(vec3(1.),vec3(1.05,.84,.76),amber*.7),c.y*(i==0?.66:(i==1?.80:.86)));
+            bank=max(bank,c.y);
+        }
         // Gold of the low sun along the swell
         col+=vec3(1.,.70,.36)*(.20*cap+.10*long_wave*long_wave+.10*net*net)*(1.-bank)*(1.-.8*darkness);
         vec2 cell=pos*.95;
@@ -410,17 +452,22 @@ void fragment(){
     col+=vec3(.68,.9,1.)*rim*(.38+n.b*.5+net*.4);
     // Lightning catches crests and foam, never the net of light on the sea bed.
     col+=vec3(.26,.5,.73)*bolt*(.17+spec+.05*net+.55*cap+.30*glowing+.22*long_wave*long_wave+.35*white);
-    if(fine && storm>.12){
-        vec2 cell=pos*2.5;
-        float id=fract(sin(dot(floor(cell),vec2(5.723,17.03)))*3897.);
-        float beat=t*2.16+id;
-        float u=fract(beat);
-        // Every drop lands somewhere else, or the rain would draw a grid.
-        vec2 r=fract(cell)-.5-.34*vec2(sin(id*90.+floor(beat)*2.4),cos(id*50.+floor(beat)*4.1));
-        float ring=1.-smoothstep(.015,.083,abs(length(r)-.38*u));
-        col+=vec3(.24,.36,.4)*ring*(1.-u)*storm*step(.61,id);
+    if(fine && rain>.02){
+        // Only where rain is seen to fall: a few rings at a time, each of its own size, spreading and gone.
+        for(int i=0;i<2;i++){
+            vec2 cell=pos*(i==0?.95:1.7)+float(i)*vec2(3.3,7.7);
+            vec2 id=floor(cell);
+            float own=hash1(id+float(i)*31.);
+            float beat=t*(1.1+.5*own)+own*9.;
+            float u=fract(beat);
+            float go=hash1(id+floor(beat)*7.);
+            vec2 r=fract(cell)-.5-.42*(vec2(go,fract(go*23.))-.5);
+            float wide=(.12+.26*fract(go*91.))*sqrt(u);
+            float px=fwidth(cell.x);
+            float ring=1.-smoothstep(px*.5,px*.5+.022+.02*u,abs(length(r)-wide));
+            col+=vec3(.26,.38,.42)*ring*(1.-u)*(1.-u)*rain*step(1.-.22*rain,fract(go*57.))*(1.-.5*night);
+        }
     }
-    col=whirl(whirl(col,cyclone0,pos,wave),cyclone1,pos,wave);
     vec3 glint=firelight(heat0,pos,wave)+firelight(heat1,pos,wave)+firelight(heat2,pos,wave);
     glint*=.30+.75*net+.5*spark;
     col+=glint/(1.+glint*1.4);

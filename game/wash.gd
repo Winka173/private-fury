@@ -1,12 +1,7 @@
 extends RefCounted
 
-var trail=MeshInstance3D.new()
 var dome=MeshInstance3D.new()
 var surges=[]
-var last_stamp=-1.
-var count=0
-var dye=0
-const COLORS=["86fb9b","abfaff","74acff","ff9656","b762cc"]
 
 func register(g,node,type):
     g.add_child(node)
@@ -20,8 +15,6 @@ func register(g,node,type):
     node.hide()
 
 func setup(g):
-    register(g,trail,0)
-    trail.mesh=ImmediateMesh.new()
     register(g,dome,1)
     dome.mesh=SphereMesh.new()
     dome.mesh.radius=1.
@@ -33,21 +26,6 @@ func setup(g):
         register(g,node,2)
         node.mesh=PlaneMesh.new()
         surges.append(node)
-
-func rebuild(g,points):
-    # Only the sampling of a new point or expiry changes the ribbon.
-    var mesh=trail.mesh
-    mesh.clear_surfaces()
-    mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-    for i in points.size():
-        var fraction=float(i)/float(points.size()-1)
-        var direction=points[maxi(0,i-1)][0].direction_to(points[mini(i+1,points.size()-1)][0])
-        var speed=points[i][2] if points[i].size()>2 else 5.5
-        var breadth=lerpf(.93,.42,fraction)*clampf(speed/5.6,.53,1.7)
-        for s in [-1.,1.]:
-            mesh.surface_set_uv(Vector2(s*.5+.5,fraction))
-            mesh.surface_add_vertex(g.to3(points[i][0]+direction.orthogonal()*s*breadth,.025))
-    mesh.surface_end()
 
 # Forked bolts with a white heart: fury/pyre.gd draws them.
 var lit={}
@@ -69,19 +47,6 @@ func lightning(g):
     if g.r.links.is_empty():lit.clear()
 
 func update(g,active):
-    trail.visible=active and g.r.trail.size()>=2
-    if trail.visible:
-        var points=g.r.trail
-        if points[-1][1]!=last_stamp or count!=points.size():
-            last_stamp=points[-1][1]
-            count=points.size()
-            rebuild(g,points)
-        var mat=trail.material_override
-        mat.set_shader_parameter("clock",g.clock)
-        mat.set_shader_parameter("night",g.tides.night)
-        mat.set_shader_parameter("tone",Color(COLORS[g.r.path]))
-        mat.set_shader_parameter("dye",dye)
-    else:last_stamp=-1.
     dome.visible=active and g.buff("shield")
     if dome.visible:
         dome.position=g.to3(g.player.p,.52)

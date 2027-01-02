@@ -149,9 +149,8 @@ func skip(g,s,dt):
         s.rise=0.
         s.span=HOP[mini(3,s.hop)]
         s.hop+=1
-        ring(g,s.p,2.3-.3*mini(3,s.hop))
         g.effect(s.p,"skim")
-        g.surface.stamp(s.p,s.axis,1.5,.8,2.,.7)
+        g.surface.stamp(s.p,s.axis,2.3-.25*mini(3,s.hop),2.1-.25*mini(3,s.hop),6.,.95)
         g.powder.at(g,"skip",s.p,0.,1.+.07*s.hop)
         if s.run>=s.far or s.hop>6:
             g.effect(s.p,"spout")
@@ -548,12 +547,7 @@ func draw(g):
             SKIP:
                 var node=k.stand(g,"stone%d"%(s.id%12),"arms_stone",s.p,1.45,maxf(.06,skip_height(s)))
                 node.rotation=Vector3(.28,g.clock*17.,.14)
-                # Two fainter stones behind it stand in for speed.
-                for i in 2:
-                    var back=minf(s.gone,.5*(i+1))
-                    var ghost={"gone":s.gone-back,"span":s.span,"rise":s.rise,"hop":s.hop}
-                    var n=k.stand(g,"stone%d_%d"%[s.id%12,i],"arms_stone",s.p-s.axis*back,.72-.26*i,maxf(.05,skip_height(ghost)))
-                    n.rotation=node.rotation
+                node.material_override=g.surface.surf.pebble(g)
             FISH:
                 var node=k.stand(g,"fish%d"%(s.id%8),"arms_fish2",s.p,1.75,s.high,s.dir)
                 var wag=sin(age*19.)*1.3-s.get("turn",0.)*1.2

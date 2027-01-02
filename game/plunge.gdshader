@@ -1,74 +1,84 @@
 shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, depth_draw_never;
+render_mode unshaded,blend_mix,cull_disabled,depth_draw_never,shadows_disabled;
+// A splash: a column, and round it two sheets of water thrown up like a crown. Each sheet splits into fingers, the gaps run down between them,
+// and what is left falls back. Nothing in it is fixed: count, height and lean of the fingers come from the seed.
+// INSTANCE_CUSTOM: age, seed, how upright, weight. UV: round, up. UV2.x: 0 column, 1 outer crown, 2 inner crown.
 #include "res://sea_tone.gdshaderinc"
-uniform sampler2D noise_map: repeat_enable,filter_linear_mipmap;
+uniform sampler2D noise_map:repeat_enable,filter_linear_mipmap;
 uniform float dark;
+varying vec4 flow;     // up, life, seed, part
+varying vec2 finger;   // round, how many
 varying vec3 pos;
-varying vec4 flow;
-varying float thick;
-
+float h11(float x){return fract(sin(x*127.1)*43758.5453);}
+float comb(float a,float many,float id){return .5+.5*cos(a*many+1.5*sin(a*2.+id)+.8*sin(a*3.-id*2.));}
 void vertex(){
     float part=UV2.x;
-    // Water jumps at once and falls slowly.
-    float t=INSTANCE_CUSTOM.x+.075*smoothstep(0.,.05,INSTANCE_CUSTOM.x);
-    float id=INSTANCE_CUSTOM.y*13.187;
-    float angle=UV.x*6.283185;
-    float z=VERTEX.y;
-    float tilt=smoothstep(.04,1.32,INSTANCE_CUSTOM.z);
-    float seed=id+part*2.398;
-    float phase=seed+z*3.-t*6.;
-    float ragged=sin(angle*3.+phase)+.55*cos(angle*5.-phase*1.4)+.38*cos(angle*8.+z*7.+seed);
-    vec2 dir=VERTEX.xz;
-    vec2 shift=vec2(cos(seed),sin(seed));
-    bool crown=part>4.5;
-    bool mainjet=part<.5;
-    bool rebound=part>5.5;
-    float u=max(0.,t-(crown?(rebound?.625:.0):(mainjet?.023:.055+.04*sin(seed))));
-    float end=crown?(rebound?.61:.53):(mainjet?.94:.73+.15*cos(seed));
-    float f=clamp(u/end,0.,1.);
-    float strength=smoothstep(.0,.058,u)*(1.-smoothstep(.65,1.,f));
-    float crest=4.*f*(1.-f);
-    float lift=crest*(1.42+.32*cos(seed)+1.37*tilt);
-    float r=0.;
-    vec2 center=vec2(0.);
-    float height=0.;
-    if(crown){
-        float radius=(rebound?.46:.16)+f*(rebound?.72:1.02);
-        r=radius*(.69+.5*z+.16*ragged);
-        height=z*crest*(rebound?.24:.47)*(.76+.24*ragged+.21*sin(angle*9.+seed));
-        center.x=f*.48*(1.-tilt)+(rebound?.43:0.);
+    float id=INSTANCE_CUSTOM.y*13.187+part*7.31;
+    float a=h11(id),b=h11(id+1.7),c=h11(id+3.1);
+    float up=clamp(INSTANCE_CUSTOM.z,0.,1.4);
+    float born=part<.5?.03:(part<1.5?0.:.10);
+    float last=part<.5?.92+.10*a:(part<1.5?.66+.10*b:.72);
+    float f=clamp((INSTANCE_CUSTOM.x-born)/last,0.,1.);
+    float g=pow(f,.68);
+    float lift=4.*g*(1.-g);
+    float ang=UV.x*6.283185;
+    float z=UV.y;
+    vec2 way=vec2(cos(ang),sin(ang));
+    vec3 v;
+    float many;
+    if(part<.5){
+        many=3.+floor(2.*a);
+        float tooth=comb(ang,many,id);
+        float high=(1.75+.7*b+1.1*up)*lift*(.90+.10*tooth);
+        // Wide at the foot while it rises; the foot runs dry and the head swells when it turns over.
+        float fat=mix(.44*(1.-.40*z),.21+.17*smoothstep(.35,.9,z),smoothstep(.15,.75,f));
+        fat*=(.9+.25*a)*smoothstep(0.,.07,f)*sqrt(max(0.,1.-pow(z,2.6)));
+        fat*=1.+.22*sin(ang*2.+z*7.+id-f*5.);
+        v=vec3(way.x*fat,z*high,way.y*fat);
+        vec2 lean=vec2(cos(id*3.),sin(id*3.))*(.10+.22*c);
+        v.xz+=lean*z*z*high*.5;
     }else{
-        float spread=.32+.45*f;
-        float neck=1.-.38*sin(z*3.14159)+.29*(1.-z);
-        r=spread*neck*(1.+.26*ragged)*sqrt(max(.0,1.-pow(z,5.)));
-        if(!mainjet)r*=.48;
-        center.x=(.18+1.08*(1.-tilt))*z*crest+.39*f;
-        center+=shift*z*(mainjet?.14:.39+f*.65)*crest;
-        height=lift*z*.94*(mainjet?1.:.57+.26*cos(seed))*(1.+.09*ragged*(1.-z));
+        bool outer=part<1.5;
+        many=(outer?15.:11.)+floor(5.*a);
+        float tooth=comb(ang,many,id);
+        float side=.66+.34*sin(ang+id*2.)+.20*sin(ang*2.-id);
+        float high=(outer?.62:.95)*(.8+.5*b)*(1.+.35*up)*lift*side;
+        float reach=(outer?.34+1.02*g:.20+.62*g)*(.85+.3*c);
+        float r=reach*(.62+.26*pow(z,1.6)*(1.+.3*f));
+        v=vec3(way.x*r,z*high,way.y*r);
+        v.xz+=way*.05*sin(ang*many*.5+z*3.);
     }
-    VERTEX=vec3(center.x+dir.x*r,height-.026,center.y+dir.y*r);
-    if(strength<.001)VERTEX=vec3(0.);
-    pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-    flow=vec4(z,seed+u*1.32,strength,crown?1.:0.);
-    thick=INSTANCE_CUSTOM.w;
+    v.x+=(1.-clamp(up,0.,1.))*.35*z*lift;
+    v.y-=.03;
+    if(f<=0. || f>=1.)v=vec3(0.,-3.,0.);
+    VERTEX=v;
+    pos=(MODEL_MATRIX*vec4(v,1.)).xyz;
+    flow=vec4(z,f,id,part);
+    finger=vec2(ang,many);
 }
 void fragment(){
-    vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
-    float rim=1.-abs(dot(n,INV_VIEW_MATRIX[2].xyz));
-    vec2 uv=pos.xz*.88+vec2(pos.y*.29,pos.y*.63-flow.y);
-    vec3 grain=texture(noise_map,uv*.65).rgb;
-    vec3 fine=texture(noise_map,uv*1.96+vec2(flow.y*.69,0.)).rgb;
-    float froth=grain.r*.64+.45*grain.g+.22*grain.b;
-    float z=flow.x;
-    float light=clamp(.51+dot(n,vec3(-.39,.58,.19))*.35+.28*z,0.,1.);
-    float bubbles=smoothstep(.40,1.05,froth+.19*z+.08*rim+.1*flow.w);
-    vec3 col=mix(vec3(.20,.52,.62),vec3(.66,.92,.97),light);
-    col=mix(col,vec3(.94,1.,1.05),bubbles*(.7+.28*light));
-    ALBEDO=at_sea(col*(1.-dark*.79));
-    float grit=froth*.64+.39*fine.g+.32*fine.b;
-    float coverage=smoothstep(.33,1.08,grit+.32-.37*z-.25*flow.w);
-    float skirt=1.-smoothstep(.51,.98,z);
-    // Thin at its edges and torn at the top: water, not glass.
-    float torn=smoothstep(.0,.34,grit*.62+.34-.72*z-.45*rim*rim);
-    ALPHA=flow.z*torn*mix(1.,.45,smoothstep(.45,.92,rim))*mix(.90,.42,flow.w)*coverage*(.4+.6*skirt)*(.66+.34*thick)*smoothstep(.0,.095,pos.y);
+    float z=flow.x,f=flow.y;
+    float tooth=comb(finger.x,finger.y,flow.z);
+    bool column=flow.w<.5;
+    // Threads of water run up the sheet and slow down.
+    float thread=texture(noise_map,vec2(finger.x*.42+flow.z,z*.22-f*.55)).a;
+    float fine=texture(noise_map,vec2(finger.x*1.3-flow.z,z*.38-f*.8)).a;
+    float bubble=texture(noise_map,vec2(finger.x*.50+flow.z*2.,z*.55-f*.7)).b;
+    // The gaps: first at the lip between two fingers, later down to the foot, at last holes all over.
+    // The crown ends in round lobes with a sharp notch between them (never a spike); later holes open everywhere and it falls apart.
+    float holes=smoothstep(.38,1.,f)*(column?.95:.90);
+    float have=.60+.62*(thread-.35)+.30*(fine-.5)+.18*bubble;
+    float top=column?.58+.95*(thread-.22)+.30*(fine-.5):.34+.42*pow(tooth,.5)+.55*(thread-.45);
+    float d=min(have-holes-(column?.38*z*z:.30*z),(top-z)*1.5);
+    float e=fwidth(d)*.8+.02;
+    float body=smoothstep(-e,e,d);
+    if(body<.03)discard;
+    float rim=1.-smoothstep(.0,.20,d);
+    // Clear and green low down, where light comes through; white at every edge and wherever it is torn.
+    // Water, not ice: white foam all the way up, a little sea colour at the foot, soft streaks; no facets.
+    float white=clamp(rim*.9+smoothstep(.05,.45,z)*.70+.35*f+.10,0.,1.);
+    vec3 col=mix(vec3(.58,.86,.93),vec3(1.,1.02,1.02),smoothstep(.10,.50,white));
+    col=mix(col,col*vec3(.84,.94,.98),.75*smoothstep(.58,.28,thread*.6+fine*.45)*(1.-rim));
+    ALBEDO=at_sea(col)*mix(vec3(1.),vec3(.34,.43,.57),clamp(dark*1.9,0.,1.));
+    ALPHA=body*mix(.84,.98,smoothstep(.1,.5,white))*smoothstep(0.,.10,z+.03)*(1.-smoothstep(.86,1.,f));
 }

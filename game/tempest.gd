@@ -67,7 +67,6 @@ func thunder(g,home):
 
 func update(g,home):
     thunder(g,home)
-    var ocean=g.models.ocean
     var surge=0.
     var lite=g.d.quality==0 or (g.d.quality==1 and g.enemies.size()>=18) or (not g.ui.desktop and g.d.adaptive and g.meter.scale<g.meter.base-.06)
     spray.visible_instance_count=70 if lite else [82,138,210,288][g.d.quality]
@@ -93,12 +92,13 @@ func update(g,home):
         var power=smoothstep(-.06,.37,elapsed)*smoothstep(.0,.54,life)
         var pulse=pow(max(0.,sin(g.clock*6.+float(j)*4.)),19.) if g.d.flashes else 0.
         surge=max(surge,power*clampf(1.-center.distance_to(g.player.p)*.037,0.,1.))
-        ocean.set_shader_parameter("cyclone"+str(j),Vector4(center.x,center.y,radius,power*(-1. if hostile else 1.)))
+        g.surface.surf.gales[j]=[center,radius*1.06,power]   # the hole in the sea itself: fury/surf.gd
         var mesh=simple if lite else body
         if power>.001 and storms[j][0].mesh!=mesh:storms[j][0].mesh=mesh
-        if power>.001:g.artillery.pyre.shows.whirl(center,power,hostile,j)
+        # A whirlpool is a hole in the sea. Only the storm of the gale hull stands up as a waterspout.
+        if power>.001 and j==0:g.artillery.pyre.shows.whirl(center,power,hostile,j)
         for node in storms[j]:
-            node.visible=power>.001
+            node.visible=power>.001 and j==0
             if not node.visible:continue
             node.position=g.to3(center)
             var mat=node.material_override

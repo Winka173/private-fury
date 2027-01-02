@@ -35,7 +35,6 @@ static func show(g,view,id,tier,home):
     var own=home or g.r.get("kind","")!="day"
     var wake=g.ui.worn(WAKE) if own else 0
     g.surface.dye=wake
-    g.wash.dye=wake
     view.wake.material_override.set_shader_parameter("dye",wake)
     if home and g.ui.sheet=="wear" and g.ui.wear_tab==WAKE:churn(g,view)
     wear(g.models,view.node,id,tier,g.ui.worn(FLAG) if own else 0,g.ui.worn(PROW) if own else 0,
@@ -48,20 +47,7 @@ static func churn(g,view):
     view.wake.position=g.to3(g.player.p,.024)
     view.wake.rotation.y=-g.player.dir
     for pair in [["clock",g.clock],["night",g.tides.night],["speed",.8],["heel",0.]]:mat.set_shader_parameter(pair[0],pair[1])
-    if g.clock<view.get("churn",0.):return
-    view.churn=g.clock+.16
-    var axis=Vector2.from_angle(g.player.dir)
-    var size=g.player.size
-    var turn=int(view.get("churn_at",0))
-    view.churn_at=turn+1
-    for k in 4:
-        # Foam further astern was thrown up longer ago.
-        var back=.4*((turn*4+k*5)%16)+randf()*.2
-        var at=g.player.p-axis*(1.5+back)*size
-        for side in [-1.,0.,1.]:
-            if side:g.surface.stamp(at+axis.orthogonal()*side*size*.89,axis.orthogonal()*side,2.1*size,1.7*size,0.,.85,g.surface.dye)
-            else:g.surface.stamp(at,axis,1.8*size,1.5*size,1.,.85,g.surface.dye)
-            g.surface.age_last(back*.26)
+    g.surface.surf.wakes.run_past(g,view,g.surface.dye)
 
 static func wear(models,node,id,tier,flag,prow,now):
     var key=[id,tier,flag,prow]
