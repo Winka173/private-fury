@@ -33,6 +33,7 @@ var tempest=preload("res://tempest.gd").new()
 var artillery=preload("res://artillery.gd").new()
 var squall=0.
 var wildlife=preload("res://ocean_life.gd").new()
+var rime=preload("res://fury/frost.gd").new()
 var finish_length=0.
 var sinking_at=Vector2.ZERO
 var tides=preload("res://tides.gd").new()
@@ -182,7 +183,8 @@ func apply_settings():
 var finale=0.
 
 func rig_contact(e,shot,origin,step):
-    if not views.has(e.id):return 2.
+    # A beast or a hand has a skeleton instead of one mesh: nothing to hang in.
+    if not views.has(e.id) or views[e.id].node.mesh==null:return 2.
     var cells=artillery.triangles(views[e.id].node)
     var a=to3((origin-e.p).rotated(-e.dir),battery.altitude(shot,origin.distance_to(shot.start)))/e.size
     var b=to3((origin+step-e.p).rotated(-e.dir),battery.height(shot))/e.size
@@ -749,7 +751,7 @@ func visuals(dt):
         paint.set_shader_parameter("amber",tides.amber)
         paint.set_shader_parameter("flash",boat.flash*2.45 if d.flashes else 0.)
         if not at_home:
-            paint.set_shader_parameter("frost",.45 if boat.ice>0 or (not main and buff("freeze")) else 0.)
+            paint.set_shader_parameter("frost",rime.hold(self,boat))
         paint.set_shader_parameter("clock",clock)
         paint.set_shader_parameter("storm",wildlife.rain)
         if boat.has("deep"):

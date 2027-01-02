@@ -48,6 +48,7 @@ var jar=Bottle.new()
 var map=Chart.new()
 # Where the questions are kept. The files of later seas go to the end.
 var courts=[self,sky,jar,map]
+var swell=preload("res://fury/swell.gd").new()
 var body={}
 var stands={}
 
@@ -187,6 +188,7 @@ func strike(g,s):
             "ice":
                 g.effect(at,"spout")
                 if i%2:field(g,at,.95,"floe",11.)
+                else:g.rime.spikes["breath%d_%d"%[int(at.x*50.),int(at.y*50.)]]={"p":at,"s":.95,"v":i&3,"end":g.r.time,"n":i}
             _:
                 g.effect(at,"spout")
                 g.effects[-1].merge({"axis":axis,"steep":1.4,"caliber":1.2})
@@ -926,6 +928,7 @@ func draw(g):
     sky.draw(g)
     jar.draw(g)
     map.draw(g)
+    g.rime.draw(g)
     for e in g.enemies:
         if not e.boss or not g.views.has(e.id):continue
         var node=g.views[e.id].node
@@ -943,29 +946,20 @@ func draw(g):
     for s in r.sea.fields:
         n+=1
         if s.p.distance_squared_to(g.player.p)>560.:continue
-        var grow=smoothstep(0.,.4,r.time-s.born)*smoothstep(0.,.5,s.until-r.time)
-        if s.kind=="floe":stand(g,"floe%d"%n,"craft_reef3",s.p,s.radius*1.25,-1.4+1.4*grow+.05*sin(g.clock*2.+s.seed),s.seed)
+        if s.kind=="floe":g.rime.afloat(g,"floe%d"%n,"berg",int(s.seed*9.)%3,s.p,s.radius*.98,s.seed,r.time-s.born,s.until-r.time)
     n=0
+    swell.rings(g)
     for s in r.sea.walls:
+        # One body of water with one way through it: swell.gd. The gap is drawn where sea_tick lets a ship pass.
         var at=wall_at(s,r.time)
         var axis=Vector2.from_angle(s.dir)
+        n+=1
         var rise=smoothstep(s.born,s.go,r.time)*smoothstep(0.,.6,s.until-r.time)
-        for i in range(-3,4):
-            var y=i*4.1
-            var low=s.gap-s.open
-            var high=s.gap+s.open
-            if y+1.9>low and y-1.9<high:
-                # Slide the piece out of the gap instead of leaving a ragged edge.
-                y=low-2.1 if y<s.gap else high+2.1
-            n+=1
-            var node=stand(g,"tide%d"%n,"deep47_god_wave",at+axis.orthogonal()*y,Vector3(.8,.75*rise+.02,.66),-.35-.8*(1.-rise),s.dir)
-            node.position.y+=.09*sin(g.clock*5.+i)
-            if r.zone==7:dyed(g,node,"tide_dye",Color(1.5,.62,1.25))
-            else:node.material_override=g.models.paint
+        swell.wave(g,"tide%d"%n,at,s.dir,{"high":2.1,"curl":.75,"half":s.half+.6,"gap":s.gap,"open":s.open,"rise":rise})
         if r.time>s.go and int(g.clock*14.)!=int(s.get("foam",0.)*14.):
             s.foam=g.clock
             for i in range(-4,5):
-                if absf(i*3.-s.gap)>s.open:g.surface.stamp(at+axis.orthogonal()*i*3.,axis,2.6,3.2,2.,.9)
+                if absf(i*3.-s.gap)>s.open+1.:g.surface.stamp(at-axis*1.2-axis.orthogonal()*i*3.,axis,2.6,3.2,2.,.5)
     n=0
     for s in r.sea.lanes:
         n+=1
@@ -1031,7 +1025,9 @@ func draw(g):
             var swell_=smoothstep(z.lock,z.end,r.time)
             var node=stand(g,"young%d"%n,"titan_jelly_mini",z.p,(1.05+.85*swell_)*(1.+.07*sin(g.clock*(6.+14.*swell_)+n)),.62+.14*sin(g.clock*2.6+n*1.9),g.clock*.6+n)
             node.material_override=living(g,"jelly")
-        else:stand(g,"spike%d"%n,"craft_reef3",z.p,.8,-1.3+.75*u+.6*smoothstep(.9,1.,u),n*1.7)
+        else:
+            # Points break the surface first, the rest shoots up at the blow.
+            g.rime.strike(g,"spike%d_%d"%[int(z.p.x*50.),int(z.p.y*50.)],z,r.time-z.end,n)
     if r.has("beacon"):
         # The lamp hangs over a buoy, so it reads from across the screen.
         stand(g,"lamp_buoy","house5",r.beacon,.62,.02+.06*sin(g.clock*2.))
@@ -1080,5 +1076,5 @@ func draw_fall(g):
         for i in 7:
             var way=Vector2.from_angle(i*TAU/7.+.4)
             var s=t-1.75
-            var node=stand(g,"shard%d"%i,"craft_reef3",f.p+way*(1.+3.4*(1.-exp(-s*1.6))),.75,2.6*s-2.4*s*s,i*1.3)
+            var node=g.rime.put(g,"shard%d"%i,"shard",i%3,f.p+way*(1.+3.4*(1.-exp(-s*1.6))),2.6*s-2.4*s*s+.4,1.5,i*1.3)
             node.rotation.x=s*4.

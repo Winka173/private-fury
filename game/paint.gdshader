@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "res://rime.gdshaderinc"
 uniform bool fine=true;
 uniform float blast_age=8.;
 uniform vec2 blast_origin;
@@ -373,7 +374,7 @@ void fragment(){
         dusk+=col*vec3(.10,.13,.17)+col*lamp*vec3(1.25,.74,.30)+rim*mix(vec3(.10,.20,.30),vec3(.50,.11,.07),foe);
     }
     col=mix(col,dusk,night)+vec3(.34,.49,.71)*bolt*moonlit;
-    col=mix(col,vec3(.48,.94,1.),frost);
+    col=rime(col,n,INV_VIEW_MATRIX[2].xyz,local_pos,world_point.y,frost,clock)*mix(1.,mix(1.,.50,night),step(.002,frost));
     if(embers>.01 && vessel){
         float a=length(local_pos-origin);
         float b=length(local_pos-vec3(1.03,1.16,-.61));

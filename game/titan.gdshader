@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled;
+#include "res://rime.gdshaderinc"
 // Hide, fin, horn, ice, fire and metal of the sea beasts. Alpha = (stuff*4+part)*6, see tools/sculpt.py.
 uniform sampler2D grain:filter_linear_mipmap,repeat_enable;
 uniform bool lite=false;        // guard shark: one mesh, sways by itself
@@ -103,7 +104,7 @@ void fragment(){
     col+=vec3(.55,.75,.95)*bolt*(.25+.4*lam);
     col+=vec3(1.,.55,.32)*flash*(.35+.8*rim);
     col+=seam*edge*1.5;
-    col=mix(col,vec3(.55,.90,1.),frost);
+    col=rime(col,n,eye,own,world.y,frost,clock)*mix(1.,mix(1.,.55,night),step(.002,frost));
     col=mix(col,vec3(.02,.18,.24),.45*fadeout);
     ALBEDO=col;
 }

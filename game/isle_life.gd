@@ -118,12 +118,12 @@ func drifters(g):
         var node=MultiMeshInstance3D.new()
         var many=MultiMesh.new()
         many.transform_format=MultiMesh.TRANSFORM_3D
-        many.mesh=g.models.make_mesh("isle_floe" if id=="isle_flotsam" and g.r.zone==3 else id)
+        many.mesh=g.rime.shape("plate",1) if id=="isle_flotsam" and g.r.zone==3 else g.models.make_mesh(id)
         many.instance_count=(REACH_*2+1)*(REACH_*2+1)
         many.visible_instance_count=0
         node.multimesh=many
         node.custom_aabb=AABB(Vector3(-9999,-5,-9999),Vector3(19998,20,19998))
-        node.material_override=g.models.daylight.isle
+        node.material_override=g.rime.skin(g) if id=="isle_flotsam" and g.r.zone==3 else g.models.daylight.isle
         node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         g.add_child(node)
         g.props.append(node)
@@ -174,6 +174,8 @@ func afloat(g,dt):
         if dry:continue
         var t=g.clock*1.7+one.spin*3.
         var basis=Basis.from_euler(Vector3(.10*sin(t),one.spin+.12*sin(t*.31),.12*cos(t*.83)))
+        # No two plates of the ice sea are the same size.
+        if g.r.zone==3 and one.kind==1:basis=basis.scaled_local(Vector3.ONE*(.55+.75*fposmod(one.spin*7.3,1.)))
         sheets[one.kind].multimesh.set_instance_transform(count[one.kind],Transform3D(basis,g.to3(p,.05*sin(t*.9))))
         count[one.kind]+=1
     for j in 2:sheets[j].multimesh.visible_instance_count=count[j]

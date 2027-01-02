@@ -1030,7 +1030,7 @@ func draw(g):
     for f in r.get("floes",[]):
         if f.p.distance_squared_to(g.player.p)>600.:continue
         var age=r.time-f.born
-        g.visual_extra(f.key,"foe_floe",f.p,1.,-1.1*(1.-smoothstep(0.,.45,age))-1.2*smoothstep(FLOE_LIFE-.8,FLOE_LIFE,age)+.05*sin(g.clock*1.7+f.born),f.born*2.)
+        g.rime.afloat(g,f.key,"ridge",int(f.key.to_int())%4,f.p,1.08,f.born*2.,age,FLOE_LIFE-age)
     for e in g.enemies:
         if e.hp<=0 or not e.has("foe"):continue
         match e.foe:
@@ -1236,7 +1236,7 @@ static func swim(g,boat,body,dt,light,frozen):
     body.bank=lerpf(body.bank,clampf(boat.get("yaw",0.)*.30,-.42,.42),1.-exp(-dt*5.))
     node.rotation=Vector3(body.bank*(1. if kind in ["ray","comet"] else .35),body.yaw,pitch)
     node.position.y+=size*high
-    paint(g,body,light,0.,minf(boat.flash,.16) if g.d.flashes else 0.,.45 if frozen else 0.)
+    paint(g,body,light,0.,minf(boat.flash,.16) if g.d.flashes else 0.,g.rime.hold(g,boat))
     if dt>0. and g.clock>=body.get("foam",0.) and body.deep<1.5:
         body.foam=g.clock+.16
         var wide=SKIN[kind].foam*size

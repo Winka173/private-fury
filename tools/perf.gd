@@ -1,5 +1,6 @@
 extends SceneTree
 # Worst battle: twelve ships, gunfire, smoke. PX=1440x2560 TIER=0..2 ZONE=0. Prints calls, triangles and GPU/CPU ms.
+# EVENT=wave keeps a tipped sea running, tide a boss wall, freeze holds all twelve in ice, floes lays ten of them.
 var g
 func _initialize():call_deferred("run")
 func med(a):
@@ -50,6 +51,18 @@ func run():
     for i in 150:
         if g.mode=="pause":g.phase("play")
         g.player.hp=g.player.max
+        match OS.get_environment("EVENT"):
+            "wave":
+                if i%70==0:g.kings.jar.surge(g,PI-.3,1.2,false)
+                g.kings.jar.slosh(g,.033)
+                # The jar draws only in its own sea.
+            "tide":
+                if i%70==0:g.kings.tide_from(g,g.player.p+Vector2(4,-9),1.9,.6)
+            "freeze":g.grant("freeze",1.)
+            "floes":
+                if not g.r.has("floes"):g.r.floes=[]
+                for k in range(g.r.floes.size(),10):g.r.floes.append({"p":g.player.p+Vector2.from_angle(k*.63)*(5.+k%3),"born":g.r.time-1.,"key":"floe%d"%k})
+                for f in g.r.floes:f.born=g.r.time-2.
         var t=Time.get_ticks_usec()
         g.fight(.033)
         g.clock+=.033
@@ -63,6 +76,6 @@ func run():
         tris.append(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
         gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
         cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()))
-    print("PERF ",px," tier=",OS.get_environment("TIER")," scale=",snappedf(root.scaling_3d_scale,.01)," msaa=",root.msaa_3d," calls=",med(calls)," tris=",med(tris)," gpu_ms=",med(gpu)," cpu_ms=",med(cpu)," script_ms=",med(script),
+    print("PERF ",px," zone=",OS.get_environment("ZONE")," ",OS.get_environment("EVENT")," tier=",OS.get_environment("TIER")," scale=",snappedf(root.scaling_3d_scale,.01)," msaa=",root.msaa_3d," calls=",med(calls)," tris=",med(tris)," gpu_ms=",med(gpu)," cpu_ms=",med(cpu)," script_ms=",med(script),
         " vram=",int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.),"MB")
     quit()

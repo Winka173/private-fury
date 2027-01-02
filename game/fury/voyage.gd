@@ -186,7 +186,7 @@ func enlist(e):
     e.faction="tier_"+hull_of(e)
     var node=view.node
     # Low and Medium leave out fittings too small to see on other ships.
-    node.mesh=models.make_mesh(("lod_" if not ui.desktop and tiers.level<2 and not e.boss and not e.has("foe") else "")+e.faction)
+    node.mesh=models.make_mesh(("lod_" if not ui.desktop and tiers.level<2 and not e.boss and not e.has("foe") and ResourceLoader.exists("res://art/lod_"+e.faction+".res") else "")+e.faction)
     models.throw_shade(node,e.faction)
     node.material_override.set_shader_parameter("rig_mask",7)
     node.material_override.set_shader_parameter("foe",1. if e.faction!="tier_model_5" else .15)

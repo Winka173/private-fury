@@ -62,11 +62,13 @@ void fragment(){
     float z=flow.x;
     float light=clamp(.51+dot(n,vec3(-.39,.58,.19))*.35+.28*z,0.,1.);
     float bubbles=smoothstep(.40,1.05,froth+.19*z+.08*rim+.1*flow.w);
-    vec3 col=mix(vec3(.16,.47,.58),vec3(.62,.90,.96),light);
+    vec3 col=mix(vec3(.20,.52,.62),vec3(.66,.92,.97),light);
     col=mix(col,vec3(.94,1.,1.05),bubbles*(.7+.28*light));
     ALBEDO=at_sea(col*(1.-dark*.79));
     float grit=froth*.64+.39*fine.g+.32*fine.b;
     float coverage=smoothstep(.33,1.08,grit+.32-.37*z-.25*flow.w);
     float skirt=1.-smoothstep(.51,.98,z);
-    ALPHA=flow.z*mix(.84,.39,flow.w)*coverage*(.4+.6*skirt)*(.66+.34*thick)*smoothstep(.0,.095,pos.y);
+    // Thin at its edges and torn at the top: water, not glass.
+    float torn=smoothstep(.0,.34,grit*.62+.34-.72*z-.45*rim*rim);
+    ALPHA=flow.z*torn*mix(1.,.45,smoothstep(.45,.92,rim))*mix(.90,.42,flow.w)*coverage*(.4+.6*skirt)*(.66+.34*thick)*smoothstep(.0,.095,pos.y);
 }

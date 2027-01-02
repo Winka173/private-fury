@@ -82,6 +82,16 @@ void fragment(){
         float edge=smoothstep(.10,.26,fwidth(lum));
         col=mix(col,mix(vec3(.90,.78,.55),vec3(.115,.170,.400),clamp(max(pen,edge)*.85,0.,1.)),sketch);
     }
+    if(biome==3 && w<.5){
+        // Ice has no black in it: what is in the shade is deep blue-green, and light comes through the thin edges.
+        float lum=dot(col,vec3(.30,.55,.15));
+        float cold=smoothstep(.05,-.02,col.r-col.b);
+        vec3 deep_ice=mix(vec3(.10,.42,.56),vec3(.40,.78,.90),smoothstep(.05,.55,lum));
+        col=mix(col,deep_ice,cold*(1.-smoothstep(.42,.70,lum))*.85);
+        float flaw=abs(texture(grain,wp.xz*.11+wp.y*.23).a-.5);
+        col+=vec3(.30,.42,.42)*cold*(1.-smoothstep(.004,.022,flaw))*(1.-smoothstep(.80,.97,lum));
+        col+=vec3(.03,.12,.13)*cold*(1.-smoothstep(.0,.9,wp.y))*smoothstep(.95,.6,lum);
+    }
     if(player_clear.z>.01 && wp.y>.5){
         // Whatever hides the player opens in a round window.
         vec2 projected=wp.xz-player_clear.xy-vec2(0.,.9*wp.y);

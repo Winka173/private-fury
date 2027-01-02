@@ -100,7 +100,7 @@ func swim(g,boat,dt,light):
     body.stage=anger_of(boat)
     body.parts=boat.get("parts",[1.,1.,1.])
     body.pain=minf(boat.flash, .16) if g.d.flashes else .0
-    body.ice=.45 if frozen else .0
+    body.ice=g.rime.hold(g,boat)
     node.rotation=Vector3(.048*sin(t*2.1),body.yaw,.076*cos(t*1.54)-.16*snap)
     node.position.y+=boat.size*(.15*sin(t*2.67)-.42*snap+.12-6.2*act.get("submerge",0.))
     pose(g,body,t,phase,body.stage,light)
@@ -114,7 +114,7 @@ func roam(g,boat,body,t,phase,dt,light,target):
     body.act=Titan.drive(boat,phase)
     body.dt=dt
     body.pain=minf(boat.flash,.16) if g.d.flashes else 0.
-    body.ice=.45 if boat.ice>0. or g.buff("freeze") else 0.
+    body.ice=g.rime.hold(g,boat)
     Titan.pose(g,body,t,body.act,light,0.,dt)
     node.rotation=Vector3(.03*sin(t*1.7)+.25*body.now.lean,body.yaw,0.)
     # sea.gd bobs every beast. Here each one gets its own height.
@@ -132,7 +132,7 @@ func prowl(g,boat,body,t,phase,target,dt,light):
     if not boat.get("act",{}).has("rage"):body.act.rage=clampf(body.stage/3.,0.,1.)
     body.parts=boat.get("parts",[1.,1.,1.])
     body.pain=minf(boat.flash,.16) if g.d.flashes else 0.
-    body.ice=.45 if (boat.ice>0. and not body.egg) or g.buff("freeze") else 0.
+    body.ice=g.rime.hold(g,boat)
     body.full=node.scale.x/maxf(.01,boat.size)
     node.rotation=Vector3(.025*sin(t*1.1),body.yaw,0.)
     var spec=Rigged.SPEC[body.beast]

@@ -286,11 +286,45 @@ void fragment(){
         float bed=smoothstep(.62,.78,bedn.a+.18*(bedn.g-.5))*open_water;
         col+=vec3(.98,.30,.04)*net*net*1.25*bed+vec3(.26,.055,.01)*bed;
     }
-    // The ice sea carries loose floes that drift with the stream.
+    // The ice sea carries fields of broken plates that drift with the stream: each has an edge, a wall, a part under water.
     if(region==3){
-        vec4 plate=texture(grain,pos*.061+vec2(t*.006,t*.002));
-        float floe=smoothstep(.700,.715,plate.a)*smoothstep(.50,.56,plate.g)*open_water;
-        col=mix(col,vec3(.82,.94,.99)*(.88+.12*n.g),floe*.9);
+        vec2 q=(pos+wave*.10-vec2(t*.10,t*.033))*.43;
+        vec2 c=floor(q);
+        vec2 f=q-c;
+        float d1=9.;
+        float d2=9.;
+        vec2 mine=vec2(0.);
+        vec2 from=vec2(0.);
+        for(int i=0;i<9;i++){
+            vec2 o=vec2(float(i%3)-1.,float(i/3)-1.);
+            vec2 h=fract(sin(vec2(dot(c+o,vec2(127.1,311.7)),dot(c+o,vec2(269.5,183.3))))*437.58);
+            vec2 r=o+.5+(h-.5)*.82-f;
+            float e=dot(r,r);
+            if(e<d1){d2=d1;d1=e;mine=c+o;from=r;}
+            else if(e<d2)d2=e;
+        }
+        float seed=fract(sin(dot(mine,vec2(41.3,289.1)))*457.3);
+        // Fields of them, with open water between.
+        float field=.5+.5*drift(mine*.31+5.3);
+        float there=smoothstep(.60,.74,field+.34*(seed-.5));
+        // A hull shoves them aside.
+        there*=smoothstep(1.5,3.6,length((mine+.5)/.43+vec2(t*.10,t*.033)-focus-vec2(0.,1.4)));
+        // Distance to the edge of the plate. It grows small at the rim of a field.
+        float far=sqrt(d2)-sqrt(d1);
+        float in_=far-(.09+.20*seed*seed)-(1.-there)*.9-.06*(n.a-.5)-max(0.,sqrt(d1)-.42)*.5;
+        float sunny=dot(normalize(from+.0001),normalize(vec2(.74,-.34)));
+        float soft=.7*fwidth(pos.y)+.004;
+        float shallow=open_water*step(.01,there);
+        col=mix(col,col*vec3(.42,.58,.74),shallow*smoothstep(-.20,-.02,in_)*smoothstep(-.2,.9,-sunny)*.75);
+        col=mix(col,vec3(.24,.74,.84)+.14*net,shallow*smoothstep(-.115,-.02,in_)*.62);
+        float plate=smoothstep(-soft,soft,in_)*open_water;
+        // The side that looks at the sun is a bright rim, the other a wall in the shade.
+        vec3 wall=mix(vec3(.30,.66,.84),vec3(.97,1.,1.),smoothstep(-.35,.45,sunny));
+        float top=smoothstep(.030,.030+soft*1.5,in_);
+        vec3 snow=mix(vec3(.54,.74,.87),vec3(.90,.97,1.),clamp(.5+2.3*(n.g-.5)+1.6*(k.a-.5)+.5*seed-.2,0.,1.));
+        float crack=(1.-smoothstep(.0,.018,abs(k.g-.5)))*step(.45,seed);
+        snow=mix(snow,vec3(.36,.72,.86),crack*.55);
+        col=mix(col,mix(wall,snow,top),plate*.96);
     }
     if(region==5 || region==7 || region==6){
         // Lights that drift under the surface.

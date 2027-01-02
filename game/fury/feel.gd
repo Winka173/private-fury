@@ -290,7 +290,8 @@ func sea(g):
         else:put(s.p+axis*s.span*.5,axis,Vector2(s.span,s.half*2.1),Color(2.,t,s.span*.42,minf(1.,t*5.)),tone)
     for s in r.sea.walls:
         var axis=Vector2.from_angle(s.dir)
-        var side=axis.orthogonal()
+        # The side on which kings.gd measures the gap.
+        var side=-axis.orthogonal()
         var at=s.p+axis*maxf(0.,r.time-s.go)*s.speed
         var ready=clampf(inverse_lerp(s.born,s.go,r.time),0.,1.)
         var gone=smoothstep(0.,.5,s.until-r.time)

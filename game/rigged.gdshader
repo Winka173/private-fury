@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled;
+#include "res://rime.gdshaderinc"
 // The beasts of rigged.gd: flat faces in the light of the ships (paint.gdshader). Alpha = (stuff*4+part)*6, see
 // tools/sculpt.py. UV holds the place at rest, so wounds stay where they are when the skin moves.
 uniform sampler2D grain:filter_linear_mipmap,repeat_enable;
@@ -126,7 +127,7 @@ void fragment(){
     col+=vec3(.55,.75,.95)*bolt*(.25+.4*lam);
     col+=vec3(1.,.55,.32)*flash*(.30+.6*rim);
     col+=seam*edge*1.2;
-    col=mix(col,vec3(.55,.90,1.),frost);
+    col=rime(col,n,eye,vec3(UV*vec2(11.,15.),part),world.y,frost,clock)*mix(1.,mix(1.,.55,night),step(.002,frost));
     col=mix(col,vec3(.02,.18,.24),.45*fadeout);
     ALBEDO=col;
 }

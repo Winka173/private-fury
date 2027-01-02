@@ -487,16 +487,13 @@ func draw(g):
     if not here(g) or g.mode=="result":return
     var now=r.time
     if r.has("tilt"):
-        # The crest itself: the same wall of water the tides are made of, one long line of it.
+        # The crest itself: one long breaker in the water of the bottle, see swell.gd.
         var t=r.tilt
         var axis=Vector2.from_angle(t.dir)
         var rise=smoothstep(-1.5,-.5,now-t.hit)*smoothstep(1.7,.9,now-t.hit)
         if rise>0.:
             var middle=axis*crest(t,now)+axis.orthogonal()*g.player.p.dot(axis.orthogonal())
-            for i in range(-4,5):
-                var node=g.kings.stand(g,"crest%d"%i,"deep47_god_wave",middle+axis.orthogonal()*i*4.0+axis*.5*sin(i*2.3),Vector3(.95,(.62+.12*sin(i*1.7))*rise+.02,.66),-.35-.8*(1.-rise),t.dir)
-                node.position.y+=.10*sin(g.clock*5.+i)
-                g.kings.dyed(g,node,"jar_wave",Color(.62,.95,.80))
+            g.kings.swell.wave(g,"crest",middle,t.dir,{"high":2.0,"wide":1.1,"curl":.8,"half":19.,"rise":rise})
     for h in r.get("errands",[]).duplicate():
         var t=now-h.end
         if t>1.05:
@@ -565,7 +562,7 @@ func draw(g):
         var axis=Vector2.from_angle(s.dir)
         var up=smoothstep(s.born,s.go,now)*smoothstep(s.until,s.until-.6,now)
         for side in [-1.,1.]:
-            var node=hand(g,"push%d_%d"%[n,int(side)],"jar_palm",at-axis*1.6+axis.orthogonal()*(s.gap+side*(s.open+2.5)),lerpf(18.,.9,up),1.2)
+            var node=hand(g,"push%d_%d"%[n,int(side)],"jar_palm",at-axis*1.6-axis.orthogonal()*(s.gap+side*(s.open+2.5)),lerpf(18.,.9,up),1.2)
             node.rotation.y=-PI*.5
     var e=ruler(g,13)
     if r.has("corked") and e:
