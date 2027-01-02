@@ -4,6 +4,7 @@ var width=10.
 var pitch=44.
 var center=Vector3.ZERO
 var spin=0.
+var wraith=0.
 var yaw=-.28
 var velocity=0.
 var hold=0.
@@ -120,7 +121,12 @@ func paint(g,node):
         var u=clampf((g.clock-maxf(level_at,sweep_at))/1.65,0.,1.)
         mat.set_shader_parameter("refit",u if u<1. else -1.)
         node.scale=Vector3.ONE*g.player.size*(.87+.13*smoothstep(.0,.38,g.clock-swapped))
-    elif g.buff("phantom"):node.visible=false
+    else:
+        # Out of reach, not gone: the hull thins to a pale shade and her wake stops.
+        var shade=clampf((g.r.timer.get("phantom",0.)-g.r.time)*3.,0.,1.) if g.buff("phantom") else 0.
+        wraith=move_toward(wraith,shade,.08)
+        mat.set_shader_parameter("wraith",wraith)
+        if wraith>.3:g.views[g.player.id].wake.hide()
     var guns=g.dock.guns_for(id,rank_shown(g)) if home else g.r.get("units",[])
     if home:
         # A tier preview may move in either direction on the same ship.

@@ -338,7 +338,6 @@ func sea():
             continue
         if special:token(pt-Vector2(0,62. if box.has("rescue") else 40.),"buoy" if box.has("rescue") else "chest1",GOOD)
         elif box.elite:token(pt-Vector2(0,30),"gun"+str(box.gun),GOLDEN,box.hold)
-        else:ui.gem_at(pt,6.,ui.OCHRE)
     strays.sort_custom(func(a,b):return a[0]<b[0])
     for row in strays.slice(0,3):pin(row[1],ui.RED,"",row[0]+8.)
     first_fire()

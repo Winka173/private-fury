@@ -378,6 +378,7 @@ func falling(g,s):
     if e and g.r.time<s.end-.3:s.p=e.p+e.v*.28
     if g.r.time<s.end:return true
     g.area(s.p,FALL[2],FALL[1],-1)
+    g.effects[-1].look="starfall"
     g.signal_wave(s.p,4.4,"fff0a8")
     ring(g,s.p,5.2,.7)
     g.surface.stamp(s.p,Vector2.RIGHT,6.5,6.5,3.,1.)
@@ -570,7 +571,7 @@ func draw(g):
                 if g.clock>=s.get("spark",0.):
                     s.spark=g.clock+(.09 if g.d.quality else .30)
                     g.effect(s.p,"hit")
-                    g.effects[-1].merge({"contact":true,"surface":g.battery.OAK,"axis":-s.axis,"h":h})
+                    g.effects[-1].merge({"contact":true,"spit":true,"surface":g.battery.OAK,"axis":-s.axis,"h":h})
             8:
                 var u=clampf(age/s.time,0.,1.)
                 var node=k.stand(g,"shard%d"%(s.id%42),"arms_shard",s.p,1.5,.4+8.*u*(1.-u),s.from.direction_to(s.to).angle())
@@ -595,10 +596,7 @@ func draw(g):
             node.material_override=gold()
             node.position+=slant*26.*u
             node.basis=Basis(Vector3.UP,.3)*Basis(Vector3.FORWARD,g.clock*9.)*Basis.from_scale(Vector3.ONE*1.9)
-            if g.clock>=s.get("spark",0.):
-                s.spark=g.clock+.05
-                g.effect(s.p+Vector2(slant.x,slant.z)*26.*u,"hit")
-                g.effects[-1].merge({"contact":true,"surface":g.battery.OAK,"axis":Vector2(-.8,-.6),"h":slant.y*26.*u})
+            g.artillery.pyre.shows.star(g,node.position,slant,1.25,Color("ffd25e"),3)
     if r.has("rewind"):time_trail(g)
     elif a.has("flash") and r.time-a.flash[1]<.5:clock_face(g,a.flash[0],5.4*(1.+(r.time-a.flash[1])*1.6),0.,1.-(r.time-a.flash[1])*2.)
     elif ribbon:ribbon.hide()

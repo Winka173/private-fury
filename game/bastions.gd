@@ -177,12 +177,12 @@ func particles(g,fx):
     for s in g.r.sites:
         if s.p.distance_squared_to(g.player.p)>1050.:continue
         if s.kind=="lava":
-            fx.add(g.to3(s.p,2.41*s.size),5,.93*s.size,fposmod(g.clock*.5,1.))
+            fx.fire.feed(700+s.id,g.to3(s.p,2.41*s.size),.93*s.size,.8)
         elif s.kind=="wall":
             if s.warning>=0. and s.hp>0:
                 var mouth=s.p+Vector2.from_angle(s.dir)*2.*s.size
                 var glow=1.-clampf((s.warning-g.r.time)/WARNING,0.,1.)
-                fx.add(g.to3(mouth,3.26*s.size),5,(.19+.44*glow)*s.size,.27)
+                fx.fire.feed(800+s.id,g.to3(mouth,3.26*s.size),(.19+.44*glow)*s.size,.6)
             if s.hp<=0 and g.r.time<s.broken+6.:
                 fx.fire.feed(s.id,g.to3(s.p,.76*s.size),1.13,1.-smoothstep(3.,6.,g.r.time-s.broken))
             elif s.hp>0 and s.hp<s.max*.53:

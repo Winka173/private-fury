@@ -30,9 +30,9 @@ func prepare(g):
     var a=g.artillery
     var sets=[
         ["Chuẩn bị đạn", [a.balls,a.trails,g.archery.batch,g.archery.slipstream,a.flight.vapor]],
-        ["Chuẩn bị pháo", [a.jets,a.bursts,a.strikes,a.vents]],
+        ["Chuẩn bị pháo", [a.pyre.pools[0].mm,a.pyre.pools[1].mm]],
         ["Dựng sóng", [a.water.mesh,a.water.mist,g.surface.bed]],
-        ["Chuẩn bị khói lửa", [a.impacts,a.clouds,a.fire.tongues,a.fire.ash]],
+        ["Chuẩn bị khói lửa", [a.impacts,a.pyre.pools[2].mm,a.pyre.pools[3].mm,a.fire.tongues]],
         ["Kiểm tra boong tàu", [g.tides.wreckage.chips,g.tides.wreckage.contact_shadows,a.ejected]]
     ]
     var point=g.to3(g.player.p,1.)

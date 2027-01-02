@@ -96,6 +96,7 @@ func update(g,home):
         ocean.set_shader_parameter("cyclone"+str(j),Vector4(center.x,center.y,radius,power*(-1. if hostile else 1.)))
         var mesh=simple if lite else body
         if power>.001 and storms[j][0].mesh!=mesh:storms[j][0].mesh=mesh
+        if power>.001:g.artillery.pyre.shows.whirl(center,power,hostile,j)
         for node in storms[j]:
             node.visible=power>.001
             if not node.visible:continue

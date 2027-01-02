@@ -215,16 +215,16 @@ func draw(g):
                 put(r.surge[0],Vector2.RIGHT,Vector2.ONE*reach*2.1,Color(5.,1.,-1.,(1.-t*t)*(.85 if k==0 else .6)),Color(Color(r.surge[2] if r.surge.size()>2 else "e9fffb"),clampf((.62 if k==0 else .34)/reach,.03,.2)))
             if r.time>r.surge[1]+1.1:r.erase("surge")
         for f in r.get("blaze",[]):
-            put(f[0],Vector2.RIGHT,Vector2.ONE*5.2,Color(8.,0.,f[3],smoothstep(0.,.3,r.time-f[1])*smoothstep(0.,.9,f[2]-r.time)),Color("ff8a2a"))
+            put(f[0],Vector2.RIGHT,Vector2.ONE*5.2,Color(9.,0.,f[3],.9*smoothstep(0.,.3,r.time-f[1])*smoothstep(0.,.9,f[2]-r.time)),Color("20130f"))
         # Every blast pushes a ring across the water; every plume leaves a small one.
         for fx in g.effects:
-            if fx.t<0. or fx.t>.7 or fx.kind not in ["blast","burst","wreck","spout","splash"]:continue
+            if fx.t<0. or fx.t>.7 or fx.has("look") or fx.kind not in ["blast","burst","wreck","spout","splash"]:continue
             if fx.p.distance_squared_to(g.player.p)>900.:continue
             var wet=fx.kind in ["spout","splash"]
             var t=fx.t/(.45 if wet else .62)
             if t>=1.:continue
             var reach=(1.15 if wet else (4.8 if fx.kind=="wreck" else (3.5 if fx.kind=="blast" else 2.6)))*(.25+.75*(1.-pow(1.-t,2.4)))
-            put(fx.p,Vector2.RIGHT,Vector2.ONE*reach*2.1,Color(5.,1.,-1.,(1.-t)*(.5 if wet else .8)),Color(Color("f2ffff") if wet else Color("ffe9c4"),clampf(.3/reach,.04,.22)))
+            put(fx.p,Vector2.RIGHT,Vector2.ONE*reach*2.1,Color(5.,1.,-1.,(1.-t)*(.5 if wet else .55)),Color(Color("f2ffff"),clampf((.3 if wet else .16)/reach,.03,.22)))
         for z in r.zones:
             if z.radius<=0. or z.p.distance_squared_to(g.player.p)>700.:continue
             if not z.has("born"):z.born=r.time
@@ -273,10 +273,10 @@ func sea(g):
         if f.p.distance_squared_to(g.player.p)>700.:continue
         var fade=smoothstep(0.,.5,r.time-f.born)*smoothstep(0.,.6,f.until-r.time)
         match f.kind:
-            "fire":put(f.p,Vector2.RIGHT,Vector2.ONE*f.radius*2.5,Color(8.,0.,f.seed,fade),Color("ff8a2a"))
+            "fire":put(f.p,Vector2.RIGHT,Vector2.ONE*f.radius*2.5,Color(9.,0.,f.seed,fade*.9),Color("20130f"))
             "ink":
                 if r.zone==11:put(f.p,Vector2.from_angle(f.seed),Vector2.ONE*f.radius*2.3,Color(17.,smoothstep(0.,.35,r.time-f.born)*.9+.1,f.seed,smoothstep(0.,1.2,f.until-r.time)),Color("1c2a62"))
-                else:put(f.p,Vector2.from_angle(f.seed),Vector2.ONE*f.radius*2.5,Color(9.,0.,f.seed,fade),Color("5a2796"))
+                else:put(f.p,Vector2.from_angle(f.seed),Vector2.ONE*f.radius*2.5,Color(9.,0.,f.seed,fade*.35),Color("2b1740"))
             "whirl":
                 put(f.p,Vector2.RIGHT,Vector2.ONE*f.radius*2.,Color(7.,0.,0.,fade),Color("d9fbff"))
                 put(f.p,Vector2.RIGHT,Vector2.ONE*8.,Color(9.,0.,f.seed,fade*.8),Color("03202e"))

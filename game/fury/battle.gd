@@ -103,6 +103,8 @@ func signature(g):
     var p=g.player.p
     var aim=r.barrage[-5][1]
     g.say(g.Dock.SALVO_NAMES[g.pilot])
+    g.hold_title()
+    g.artillery.pyre.shows.salvo(g,g.pilot)
     match g.pilot:
         0:g.heal(roundi(g.player.max*.15))
         1:
@@ -326,6 +328,7 @@ func abilities(g,dt,target):
                     g.hit(e,31.,0)
                     e.burn=7.
                     g.effect(e.p,"burst")
+                    g.effects[-1].merge({"look":"lick","who":e.id})
             elif e.p.distance_to(at)<=radius:
                 if id in [1,10]:g.chill(e,3.4 if id==10 else 1.9)
                 if id==0:g.hit(e,2.,0)
@@ -334,6 +337,7 @@ func abilities(g,dt,target):
                     e.snare=r.time+2.3
                     r.zones.append({"p":e.p,"radius":0.,"end":r.time+1.6,"hit":0,"ice":false,"arm47":true,"angle47":e.dir})
         g.effect(at,"splash" if id in [1,10,6,13] else "burst")
+        g.effects[-1].look="u%d"%id
 
 func depth_tick(g):
     var r=g.r

@@ -109,7 +109,9 @@ func sea_tick(g,dt):
         if z.end-r.time<.06 and not z.has("lit") and (z.has("star") or z.has("rock") or z.has("young") or z.has("dart")):
             z.lit=true
             g.signal_wave(z.p,z.radius*1.5,"ffe08a" if z.has("star") or z.has("dart") else ("ff9fc0" if z.has("young") else "d8f4ff"))
-            if z.has("star") or z.has("dart"):g.effect(z.p,"burst")
+            if z.has("star") or z.has("dart"):
+                g.effect(z.p,"burst")
+                g.effects[-1].merge({"look":"starfall","tone":z.get("tone",Color("ffe08a"))})
             g.feel.shake=maxf(g.feel.shake,.16)
     if not r.has("sea"):return
     var sea=r.sea
@@ -183,10 +185,13 @@ func strike(g,s):
         match s.get("after",""):
             "fire":
                 g.effect(at,"burst")
+                g.effects[-1].merge({"look":"sweep","wait":.05*i})
                 field(g,at,1.35,"fire",s.get("burn",3.6),9.)
             "bolt":g.effect(at,"splash")
+            "ink":pass
             "ice":
                 g.effect(at,"spout")
+                g.effects[-1].merge({"look":"ice","much":1.05})
                 if i%2:field(g,at,.95,"floe",11.)
                 else:g.rime.spikes["breath%d_%d"%[int(at.x*50.),int(at.y*50.)]]={"p":at,"s":.95,"v":i&3,"end":g.r.time,"n":i}
             _:
@@ -526,7 +531,7 @@ func grasp(g,e,_dir):
 func ink(g,e,_dir):
     var t=1.15*pace(g,e)
     var angle=e.p.direction_to(ahead(g,.5)).angle()
-    fan(g,e.p,angle,11.+girth(e),.34,t,16)
+    fan(g,e.p,angle,11.+girth(e),.34,t,16,{"after":"ink"})
     later(e,g.r.time+t,func():
         for i in 3:field(g,e.p+Vector2.from_angle(angle+(i-1)*.3)*(6.+girth(e)+i%2*2.5),2.5,"ink",6.5)
         # The eye has to come up to aim.
@@ -572,7 +577,7 @@ func breath(g,e,_dir):
 func spikes(g,e,dir):
     for i in 6:
         g.danger(e.p+dir*(3.4+girth(e)+2.5*i),1.55,(1.05+.2*i)*pace(g,e),22,true)
-        g.r.zones[-1].spike=true
+        g.r.zones[-1].merge({"spike":true,"look":"ice"})
     return 2.6
 
 func ice_charge(g,e,_dir):
@@ -603,10 +608,10 @@ func hail(g,e,_dir):
     var t=1.45*pace(g,e)
     var base=g.rng.randf()*TAU
     g.danger(ahead(g,.4),1.9,t,24,true)
-    g.r.zones[-1].spike=true
+    g.r.zones[-1].merge({"spike":true,"look":"ice"})
     for i in 6:
         g.danger(ahead(g,.4)+Vector2.from_angle(base+i*TAU/6.)*4.9,1.75,t+.55+.12*i,24,true)
-        g.r.zones[-1].spike=true
+        g.r.zones[-1].merge({"spike":true,"look":"ice"})
     later(e,g.r.time+t+1.3,func():field(g,ahead(g,.6)+Vector2.from_angle(base)*5.,1.,"floe",10.))
     return t+1.5
 
@@ -645,7 +650,7 @@ func embers(g,e,_dir):
     for i in 7:
         var at=ahead(g,.3)+course*(i*1.9-3.)+course.orthogonal()*[0.,3.4,-3.4,.6,-4.6,4.6,-.6][i]
         g.danger(at,1.5,t+.2*i,24)
-        g.r.zones[-1].burn=true
+        g.r.zones[-1].merge({"burn":true,"look":"crash"})
     return t+1.6
 
 # ---- Chiến Hạm U Linh: fog, lamp, doubles
@@ -887,16 +892,17 @@ func fall_tick(g,_dt):
     while f.beat<beats.size() and t>=beats[f.beat]:
         var last_one=f.beat==5
         var at=f.p+Vector2.from_angle(f.beat*2.4+f.dir)*(0. if last_one else 1.5)*f.size
+        var own=g.Farewell.ruler(g,f,at,last_one)
         if last_one:
             g.battery.wave(g,f.p,5.)
             g.signal_wave(f.p,11.,["ffce7a","9be8ff","d79bff","c8f2ff","ff9a4a","a9ffd8","7ff0ff","c78bff","ffd98a","ff9fc0","9cc8ff","fff0c0","ffd98a","e9fff6","5f7ede","ffe0a0"][f.zone])
             g.feel.shake=maxf(g.feel.shake,.9)
             g.strike=maxf(g.strike,.35)
-            for j in 6:
+            for j in (0 if own else 6):
                 var spoke=Vector2.from_angle(j*TAU/6.+.3)
                 g.effect(f.p+spoke*3.,"splash")
                 g.surface.stamp(f.p+spoke*2.6,spoke,5.,4.,3.,1.)
-        g.effect(at,"wreck" if last_one and f.zone in [0,4,12] else ("burst" if f.zone in [0,4,5,12] and f.beat%2==0 else "splash"))
+        if not own:g.effect(at,"wreck" if last_one and f.zone in [0,4,12] else ("burst" if f.zone in [0,4,5,12] and f.beat%2==0 else "splash"))
         f.beat+=1
 
 # ---- pictures
@@ -946,6 +952,9 @@ func draw(g):
     for s in r.sea.fields:
         n+=1
         if s.p.distance_squared_to(g.player.p)>560.:continue
+        if s.kind=="ink" and not s.has("spread"):
+            s.spread=true
+            g.artillery.pyre.shows.inkpool(s)
         if s.kind=="floe":g.rime.afloat(g,"floe%d"%n,"berg",int(s.seed*9.)%3,s.p,s.radius*.98,s.seed,r.time-s.born,s.until-r.time)
     n=0
     swell.rings(g)
@@ -987,6 +996,16 @@ func draw(g):
             var node=stand(g,"sting%d"%n,"titan_jelly_arm",s.p+axis*2.4,Vector3((s.span-2.4)/12.,1.,1.),-.75+.8*up,s.dir)
             node.rotation.z=.10*(1.-smoothstep(-.3,0.,t))
             node.material_override=living(g,"jelly")
+        elif s.has("wide") and s.get("after","") in ["ice","ink"] and t>-.16 and not s.has("blown"):
+            s.blown=true
+            var shows=g.artillery.pyre.shows
+            shows.breath(g,s,s.after,shows.mouth(g,s.p))
+        elif s.get("after","")=="fire" and t<0. and t>-1.15:
+            # Burning feathers fall along the lane before it goes up.
+            if g.clock>=s.get("moult",0.) and s.p.distance_squared_to(g.player.p)<800.:
+                s.moult=g.clock+(.07 if g.d.quality else .16)
+                var spot=s.p+axis*s.span*randf()+axis.orthogonal()*randf_range(-1.,1.)*s.half
+                g.artillery.pyre.shows.feather(g.to3(spot,4.6))
         elif s.has("ghost") and t>-.7:
             var node=stand(g,"spook%d"%n,"tier_ghost_4",s.p+axis*s.span*clampf((t+.7)/1.05,0.,1.),.78,-.05,s.dir)
             node.visible=fposmod(g.clock*11.+n*.4,1.)<.8
@@ -1000,21 +1019,13 @@ func draw(g):
             stand(g,"keg%d"%n,"deep47_mine",z.p,.85,2.8*sin(PI*minf(1.,u*2.2))*float(u<.455)+.1,g.clock*2.+n)
         elif z.has("burn"):
             var at=z.p-Vector2(4.,2.)*(1.-u)
-            stand(g,"meteor%d"%n,"craft_reef4",at,.62,9.*(1.-u),g.clock*7.)
-            # It falls burning: a dark rock alone is lost against the lava sea.
-            if g.clock>=z.get("trail",0.) and u>.15 and u<.97:
-                z.trail=g.clock+.19
-                g.effect(at,"hit")
-                g.effects[-1].merge({"contact":true,"surface":g.battery.OAK,"axis":Vector2(-.9,-.44),"h":9.*(1.-u)+.3})
+            g.foes.molten(g,"meteor%d"%n,at,.62,9.*(1.-u),n)
         elif z.has("star"):
             # Down a long slant, tail first to last.
             var s=clampf((z.end-r.time)/.8,0.,1.)
             if s<1.:
                 var slant=Vector3(-.42,1.,-.30).normalized()
-                var node=stand(g,"star%d"%n,"titan_star",z.p,1.,0.)
-                node.position+=slant*24.*s
-                node.basis=Basis(Quaternion(Vector3.UP,slant))*Basis(Vector3.UP,g.clock*5.)
-                node.material_override=living(g,"jelly")
+                g.artillery.pyre.shows.star(g,g.to3(z.p,.2)+slant*24.*s,slant,1.,Color("ffcf6a"),n)
         elif z.has("rock"):
             var s=clampf(1.-(z.end-r.time)/z.fly,0.,1.)
             if s>0.:
@@ -1040,7 +1051,7 @@ func smoke(g,e):
         var at=e.p+Vector2.from_angle(e.dir)*[-1.5,1.2][i]*e.size
         if e.model.begins_with("beast"):g.surface.stamp(at,Vector2.from_angle(e.dir+1.57),1.6,1.3,2.,.7)
         g.effect(at+Vector2(randf()-.5,randf()-.5)*.6,"hit")
-        g.effects[-1].merge({"contact":true,"surface":g.battery.IRON if e.model.begins_with("beast") else g.battery.OAK,"axis":Vector2.from_angle(randf()*TAU),"h":1.1*e.size})
+        g.effects[-1].merge({"contact":true,"spit":not e.model.begins_with("beast"),"surface":4 if e.model.begins_with("beast") else g.battery.OAK,"axis":Vector2.from_angle(randf()*TAU),"h":1.1*e.size})
 
 func draw_fall(g):
     var f=g.r.fall

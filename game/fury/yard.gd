@@ -1816,17 +1816,23 @@ func fireworks(t):
         var v=(age-.45)/(span-.45)
         var reach=(150.+80.*other)*(1.-pow(1.-v,3.))
         var fade=pow(1.-v,1.3)
-        if v<.16:draw_texture_rect(tex("glow"),Rect2(top-Vector2.ONE*170,Vector2.ONE*340),false,Color(col.lightened(.5),1.-v/.16))
-        for k in 40:
+        # A flash, then points of light that slow down, hang, and fall with their trails behind them.
+        if v<.12:draw_texture_rect(tex("glow"),Rect2(top-Vector2.ONE*150,Vector2.ONE*300),false,Color(col.lightened(.6),1.-v/.12))
+        var willow=(i+turn)%3==2
+        for k in 46:
             var wild=fposmod(sin(k*91.7+turn*7.3+i)*4375.85,1.)
-            var dir=Vector2.from_angle(TAU*(k+wild*.7)/40.)*reach*(.42+.58*sqrt(wild))
-            var fall=Vector2(0,95.*v*v)
-            var head=top+dir+fall
-            var tail=top+dir*(1.-.30*(1.-v))+fall*.75
-            var warm=col.lightened(.22*(1.-v))
-            if v>.02:draw_polygon(PackedVector2Array([tail,head+dir.orthogonal().normalized()*4.4*(1.-v*.6),head-dir.orthogonal().normalized()*4.4*(1.-v*.6)]),PackedColorArray([Color(warm,0.),Color(warm,fade),Color(warm,fade)]))
-            var spark=(7.4-3.6*v)*smoothstep(.02,.30,v)*(1. if k%4 else 1.+.7*sin(t*37.+k))
-            draw_circle(head,maxf(.6,spark),Color(warm.lightened(.4),fade),true,-1,true)
+            var heading=Vector2.from_angle(TAU*(k+wild*.7)/46.)*(150.+80.*other)*(.34+.66*sqrt(wild))
+            # The same spark a little earlier, and earlier still: its real path, thinning out behind it.
+            var path=PackedVector2Array()
+            var tones=PackedColorArray()
+            for q in 8:
+                var w=maxf(0.,v-q*(.042 if willow else .024))
+                path.append(top+heading*(1.-pow(1.-w,3.))+Vector2(0.,(190. if willow else 120.)*w*w))
+                tones.append(Color(col.lightened(.45) if q==0 else col,fade*pow(1.-q/7.,1.4)))
+            draw_polyline_colors(path,tones,2.6 if k%3 else 3.6,true)
+            var glint=1.+.55*sin(t*29.+k*1.7)*smoothstep(.35,.6,v)
+            draw_texture_rect(tex("glow"),Rect2(path[0]-Vector2.ONE*11.*glint,Vector2.ONE*22.*glint),false,Color(col.lightened(.25),fade*.9))
+            draw_circle(path[0],2.1*glint,Color(1.,1.,.94,fade),true,-1,true)
 
 # A boss gets a proper entrance. Controls stay live underneath.
 func sea_ui(port):

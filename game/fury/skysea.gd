@@ -363,10 +363,7 @@ func piece(g,key,model,at:Vector3,size,tone,spin=0.):
 
 # A bar of light between two points.
 func bar(g,key,a:Vector3,b:Vector3,thick,tone):
-    var node=piece(g,key,"sky_beam",a,1.,tone)
-    var way=b-a
-    node.basis=Basis(Quaternion(Vector3.RIGHT,way.normalized())).scaled_local(Vector3(way.length(),thick,thick))
-    return node
+    g.artillery.pyre.beam(a,b,thick*1.5+.05,tone,.34,-1. if not key.begins_with("crack") else 0.)
 
 func draw(g):
     var r=g.r
@@ -399,7 +396,20 @@ func draw(g):
             var e=ruler(g)
             var from=g.to3(s.p,5.*(e.size if e else 1.4))
             if e and g.views.has(e.id) and g.views[e.id].has("deep") and g.views[e.id].deep.has("rig"):from=g.abyss.Rigged.spot(g.views[e.id].deep,"Maw",Vector3(.3,0.,0.))
-            bar(g,"glare%d"%n,from,g.to3(s.p+axis*s.span,.1),1.15*(1.-absf(t-.06)/.24)+.05,Color("ffd88a"))
+            # A hot wire inside a soft glow. Where it touches, the sea boils.
+            var wide=maxf(0.,1.-absf(t-.06)/.24)*(.9+.1*sin(g.clock*60.))
+            var hit=g.to3(s.p+axis*s.span,.1)
+            var pyre=g.artillery.pyre
+            pyre.beam(from,hit,1.9*wide+.05,Color(1.,.66,.26,.75),.05,2.5*wide+.05)
+            pyre.beam(from,hit,.62*wide+.03,Color("ffe6a8"),.52,.9*wide+.03)
+            pyre.light(from,4.2*wide+.2,.06,Color("ffd070"),1.,pyre.STAR)
+            if g.clock>=s.get("boil",0.) or s.get("boil",0.)-g.clock>1.:
+                s.boil=g.clock+.035
+                for k in 3:
+                    var at=g.to3(s.p+axis*s.span*lerpf(.22,1.,(k+randf())/3.),.1)
+                    pyre.shows.steam(at,1)
+                    pyre.light(at,2.4,.3,Color("ffb24a"),.7,pyre.POOL)
+                    pyre.dart(at,pyre.way(1.5,pyre.r(3.,5.)),.06,.4,.5,pyre.SPARK,pyre.WARM,1.,-9.)
         elif s.has("claw") and t>-.12 and t<.30:
             # Three cuts that run across the water
             var u=smoothstep(-.12,.10,t)
@@ -416,6 +426,7 @@ func draw(g):
         var node=piece(g,"dart%d"%n,"sky_dart",at,1.15,z.tone)
         var way=(to-from+Vector3.UP*2.4*PI*cos(PI*u)).normalized()
         node.basis=Basis(Quaternion(Vector3.RIGHT,way)).scaled_local(Vector3.ONE*1.25)
+        g.artillery.pyre.shows.star(g,at,-way,.62,z.tone,n)
     for e in g.enemies:
         if e.boss and int(e.get("zone",-1))==11:taken(g,e)
     circling(g)
@@ -468,14 +479,14 @@ func draw_fall(g,f,t):
     if t>2.7:
         var born=smoothstep(2.7,3.5,t)
         var up=smoothstep(4.1,FALL,t)
-        var node=piece(g,"mother","sky_mother",top+Vector3.UP*(9.*up*up),(.25+1.25*born+.35*exp(-pow((t-3.3)*3.,2.)))*(1.+.05*sin(t*9.)),Color("ffdf8a"))
-        node.material_override.set_shader_parameter("heat",.45)
-        # It always shows its face to the glass.
-        node.basis=Basis(g.cam.basis.x,g.cam.basis.y,g.cam.basis.z)*Basis(Vector3.BACK,t*.35)*Basis(Vector3.UP,PI*.5)*Basis.from_scale(Vector3.ONE*node.scale.x)
-        for k in 8:
-            var a=k*TAU/8.+t*.35
-            var ray=Vector3(cos(a),0.,sin(a))
-            bar(g,"ray%d"%k,top+Vector3.UP*(9.*up*up),mid+ray*(9.+5.*born),(.16+.10*(k%2))*born*(1.-up),Color("ffe9b0"))
+        var size=(.25+1.05*born+.35*exp(-pow((t-3.3)*3.,2.)))*(1.-.55*up)
+        g.artillery.pyre.shows.mother(g,top+Vector3.UP*(9.*up*up),size,born*(1.-.8*up),t*.35,mid)
+        # When it has gone home, the sky lets a few go.
+        if t>4.6 and g.clock>=f.get("shower",0.):
+            f.shower=g.clock+.24
+            var at=mid+Vector3(randf_range(-7.,7.),11.,randf_range(-9.,5.))
+            var pyre=g.artillery.pyre
+            pyre.light(at,.34,1.3,Color("fff0c0"),1.,pyre.STREAK,0.,Vector3(-2.6,-7.2,1.),2.6)
     # Light breaks out of the body
     for k in 7:
         var open=smoothstep(.2+.22*k,.9+.22*k,t)*(1.-smoothstep(3.1,3.7,t))

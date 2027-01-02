@@ -274,7 +274,19 @@ func direct(dt):
         node.position.y-=1.15*player.size*sink
         views[player.id].wake.hide()
 
+# The name of a salvo stays for a second and a half. Whatever else is said meanwhile waits its turn.
+var title_until=-1.
+var waiting=""
+func hold_title():title_until=clock+1.5
+func say(msg):
+    if clock<title_until and title_until-clock<=1.5 and msg!=notice:
+        waiting=msg
+        return
+    waiting=""
+    super.say(msg)
+
 func visuals(dt):
+    if waiting and clock>=title_until:say(waiting)
     kings.jar.roll(self,dt)
     kings.map.page(self,dt)
     if mode=="home":studio.pose(self,dt)
@@ -317,6 +329,7 @@ func visuals(dt):
             extras[key+"mast"].rotation.x=1.21
     if mode=="home":
         studio.frame(self,dt)
+    artillery.pyre.finish(self)
 
 func duration(_n,_quick):
     if siege.is_kind(run_type):return siege.TIME
@@ -676,7 +689,9 @@ func record_sink(foe,element):
         r.chains_won+=1
         r.gold+=60
         say("Nổ liên hoàn  ·  +60 vàng")
-    if 12 in r.uniques and not foe.boss and r.boats.size()<7:rules.launch(self,"ghost",foe.p,10.)
+    if 12 in r.uniques and not foe.boss and r.boats.size()<7:
+        rules.launch(self,"ghost",foe.p,10.)
+        worn("wisp",foe.p,.4)
     if not r.has("first_sink"):r.first_sink=r.time
     var treasure=foe.get("bullion",0.)>r.time
     if treasure:r.treasures+=1
@@ -684,9 +699,11 @@ func record_sink(foe,element):
     if foe.get("boarded",false):plans*=2
     r.loot.append({"id":7,"p":constrain(foe.p,1.45),"count":1,"dropped":r.time,
         "gun":foe.manifest,"plans":plans*(2 if r.rough else 1),"elite":foe.role==8 and not foe.boss,"hold":0.})
+    if foe.model.begins_with("beast"):r.loot.back().sea=true
     if 8 in r.uniques and foe.p.distance_to(player.p)<3. and player.v.length()>4.:
         r.loot.back().p=player.p
         r.loot.back().elite=false
+        worn("bite",foe.p,.3)
     if foe.get("boarded",false):
         r.loot.back().p=player.p
         r.loot.back().elite=false
@@ -724,6 +741,7 @@ func salvage(dt):
             r.cool[slot]=minf(r.cool[slot],Dock.RELOAD[box.gun])
         var old=r.boost[slot]
         r.boost[slot]=mini(cap,old+(2 if pilot==0 and r.boxes==0 else 1))
+        if 14 in r.uniques and r.boost[slot]==4 and old<4:worn("scale",player.p,1.)
         if not r.boxes:r.first_pickup=r.time
         r.boxes+=1
         if box.has("rescue"):dock.goals.see("sea_ev0")
@@ -862,6 +880,7 @@ func guns(dt):
                 effects[-1].weight=[1.,.48,.93,1.32][gun]
                 effects[-1].h=.94*player.size
             shot.heavy=gun!=1
+            shot.gun=gun
             if gun==3:
                 shot.mortar=maxf(1.15,length/speed)
                 shot.life=shot.mortar
@@ -1186,6 +1205,7 @@ func hostile(e,dt):
         r.loot.append({"id":7,"p":constrain(e.p,1.45),"count":1,"dropped":r.time,"gun":e.manifest,
             "plans":2 if r.rough else 1,"elite":false,"hold":0.})
         say("Cờ Đầu Lâu  ·  Địch đầu hàng")
+        worn("dread",e.p,1.2)
         return
     if e.has("guard_id"):
         for trader in enemies:
@@ -1212,8 +1232,13 @@ func damage(amount,point=null,axis=Vector2.ZERO,arrow=false):
 func closed_loop(poly):
     rules.encircle(self,poly)
 
+# The quiet unique weapons leave a small sign the moment they work.
+func worn(look,p,h=1.,more={}):artillery.pyre.shows.call(look,self,more,to3(p,h))
+
 func has_reflector(shot):
-    if 4 in r.uniques:return true
+    if 4 in r.uniques:
+        worn("mirror",shot.p,1.,{"axis":-shot.v.normalized()})
+        return true
     return pilot==14 and absf((shot.p-player.p).rotated(-player.dir).y)>1.
 
 

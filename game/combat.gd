@@ -393,6 +393,10 @@ func drop(p,id):
     if r.loot.size()>=90:r.loot.pop_front()
     r.loot.append({"id":id,"p":p,"count":1,"dropped":r.time if r.start else -1.})
 
+const Farewell=preload("res://fury/farewell.gd")
+# The gun whose ball is landing: only the picture of the hit asks.
+var striker=-1
+
 func impact(ship,point,axis,element):
     var local=(point-ship.p).rotated(-ship.dir)/ship.size
     ship.strike_point=local
@@ -400,6 +404,8 @@ func impact(ship,point,axis,element):
     ship.impulse=axis
     effects[-1].axis=axis
     effects[-1].element=element
+    effects[-1].arm=striker
+    striker=-1
     effects[-1].contact=true
     if ship.model.begins_with("beast"):effects[-1].surface=4
     effects[-1].h=ship.size*(1.25 if ship.model.begins_with("beast") else .82)
@@ -719,6 +725,7 @@ func projectiles(dt):
                     break
                 var entry=origin+step*pair[0]
                 var axis=shot.v.normalized()
+                striker=shot.get("gun",0)
                 hit(e,shot.damage,shot.type,entry,axis,maxf(.035,battery.altitude(shot,entry.distance_to(shot.start))) if shot.has("arc_length") else -1.,shot.has("arrow"))
                 if shot.get("hook",false):e.drag_until=r.time+1.5
                 if shot.get("double",false) and not shot.pierced:
@@ -794,6 +801,7 @@ func projectiles(dt):
         effects[-1].lash=z.get("arm47",false)
         effects[-1].steep=1.46
         effects[-1].caliber=clampf(z.radius*.54,1.07,1.53)
+        if z.has("look"):effects[-1].merge({"look":z.look,"much":clampf(z.radius*.62,.8,1.4)})
         r.zones.erase(z)
 
 # Ordnance belongs to the run so delayed shells survive pause and reload.
@@ -885,8 +893,10 @@ func record_sink(foe,element):
     r.track.sinks[cell]=r.track.sinks.get(cell,0)+1
     battery.wave(self,foe.p,3.4 if foe.boss or foe.has("magazine") else 1.35)
     # A sinking ship goes in a chain: its powder cooks off as the hull breaks.
-    for k in (3 if foe.boss or foe.size>.6 else 2):
-        effect(foe.p+Vector2.from_angle(foe.dir+k*2.4)*foe.size*(.7+.55*k),("blast" if k==0 else "burst") if not foe.model.begins_with("beast_") else "spout")
+    # Living things have endings of their own: fury/farewell.gd.
+    if foe.model.begins_with("beast") and not foe.boss:Farewell.beast(self,foe)
+    for k in (0 if foe.model.begins_with("beast") else (3 if foe.boss or foe.size>.6 else 2)):
+        effect(foe.p+Vector2.from_angle(foe.dir+k*2.4)*foe.size*(.7+.55*k),"blast" if k==0 else "burst")
         effects[-1].t=-.12-.26*k
     r.streak=r.streak+1 if r.time-r.last_sink<=2.8 else 1
     r.last_sink=r.time
@@ -918,7 +928,7 @@ func record_sink(foe,element):
                 hit(other,foe.max*1.8,0)
     elif foe.model.begins_with("beast"):
         effect(foe.p,"splash")
-        effects[-1].t=-.22
+        effects[-1].merge({"t":-.22,"look":""},true)
 
 func strength():
     return (1.+.01*(r.stats[0]+r.bonus))*(1.+level(8)*.09*r.power[8])

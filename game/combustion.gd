@@ -1,16 +1,12 @@
 extends RefCounted
-const PLUMES=360
 const JETS=132
-var ash
 var tongues
 var shimmer
 var mirage
 var distortions=0
-var plume_material
 var flame_material
 var emissions={}
-var cursor=0
-var used=0
+var pyre
 var active=0
 var clock=0.
 var breeze=0.
@@ -25,24 +21,14 @@ func setup(g):
     mirage.render_priority=-1
     mirage.set_shader_parameter("plume",preload("res://art/squall.png"))
     shimmer=g.artillery.batch(g,quad,mirage,12,true)
-    plume_material=ShaderMaterial.new()
-    plume_material.shader=preload("res://convection.gdshader")
-    plume_material.set_shader_parameter("turbulence",preload("res://art/squall.png"))
-    plume_material.render_priority=2
     flame_material=ShaderMaterial.new()
-    flame_material.shader=preload("res://flame.gdshader")
-    flame_material.set_shader_parameter("turbulence",preload("res://art/squall.png"))
-    flame_material.render_priority=4
-    ash=g.artillery.batch(g,quad,plume_material,PLUMES,true)
-    tongues=g.artillery.batch(g,BoxMesh.new(),flame_material,JETS,true)
+    flame_material.shader=preload("res://pyre_tongue.gdshader")
+    tongues=g.artillery.batch(g,g.artillery.pyre.tongue(),flame_material,JETS,true)
 
 func clear():
     limited_until=-1.
     crowded=false
     emissions.clear()
-    used=0
-    cursor=0
-    ash.visible_instance_count=0
     tongues.visible_instance_count=0
 
 var crowded=false
@@ -50,6 +36,7 @@ var limited_until=-1.
 func begin(g):
     if clock>g.clock:clear()
     clock=g.clock
+    pyre=g.artillery.pyre
     breeze=g.wildlife.wind
     gust=g.wildlife.gust
     quality=g.d.quality
@@ -60,13 +47,10 @@ func begin(g):
             if ship.node.visible and ship.get("smolder",0.)>.23:burning+=1
         if burning>=5 or g.meter.scale<g.meter.base-.06:limited_until=clock+1.2
     crowded=constrained and g.views.size()>=12 and clock<limited_until
-    flame_material.set_shader_parameter("steps",([5,7,9,12] if crowded else [6,9,13,18])[quality])
     active=0
     distortions=0
     mirage.set_shader_parameter("clock",clock)
-    for mat in [plume_material,flame_material]:
-        mat.set_shader_parameter("clock",clock)
-        mat.set_shader_parameter("night",g.tides.night)
+    flame_material.set_shader_parameter("clock",clock)
     for id in emissions.keys():
         if clock-emissions[id]>.8:emissions.erase(id)
 
@@ -102,18 +86,15 @@ func feed(id,p,size,energy,smoke=0.):
         active+=1
     if clock<emissions.get(id,-1.):return
     var seed=id*1.26+clock*6.2
-    var rate=[.32,.23,.154,.128][quality]*(1.29 if crowded else 1.)
+    var rate=[.44,.32,.22,.18][quality]*(1.29 if crowded else 1.)
     emissions[id]=clock+rate*(1.+.14*sin(seed))
+    if maxf(smoke,energy)<.14:return
     scale=size*sqrt(maxf(smoke,energy))
-    var origin=p+Vector3(.21*cos(seed),.63,.21*sin(seed))*scale
-    var width=.64+.46*scale+.12*sin(seed*3.)
-    ash.set_instance_transform(cursor,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*width),origin))
-    ash.set_instance_custom_data(cursor,Color(clock,wind.x*speed,wind.z*speed,maxf(energy,smoke)))
-    used=mini(PLUMES,used+1)
-    cursor=(cursor+1)%PLUMES
+    # A short string of puffs, darker the hotter it burns. They leave with the wind and do not hide the deck.
+    var origin=p+Vector3(.21*cos(seed),.9 if energy>.1 else .4,.21*sin(seed))*scale
+    pyre.puff(origin,Vector3(wind.x*.3,1.25,wind.z*.3)*(.7+.5*scale),.16*scale+.06,.46*scale+.12,1.45,pyre.SMOKE.darkened(.15+.3*energy),.5,.25,.9,0.,pyre.SOOT if energy>.3 else pyre.PUFF)
 
 func finish():
     shimmer.visible_instance_count=distortions
     tongues.visible_instance_count=active
-    ash.visible_instance_count=used
 

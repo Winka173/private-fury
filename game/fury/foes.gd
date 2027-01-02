@@ -457,6 +457,7 @@ func tick(g,e):
                 e.next=r.time+4.4
                 var reach=g.player.p.distance_to(e.spot)
                 for i in 9:g.effect(e.spot+Vector2.from_angle(TAU*i/9.+e.id)*lerpf(SPIT_IN+1.,SPIT_OUT-.8,fposmod(i*.618,1.)),"burst" if i%3==0 else "spout")
+                for i in 9:g.effects[-1-i].look="crash"
                 g.powder.at(g,"boom",e.spot,-3.,1.1)
                 if reach>SPIT_IN and reach<SPIT_OUT:g.damage(26.,g.player.p,e.spot.direction_to(g.player.p))
             elif r.time>=e.next and away<8.:
@@ -980,8 +981,7 @@ func marks(g,feel):
                     feel.put(e.lane_from+axis*at,across,Vector2(2.1,1.5),Color(10.,0.,0.,left*.8),feel.MINT)
                     at+=COIL_STEP
             "angler":
-                if e.get("state","")=="swim":feel.put(e.p,Vector2.from_angle(e.dir),Vector2(5.6,3.4),Color(9.,0.,float(e.id),.85),Color("06222e"))
-                elif e.get("state","")=="bait":feel.put(bait(e),Vector2.RIGHT,Vector2.ONE*(2.5+.25*sin(g.clock*3.)),Color(5.,1.,-1.,.55),Color(Color("57ffd8"),.10))
+                if e.get("state","")=="bait":feel.put(bait(e),Vector2.RIGHT,Vector2.ONE*(2.5+.25*sin(g.clock*3.)),Color(5.,1.,-1.,.55),Color(Color("57ffd8"),.10))
                 elif e.get("state","")=="snap":
                     var t=clampf((r.time-e.since)/SNAP,0.,1.)
                     feel.put(e.spot,Vector2.RIGHT,Vector2.ONE*MAW*2.1,Color(0.,t,0.,minf(1.,t*8.)),feel.RED)
@@ -999,6 +999,7 @@ func marks(g,feel):
                 var t=clampf((r.time-l.born)/LOOP,0.,1.)
                 feel.put(l.p,Vector2.RIGHT,Vector2.ONE*HALO*2.1,Color(0.,t,0.,minf(1.,t*8.)*.8),feel.RED)
 
+var murk=null
 func draw(g):
     if g.mode not in ["play","pause"] or not g.r.has("fury"):return
     var r=g.r
@@ -1041,7 +1042,8 @@ func draw(g):
                     var u=clampf(inverse_lerp(e.spit_at-1.05+.05*i,e.spit_at,r.time),0.,1.)
                     if u<=0. or u>=1.:continue
                     var goal=e.spot+Vector2.from_angle(TAU*i/7.+e.id)*lerpf(SPIT_IN+1.,SPIT_OUT-.9,fposmod(i*.618,1.))
-                    g.visual_extra("lava%d_%d"%[e.id,i],"foe_lava",e.spot.lerp(goal,u),.9,1.9*(1.-u)+14.*u*(1.-u),g.clock*4.)
+                    var high=1.9*(1.-u)+14.*u*(1.-u)
+                    molten(g,"lava%d_%d"%[e.id,i],e.spot.lerp(goal,u),.46+.10*(i%3),high,i)
             "tin":
                 # The key turns while it sails, races while it shoots, and is wound back while it stands.
                 if not g.views.has(e.id):continue
@@ -1084,6 +1086,24 @@ func draw(g):
                     if i/22.>drawn:break
                     var at=l.p+Vector2.from_angle(l.start+l.spin*TAU*i/22.)*HALO
                     g.visual_extra("star%d_%d"%[e.id,i],"foe_spark",at,.85+.2*sin(g.clock*8.+i),.45+.08*sin(g.clock*5.+i*1.7),g.clock*2.+i)
+            "angler":
+                # Under water: the whole fish, pressed against the surface by the light, and its lamp swinging ahead.
+                if e.get("state","swim") not in ["swim","bait"]:continue
+                var key="murk%d"%e.id
+                g.visual_extra(key,"titan_angler",e.p,e.size,.05,e.dir)
+                if murk==null:
+                    murk=ShaderMaterial.new()
+                    murk.shader=preload("res://pyre_murk.gdshader")
+                    murk.render_priority=1
+                g.extras[key].material_override=murk
+                g.extras[key].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+                murk.set_shader_parameter("clock",g.clock)
+                murk.set_shader_parameter("deep",Vector3(.03,.10,.17)*(1.-.45*g.tides.night))
+                if e.get("state","swim")=="swim":
+                    var nose=Vector2.from_angle(e.dir+.16*sin(g.clock*2.6))*e.size*(3.2+.15*sin(g.clock*4.))
+                    var pyre=g.artillery.pyre
+                    pyre.light(g.to3(e.p+nose,.14),1.9+.3*sin(g.clock*5.),.06,Color("57ffd8"),.9)
+                    pyre.light(g.to3(e.p+nose,.12),4.6,.06,Color("2fd8b8"),.45,pyre.POOL)
             "lantern":
                 # From afar only the lamp stands out of the fog. The boat rises as the ship comes near, or as it strikes.
                 var near=e.p.distance_to(g.player.p)
@@ -1100,6 +1120,28 @@ func draw(g):
         if u<=0. or u>=1.:continue
         g.visual_extra(z.shell,"foe_shell",z.from.lerp(z.p,u),.95,1.1*(1.-u)+11.*u*(1.-u),g.clock*3.)
         g.extras[z.shell].rotation.x=g.clock*6.
+
+# A stone on fire in the air: dark, cracked, hot inside, with flame and smoke behind it.
+var ember_skin=null
+func molten(g,key,p,size,high,n):
+    var shows=g.artillery.pyre.shows
+    g.visual_extra(key,"foe_lava",p,size,high,0.)
+    var node=g.extras[key]
+    if not node.has_meta("lump"):
+        node.set_meta("lump",true)
+        node.mesh=g.artillery.pyre.lump(1)
+        if ember_skin==null:
+            ember_skin=shows.rock().duplicate()
+            ember_skin.set_shader_parameter("lava",1.)
+        node.material_override=ember_skin
+    ember_skin.set_shader_parameter("clock",g.clock)
+    node.scale=Vector3.ONE*size
+    node.rotation=Vector3(g.clock*5.+n,n*1.3,g.clock*4.)
+    var was=node.get_meta("was",node.position)
+    if g.clock>=node.get_meta("puff",0.) or node.get_meta("puff",0.)-g.clock>1.:
+        node.set_meta("puff",g.clock+(.05 if g.d.quality else .11))
+        shows.ember_tail(node.position,(node.position-was)*8.,size*1.7)
+        node.set_meta("was",node.position)
 
 # --- the creatures ------------------------------------------------------------------
 # Glow of the sea round them, glow of their wounds, height in the water, width of the foam, hinge of the jaws or claws
@@ -1278,18 +1320,16 @@ static func paint(g,body,light,dying,pain,ice):
 # --- the end --------------------------------------------------------------------------
 # The wreck or the sinking body is the work of tides.gd and abyss47.gd. This is what each kind adds.
 # A creature is thrown up, rolls on its back, lies there for a moment and only then goes down. a: 0 to 1.
+const Farewell=preload("res://fury/farewell.gd")
 static func founder(body,a):
-    var size=body.node.scale.x
-    var roll=smoothstep(.02,.34,a)
-    body.node.position=body.origin+Vector3.UP*size*(1.5*sin(PI*minf(1.,a*3.))+.5*roll+minf(body.deep,2.)*roll)+Vector3.DOWN*size*6.*pow(smoothstep(.45,1.,a),1.4)
-    body.node.rotation=Vector3(roll*(2.7 if body.foe not in ["siren","comet","owl"] else .5),body.yaw+(.5 if body.foe!="comet" else 7.)*a,-.5*smoothstep(.45,1.,a))
+    Farewell.lie(body,a)
 
 func dart_off(e,i):return [0.,1.25,-1.25][i]*(1. if int(e.id)%2 else -1.)
 
 func flame(g,e,much):
     for k in 2:
         g.effect(e.p+Vector2.from_angle(e.dir)*(k*1.6-.8)*e.size,"hit")
-        g.effects[-1].merge({"contact":true,"surface":g.battery.OAK,"axis":Vector2.from_angle(randf()*TAU),"h":(.8+.5*k)*e.size*much})
+        g.effects[-1].merge({"contact":true,"spit":true,"surface":g.battery.OAK,"axis":Vector2.from_angle(randf()*TAU),"h":(.8+.5*k)*e.size*much})
 
 func fell(g,e):
     match e.foe:
@@ -1305,24 +1345,19 @@ func fell(g,e):
         "tin":
             g.signal_wave(e.p,4.,"ffe27a")
             g.powder.at(g,"metal",e.p,4.,1.5)
-        "flyer":
-            for i in 5:g.effect(e.p+Vector2.from_angle(TAU*i/5.)*1.3,"splash")
         "volt":
             g.signal_wave(e.p,4.5,"9fe8ff")
             for k in 6:g.r.links.append([e.p,e.p+Vector2.from_angle(TAU*k/6.)*3.4,g.r.time+.3])
             g.powder.at(g,"thunder",e.p,-4.,1.4)
         "spitter":
-            g.effect(e.p,"wreck")
             g.signal_wave(e.p,4.,"ff8a2a")
         "lantern":g.signal_wave(e.p,4.5,"c0ff8a")
         "siren":g.signal_wave(e.p,4.5,"ffb3dd")
         "owl":
             g.signal_wave(e.p,4.5,"c4b6ff")
-            g.effect(e.p,"burst")
         "chime":
             g.signal_wave(e.p,6.,"ffd6ea")
             g.powder.at(g,"metal",e.p,3.,.34)
         "comet":
             g.signal_wave(e.p,6.,"ffe27a")
             g.signal_wave(e.p,3.4,"ff9fd0")
-            g.effect(e.p,"burst")

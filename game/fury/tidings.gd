@@ -241,6 +241,7 @@ func do_vent(g,c,_dt):
         if z.has("column") and z.p==c.p and not z.has("lit") and z.end-g.r.time<.06:
             z.lit=true
             g.effect(c.p,"burst")
+            g.effects[-1].look="crash"
             g.feel.shake=maxf(g.feel.shake,.2)
     if near(g,c.p,7.):take(g,c)
     if g.r.time<c.next:return
@@ -481,7 +482,7 @@ func draw(g):
                 if int(g.clock*9.)!=int(c.get("foam",0.)*9.):g.surface.stamp(c.p,Vector2.from_angle(c.dir),1.7,1.3,2.,.7)
                 c.foam=g.clock
             "vent":
-                k.stand(g,n,"craft_reef4",c.p,1.7,-.25,.4)
+                g.artillery.pyre.shows.vent(g,c,n)
                 if g.clock>c.get("puff",0.):
                     c.puff=g.clock+.5
                     g.powder.emit(g,"wash",c.p,-22.,.7,.4)

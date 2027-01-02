@@ -224,7 +224,9 @@ func record_sink(foe,element):
     if foe.p.distance_to(player.p)<19. and (foe.get("detonated",false) or foe.model.begins_with("beast")):
         powder.emit(self,"break",foe.p,-8.,.84 if foe.boss else 1.07,.34)
         powder.dip=1.
-        surface.stamp(foe.p,Vector2.RIGHT,9.8*foe.size,9.8*foe.size,3.,.83)
+        # Each living thing makes its own foam; only a blast needs the wide one.
+        var wide=9.8 if foe.get("detonated",false) else 4.6
+        surface.stamp(foe.p,Vector2.RIGHT,wide*foe.size,wide*foe.size,3.,.83 if wide>9. else .4)
     if foe.boss or foe.role==8 or foe.has("magazine") or foe.has("bullion"):
         wildlife.shock(foe.p,foe.boss)
 
@@ -265,6 +267,7 @@ func clear_scene():
     powder.clear()
     abyss.clear()
     artillery.fire.clear()
+    artillery.pyre.clear()
     artillery.flight.clear()
     surface.clear()
     wildlife.clear()
@@ -749,7 +752,7 @@ func visuals(dt):
             paint.set_shader_parameter("breeze",wildlife.gust)
         paint.set_shader_parameter("night",tides.night)
         paint.set_shader_parameter("amber",tides.amber)
-        paint.set_shader_parameter("flash",boat.flash*2.45 if d.flashes else 0.)
+        paint.set_shader_parameter("flash",maxf(.6*(1.-elapsed/.08) if elapsed>=0. else 0.,boat.flash) if d.flashes else 0.)
         if not at_home:
             paint.set_shader_parameter("frost",rime.hold(self,boat))
         paint.set_shader_parameter("clock",clock)
@@ -788,8 +791,8 @@ func visuals(dt):
             visual_extra("powder"+str(j),"deep47_mine",loc,.79,.16+.08*sin(clock*2.9+j),clock*.4+j)
     var count=0
     for c in r.loot:
-        if c.id==7 and not c.has("rescue") and c.p.distance_to(player.p)<25. and r.time-c.get("dropped",-1.)>.46 and not tides.covered(c.p):
-            visual_extra(count,"cargo",c.p,1.,.13+.09*sin(clock*2.+c.p.y),.36)
+        if c.id==7 and not c.has("rescue") and c.p.distance_to(player.p)<25. and r.time-c.get("dropped",-1.)>(1.7 if c.get("sea",false) else .46) and not tides.covered(c.p):
+            artillery.pyre.shows.prize(self,c,count)
             count+=1
     if r.hunt and r.tracks:visual_extra("clue","deco4",r.tracks[0],1.22,.23)
     if r.event:

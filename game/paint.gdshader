@@ -19,6 +19,8 @@ uniform bool dramatic=false;
 uniform vec4 livery=vec4(0.);
 uniform float refit=-1.;
 uniform bool spectral=false;
+uniform float wraith=0.;
+uniform float soaked=0.;
 uniform bool treasure=false;
 uniform int biome=-1;
 uniform int beast=0;
@@ -30,7 +32,7 @@ uniform sampler2D sources:filter_nearest,repeat_disable;
 uniform bool broken_rig=false;
 uniform float canvas_damage=0.;
 uniform float slack=0.;
-uniform float soaked=0.;
+uniform float afloat=0.;
 uniform vec3 player_clear=vec3(0.);
 uniform float fallen=1.;
 varying vec3 world_point;
@@ -383,10 +385,26 @@ void fragment(){
         col=col*(1.+.62*light*embers)+vec3(.93,.27,.023)*light*flicker*embers;
     }
     if(vessel||is_land)col+=(col*1.5+vec3(.05))*vec3(1.,.50,.16)*(.75+night*.55)*(glow(texelFetch(sources,ivec2(0,0),0))+glow(texelFetch(sources,ivec2(1,0),0))+glow(texelFetch(sources,ivec2(2,0),0)));
+    if(wraith>.01){
+        // A shade: every other point is let through, what stays is pale and rim-lit.
+        vec2 cell=mod(floor(FRAGCOORD.xy),4.);
+        float order=fract((cell.x*.5+cell.y*.25+mod(cell.x+cell.y,2.)*.125)+.0625);
+        if(order<wraith*.52)discard;
+        float edge=pow(1.-clamp(dot(n,normalize(mat3(INV_VIEW_MATRIX)*VIEW)),0.,1.),1.6);
+        float gray=dot(col,vec3(.3,.5,.2));
+        col=mix(col,vec3(.30,.62,.58)*(.35+1.5*gray)+vec3(.30,.75,.64)*edge,wraith*.9);
+    }
+    if(afloat>.5){
+        // A crate that swims: dark below a line that rocks with it, and a thin bright edge where the water touches.
+        float line=.20+.05*sin(world_point.x*5.+clock*2.6);
+        col*=mix(1.,.46,step(world_point.y,line+.13));
+        col=mix(col,vec3(.72,.93,.97),step(world_point.y,line)*step(line-.07,world_point.y));
+    }
     float range_hit=length(local_pos-contact);
     float scar=smoothstep(.0,.35,bruise)*(1.-smoothstep(.24,.86,range_hit+.24*noise));
     col=mix(col,col*vec3(.29,.165,.102),scar);
-    float heat=flash*(bruise>.03?.06+3.2*exp(-1.67*range_hit):.36);
+    // Only the planks round the hit light up, and only for a blink.
+    float heat=flash*(bruise>.03?2.6*exp(-2.7*range_hit):.05);
     if(livery.w>0.){
         float stripe=abs(fract((local_pos.y+.14*abs(local_pos.z))*mix(1.,2.,step(3.,livery.w)))-.5);
         float panel=step(.058,COLOR.a)*(1.-step(.9,COLOR.a));

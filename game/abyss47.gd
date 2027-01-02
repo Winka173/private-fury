@@ -239,12 +239,14 @@ func update(g):
             elif body.beast=="phoenix":body.node.position=body.origin+Vector3.DOWN*(6.2*pow(smoothstep(.10,1.,a),1.5))*body.node.scale.x
             else:body.node.position=body.origin+Vector3.DOWN*(4.4*smoothstep(.34,1.,a))*body.node.scale.x
         body.node.rotation=Vector3(.34*a,body.yaw+.84*a,-.42*a) if body.get("beast","") not in ["collector","margin","drafter"] else Vector3(0.,body.yaw,0.)
+        # Each ruler has a last pose of its own.
+        if body.has("beast"):Foes.Farewell.rest(body,a)
         if body.has("foe"):Foes.founder(body,a)
         pose(g,body,body.age+elapsed,-3.,body.stage,0.,a)
         if g.clock>=body.get("foam",0.):
             body.foam=g.clock+.155
             var axis=Vector2.from_angle(elapsed*8.21)
-            g.surface.stamp(Vector2(body.origin.x,body.origin.z)+axis*1.4,axis,4.1,2.65,2.,1.-a*.7)
+            g.surface.stamp(Vector2(body.origin.x,body.origin.z)+axis*1.4,axis,3.1,2.2,2.,.5-a*.35)
     if g.mode in ["victory","result"]:
         for s in strikes:s.arm.queue_free()
         strikes.clear()

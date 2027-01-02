@@ -4,19 +4,8 @@ var water=preload("res://plunge.gd").new()
 var flight=preload('res://flight.gd').new()
 var fire=preload("res://combustion.gd").new()
 var impacts
-var clouds
-var fireball
-var detonations=0
-var ordnance
-var plume
-var bursts
-var contacts=0
-var jets
-var vents
-var smoking=0
-var strikes
-var fired=0
-var struck=0
+# Fire, smoke, chips and light of every gun, hit and blast: fury/pyre.gd.
+var pyre=preload("res://fury/pyre.gd").new()
 var balls
 var trails
 var gust=AudioStreamPlayer.new()
@@ -74,6 +63,7 @@ func follow(p):
     for group in groups:group.custom_aabb=box
 
 func setup(g):
+    pyre.setup(g)
     water.setup(g)
     fire.setup(g)
     flight.setup(g)
@@ -83,23 +73,6 @@ func setup(g):
     material.set_shader_parameter("turbulence",preload("res://art/squall.png"))
     material.render_priority=3
     impacts=batch(g,burst_mesh(),material,104,true)
-    fireball=ShaderMaterial.new()
-    fireball.shader=preload("res://detonation.gdshader")
-    fireball.set_shader_parameter("field",preload("res://art/squall.png"))
-    fireball.render_priority=3
-    clouds=batch(g,QuadMesh.new(),fireball,64,true)
-    ordnance=ShaderMaterial.new()
-    ordnance.shader=preload("res://ordnance.gdshader")
-    ordnance.set_shader_parameter("turbulence",preload("res://art/squall.png"))
-    ordnance.render_priority=5
-    vents=batch(g,burst_mesh([6,0,0,0,0]),ordnance,48,true)
-    plume=ShaderMaterial.new()
-    plume.shader=preload("res://powder.gdshader")
-    plume.set_shader_parameter("cloud",preload("res://art/powder42.png"))
-    plume.render_priority=6
-    jets=batch(g,burst_mesh([6,6,0,9,1]),plume,96,true)
-    bursts=batch(g,burst_mesh([5,7,0,0,1]),plume,96,true)
-    strikes=batch(g,burst_mesh([9,13,14,24,1]),ordnance,96,true)
     var lit=ShaderMaterial.new()
     lit.shader=preload("res://coal.gdshader")
     var ball=SphereMesh.new()
@@ -186,40 +159,11 @@ func add(point,kind,scale_factor,age,axis=0.,element=-1):
     impacts.set_instance_custom_data(count,Color(fposmod(axis,TAU)/TAU,age,float(kind)*.1,.1*color))
     count+=1
 
-# The seed, fragment origin and wind at ignition are immutable. Advect the
-# expanding gas alone. Rehashing a moving position teleports the whole burst.
-func detonate(event,point,radius,age,axis,element=-1):
-    if age<0. or age>=1.:return
-    if not event.has("blast_start"):
-        event.blast_start=point
-        event.blast_angle=fposmod(axis+point.x*1.74+point.z*.78,TAU)
-        event.blast_drift=Vector3(cos(fire.breeze),0.,sin(fire.breeze))*(.98+fire.gust*.64)
-    var seed=event.blast_angle
-    if age<.84:add(event.blast_start,2,radius,age,seed,element)
-    if detonations>=clouds.instance_count:return
-    var swell=1.-exp(-12.*age)
-    var extent=radius*(.12+1.26*swell+.36*age)
-    var centre=event.blast_start+event.blast_drift*radius*age*(.19+.96*age)
-    centre.y+=radius*(.28*swell+age*(1.49+.63*age))
-    var basis=Basis.IDENTITY.scaled(Vector3.ONE*extent)
-    clouds.set_instance_transform(detonations,Transform3D(basis,centre))
-    var bank=0 if element<0 else 1+element%3
-    clouds.set_instance_custom_data(detonations,Color(seed,age,bank,radius))
-    detonations+=1
-
-# Oldest first so fresh hits remain visible through the previous salvo's smoke.
-func discharge(fx,p,axis,size,kind):
-    var group=jets if kind==1 else (vents if kind==12 else strikes)
-    var index=fired if kind==1 else (smoking if kind==12 else struck)
-    if index>=group.instance_count:return
-    var bank=0 if fx.get("element",-1)<0 else 1+fx.element%3
-    # Attached hits already have a moving flash. Suppress the old world-space disk.
-    if kind not in [1,3,4,5,12] and fx.has("anchor"):bank+=4
-    group.set_instance_transform(index,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*size),p))
-    group.set_instance_custom_data(index,Color(axis,fx.t,kind,bank+.95*fx.seed/7.))
-    if kind==1:fired+=1
-    elif kind==12:smoking+=1
-    else:struck+=1
+# One ignition, once. The bodies it throws carry on by themselves.
+func detonate(event,point,radius,age,element=-1):
+    if event.has("blown") or age<0.:return
+    event.blown=true
+    if age<.2:pyre.boom(point,radius,pyre.tone_of({"element":element}))
 
 func ball_at(p,axis,speed,color,scale_factor):
     if sparks>=balls.instance_count:return
@@ -340,7 +284,7 @@ func foundering(g,w):
         var p=charge.origin
         var radius=w.size*charge.power*(.86 if heavy else .93)
         if heavy:fire.haze(p,radius*3.2,1.-smoothstep(.0,1.27,elapsed))
-        detonate(charge,p,radius,elapsed/life,w.dir+charge.at)
+        detonate(charge,p,radius*.9,elapsed/life)
         # The short white flash gives way to a weaker orange reflection.
         var pulse=.69*(1.-smoothstep(.025,.58 if heavy else .32,elapsed))
         pulse+=.31*(1.-smoothstep(.17,.47,elapsed/life))
@@ -368,16 +312,12 @@ func impact_position(g,fx):
     return origin
 
 func update(g,home,force):
-    contacts=0
     count=0
-    detonations=0
-    fired=0
-    struck=0
-    smoking=0
     sparks=0
     var guns=0
     var barrels=0
     heat.clear()
+    pyre.begin(g)
     fire.begin(g)
     water.begin(g)
     flight.begin(g)
@@ -387,40 +327,9 @@ func update(g,home,force):
         if not gust.playing:gust.play()
     elif gust.playing:gust.stop()
     if not home or g.tab==g.TABS[1] or g.effects or g.shots:
-        plume.set_shader_parameter("wind",Vector2.from_angle(g.wildlife.wind)*(.55+.79*g.wildlife.gust))
-        plume.set_shader_parameter("flashes",1. if g.d.flashes else 0.)
-        plume.set_shader_parameter("night",g.tides.night)
-        plume.set_shader_parameter("detail",[.37,.57,.78,1.][g.d.quality])
-        ordnance.set_shader_parameter("breeze",g.wildlife.wind)
-        ordnance.set_shader_parameter("flashes",1. if g.d.flashes else 0.)
-        ordnance.set_shader_parameter("detail",[.35,.55,.78,1.][g.d.quality])
         for fx in g.effects:
-            if fx.t<0.:continue
-            if fx.p.distance_squared_to(g.player.p)>1460.:continue
-            if fx.kind not in ["gun","breach"] and not fx.has("contact"):continue
-            var point=g.to3(fx.p,fx.get("h",.73))
-            var heading=fx.get("axis",Vector2.RIGHT).angle()
-            if fx.kind=="gun":
-                discharge(fx,point,heading,muzzle_size(fx),1)
-            elif fx.kind=="breach":
-                discharge(fx,point,heading+PI,.84,2)
-            else:
-                var kind=fx.get("surface",0)
-                if fx.t<2.23:discharge(fx,point,heading+PI,contact_size(fx),kind)
-                if kind in [8,9] and fx.has("anchor") and fx.t>.08:
-                    var cut=impact_position(g,fx)
-                    if cut.y>.06:discharge(fx,cut,heading+PI,.52,12)
-                if kind not in [3,4,5,8,9] and fx.has("anchor"):
-                    var hole=impact_position(g,fx)
-                    if hole.y>.035 and fx.t>=0. and fx.t<1.94 and contacts<bursts.instance_count:
-                        var extent=contact_size(fx)
-                        bursts.set_instance_transform(contacts,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*extent),hole))
-                        bursts.set_instance_custom_data(contacts,Color(heading+PI,fx.t,0.,fx.seed*.125))
-                        contacts+=1
-                    if hole.y>.045 and fx.t>.36:discharge(fx,hole,heading+PI,.73,12)
-        fireball.set_shader_parameter("steps",([6,8,12,17] if fire.crowded else [7,10,16,22])[g.d.quality])
-        fireball.set_shader_parameter("flashes",1. if g.d.flashes else 0.)
-        fireball.set_shader_parameter("night",g.tides.night)
+            if fx.t<0. or fx.p.distance_squared_to(g.player.p)>1460.:continue
+            pyre.event(g,fx)
         material.set_shader_parameter("breeze",g.wildlife.wind)
         material.set_shader_parameter("flashes",1. if g.d.flashes else 0.)
         material.set_shader_parameter("detail",[.26,.45,.71,1.][g.d.quality])
@@ -451,7 +360,7 @@ func update(g,home,force):
                     fire.haze(p,1.58,1.-smoothstep(.0,.28,t))
                     intensity=1.03
                 "skim","spout","splash":
-                    water.splash(g,fx)
+                    if not fx.has("look"):water.splash(g,fx)
                 "hit":
                     if not fx.has("contact"):continue
                     p=impact_position(g,fx)
@@ -474,7 +383,7 @@ func update(g,home,force):
                             fx.wash=true
                             g.surface.stamp(fx.p,-fx.axis,1.87,1.14,2.,.89)
                     if material_id==g.battery.MAGAZINE and t>.42:
-                        detonate(fx,p,.71,(t-.42)/2.42,axis)
+                        detonate(fx,p,.71,(t-.42)/2.42)
                         if not fx.has("flare"):
                             fx.flare=true
                             g.powder.emit(g,"light",fx.p,-14.,.83)
@@ -500,14 +409,14 @@ func update(g,home,force):
                         if not fx.has("clang"):
                             fx.clang=true
                             g.powder.emit(g,"metal",fx.p,-9.,.69)
-                    intensity=.38 if material_id in [5,8] else 1.23
+                    intensity=.14 if material_id in [5,8] else .42
                     size*=.74
                 "wreck","blast","burst":
                     size=3.4 if fx.kind=="wreck" else (2.25 if fx.kind=="blast" else 1.6)
-                    if t<span:detonate(fx,p,size,t/span,axis+fx.seed,element)
+                    if t<span and not fx.has("look"):detonate(fx,p,size,t/span,element)
                     # Dry powder bursts never trigger a second water column.
-                    intensity=1.57
-            var glow=.19 if fx.kind=="gun" else (.58 if fx.kind=="hit" else 1.74)
+                    intensity=1.57 if not fx.has("look") or fx.look in pyre.HOT else 0.
+            var glow=.19 if fx.kind=="gun" else (.20 if fx.kind=="hit" else .62)
             if intensity>0. and t<glow:
                 heat.append(Vector4(p.x,p.z,3.48*size,intensity*pow(1.-t/glow,2.)*(1. if g.d.flashes else .12)))
         if not home:g.bastions.particles(g,self)
@@ -529,16 +438,12 @@ func update(g,home,force):
                 var leak=ship.node.to_global(ship.leak)
                 water.jet(g,Vector2(leak.x,leak.z),ship.dir,fposmod(g.clock*1.6+ship.id*.13,1.3),ship.phase,.18*ship.size,.1)
             deck_fire(ship.id,ship.node,ship.node,ship.get("ignition",Vector3(-1.23,1.16,.72)),ship.size,ship.get("smolder",0.),0.,null,ship.p.distance_squared_to(g.player.p)>115.)
+    if not home:pyre.shows.burn(g,fire)
     water.finish()
     fire.finish()
     ejected.visible_instance_count=guns
     debris.visible_instance_count=barrels
-    bursts.visible_instance_count=contacts
-    jets.visible_instance_count=fired
-    vents.visible_instance_count=smoking
-    strikes.visible_instance_count=struck
     impacts.visible_instance_count=count
-    clouds.visible_instance_count=detonations
     balls.visible_instance_count=sparks
     trails.visible_instance_count=sparks
     flight.marks.visible_instance_count=sparks if g.d.quality>0 else 0

@@ -2,7 +2,6 @@ extends RefCounted
 
 var trail=MeshInstance3D.new()
 var dome=MeshInstance3D.new()
-var arcs=MeshInstance3D.new()
 var surges=[]
 var last_stamp=-1.
 var count=0
@@ -34,17 +33,6 @@ func setup(g):
         register(g,node,2)
         node.mesh=PlaneMesh.new()
         surges.append(node)
-    arcs.mesh=ImmediateMesh.new()
-    arcs.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    var mat=StandardMaterial3D.new()
-    mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-    mat.vertex_color_use_as_albedo=true
-    mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-    mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-    mat.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
-    mat.render_priority=4
-    arcs.material_override=mat
-    g.add_child(arcs)
 
 func rebuild(g,points):
     # Only the sampling of a new point or expiry changes the ribbon.
@@ -61,37 +49,24 @@ func rebuild(g,points):
             mesh.surface_add_vertex(g.to3(points[i][0]+direction.orthogonal()*s*breadth,.025))
     mesh.surface_end()
 
-func ray(from,to,wide,color):
-    var offset=(to-from).cross(Vector3(0,.743,.669)).normalized()*wide
-    arcs.mesh.surface_set_color(color)
-    for v in [from-offset,from+offset,to-offset,from+offset,to+offset,to-offset]:
-        arcs.mesh.surface_add_vertex(v)
-
+# Forked bolts with a white heart: fury/pyre.gd draws them.
+var lit={}
 func lightning(g):
-    var mesh=arcs.mesh
-    mesh.clear_surfaces()
-    mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
     for link in g.r.links:
-        var a=g.to3(link[0],1.67)
-        var b=g.to3(link[1],1.24)
-        var seed=link[2]*28.+floor(g.clock*19.)
-        var last=a
-        var power=clampf((link[2]-g.r.time)*7.,.12,1.)*(1. if g.d.flashes else .52)
+        var key=link[2]+link[0].x*.37+link[1].y*.11
+        if not lit.has(key):lit[key]=maxf(.05,link[2]-g.r.time)
+        var left=link[2]-g.r.time
+        var size=1.
+        var b=g.to3(link[1],.9)
         if link.size()>3:
+            # It runs down the mast first, then over the side into the water.
+            size=.9
             var top=g.to3(link[1],4.63*link[3])
-            var line=g.to3(link[1]+Vector2.from_angle(link[4]+PI*.5)*link[3]*1.65,.06)
-            var blue=Color(.46,.9,1.,power)
-            ray(a,top,.038,blue)
-            ray(top,b,.073,blue)
-            ray(b,line,.049,blue)
-        for i in range(1,12):
-            var t=i/11.
-            var point=a.lerp(b,t)+Vector3(sin(seed+i*8.),1.13+.55*cos(seed*3.+i*5.),.8*cos(seed+3.*i))*.68*sin(PI*t)
-            ray(last,point,.161,Color(.01,.52,1.,power*.43))
-            ray(last,point,.041,Color(.73,.91,1.,power))
-            if i%4==1:ray(point,point+Vector3(sin(i),-.7,cos(seed)),.017,Color(.2,.73,1.,power))
-            last=point
-    mesh.surface_end()
+            g.artillery.pyre.bolt(top,g.to3(link[1]+Vector2.from_angle(link[4]+PI*.5)*link[3]*1.65,.06),left,lit[key],key+3.,.7)
+            b=top
+        var far=link[0].distance_to(link[1])
+        g.artillery.pyre.bolt(g.to3(link[0],1.3),b,left,lit[key],key,size*clampf(far*.14,.45,1.3))
+    if g.r.links.is_empty():lit.clear()
 
 func update(g,active):
     trail.visible=active and g.r.trail.size()>=2
@@ -114,8 +89,7 @@ func update(g,active):
         dome.scale=Vector3(4.03,3.27,1.95)*g.player.size
         dome.material_override.set_shader_parameter("clock",g.clock)
         dome.material_override.set_shader_parameter("strength",smoothstep(.0,.48,g.r.timer.shield-g.r.time))
-    arcs.visible=active and not g.r.links.is_empty()
-    if arcs.visible:lightning(g)
+    if active:lightning(g)
     for j in surges.size():
         var wave=surges[j]
         wave.visible=active and g.r.signals.size()>j

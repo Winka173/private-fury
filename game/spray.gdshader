@@ -26,6 +26,8 @@ void vertex(){
     float y=h*10.4*size;
     float opacity=smoothstep(.0,.105,u)*(1.-smoothstep(.74,1.,u));
     vec3 col=hostile?vec3(.89,.71,1.):vec3(.82,.98,1.);
+    // The torn clouds and sheets of the old storm are gone: only drops and threads of foam ride here now.
+    if(kind<.68)opacity=0.;
     if(kind<.2){
         // wind-torn rolling clouds at the crown
         y=(8.4+1.75*rnd.z+u*.85)*size;
