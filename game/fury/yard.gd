@@ -1152,15 +1152,15 @@ func choice(box,title,note,on,open,key,art="",hop=""):
     if on or press_of(box):board(box,(.12)*6.,on)
     else:board(box,(.05)*6.)
     var mid=box.get_center()
-    var room=box.size.x-16
+    var room=box.size.x-26
     if art:
-        turn_to(Vector2(box.position.x+(50. if box.size.x>250. else 38.),mid.y),0.,Vector2.ONE*popped(hop))
-        paint_art(art,Vector2.ZERO,88 if box.size.x>250. else 74,Color.WHITE if open else Color(.45,.5,.55))
+        turn_to(Vector2(box.position.x+(50. if box.size.x>250. else 37.),mid.y),0.,Vector2.ONE*popped(hop))
+        paint_art(art,Vector2.ZERO,88 if box.size.x>250. else 64,Color.WHITE if open else Color(.45,.5,.55))
         turn_to(Vector2.ZERO)
-        mid.x+=40 if box.size.x>250. else 30
-        room-=78 if box.size.x>250. else 62
+        mid.x+=40 if box.size.x>250. else 29
+        room-=78 if box.size.x>250. else 64
     bold(title,mid-Vector2(0,23),room,22,Color("ffe3a8") if on else (PAPER if open else Color("a9bfbd")))
-    fit(note,mid+Vector2(0,20),room,19,Color("ffd88e") if on else Color("d6c8ab"))
+    fit(note,mid+Vector2(0,20),room+(12. if box.size.x<250. else 0.),19,Color("ffd88e") if on else Color("d6c8ab"))
     if open:buttons.append([box,key])
 
 # Tray for one item: quality rim, inner glow and studs for colour-blind players.
@@ -1445,7 +1445,7 @@ func gunnery(port):
             if not open:
                 paint_art("lock",mid-Vector2(0,10),46)
                 text_at("Ải %02d"%Kit.GUN_AT[i],mid+Vector2(0,40),19,Color("b3a283"),0,0)
-            elif i==active:text_at("Đang lắp",mid+Vector2(0,41),18,Color("ffd88e"),0,0)
+            elif i==active:text_at("Đang lắp",mid+Vector2(0,37),18,Color("ffd88e"),0,0)
             for q in (port.grade[i] if open else 0):gem_dot(Vector2(box.position.x+18+17*q,box.position.y+17),6.,TIERCOL[port.grade[i]])
             if can_raise(i):up_mark(Vector2(box.end.x-16,box.position.y+18),.9)
             buttons.append([box,"shop_gun"+str(i)])
@@ -1524,7 +1524,7 @@ func armory(port):
         if not open:
             paint_art("lock",mid-Vector2(0,10),40)
             text_at("Ải %d"%Kit.UNLOCK[i] if Kit.UNLOCK[i]>0 else "Chiến tích",mid+Vector2(0,45),18,Color("b3a283"),0,0)
-        elif i==active:text_at("Đang lắp",mid+Vector2(0,47),18,Color("ffd88e"),0,0)
+        elif i==active:text_at("Đang lắp",mid+Vector2(0,40),18,Color("ffd88e"),0,0)
         elif i==elsewhere:text_at("Ô còn lại",mid+Vector2(0,47),18,Color("d6c8ab"),0,0)
         buttons.append([box,"shop_unique"+str(i)])
     var foot=B-122.
@@ -1708,8 +1708,9 @@ func depot(port):
             paint_art("gun"+str(i-1),Vector2(12,12),88 if on else 80,Color.WHITE if open else Color(.17,.24,.29))
         turn_to(Vector2.ZERO)
         if open:
-            bold("+120" if i==0 else "+5",mid+Vector2(-31 if i==0 else -34,51),62,20 if i==0 else 22,Color("ffd76a") if i==0 else PAPER,Color("04141b"))
-            price_tag(mid+Vector2(40,51),"gem",3 if i==0 else 2,story.diamonds>=(3 if i==0 else 2))
+            # The gold stands on the chest itself: its board is too narrow for both figures.
+            bold("+120" if i==0 else "+5",mid+(Vector2(0,16) if i==0 else Vector2(-34,51)),90 if i==0 else 62,26 if i==0 else 22,Color("ffd76a") if i==0 else PAPER,Color("04141b"))
+            price_tag(mid+Vector2(40 if i else 9,51),"gem",3 if i==0 else 2,story.diamonds>=(3 if i==0 else 2))
         else:
             paint_art("lock",mid-Vector2(0,20),42)
             text_at("Ải %d"%Kit.GUN_AT[i-1],mid+Vector2(0,46),19,Color("c9bb9e"),0,0)
@@ -1844,47 +1845,48 @@ func card_face():return "boss%d"%g.king_id()
 func card_name():return Coral.BOOK.BOSSES[g.king_id()]
 func card_line():return "TRÙM HẢI VỰC %02d"%(r.zone+1)
 func card_note():return "Càng mất máu, trùm càng hung dữ"
+# The board of a ruler: deck planks between two rails, his picture in a brass porthole that rolls in, his place on sailcloth.
 func boss_card(t):
     var show=ease(clampf(t/.28,0.,1.),.35)*(1.-smoothstep(2.15,2.6,t))
     var mid=bounds.y*.60
-    # Nearly solid: labels on the water must not show through behind the name.
-    var ink=Color(.01,.02,.04,minf(1.,1.12*show)*.985)
-    draw_polygon(PackedVector2Array([Vector2(0,mid-92),Vector2(bounds.x,mid-136),Vector2(bounds.x,mid+104),Vector2(0,mid+136)]),PackedColorArray([ink,ink,ink,ink]))
+    # Solid: labels on the water must not show through behind the name. It opens from the middle.
+    var half=104.*(.35+.65*show)
+    shade_on(self,Rect2(0,mid-half-46.,bounds.x,40.),Color(.01,.02,.05,.55*show),true)
+    shade_on(self,Rect2(0,mid+half+6.,bounds.x,40.),Color(.01,.02,.05,.55*show),false)
+    beam_on(self,mid-half,mid+half,show)
     var slide=(1.-show)*420.
-    draw_line(Vector2(-slide,mid-92),Vector2(bounds.x-slide,mid-136),Color(RED,show),5.,true)
-    draw_line(Vector2(slide,mid+136),Vector2(bounds.x+slide,mid+104),Color(RED,show),5.,true)
-    draw_texture_rect(tex("glow"),Rect2(bounds.x-390+slide,mid-210,400,400),false,Color(RED,.55*show))
+    var at=Vector2(bounds.x-166.+slide,mid)
+    var r_out=136.
+    draw_texture_rect(tex("glow"),Rect2(at-Vector2.ONE*236.,Vector2.ONE*472.),false,Color(1.,.55,.22,.50*show))
+    draw_circle(at,r_out*.88,Color(.03,.06,.10,show),true,-1,true)
     var portrait=painting(card_face())
     if portrait:
-        var frame=Rect2(bounds.x-330+slide,mid-122,330,246)
-        var pts=PackedVector2Array([frame.position+Vector2(70,9),Vector2(frame.end.x,frame.position.y-10),frame.end-Vector2(0,20),Vector2(frame.position.x,frame.end.y-3)])
-        var full=portrait.get_size()
-        var uvs=PackedVector2Array()
-        for q in pts:uvs.append(Vector2((q.x-frame.position.x)/frame.size.x,.5+((q.y-frame.position.y)/frame.size.y-.55)*(frame.size.y/frame.size.x)*full.x/full.y))
-        draw_polygon(pts,PackedColorArray([Color(1,1,1,show),Color(1,1,1,show),Color(1,1,1,show),Color(1,1,1,show)]),uvs,portrait)
-        draw_line(pts[0],pts[3],Color(RED,show),4.,true)
-    else:fleet_icon(KING+g.king_id(),Vector2(bounds.x-178+slide,mid-18),330,Color(1,1,1,show))
+        var tall=portrait.get_height()>portrait.get_width()
+        glass_on(self,portrait,at,r_out*.86,Color(1,1,1,show),.40 if tall else .5,1.06 if tall else 1.)
+    else:fleet_icon(KING+g.king_id(),at,r_out*1.9,Color(1,1,1,show))
+    ring_on(self,at,r_out,.17,show,slide/r_out)
     var title=loc(card_name())
     var words=title.split(" ")
-    var cut=int(ceil(words.size()/2.))
-    text_at(card_line(),Vector2(38-slide,mid-68),20,Color(OCHRE,show),-1)
+    var left=36.-slide
+    var room=at.x-r_out-16.-left-slide
+    banner_on(self,card_line(),Vector2(left+14.,mid-half),21,Color("ffd88e"),show,42.,room-10.,-1)
     # One line whenever the name fits beside the portrait: a lone last word looks broken.
     var wide=serif.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,60).x
-    var room=bounds.x-372.
-    if wide*38./60.<=room:bold(title,Vector2(36-slide,mid+14),room,clampi(int(60.*room/wide),38,60),Color(PAPER,show),Color(.2,0,0,show),-1)
-    elif words.size()>2:
+    var ink=Color(.05,.02,.01,show)
+    if wide*40./60.<=room or words.size()<2:bold(title,Vector2(left,mid+4),room,clampi(int(60.*room/wide),38,60),Color(PAPER,show),ink,-1)
+    else:
         # Two lines of about the same length, sized to stay clear of the portrait.
         var best=INF
+        var cut=1
         for k in range(1,words.size()):
             var longest=maxf(serif.get_string_size(" ".join(words.slice(0,k)),HORIZONTAL_ALIGNMENT_LEFT,-1,54).x,serif.get_string_size(" ".join(words.slice(k)),HORIZONTAL_ALIGNMENT_LEFT,-1,54).x)
             if longest<best:
                 best=longest
                 cut=k
-        var sz=clampi(int(54.*room/best),38,54)
-        bold(" ".join(words.slice(0,cut)),Vector2(36-slide,mid-14),room,sz,Color(PAPER,show),Color(.2,0,0,show),-1)
-        bold(" ".join(words.slice(cut)),Vector2(36-slide,mid-14+sz*1.11),room,sz,Color(PAPER,show),Color(.2,0,0,show),-1)
-    else:bold(title,Vector2(36-slide,mid+14),400,60,Color(PAPER,show),Color(.2,0,0,show),-1)
-    if g.dock.coral:fit(card_note(),Vector2(38-slide,mid+94),360,20,Color(ICE,show),-1)
+        var sz=clampi(int(54.*room/best),36,50)
+        bold(" ".join(words.slice(0,cut)),Vector2(left,mid-40),room,sz,Color(PAPER,show),ink,-1)
+        bold(" ".join(words.slice(cut)),Vector2(left,mid-40+sz*1.0),room,sz,Color(PAPER,show),ink,-1)
+    if g.dock.coral:fit(card_note(),Vector2(left+2.,mid+(68. if wide*40./60.<=room or words.size()<2 else 64.)),room,20,Color(Color("e6d8b8"),show),-1)
 
 # --- living chart
 var atlas=null

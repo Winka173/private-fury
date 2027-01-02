@@ -197,6 +197,7 @@ func enlist(e):
         if child is MeshInstance3D and child.mesh in spare:child.hide()
 
 # Two staged moments. They move the camera and the picture, never the fight.
+var framing=preload("res://fury/framing.gd").new()
 var ending=0.
 var met_boss=-1
 var boss_age=99.
@@ -229,6 +230,7 @@ func direct(dt):
             var all=r.fall.zone in [11,13]
             cam.position+=to3((r.fall.p-player.p).limit_length(26. if all else 11.)*(.84 if all else .62)*pull)
             cam.size*=1.-.16*pull
+    framing.hold(self,dt)
     if bastions==siege:siege.lens(self)
     if r.has("armada"):armada.lens(self)
     if mode!="result" or finale>0. or not views.has(player.id):return

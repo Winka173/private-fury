@@ -80,7 +80,7 @@ vec3 puffs(vec2 p){
         vec2 h=fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*437.58);
         vec2 at=c+.5+(h-.5)*.5;
         float room=drift(at*.17)+.5*drift(at*.41+4.1);
-        float r=.75*smoothstep(.22,.50,room)*(.50+.50*h.x);
+        float r=.78*smoothstep(.34,.72,room)*(.74+.26*h.x);
         vec2 d=(p-at)/max(r,.01);
         float w=max(0.,1.-dot(d,d));
         w*=w*r;
@@ -234,11 +234,11 @@ void fragment(){
     if(region==9){
         // The sea on top of the sky: banks of morning cloud lie on deep blue, and where it is clear the stars show from below.
         vec2 q=pos+vec2(t*.16,-t*.07);
-        vec3 wide=puffs(q*.36);
-        vec3 small=puffs(q*.74+9.3);
-        float heap=wide.x+small.x*.75;
-        vec2 side=(wide.yz*wide.x+small.yz*small.x*.75)/max(heap,.001);
-        float bank=smoothstep(.035,.085,heap);
+        // Few and long, soft at the edge and close to the blue: small ships must read in front of them.
+        vec3 wide=puffs(q*vec2(.25,.34)+.5*(n.ga-.5));
+        float heap=wide.x;
+        vec2 side=wide.yz;
+        float bank=smoothstep(.004,.30,heap);
         // The side that looks at the low sun is cream, the far side rose, and the foot is lilac.
         float sunny=dot(side,vec2(-.72,-.62));
         vec3 puff=mix(vec3(.80,.62,.94),vec3(1.,.80,.80),smoothstep(-.50,.05,sunny));
@@ -247,7 +247,8 @@ void fragment(){
         col*=1.-.26*smoothstep(-.05,.30,drift(q*.0612)+.5*drift(q*.1476+4.1));
         // As the light is eaten they sink into violet.
         puff*=mix(vec3(1.),vec3(.26,.20,.56),smoothstep(0.,.75,darkness));
-        col=mix(col,puff*(1.-.40*night),bank*.90);
+        puff=mix(puff,vec3(.44,.42,.74),.50);
+        col=mix(col,puff*(1.-.40*night),bank*.62);
         // Gold of the low sun along the swell
         col+=vec3(1.,.70,.36)*(.20*cap+.10*long_wave*long_wave+.10*net*net)*(1.-bank)*(1.-.8*darkness);
         vec2 cell=pos*.95;

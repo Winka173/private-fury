@@ -54,9 +54,9 @@ func hunts_page(port):
         var size=minf(126.,span*1.28)
         for i in list.size():
             var at=Vector2(L+15+span*(i+.5),y+112)
-            draw_circle(at,size*.37,Color(.01,.06,.09,.55),true,-1,true)
-            fleet_icon(KING+list[i],at,size,Color.WHITE)
-            text_at(str(i+1),at+Vector2(0,size*.37+15),19,Color("ffd88e"),0,0)
+            stamp("hole",at,minf(size*.92,span*.97))
+            fleet_icon(KING+list[i],at,minf(size*.84,span*.95),Color.WHITE)
+            text_at(str(i+1),at+Vector2(0,size*.37+21),19,Color("ffd88e"),0,0)
         fit(best_hunt(story,many),Vector2(L+20,y+238),380,22,Color("ffe08a"),-1)
         var full=Hunt.fresh(story,many,week)
         fit("Thưởng tuần: %d kim cương, %d mảnh thức tỉnh"%[Hunt.GEMS[many],Hunt.SHARDS[many]] if full else "Đã nhận thưởng tuần  ·  Luyện tập vẫn có vàng",Vector2(L+20,y+200),R-L-40,20,Color("eadfc6"),-1)
@@ -149,10 +149,10 @@ func sea_ui(port):
     if since>=0. and since<2.6 and s.at<War.PARTS.size():
         var show=smoothstep(0.,.25,since)*(1.-smoothstep(2.1,2.6,since))
         var at=act_line()
-        shade_on(self,Rect2(0,at.y-70,bounds.x,70),Color(.01,.03,.06,.80*show),true)
-        shade_on(self,Rect2(0,at.y,bounds.x,70),Color(.01,.03,.06,.80*show),false)
-        text_at("HỒI %d"%(War.PARTS[s.at].act+1),at-Vector2(0,26),21,Color(OCHRE,show),0,5)
-        bold(War.ACTS[War.PARTS[s.at].act],at+Vector2(0,12),640,42,Color(PAPER,show),Color(.2,.05,0.,show))
+        # The act on a board between two rails, its number on sailcloth.
+        beam_on(self,at.y-46.*(.4+.6*show),at.y+52.*(.4+.6*show),show)
+        bold(War.ACTS[War.PARTS[s.at].act],at+Vector2(0,10),640,42,Color(PAPER,show),Color(.05,.02,.01,show))
+        banner_on(self,"HỒI %d"%(War.PARTS[s.at].act+1),at-Vector2(0,48),20,Color("ffd88e"),show,38.)
 
 # The title of an act: under the ship on a tall screen, between the wall and her masts on a short one, over a lesson if there is one.
 func act_age():return r.time-r.siege.get("act_at",-9.) if r.has("siege") else 99.
@@ -194,10 +194,9 @@ func breather_ui():
     for i in n:
         var at=Vector2(c.x+(i-(n-1)*.5)*span,roof+146)
         var side=minf(104.,span*1.25)
-        if i:draw_line(at-Vector2(span-side*.36,0),at-Vector2(side*.36,0),Color("7d5528"),4.,true)
-        draw_circle(at,side*.38,Color(.01,.06,.09,.8),true,-1,true)
-        fleet_icon(KING+h.list[i],at,side,Color(.35,.42,.46) if i<h.won else Color.WHITE)
-        draw_arc(at,side*.38,0,TAU,40,Color("ffcf5a") if i==h.at else Color(1,1,1,.25),3.5 if i==h.at else 2.,true)
+        if i:cord_line(at.x-span+side*.3,at.x-side*.3,at.y,9.)
+        stamp("hole",at,side*(1.06 if i==h.at else .94),Color.WHITE if i==h.at else Color(.60,.66,.72))
+        fleet_icon(KING+h.list[i],at,side*.86,Color(.35,.42,.46) if i<h.won else Color.WHITE)
         if i<h.won:draw_texture_rect(painting("ic_check"),Rect2(at+Vector2(side*.10,side*.06),Vector2.ONE*side*.34),false)
     var slide=(1.-ease(clampf(t/.45,0.,1.),.3))*bounds.x*.5
     if calm():slide=0.

@@ -202,6 +202,8 @@ func animate(g,dt):
         var v=Vector2(9.*cos(a),-.94*sin(a)) if j==0 else Vector2(-1.06*sin(a),5.2*cos(a))
         boat.node.position=g.to3(g.home_center+pos,.055+.034*sin(g.clock*2.+a))
         boat.node.rotation=Vector3(.05*sin(g.clock*1.7+a),-v.angle(),.04*cos(g.clock*1.23+a))
+        # It does not row about under the words of a page: the planks there let the water through.
+        boat.node.visible=not ("deck_top" in g.ui) or g.ui.deck_top<=0. or g.project(g.home_center+pos).y<g.ui.deck_top+24.
         Crew.act(g,boat.rower,"cheer" if salute>=0. and salute<2.4 else "row",dt)
         if g.clock>boat.foam:
             boat.foam=g.clock+.3

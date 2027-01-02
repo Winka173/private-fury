@@ -111,9 +111,15 @@ func in_window(box,painter):
 
 # --- pictures ---------------------------------------------------------------------
 func framed(name_of,box,tint=Color.WHITE,anchor=.4,rim=Color("5b4026")):
-    draw_rect(box.grow(4),Color(.05,.03,.02,.9))
-    draw_rect(box.grow(3),rim)
+    # A wooden frame with brass corners; thin pictures in a grid get a plain one.
+    if box.size.x<200.:
+        draw_rect(box.grow(4),Color(.05,.03,.02,.9))
+        draw_rect(box.grow(3),rim)
+        fill_with(self,painting(name_of),box,tint,anchor)
+        for q in [box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,box.end.y)]:stamp("nail",q,15,Color.WHITE if tint==Color.WHITE else Color(.5,.5,.52))
+        return
     fill_with(self,painting(name_of),box,tint,anchor)
+    tile_of("port",box.grow(5),Color.WHITE if tint.v>.5 else Color(.45,.45,.48),22.)
 
 func picture(art,p,side,known=true):
     var part=art.split("+")

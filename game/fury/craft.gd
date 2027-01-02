@@ -276,6 +276,12 @@ static func still(g,node,look):
     if name_of.begins_with("clock_"):fit(g,node,name_of.right(1).to_int())
     elif node.has_node("Hand"):for part in ["Hand","Cog0","Cog1","Bob","Key"]:node.get_node(part).visible=false
 
+# Her sisters in the captain's fleet: the same works, read straight from the clock.
+static func run(g,node):
+    if not node.has_node("Hand"):return
+    var beat=fposmod(g.clock/HOUR,1.)*12.
+    turn(node,{"hour":(floorf(beat)+smoothstep(.72,1.,fposmod(beat,1.)))/12.,"spin":g.clock*.9,"swing":.42*sin(g.clock*2.6)})
+
 func pose(g,node,id,tier,home):
     if id!=CLOCK:return
     if node.get_meta("wound",0)!=tier:

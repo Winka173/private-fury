@@ -427,7 +427,7 @@ func strip(box,zone,title,note,tail,key,open=true,ship=-1,rank=1,view=""):
     vista(box,zone,open,view)
     if view!="":
         # Walls are busy: dark water under the words.
-        draw_style_box(flat(Color(.01,.05,.09,.46),22),box.grow_individual(-130,0,-250,0))
+        draw_rect(box.grow_individual(-130,-6,-250,-6),Color(.01,.05,.09,.46))
         shade(Rect2(box.end.x-250,box.position.y,170,box.size.y),Color(.01,.05,.09,.46))
     var mid=box.get_center().y
     if ship>=0:
@@ -558,8 +558,7 @@ func orders(port):
         var at=Vector2(L+8+track*k/11.,row+52)
         var lit=k<cycle.tickets or cycle.sail
         if lit:draw_texture_rect(tex("glow"),Rect2(at-Vector2.ONE*26,Vector2.ONE*52),false,Color(1.,.75,.3,.6))
-        draw_circle(at,10,Color("ffd27a") if lit else Color("14343f"),true,-1,true)
-        draw_arc(at,10,0,TAU,24,Color("d1ab6c"),2.,true)
+        stamp("nail",at,25,Color(1.25,1.15,.95) if lit else Color(.34,.40,.46))
     paint_art("sail1",Vector2(R-34,row+38),86,Trim.color_of(0,4) if cycle.sail else Color(.42,.36,.52))
     var foot=B-122.
     chevron(Rect2(L,foot,92,92))
@@ -609,8 +608,8 @@ func logbook(rows):
         var at=Vector2(L+236-span*.5+(span*i/maxi(1,n-1) if n>1 else 0.),foot+46)
         var row=rows[i]
         var on=i==n-1-page
-        draw_circle(at,11 if on else 7,[Color("d95f4c"),Color("ffd27a"),Color("a39272")][row.result],true,-1,true)
-        if on:draw_arc(at,16,0,TAU,32,PAPER,2.5,true)
+        if i:cord_line(at.x-22.,at.x-4.,at.y,6.)
+        stamp("seal",at,34. if on else 21.,[Color("d8301c"),Color("3f9a4a"),Color("9a8a68")][row.result])
     chevron(Rect2(L,foot,92,92))
     if page+1<n:quiet_button(Rect2(R-268,foot,130,92),"Cũ hơn","older",21)
     if page>0:quiet_button(Rect2(R-130,foot,130,92),"Mới hơn","newer",21)
@@ -1492,7 +1491,8 @@ func workshop(action_id,n):
         var fresh=not g.dock.coral.owns(15)
         var got=g.dock.coral.open_chests(g.dock,grade,sea_index)
         if got==[0,0]:return
-        if fresh and g.dock.coral.owns(15):stage.play("item",{"art":"unique15","name":Kit.UNIQUE[15],"title":"VŨ KHÍ ĐỘC NHẤT","note":Kit.DESC[15],"col":Color("5fe0cf")})
+        if not (fresh and g.dock.coral.owns(15)):stage.play("hoard",{"coins":got[0],"gems":got[1]})
+        else:stage.play("item",{"art":"unique15","name":Kit.UNIQUE[15],"title":"VŨ KHÍ ĐỘC NHẤT","note":Kit.DESC[15],"col":Color("5fe0cf")})
         g.persist()
         sound("gem" if got[1] else "coin")
         if got[0] and got[1]:feedback("+%d vàng  ·  +%d kim cương"%got)

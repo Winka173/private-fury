@@ -442,6 +442,7 @@ func posture(g,e,dt):
 # ---- pictures
 
 var coats={}
+var lens=preload("res://fury/lens.gd").new()
 func skin_of(g):
     if not coats.has("hand"):
         # The hands pass before the glass, so they are drawn after it.
@@ -521,11 +522,9 @@ func draw(g):
     if r.has("beam"):
         var b=r.beam
         var in_=smoothstep(b.born,b.born+.7,now)*smoothstep(b.until+.1,b.until-.35,now)
-        hand(g,"burning_glass","jar_lens",b.p+Vector2(.3*sin(now*1.7),.2*sin(now*2.3)),lerpf(20.,6.2,in_),1.05)
+        var holder=hand(g,"burning_glass","jar_lens",b.p+Vector2(.3*sin(now*1.7),.2*sin(now*2.3)),lerpf(20.,6.2,in_),1.05)
         var hot=smoothstep(b.go-.3,b.go,now)*in_
-        for i in 5:
-            var a=i*TAU/5.+now*.4
-            g.kings.sky.bar(g,"ray%d"%i,g.to3(b.p,6.1)+Vector3(cos(a)*1.5,0.,sin(a)*1.5),g.to3(b.p,.1)+Vector3(cos(a),0.,sin(a))*b.radius*.5*(1.5-hot),.07+.22*hot,WARM)
+        lens.draw(g,holder,b,hot,in_)
     if not r.has("sea"):return
     var n=0
     for s in r.sea.lanes:

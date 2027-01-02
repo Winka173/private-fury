@@ -44,7 +44,7 @@ func run():
             await RenderingServer.frame_post_draw
             gpu+=RenderingServer.viewport_get_measured_render_time_gpu(id)
             calls=RenderingServer.viewport_get_render_info(id,RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS,RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
-        print("COST %-9s canvas calls=%d script=%.2f ms gpu=%.2f ms"%[row[0],calls,spent/200000.,gpu/200.])
+        print("COST %-9s canvas calls=%d script=%.2f ms gpu=%.2f ms  whole frame calls=%d tris=%d"%[row[0],calls,spent/200000.,gpu/200.,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
     for a in g.sfx+g.score.tracks+g.powder.voices+[g.artillery.gust]:a.stop()
     g.queue_free()
     await process_frame

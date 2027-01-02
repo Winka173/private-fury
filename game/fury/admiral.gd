@@ -35,19 +35,16 @@ func fleets_page(port):
     text_at("Số tàu: %d"%mine.size(),Vector2(R,y+6),22,Color("8fd0ff"),1,0)
     for i in 8:
         var at=Vector2(L+42+i*80.6,y+62)
-        draw_circle(at,33,Color(.01,.06,.09,.55),true,-1,true)
-        if i<mine.size():
-            fleet_icon(mine[i],at,176,Color.WHITE,port.tiers[mine[i]])
-            draw_arc(at,33,0,TAU,36,OURS,2.5,true)
-        else:draw_arc(at,33,0,TAU,36,Color(1,1,1,.16),2.,true)
+        stamp("hole",at,76,Color.WHITE if i<mine.size() else Color(.50,.55,.60))
+        if i<mine.size():fleet_icon(mine[i],at,150,Color.WHITE,port.tiers[mine[i]])
     fit("Nâng cấp tàu nào, tàu đó đánh khỏe hơn. Tàu chìm chỉ về cảng sửa.",Vector2(L,y+114),R-L,20,Color("b9d0d0"),-1)
     y+=138.
     for n in 3:
         var open=Fleet.open(story,n)
         var box=Rect2(L,y,R-L,206)
         framed("fleet%d"%n,box,Color.WHITE if open else Color(.20,.28,.33),.42,Color("d1ab6c") if open else Color("3b5a63"))
-        draw_rect(Rect2(L,y,250,206),Color(.01,.06,.10,.80))
-        shade(Rect2(L+250,y,330,206),Color(.01,.06,.10,.80))
+        draw_rect(Rect2(L+8,y+8,242,190),Color(.01,.06,.10,.80))
+        shade(Rect2(L+250,y+8,330,190),Color(.01,.06,.10,.80))
         bold(Fleet.NAMES[n],Vector2(L+20,y+40),400,34,PAPER if open else Color("8fabad"),Color("04141b"),-1)
         fit(Fleet.STORY[n],Vector2(L+20,y+80),420,20,Color("dbe7e4") if open else Color("8fabad"),-1)
         if not open:
@@ -91,24 +88,24 @@ func strength_bar():
     var w=r.armada
     var ours=w.ours+w.get("mine",0)
     var theirs=w.theirs+w.get("others",0)+int(w.flag<2)
-    var box=Rect2(c.x-226,roof+158,452,26)
     var share=clampf(ours/float(maxi(1,ours+theirs)),.04,.96)
     var old=ghosts.get("tug",share)
     share=move_toward(old,share,.004)
     ghosts.tug=share
-    draw_style_box(flat(Color(.01,.05,.08,.86),13),box.grow(3))
-    var meet=box.position.x+box.size.x*share
-    draw_style_box(flat(g.sides.hostile_tone(),11),box)
-    draw_style_box(flat(OURS,11),Rect2(box.position,Vector2(maxf(22.,box.size.x*share),box.size.y)))
-    draw_style_box(flat(Color(1,1,1,.22),5),Rect2(box.position+Vector2(8,3),Vector2(box.size.x-16,8)))
-    draw_line(Vector2(meet,box.position.y-7),Vector2(meet,box.end.y+7),Color("06202c"),9.,true)
-    draw_line(Vector2(meet,box.position.y-5),Vector2(meet,box.end.y+5),PAPER,4.,true)
+    # One trough with two fillings. A brass ball rides where they meet.
+    var frame=Rect2(c.x-214,roof+152,428,38)
+    gauge(frame,1.,g.sides.hostile_tone())
+    var open=trough(frame)
+    var meet=open.position.x+open.size.x*share
+    draw_rect(Rect2(open.position,Vector2(meet-open.position.x,open.size.y)),OURS)
+    draw_rect(Rect2(open.position,Vector2(meet-open.position.x,open.size.y*.30)),Color(1,1,1,.30))
+    draw_rect(Rect2(open.position+Vector2(0,open.size.y*.74),Vector2(meet-open.position.x,open.size.y*.26)),Color(0,0,0,.20))
+    stamp("knob",Vector2(meet,open.get_center().y),40)
     for side in 2:
-        var at=Vector2(box.position.x-34 if side==0 else box.end.x+34,box.get_center().y)
-        var tone=OURS if side==0 else g.sides.hostile_tone()
-        draw_style_box(flat(Color(.01,.05,.08,.9),16),Rect2(at-Vector2(33,24),Vector2(66,48)))
-        draw_style_box(flat(tone.darkened(.45),14),Rect2(at-Vector2(30,21),Vector2(60,42)))
-        bold(str(ours if side==0 else theirs),at,58,30,PAPER,Color("06141b"))
+        # Each side's count on a strip of sailcloth, in its own colour.
+        var at=Vector2(frame.position.x-40 if side==0 else frame.end.x+40,frame.get_center().y)
+        cloth(Rect2(at-Vector2(34,25),Vector2(68,50)))
+        bold(str(ours if side==0 else theirs),at,62,31,Color("a9dcff") if side==0 else Color("ff9d86"),Color("06141b"))
     if w.flag==1 and g.boss_age>=2.:
         text_at(Fleet.CHIEFS[g.armada.id],Vector2(c.x,roof+236),21,Color("ffd88e"),0,5)
         life_bar(Rect2(c.x-226,roof+198,452,20),w.get("flag_hp",1.),RED,"chief")
@@ -164,8 +161,8 @@ func help_sign(pt,share):
     var at=pt-Vector2(0,20)
     signs.taken.append(Rect2(at-Vector2.ONE*32,Vector2.ONE*64))
     draw_circle(at,31.+5.*beat,Color(1.,.35,.2,.35),true,-1,true)
-    draw_circle(at,28,Color(.01,.06,.10,.9),true,-1,true)
-    draw_arc(at,25,-PI*.5,-PI*.5+TAU*clampf(share*2.6,.03,1.),40,Color("ff6a4a").lerp(Color.WHITE,.4*beat),5.,true)
+    stamp("hole",at,68)
+    draw_arc(at,23,-PI*.5,-PI*.5+TAU*clampf(share*2.6,.03,1.),40,Color("ff6a4a").lerp(Color.WHITE,.4*beat),5.,true)
     paint_art("buoy",at,42)
 
 func chief_sign(pt):

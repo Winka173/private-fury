@@ -871,26 +871,34 @@ func numeral(i,story):
     # On the higher tiers all ten stages of a sea open together, so none of them is "the next".
     var now=ui.grade==0 and state==1
     var fog=smoothstep(0.,1.,(stop(i).y-front)/3.)
-    if fog>0.:ui.draw_circle(p,r*1.02,Color(.05,.13,.19,.62*fog),true,-1,true)
+    var beat=.5+.5*sin(ui.g.clock*4.)
+    # The one that is looked at: a helm turns behind it.
     if chosen:
-        var beat=.5+.5*sin(ui.g.clock*4.)
-        ui.draw_arc(p,r*1.30+3.*beat,0,TAU,48,Color(GOLD,.95) if state else Color("dfe9f2"),4.,true)
-        var tip=p-Vector2(0,r*1.55+(16. if boss else 4.)+7.*beat)
+        ui.turn_to(p,0. if ui.calm() else ui.g.clock*.35)
+        ui.stamp("wheel",Vector2.ZERO,r*(4.1 if boss else 4.3),Color.WHITE if state else Color(.66,.72,.80))
+        ui.turn_to(Vector2.ZERO)
+        var tip=p-Vector2(0,r*1.95+(16. if boss else 6.)+7.*beat)
         ui.draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-13,-17),tip+Vector2(0,-11),tip+Vector2(13,-17)]),GOLD if state else Color("dfe9f2"))
     elif now:
         var u=fract(ui.g.clock*.7)
-        ui.draw_arc(p,r*(1.15+.5*u),0,TAU,40,Color(GOLD,.8*(1.-u)),3.,true)
-    var ink=Color("fff6dd") if state else Color("a9bcc9")
+        ui.draw_arc(p,r*(1.3+.5*u),0,TAU,40,Color(GOLD,.8*(1.-u)),3.,true)
+    # A brass porthole when it can be sailed, iron when not. Rulers have the mouth of a gun. Won: green wax. A ruler still up: red wax.
+    var metal=Color(1,1,1).lerp(Color(.62,.72,.82),.5*fog) if state else Color(.50,.57,.66)
+    if boss:ui.stamp("muzzle",p,r*2.95,metal)
+    else:ui.stamp("hole",p,r*2.5,metal)
+    if done:ui.stamp("seal",p,r*(1.72 if boss else 1.98),Color("58b83c"))
+    elif boss:ui.stamp("seal",p,r*1.72,Color("cf3a22") if state else Color("7a3530"))
+    var ink=Color("fff6dd") if state else Color("b9c8d3")
     var sz=maxi(18,roundi(r*(.98 if not boss else .92)))
-    ui.bold(str(i+1),p-Vector2(0,1),r*1.75,sz,GOLD if now else ink,Color(.02,.07,.10,.9))
+    ui.bold(str(i+1),p-Vector2(0,1),r*1.75,sz,GOLD if now and not boss else ink,Color("143a0c") if done else Color(.02,.07,.10,.9))
     if done:
         # The stars of this tier, under the number.
         var s=clampf(r*.36,8.5,14.)
         var bits=story.star_bits(ui.grade,i)
-        var low=p+Vector2(0,r*1.02)
-        ui.draw_style_box(ui.flat(Color(.02,.07,.10,.80),12),Rect2(low-Vector2(s*3.5,s*1.2),Vector2(s*7.,s*2.4)))
+        var low=p+Vector2(0,r*1.22)
+        ui.strip_of("tar_s",Rect2(low-Vector2(s*4.2,s*1.45),Vector2(s*8.4,s*2.9)))
         for k in 3:ui.star(low+Vector2((k-1)*s*2.15,0),s,bits>>k&1==1)
-    if state==0 and (chosen or boss):ui.paint_art("lock",p+Vector2(r*.82,r*.72),clampf(r*.95,24.,38.))
+    if state==0 and (chosen or boss):ui.paint_art("lock",p+Vector2(r*.92,r*.82),clampf(r*.95,24.,38.))
     var pad=maxf(46.,r*1.25)
     # A large stage close under the tabs gives way to them.
     var top=maxf(p.y-pad,ui.roof+256.)
@@ -922,7 +930,9 @@ func title(story):
     ui.shade_on(ui,Rect2(-4,-80,b.x+8,390+ui.roof),Color(TIER_DARK[ui.grade],.86),false)
     ui.shade_on(ui,Rect2(-4,-80,b.x+8,340+ui.roof),Color(TIER_DARK[ui.grade],.66),false)
     ui.text_at("Hải vực %d / %d"%[s+1,MANY],Vector2(b.x*.5,ui.roof+48),20,GOLD)
-    ui.bold(Coral.BOOK.SEAS[s],Vector2(b.x*.5,ui.roof+92),b.x-220.,50,Color("fff1cf"),Color(.02,.07,.10,.85))
+    var wide=minf(b.x-250.,ui.serif.get_string_size(ui.loc(Coral.BOOK.SEAS[s]),HORIZONTAL_ALIGNMENT_LEFT,-1,46).x)
+    ui.cloth(Rect2(b.x*.5-wide*.5-26.,ui.roof+60,wide+52.,64))
+    ui.bold(Coral.BOOK.SEAS[s],Vector2(b.x*.5,ui.roof+91),b.x-250.,46,Color("fff1cf"),Color(.02,.07,.10,.85))
     if s*10<=story.cleared:
         ui.text_at(Coral.WATER[s],Vector2(b.x*.5,ui.roof+136),20,Color("d9ecf2"))
     else:
@@ -975,15 +985,15 @@ func tier_row(story):
 func compass(story):
     var r=rail()
     var x=r.get_center().x
-    ui.draw_style_box(ui.flat(Color(.01,.08,.12,.46),17),r.grow_individual(15,24,15,24))
-    ui.draw_line(Vector2(x,r.position.y),Vector2(x,r.end.y),Color(1,1,1,.30),3.,true)
+    # A groove with a brass nail for every sea.
+    ui.draw_line(Vector2(x,r.position.y-6.),Vector2(x,r.end.y+6.),Color(.06,.035,.02,.88),13.,true)
+    ui.draw_line(Vector2(x+3.5,r.position.y-4.),Vector2(x+3.5,r.end.y+4.),Color(.50,.33,.18,.8),1.5,true)
     var reach=story.cleared/10. if ui.grade==0 else 0.
-    ui.draw_line(Vector2(x,r.end.y),Vector2(x,r.end.y-r.size.y*minf(1.,reach/(MANY-1.))),GOLD,3.,true)
+    ui.draw_line(Vector2(x,r.end.y),Vector2(x,r.end.y-r.size.y*minf(1.,reach/(MANY-1.))),GOLD,4.,true)
     for s in MANY:
         var p=Vector2(x,r.end.y-r.size.y*s/(MANY-1.))
         var open=s*10<=story.cleared if ui.grade==0 else story.grade_open(ui.grade,s)
-        ui.draw_circle(p,8. if s!=ui.sea_index else 12.,Color("0b2833"),true,-1,true)
-        ui.draw_circle(p,5.5 if s!=ui.sea_index else 9.5,GOLD if open else FADED,true,-1,true)
+        ui.stamp("nail" if s!=ui.sea_index else "knob",p,21. if s!=ui.sea_index else 34.,Color.WHITE if open else Color(.52,.60,.70))
     var here=clampf((at-REST)/((MANY-1)*L),0.,1.)
     var m=Vector2(x,r.end.y-r.size.y*here)
     ui.draw_colored_polygon(PackedVector2Array([m+Vector2(-15,0),m+Vector2(-27,-9),m+Vector2(-27,9)]),Color("fff1cf"))

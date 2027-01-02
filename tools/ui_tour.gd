@@ -59,6 +59,7 @@ func fresh(cleared=46,selected=-1):
     ui.grade=0
     ui.grade_stop=-1
     ui.star_page=false
+    for leaf in ["credits_open","account_open","tongues_open"]:ui.set(leaf,false)
     story.selected=mini(g.Coral.STAGES-1,cleared) if selected<0 else selected
     story.diamonds=16
     port.shop.ships=0
@@ -861,6 +862,12 @@ func scenes():
         ["chart-chest-done",func():
             stars_mid(46)
             press(["chart","stop4","shop_stars","shop_unlock"]),320],
+        ["chart-chest-open",func():
+            stars_mid(46)
+            press(["chart","stop14","shop_stars","shop_unlock"])
+            # It waits until the chart has settled.
+            ui.stage.rate=1.
+            ui.stage.t=-14.9,320],
         ["tier-sail-elite",func():
             stars_mid(46)
             press(["chart","stop23","shop_bar1","shop_depart"]),16],

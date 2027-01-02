@@ -339,6 +339,7 @@ func draw(g):
     if not on or g.mode not in ["play","pause","result"]:return
     for b in g.r.boats:
         if b.has("ally") and g.views.has(b.id) and not g.views[b.id].has("dressed"):dress(g,b,g.views[b.id])
+        if b.has("ally") and g.views.has(b.id) and b.look.begins_with("tier_clock"):g.craft.run(g,g.views[b.id].node)
     for e in g.enemies:
         if not g.views.has(e.id) or g.views[e.id].has("dressed") or not g.views[e.id].has("enlisted"):continue
         g.views[e.id].dressed=true
